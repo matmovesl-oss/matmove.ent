@@ -971,3 +971,30 @@ body {
     padding-right: 11px !important;
   }
 }
+
+
+/* MatMove customer experience polish — consistent responsive motion and safe-area navigation. */
+.portal-shell { --mm-customer-ease: cubic-bezier(.2,.78,.22,1); overscroll-behavior-y: contain; }
+.portal-shell :is(button,a,[role="tab"],input,select,textarea) { transition-timing-function: var(--mm-customer-ease); }
+.portal-shell :is(button,a):focus-visible { outline: 3px solid rgba(23,105,224,.58); outline-offset: 3px; }
+.portal-shell button:disabled { cursor: not-allowed; }
+.portal-shell .mm-portal-nav { padding-bottom: max(7px, env(safe-area-inset-bottom)); box-shadow: 0 -12px 34px rgba(16,50,83,.10); }
+.portal-shell .mm-portal-nav > div {
+  gap: 5px; padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right));
+}
+.portal-shell .mm-portal-nav button { min-height: 54px; border-radius: 15px; touch-action: manipulation; }
+.portal-shell .mm-portal-nav button:active { transform: scale(.96); }
+.portal-shell :is(.mm-glass-tile,.mm-glass-icon,.mm-glass-hero) { -webkit-tap-highlight-color: transparent; }
+.portal-shell :is(.mm-glass-tile,.mm-account-link,.mm-account-row):focus-within { outline: 2px solid rgba(23,105,224,.28); outline-offset: 2px; }
+.portal-shell .mm-section-enter { contain: layout paint; }
+@media (max-width: 380px) {
+  .portal-shell .mm-portal-nav > div { gap: 2px; }
+  .portal-shell .mm-portal-nav button { min-height: 52px; padding-inline: 1px; }
+  .portal-shell .mm-portal-nav button span { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell :is(button,a,[role="tab"],input,select,textarea),
+  .portal-shell .mm-portal-nav button,.portal-shell .mm-portal-nav button::before,.portal-shell .mm-portal-nav button svg {
+    transition-duration: .01ms !important;
+  }
+}
