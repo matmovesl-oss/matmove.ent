@@ -58,6 +58,15 @@ test('customer announcements and public homepage updates use dedicated glass sur
   assert.match(publicUpdates, /mm-glass-announcement-card/);
 });
 
+test('customer app uses a polished glass sync screen instead of a bare loading spinner', () => {
+  assert.match(app, /Syncing your MatMove experience/);
+  assert.match(app, /backdrop-blur-2xl/);
+  assert.match(app, /Securely reconnecting your account/);
+  assert.match(app, /Syncing your account and onboarding progress/);
+  assert.doesNotMatch(app, /w-10 h-10 border-4 border-blue-600 border-t-transparent/);
+  assert.doesNotMatch(app, /Loading MatMove…/);
+});
+
 test('merchant workspace roots participate in the shared glass system', () => {
   assert.match(merchant, /mm-merchant-workspace/);
   assert.match(css, /\.portal-shell \.mm-merchant-workspace/);
