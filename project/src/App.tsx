@@ -366,14 +366,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   // The secure passcode gate mounts this screen before profile reads complete.
   // Do not construct the guide, header or dashboards with a null profile.
   if (loading || (!profile && !portalError)) {
-    return (
-      <main className="mm-portal-morph flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f6faf8] px-5 py-10">
-        <div role="status" aria-label="Opening MatMove" className="w-full max-w-sm animate-[mm-home-arrive_.45s_ease-out_both] text-center">
-          <div className="text-3xl font-black tracking-tight text-[#0b2236]">MatMove</div>
-          <div className="mx-auto mt-7 h-1.5 w-36 overflow-hidden rounded-full bg-emerald-100"><span className="block h-full w-1/2 animate-[mm-loading-sweep_1s_ease-in-out_infinite] rounded-full bg-emerald-600"/></div>
-        </div>
-      </main>
-    );
+    return <CustomerWorkspaceLoading fullScreen label="Checking your account and preparing your live workspace…"/>;
   }
 
   if (portalError) {
@@ -532,13 +525,19 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
 }
 
 
-function CustomerWorkspaceLoading({label='Loading your MatMove workspace...'}:{label?:string}) {
+function CustomerWorkspaceLoading({label='Preparing your MatMove workspace…',fullScreen=false}:{label?:string;fullScreen?:boolean}) {
   return (
-    <section role="status" aria-live="polite" className="mx-auto max-w-6xl px-4 py-10">
-      <div className="rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_16px_42px_rgba(16,50,83,.09)] backdrop-blur-xl">
-        <div className="motion-safe:animate-pulse h-3 w-24 rounded-full bg-emerald-100" />
-        <div className="motion-safe:animate-pulse mt-4 h-7 w-2/3 rounded-xl bg-sky-100" />
-        <p className="mt-5 text-sm font-semibold text-slate-600">{label}</p>
+    <section role="status" aria-live="polite" aria-label="Syncing MatMove" className={fullScreen ? "relative grid min-h-[100dvh] place-items-center overflow-hidden bg-[linear-gradient(145deg,#f3faf8_0%,#edf6fc_55%,#f8fbff_100%)] px-5 py-10" : "mx-auto max-w-6xl px-4 py-8"}>
+      {fullScreen && <><div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-emerald-200/55 blur-3xl"/><div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-sky-200/60 blur-3xl"/></>}
+      <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-white/90 bg-white/65 p-7 text-center shadow-[0_24px_75px_rgba(16,50,83,.13)] backdrop-blur-2xl sm:p-9">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-[1.35rem] border border-white bg-gradient-to-br from-emerald-50 to-sky-100 shadow-[0_10px_28px_rgba(16,90,100,.12)]">
+          <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-emerald-700/20 border-t-emerald-700 border-r-sky-600"/>
+        </div>
+        <p className="mt-6 text-[10px] font-black uppercase tracking-[.22em] text-emerald-800">MatMove · Your everyday, connected</p>
+        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#102d49] sm:text-2xl">Syncing your MatMove experience</h2>
+        <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-slate-600">{label}</p>
+        <div className="mx-auto mt-7 h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100"><div className="h-full w-1/3 animate-pulse rounded-full bg-gradient-to-r from-emerald-600 to-sky-500"/></div>
+        <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-400"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"/><span>SECURE SESSION</span><span className="text-slate-300">·</span><span>LIVE WORKSPACE</span></div>
       </div>
     </section>
   );
@@ -933,7 +932,7 @@ function AccountSection({
 
   if (viewingGames) {
     return (
-      <Suspense fallback={<CustomerWorkspaceLoading label="Loading MatMove Games..." />}>
+      <Suspense fallback={<CustomerWorkspaceLoading label="Preparing MatMove Games…" />}>
         <ArcadeGames key={profile.id} userId={profile.id} onBack={() => setViewingGames(false)} />
       </Suspense>
     );
@@ -941,7 +940,7 @@ function AccountSection({
 
   if (viewingAnalytics && (profile.role === 'rider' || profile.role === 'driver')) {
     return (
-      <Suspense fallback={<CustomerWorkspaceLoading label="Loading your activity..." />}>
+      <Suspense fallback={<CustomerWorkspaceLoading label="Preparing your activity…" />}>
         <ActivityAnalytics role={profile.role} onBack={() => setViewingAnalytics(false)} />
       </Suspense>
     );
@@ -949,7 +948,7 @@ function AccountSection({
 
   if (viewingAnalytics && profile.role === 'merchant') {
     return (
-      <Suspense fallback={<CustomerWorkspaceLoading label="Loading business analytics..." />}>
+      <Suspense fallback={<CustomerWorkspaceLoading label="Preparing business analytics…" />}>
         <MerchantAnalytics userId={profile.id} onBack={() => setViewingAnalytics(false)} />
       </Suspense>
     );
@@ -1325,7 +1324,7 @@ function AccountSection({
   }
 
   if (activePanel === 'support-media') {
-    return <Suspense fallback={<div className="min-h-[100dvh] grid place-items-center text-sm text-slate-500">Loading Support Media…</div>}>
+    return <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing Support Media…"/>}>
       <SupportMediaPage onBack={() => setActivePanel(null)}/>
     </Suspense>;
   }
@@ -1446,13 +1445,7 @@ function CustomerPortal() {
     loading,
   } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <CustomerWorkspaceLoading fullScreen label="Securely reconnecting your account…"/>;
 
   if (!session) {
     return (
@@ -1470,7 +1463,7 @@ function CustomerPortal() {
 function OnboardingGuard({ children, needsRole = true }: { children: React.ReactNode; needsRole?: boolean }) {
   const { session, loading, authError, refreshSession, signOut } = useAuth();
   const location = useLocation();
-  if (loading) return <p role="status" className="p-8">Loading your account…</p>;
+  if (loading) return <CustomerWorkspaceLoading fullScreen label="Syncing your account and onboarding progress…"/>;
   if (authError) return <div className="p-8"><p role="alert">{authError}</p><button className="primary-button mt-4" onClick={() => void refreshSession().catch(() => {})}>Retry</button><button className="ml-4" onClick={() => void signOut()}>Sign out</button></div>;
   if (!session) return <Navigate to="/login" replace />;
   if (needsRole && (session.roles.length !== 1 || !session.user.phone)) return <Navigate to="/select-role" replace />;
@@ -1483,7 +1476,7 @@ function OnboardingGuard({ children, needsRole = true }: { children: React.React
 
 export default function App() {
   return (
-    <Suspense fallback={<div role="status" aria-live="polite" className="min-h-[40vh] p-8 text-center text-sm font-semibold text-slate-600">Loading MatMove…</div>}>
+    <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing the MatMove app…"/>}>
     <Routes>
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/pay/complete" element={<ReceivePaymentCompletePage />} />
