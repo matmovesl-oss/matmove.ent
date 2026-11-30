@@ -268,7 +268,8 @@ test('MatMove eFootball Gala migrations replay and unify online and Admin manual
         user_id uuid not null references public.profiles(id),
         currency text not null,
         monime_account_id text,
-        is_frozen boolean not null default false
+        is_frozen boolean not null default false,
+        created_at timestamptz not null default now()
       );
       create table public.matmove_sports_competitions (
         id uuid primary key default gen_random_uuid(),
@@ -322,7 +323,8 @@ test('MatMove eFootball Gala migrations replay and unify online and Admin manual
       '20261126133518_matmove_efootball_gala_review_after_close_v1.sql',
       '20261126133548_matmove_efootball_gala_approval_capacity_lock_v1.sql',
       '20261126133832_matmove_efootball_gala_application_fk_indexes_v1.sql',
-      '20261126134046_matmove_efootball_gala_admin_account_status_v1.sql'
+      '20261126134046_matmove_efootball_gala_admin_account_status_v1.sql',
+      '20261130122000_matmove_efootball_optional_wallet_verification_v1.sql'
     ];
     for (const name of names) {
       await db.exec(await migration(name));
@@ -432,17 +434,63 @@ test('MatMove eFootball Gala migrations replay and unify online and Admin manual
     );
     assert.equal(firstRoster.rows[0].status, 'approved');
 
+    const walletless = await db.query(
+      "select public.matmove_sports_application_admin_action('manual_submit',$1::jsonb) as value",
+      [JSON.stringify({
+        competition_id: competitionId,
+        wallet_lookup: '',
+        legal_name: 'Third Player Legal Name',
+        phone: '+23276000003',
+        whatsapp_phone: '+23276000003',
+        email: 'third@example.com',
+        efootball_user_id: 'efootball-third-003',
+        team_name: 'Third Team',
+        terms_accepted: true,
+        rules_accepted: true
+      })]
+    );
+    const walletlessApp = await db.query(
+      "select id,user_id,wallet_id,status from public.matmove_sports_applications where reference_code=$1",
+      [walletless.rows[0].value.reference_code]
+    );
+    assert.equal(walletlessApp.rows[0].user_id, null);
+    assert.equal(walletlessApp.rows[0].wallet_id, null);
+    assert.equal(walletlessApp.rows[0].status, 'submitted');
+
+    const unlinkedQueue = await db.query(
+      'select public.matmove_sports_applications_admin_snapshot($1) as value',
+      [competitionId]
+    );
+    const unlinkedApplication = unlinkedQueue.rows[0].value.applications.find(a => a.id === walletlessApp.rows[0].id);
+    assert.equal(unlinkedApplication.user_id, null);
+    assert.equal(unlinkedApplication.wallet_lookup, null);
+    assert.equal(unlinkedApplication.kyc_status, 'not_linked');
+    assert.equal(unlinkedApplication.account_active, false);
+
     await db.query("update public.matmove_sports_competitions set registration_closes_at=now()-interval '1 minute' where id=$1", [competitionId]);
     const afterCloseApproval = await db.query(
       "select public.matmove_sports_application_admin_action('approve',$1::jsonb) as value",
       [JSON.stringify({competition_id:competitionId,application_id:manualApp.rows[0].id})]
     );
     assert.equal(afterCloseApproval.rows[0].value.status, 'approved');
-    const roster = await db.query(
-      'select count(*)::integer as total from public.matmove_sports_players where competition_id=$1 and status=$2',
-      [competitionId, 'approved']
+    const walletlessApproval = await db.query(
+      "select public.matmove_sports_application_admin_action('approve',$1::jsonb) as value",
+      [JSON.stringify({competition_id:competitionId,application_id:walletlessApp.rows[0].id})]
     );
-    assert.equal(roster.rows[0].total, 2);
+    assert.equal(walletlessApproval.rows[0].value.status, 'approved');
+    const roster = await db.query(
+      "select count(*)::integer as total from public.matmove_sports_players where competition_id=$1 and status='approved'",
+      [competitionId]
+    );
+    assert.equal(roster.rows[0].total, 3);
+    const unlinkedPlayer = await db.query(
+      'select user_id,wallet_id,identity_verified_at,identity_verified_by from public.matmove_sports_players where competition_id=$1 and efootball_user_id=$2',
+      [competitionId, 'efootball-third-003']
+    );
+    assert.equal(unlinkedPlayer.rows[0].user_id, null);
+    assert.equal(unlinkedPlayer.rows[0].wallet_id, null);
+    assert.equal(unlinkedPlayer.rows[0].identity_verified_at, null);
+    assert.equal(unlinkedPlayer.rows[0].identity_verified_by, null);
 
     const directTableGrant = await db.query(
       "select has_table_privilege('anon','public.matmove_sports_applications','select') as anon_read"
