@@ -22,7 +22,7 @@ async function page(which,fn,{reply=base(),failure=null}={}){
   throw new Error('Unexpected RPC '+name);
  }).then(yes,no)};return q;}};
  try{
-  await build({entryPoints:[`src/components/${which}.tsx`],tsconfig:'tsconfig.app.json',outfile:out,bundle:true,platform:'node',format:'esm',jsx:'automatic',external:['react/*','lucide-react'],plugins:[{name:'assistance-mocks',setup(b){b.onResolve({filter:/^react$/},()=>({path:'hooks',namespace:'mock'}));b.onResolve({filter:/^@\/lib\/supabase$/},()=>({path:'db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='hooks'?'export const {useState,useEffect,useRef,useCallback}=globalThis.__assistanceHooks;':'export const supabase=globalThis.__assistanceDb;'}));}}]});
+  await build({entryPoints:[`src/components/${which}.tsx`],tsconfig:'tsconfig.app.json',outfile:out,bundle:true,platform:'node',format:'esm',jsx:'automatic',external:['react/*','lucide-react'],plugins:[{name:'assistance-mocks',setup(b){b.onResolve({filter:/^react$/},()=>({path:'hooks',namespace:'mock'}));b.onResolve({filter:/^react-router-dom$/},()=>({path:'router',namespace:'mock'}));b.onResolve({filter:/^@\/lib\/supabase$/},()=>({path:'db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='hooks'?'export const {useState,useEffect,useRef,useCallback}=globalThis.__assistanceHooks;':a.path==='db'?'export const supabase=globalThis.__assistanceDb;':'export const useNavigate=()=>()=>{};export const useLocation=()=>({pathname:"/",search:""});export const Link=()=>null;export const Navigate=()=>null;'}));}}]});
   const module=await import(pathToFileURL(out));function render(){cursor=0;dirty=false;tree=module.default(props);for(const n of nodes(tree))if(n.type==='dialog'&&n.ref&&!n.ref.current)n.ref.current={open:false,showModal(){this.open=true;},close(){this.open=false;}};while(effects.length)effects.shift()();}
   async function settle(){for(let n=0;n<15;n++){if(dirty&&!unmounted)render();await new Promise(r=>setImmediate(r));if(n>7&&!dirty)break;}}
   const button=label=>{const n=nodes(tree).find(n=>n.type==='button'&&(text(n).trim()===label||n.props['aria-label']===label));assert.ok(n,`Missing ${label}: ${text(tree)}`);return n;};
@@ -86,7 +86,7 @@ test('polls pause while the inbox is open and a delayed read cannot publish afte
 test('header integration places one notification bell beside Quick guide on Home and Account only',async()=>{
  const app=await readFile('src/App.tsx','utf8');
  for(const name of ['MatMoveHelp','NotificationBell','AccountProfile','PortalGuide'])assert.ok(app.includes(name));
- assert.doesNotMatch(app,/const AccountIdentity =/);
+ assert.match(app,/const AccountIdentity = lazy\(/);
  assert.match(app,/aria-label="Open your account"/);
  assert.match(app,/customerHelpSection\(destination,role\)/);
  const accountStart=app.indexOf('function AccountSection('),accountEnd=app.indexOf('function PortalNavigation',accountStart);
