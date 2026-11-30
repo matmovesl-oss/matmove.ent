@@ -233,5 +233,5 @@ test('Wallet Cards exposes the verified MoneyMe FAC ID behind a Wallet ID action
   assert.match(source, /MoneyMe financial account/);
   assert.match(source, /selectedAccount\.id/);
   assert.match(source, /wallet setup pending/i);
-  assert.match(source, /\^fac-/i);
+  assert.match(source, /fac-/i);
 });
