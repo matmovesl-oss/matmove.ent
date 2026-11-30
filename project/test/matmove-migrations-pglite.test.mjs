@@ -324,7 +324,7 @@ test('MatMove eFootball Gala migrations replay and unify online and Admin manual
       '20261126133548_matmove_efootball_gala_approval_capacity_lock_v1.sql',
       '20261126133832_matmove_efootball_gala_application_fk_indexes_v1.sql',
       '20261126134046_matmove_efootball_gala_admin_account_status_v1.sql',
-      '20261130122000_matmove_efootball_optional_wallet_verification_v1.sql'
+      '20261130120030_matmove_efootball_optional_wallet_verification_v1.sql'
     ];
     for (const name of names) {
       await db.exec(await migration(name));
