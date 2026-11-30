@@ -359,6 +359,7 @@ declare
   v_existing_user uuid;
   v_existing_wallet uuid;
   v_identity_verified_at timestamptz;
+  v_identity_verified_by uuid;
   v_profile_frozen boolean;
   v_deletion_requested_at timestamptz;
   v_account_deleted_at timestamptz;
@@ -458,7 +459,7 @@ begin
       into v_kyc,v_frozen from public.profiles pr join public.wallets w on w.id=v_wallet where pr.id=v_user;
     if lower(v_kyc)<>'approved' then raise exception 'INELIGIBLE: MatMove KYC must already be approved.'; end if;
     if v_frozen then raise exception 'INELIGIBLE: This MatMove wallet is frozen.'; end if;
-    update public.matmove_sports_players set status='approved',identity_verified_at=now(),identity_verified_by=auth.uid(),updated_at=now() where id=v_player;
+    update public.matmove_sports_players set status='approved',updated_at=now() where id=v_player;
     v_result:=jsonb_build_object('player_id',v_player,'status','approved');
 
   elsif p_action='link_player_wallet' then
@@ -654,12 +655,12 @@ begin
       v_winner:=case when v_match.score1>v_match.score2 then v_match.player1_id else v_match.player2_id end;
     end if;
     if v_match.stage='grand_final' then
-      select sp.user_id,sp.wallet_id,sp.identity_verified_at
-      into v_user,v_wallet,v_identity_verified_at
+      select sp.user_id,sp.wallet_id,sp.identity_verified_at,sp.identity_verified_by
+      into v_user,v_wallet,v_identity_verified_at,v_identity_verified_by
       from public.matmove_sports_players sp
       where sp.id=v_winner and sp.competition_id=v_comp;
 
-      if not found or v_user is null or v_wallet is null or v_identity_verified_at is null then
+      if not found or v_user is null or v_wallet is null or v_identity_verified_at is null or v_identity_verified_by is null then
         raise exception 'WINNER_VERIFICATION_REQUIRED: The Grand Final winner cannot be announced yet. Link the winner''s MatMove Wallet ID and complete the Admin identity check in Sports > Players.';
       end if;
 
@@ -736,11 +737,11 @@ begin
       raise exception 'INVALID: Only the overall champion can receive the cash prize in this 16-player pilot.';
     end if;
     if v_status='paid' then
-      select sp.user_id,sp.wallet_id,sp.identity_verified_at
-      into v_user,v_wallet,v_identity_verified_at
+      select sp.user_id,sp.wallet_id,sp.identity_verified_at,sp.identity_verified_by
+      into v_user,v_wallet,v_identity_verified_at,v_identity_verified_by
       from public.matmove_sports_players sp
       where sp.id=v_player and sp.competition_id=v_comp;
-      if not found or v_user is null or v_wallet is null or v_identity_verified_at is null then
+      if not found or v_user is null or v_wallet is null or v_identity_verified_at is null or v_identity_verified_by is null then
         raise exception 'PRIZE_VERIFICATION_REQUIRED: The winner must be linked and identity-verified before a prize can be marked paid.';
       end if;
       select coalesce(pr.kyc_status,'pending'),
