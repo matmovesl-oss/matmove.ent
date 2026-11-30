@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Wallet,
+  IdCard,
   RefreshCw,
   Plus,
   Eye, EyeOff, ChevronLeft, ChevronRight,
