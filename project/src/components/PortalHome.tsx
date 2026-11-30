@@ -14,6 +14,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import TripHistory from '@/components/TripHistory';
 import PayoutPanel from '@/components/PayoutPanel';
+import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { WalletTopUp } from '@/components/WalletTopUp';
 import { TransactionModal } from '@/components/TransactionModal';
 import { useWalletAccess } from '@/lib/useWalletAccess';
@@ -564,6 +565,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
   const [isProcessingPayout, setIsProcessingPayout] = useState(false);
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isGetPaidOpen, setIsGetPaidOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState('');
   const [transferCurrency, setTransferCurrency] = useState<'SLE' | 'USD'>('SLE');
   const [transferError, setTransferError] = useState('');
@@ -888,6 +890,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
           <button onClick={() => setIsLoadModalOpen(true)} disabled={!canLoad || !hasSleAccount || isSettingUpWallet} className="bg-blue-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Load</button>
           <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canSend || !hasSleAccount} className="bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Payout</button>
           <button onClick={() => setIsTransferModalOpen(true)} disabled={!canSend || !hasSleAccount} className="bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Transfer</button>
+          <button onClick={() => setIsGetPaidOpen(true)} className="bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Get Paid</button>
         </div>
       </header>
 
@@ -1193,6 +1196,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
         <PayoutPanel userId={profile?.id} allowed={canSend && hasSleAccount} onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
 
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role={profile?.role === 'driver' || profile?.role === 'merchant' ? profile.role : 'rider'} onClose={() => setIsGetPaidOpen(false)} />}
       {isTransferModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full relative shadow-2xl">
