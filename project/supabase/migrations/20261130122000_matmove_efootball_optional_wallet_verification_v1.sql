@@ -516,12 +516,15 @@ begin
       raise exception 'WALLET_FROZEN: The MatMove SLE wallet must be active and not frozen.';
     end if;
 
-    select sp.user_id,sp.wallet_id into v_existing_user,v_existing_wallet
+    select sp.user_id,sp.wallet_id,sp.status into v_existing_user,v_existing_wallet,v_status
     from public.matmove_sports_players sp
     where sp.id=v_player and sp.competition_id=v_comp
     for update;
     if not found then
       raise exception 'NOT_FOUND: Player registration not found.';
+    end if;
+    if v_status<>'approved' then
+      raise exception 'PLAYER_NOT_APPROVED: Only an approved roster player can be linked and identity-verified.';
     end if;
     if v_existing_user is not null and v_existing_user is distinct from v_user then
       raise exception 'PLAYER_ALREADY_LINKED: This player is already linked to a different MatMove account. Contact an administrator to correct the record.';
