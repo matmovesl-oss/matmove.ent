@@ -1,7 +1,6 @@
 
 
 import { useEffect, useRef, useState } from 'react';
-import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import {
   Wallet,
   RefreshCw,
@@ -37,7 +36,6 @@ export default function WalletCards({
     const el = rail.current;
     if (el) el.scrollTo({left: el.clientWidth * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   }
-  const [getPaidOpen, setGetPaidOpen] = useState(false);
 
 
   return (
@@ -116,17 +114,7 @@ export default function WalletCards({
                 </button>
               </div>
 
-              {id ? (
-                currency === 'SLE' ? (
-                  <button
-                    type="button"
-                    onClick={() => setGetPaidOpen(true)}
-                    className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-emerald-800 shadow-sm transition hover:bg-white/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                  >
-                    Get paid <ChevronRight size={16}/>
-                  </button>
-                ) : null
-              ) : currency === 'USD' ? (
+              {currency === 'USD' && !id ? (
                 <button
                   disabled={creatingUsd}
                   onClick={() => void createUsd()}
@@ -148,7 +136,6 @@ export default function WalletCards({
         })}
       </div>
 
-      {getPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} role={role} onClose={() => setGetPaidOpen(false)} />}
       <div className="flex justify-center gap-3" aria-label="Choose wallet">
         {['SLE','USD'].map((currency,index)=><button type="button" key={currency} aria-label={`Show ${currency} wallet`} aria-current={active===index?'true':undefined} onClick={()=>move(index)} className={`rounded-full px-4 py-1 text-xs font-bold ${active===index?'bg-slate-900 text-white':'bg-slate-100 text-slate-600'}`}>{currency}</button>)}
       </div>

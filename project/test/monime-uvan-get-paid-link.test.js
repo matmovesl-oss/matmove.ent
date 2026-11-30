@@ -74,15 +74,19 @@ test('Wallet Cards keeps provider identifiers off the card and opens a role-bran
   const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
 
-  assert.match(source, /Get paid/);
-  assert.match(source, /setGetPaidOpen\(true\)/);
-  assert.match(source, /role=\{role\}/);
+  assert.doesNotMatch(source, /Get paid|setGetPaidOpen/);
+  assert.match(panel, /role=\{role\}/);
   assert.doesNotMatch(source, /Monime UVAN|monime_uvan|pay\.monime\.io|Account ID:/);
   assert.doesNotMatch(source, /wallet\?\.monime_payment_url/);
   assert.match(panel, /MatMove Rider Get Paid/);
   assert.match(panel, /MatMove Driver Get Paid/);
   assert.match(panel, /MatMove Merchant Get Paid/);
   assert.match(panel, /role="dialog"/);
+  assert.match(panel, /MoneyMe financial accounts/);
+  assert.match(panel, /sleAccountId/);
+  assert.match(panel, /usdAccountId/);
+  assert.match(panel, /Copy account ID/);
+  assert.match(panel, /Share/);
   assert.match(panel, /Copy link/);
   assert.match(panel, /Share details/);
   assert.ok(panel.includes('sleWallet?.monime_uvan'));
@@ -206,4 +210,17 @@ test('date-filtered transactions show every matching record rather than the five
   const source = await readFile(new URL('../src/components/TransactionHistory.tsx', import.meta.url), 'utf8');
   assert.match(source, /const dateFilterActive = Boolean\(dateFrom \|\| dateTo\)/);
   assert.match(source, /recent && !dateFilterActive \? dateRows\.slice\(0, 5\) : dateRows/);
+});
+
+test('Get Paid is placed beside wallet transfer actions and receives both original FAC account IDs for every role', async () => {
+ const portal = await readFile(new URL('../src/components/PortalHome.tsx', import.meta.url), 'utf8');
+ const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+ const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
+ assert.match(portal, /Transfer<\/button>[\s\S]*?Get Paid<\/button>/);
+ assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} usdWallet=\{usdWallet\}/);
+ assert.doesNotMatch(cards, /ReceiveMoneyPanel|setGetPaidOpen/);
+ assert.match(panel, /sleWallet\?\.monime_account_id/);
+ assert.match(panel, /usdWallet\?\.monime_account_id/);
+ assert.match(panel, /account\.id/);
+ assert.match(panel, /navigator\.clipboard\.writeText/);
 });
