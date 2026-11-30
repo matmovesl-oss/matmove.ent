@@ -13,6 +13,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import TripHistory from '@/components/TripHistory';
 
 import PayoutPanel from '@/components/PayoutPanel';
+import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { RideLocationPicker, TripLocations } from '@/components/RideLocationPicker';
@@ -100,6 +101,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isGetPaidOpen, setIsGetPaidOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoadModalOpen && !isPayoutModalOpen && !isTransferModalOpen) return;
@@ -563,10 +565,11 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
             <h3 className="text-xl font-bold">Wallet Actions</h3>
             <p className="mb-6 mt-2 text-sm text-slate-500">Transfers support SLE to SLE and USD to USD.</p>
             {!canTransact && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p>}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <button onClick={() => setIsLoadModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex flex-col items-center gap-3 rounded-2xl bg-blue-50 p-4 font-bold text-blue-700 disabled:opacity-50"><ArrowDownLeft size={24} /> Load</button>
               <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex flex-col items-center gap-3 rounded-2xl bg-emerald-50 p-4 font-bold text-emerald-700 disabled:opacity-50"><ArrowUpRight size={24} /> Withdraw</button>
               <button onClick={() => setIsTransferModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex flex-col items-center gap-3 rounded-2xl bg-purple-50 p-4 font-bold text-purple-700 disabled:opacity-50"><Users size={24} /> Transfer</button>
+              <button type="button" onClick={() => setIsGetPaidOpen(true)} className="flex flex-col items-center gap-3 rounded-2xl bg-indigo-50 p-4 font-bold text-indigo-700 hover:bg-indigo-100"><Smartphone size={24} /> Get Paid</button>
             </div>
           </div>
           <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
@@ -607,6 +610,8 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
         <PayoutPanel userId={profile.id} allowed={canTransact && hasSleAccount}
           onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
+
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role="merchant" onClose={() => setIsGetPaidOpen(false)} />}
 
       {isTransferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-900/60 p-2 backdrop-blur-sm">
