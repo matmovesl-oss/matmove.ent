@@ -110,8 +110,8 @@ test('password recovery is offered at sign-in and passcode recovery remains sepa
   assert.equal(lock.includes('Forgot passcode?'),true);
   assert.equal(lock.includes('requestPasscodeReset(resetEmail)'),true);
   assert.equal(lock.includes('Your account password will not change'),true);
-  assert.equal(app.includes('path="/forgot-password"'),false);
-  assert.equal(app.includes('path="/forgot-passcode"'),false);
+  assert.equal(app.includes('path="/forgot-password"'),true);
+  assert.equal(app.includes('path="/forgot-passcode"'),true);
   assert.equal(app.includes('path="/reset-password"'),true);
   assert.equal(service.includes("customerAuthRedirect('/auth/callback?type=recovery&next=%2Freset-passcode')"),true);
   assert.equal(recovery.includes("customerPasscode(userId, 'recover', null, newPin)"),true);
