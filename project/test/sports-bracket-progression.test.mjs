@@ -50,8 +50,13 @@ test('Admin can submit and approve a player without a MatMove wallet link', () =
   assert.match(optionalWalletMigration, /alter column user_id drop not null/);
   assert.match(optionalWalletMigration, /alter column wallet_id drop not null/);
   assert.match(optionalWalletMigration, /v_wallet_lookup <> ''/);
-  assert.match(optionalWalletMigration, /case when v_application.user_id is not null then now\(\) else null end/);
+  assert.match(optionalWalletMigration, /        null,\s+null\s+\)\s+on conflict \(competition_id, user_id\)/);
   assert.match(optionalWalletMigration, /left join public\.wallets w on w\.id = a\.wallet_id/);
+});
+
+test('wallet presence and application approval do not silently count as identity verification', () => {
+  assert.doesNotMatch(optionalWalletMigration, /set status='approved',identity_verified_at=now\(\)/);
+  assert.match(optionalWalletMigration, /identity_verified_at is null or v_identity_verified_by is null/);
 });
 
 test('unlinked eFootball players remain visible in roster and match snapshots', () => {
