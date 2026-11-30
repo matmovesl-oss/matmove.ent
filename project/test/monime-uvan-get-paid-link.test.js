@@ -243,3 +243,38 @@ test('Wallet Cards exposes the verified MoneyMe FAC ID behind a Wallet ID action
   assert.match(source, /wallet setup pending/i);
   assert.match(source, /fac-/i);
 });
+
+
+test('Wallet ID and Get Paid copy actions show accessible success feedback', async () => {
+  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+  const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
+  assert.match(cards, /copyWalletId/);
+  assert.match(cards, /Wallet ID copied successfully/);
+  assert.match(cards, /role="status"/);
+  assert.match(cards, /Copied!/);
+  assert.match(panel, /copiedLabel &&/);
+  assert.match(panel, /copied successfully/);
+  assert.match(panel, /role="status"/);
+});
+
+test('Rider, Driver and Merchant wallet action cards share a balanced mobile and desktop grid', async () => {
+  const pages = await Promise.all([
+    readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
+  ]);
+  for (const page of pages) {
+    assert.match(page, /grid grid-cols-2 sm:grid-cols-4 gap-[34] w-full/);
+    assert.match(page, /min-h-\[112px\]/);
+    assert.match(page, /min-h-\[132px\]/);
+  }
+});
+
+test('Payout phone entry uses visible black text and customer surfaces use responsive glass interactions', async () => {
+  const payout = await readFile(new URL('../src/components/PayoutPanel.tsx', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(payout, /text-black caret-black/);
+  assert.match(css, /input\[type="tel"\][\s\S]*?color: #000/);
+  assert.match(css, /mm-glass-tile/);
+  assert.match(css, /mm-customer-dialog-in/);
+});
