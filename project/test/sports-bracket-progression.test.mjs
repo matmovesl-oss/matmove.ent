@@ -44,7 +44,7 @@ test('Admin eFootball manual registration accepts normalized SLE or USD wallet I
 });
 
 
-const optionalWalletMigration = readFileSync(new URL('../supabase/migrations/20261130122000_matmove_efootball_optional_wallet_verification_v1.sql', import.meta.url), 'utf8');
+const optionalWalletMigration = readFileSync(new URL('../supabase/migrations/20261130120030_matmove_efootball_optional_wallet_verification_v1.sql', import.meta.url), 'utf8');
 
 test('Admin can submit and approve a player without a MatMove wallet link', () => {
   assert.match(optionalWalletMigration, /alter column user_id drop not null/);
