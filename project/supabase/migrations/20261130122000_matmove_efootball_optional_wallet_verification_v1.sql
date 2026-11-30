@@ -338,7 +338,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.matmove_sports_admin_action(p_action text, p_payload jsonb DEFAULT '{}'::jsonb)
@@ -776,7 +776,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.matmove_sports_applications_admin_snapshot(p_competition_id uuid DEFAULT NULL::uuid)
@@ -852,7 +852,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.matmove_sports_admin_snapshot(p_competition_id uuid DEFAULT NULL::uuid)
@@ -934,5 +934,5 @@ begin
   ) into v_result;
   return v_result;
 end;
-$function$
+$function$;
 
