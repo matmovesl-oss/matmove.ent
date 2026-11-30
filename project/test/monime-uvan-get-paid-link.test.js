@@ -224,3 +224,13 @@ test('Get Paid is placed beside wallet transfer actions and receives both origin
  assert.match(panel, /account\.id/);
  assert.match(panel, /navigator\.clipboard\.writeText/);
 });
+
+\ntest('Wallet Cards exposes the verified MoneyMe FAC ID behind a Wallet ID action, not a pending label', async () => {
+  const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+  assert.match(source, /IdCard/);
+  assert.match(source, /Wallet ID/);
+  assert.match(source, /MoneyMe financial account/);
+  assert.match(source, /selectedAccount\.id/);
+  assert.match(source, /wallet setup pending/i);
+  assert.match(source, /\^fac-/i);
+});
