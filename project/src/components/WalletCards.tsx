@@ -28,7 +28,8 @@ export default function WalletCards({
   role,
 }: Props) {
   const [visible, setVisible] = useState<Record<string, boolean>>({});
-  const [active, setActive] = useState(0);\n  const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
+  const [active, setActive] = useState(0);
+  const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
   function move(index: number) {
