@@ -28,7 +28,7 @@ export default function WalletCards({
   role,
 }: Props) {
   const [visible, setVisible] = useState<Record<string, boolean>>({});
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(0);\n  const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
   function move(index: number) {
@@ -126,15 +126,38 @@ export default function WalletCards({
                     ? 'Creating...'
                     : 'Create USD wallet'}
                 </button>
+              ) : id && /^fac-/i.test(String(id)) ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedAccount({currency, id: String(id)})}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-sm font-bold text-white hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <IdCard size={17}/> Wallet ID
+                </button>
               ) : (
-                <p className="mt-4 text-sm">
-                  Wallet setup pending.
-                </p>
+                <p className="mt-4 text-sm text-white/85">Wallet setup pending.</p>
               )}
             </article>
           );
         })}
       </div>
+
+      {selectedAccount && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={event => { if (event.target === event.currentTarget) setSelectedAccount(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="wallet-id-title" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MoneyMe financial account</p>
+                <h3 id="wallet-id-title" className="mt-1 text-xl font-black">{selectedAccount.currency} Wallet ID</h3>
+              </div>
+              <button type="button" onClick={() => setSelectedAccount(null)} aria-label="Close wallet ID" className="rounded-xl bg-slate-100 p-2 text-slate-600">×</button>
+            </div>
+            <p className="mt-3 text-sm text-slate-600">This is the original FAC ID returned by MoneyMe for your verified financial account.</p>
+            <p className="mt-4 break-all rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-base font-bold text-slate-900">{selectedAccount.id}</p>
+            <button type="button" onClick={() => { void navigator.clipboard.writeText(selectedAccount.id); }} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white"><IdCard size={17}/> Copy Wallet ID</button>
+          </section>
+        </div>
+      )}
 
       <div className="flex justify-center gap-3" aria-label="Choose wallet">
         {['SLE','USD'].map((currency,index)=><button type="button" key={currency} aria-label={`Show ${currency} wallet`} aria-current={active===index?'true':undefined} onClick={()=>move(index)} className={`rounded-full px-4 py-1 text-xs font-bold ${active===index?'bg-slate-900 text-white':'bg-slate-100 text-slate-600'}`}>{currency}</button>)}
