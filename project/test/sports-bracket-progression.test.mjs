@@ -42,3 +42,48 @@ test('Admin eFootball manual registration accepts normalized SLE or USD wallet I
   assert.match(fix, /KYC_REQUIRED/);
   assert.match(fix, /WALLET_FROZEN/);
 });
+
+
+const optionalWalletMigration = readFileSync(new URL('../supabase/migrations/20261130122000_matmove_efootball_optional_wallet_verification_v1.sql', import.meta.url), 'utf8');
+
+test('Admin can submit and approve a player without a MatMove wallet link', () => {
+  assert.match(optionalWalletMigration, /alter column user_id drop not null/);
+  assert.match(optionalWalletMigration, /alter column wallet_id drop not null/);
+  assert.match(optionalWalletMigration, /v_wallet_lookup <> ''/);
+  assert.match(optionalWalletMigration, /case when v_application.user_id is not null then now\(\) else null end/);
+  assert.match(optionalWalletMigration, /left join public\.wallets w on w\.id = a\.wallet_id/);
+});
+
+test('unlinked eFootball players remain visible in roster and match snapshots', () => {
+  assert.match(optionalWalletMigration, /left join public\.profiles pr on pr\.id=sp\.user_id/);
+  assert.match(optionalWalletMigration, /a\.legal_name,'MatMove player'/);
+  assert.match(optionalWalletMigration, /left join public\.matmove_sports_applications a on a\.player_id=x\.id/);
+});
+
+test('Admin wallet linking requires an explicit identity check and a verified active SLE account', () => {
+  assert.match(optionalWalletMigration, /p_action='link_player_wallet'/);
+  assert.match(optionalWalletMigration, /IDENTITY_CHECK_REQUIRED/);
+  assert.match(optionalWalletMigration, /KYC_REQUIRED: MatMove KYC must be approved/);
+  assert.match(optionalWalletMigration, /SLE_WALLET_REQUIRED/);
+  assert.match(optionalWalletMigration, /identity_verified_at=now\(\),identity_verified_by=auth\.uid\(\)/);
+});
+
+test('Grand Final confirmation cannot announce an unlinked or unverified champion', () => {
+  assert.match(optionalWalletMigration, /v_match\.stage='grand_final'/);
+  assert.match(optionalWalletMigration, /WINNER_VERIFICATION_REQUIRED/);
+  assert.match(optionalWalletMigration, /identity_verified_at is null/);
+  assert.match(optionalWalletMigration, /lower\(coalesce\(v_kyc,'pending'\)\)<>'approved'/);
+});
+
+test('prize payments recheck winner identity, KYC, account activity and wallet status', () => {
+  assert.match(optionalWalletMigration, /PRIZE_VERIFICATION_REQUIRED/);
+  assert.match(optionalWalletMigration, /if v_status='paid' then/);
+  assert.match(optionalWalletMigration, /v_frozen or v_account_deleted_at is not null/);
+});
+
+test('optional wallet references must be both null or both linked and active eFootball IDs stay unique', () => {
+  assert.match(optionalWalletMigration, /matmove_sports_applications_wallet_link_pair_check/);
+  assert.match(optionalWalletMigration, /matmove_sports_players_wallet_link_pair_check/);
+  assert.match(optionalWalletMigration, /matmove_sports_applications_active_efootball_id_uidx/);
+  assert.match(optionalWalletMigration, /matmove_sports_players_active_efootball_id_uidx/);
+});
