@@ -75,7 +75,7 @@ test('Wallet Cards keeps provider identifiers off the card and opens a role-bran
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
 
   assert.doesNotMatch(source, /Get paid|setGetPaidOpen/);
-  assert.match(panel, /role=\{role\}/);
+  assert.match(panel, /sleWallet, usdWallet, role, onClose/);
   assert.doesNotMatch(source, /Monime UVAN|monime_uvan|pay\.monime\.io|Account ID:/);
   assert.doesNotMatch(source, /wallet\?\.monime_payment_url/);
   assert.match(panel, /MatMove Rider Get Paid/);
