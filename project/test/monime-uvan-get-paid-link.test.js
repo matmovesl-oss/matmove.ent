@@ -264,7 +264,7 @@ test('Rider, Driver and Merchant wallet action cards share a balanced mobile and
     readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
   ]);
   for (const page of pages) {
-    assert.match(page, /grid grid-cols-2 sm:grid-cols-4 gap-[34] w-full/);
+    assert.match(page, /grid grid-cols-2 sm:grid-cols-4 gap-4 w-full/);
     assert.match(page, /min-h-\[112px\]/);
     assert.match(page, /min-h-\[132px\]/);
   }
