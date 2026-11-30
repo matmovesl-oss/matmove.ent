@@ -269,8 +269,8 @@ begin
         v_competition_id, v_application.user_id, v_application.wallet_id,
         v_application.efootball_user_id, v_application.whatsapp_phone,
         'approved', auth.uid(),
-        case when v_application.user_id is not null then now() else null end,
-        case when v_application.user_id is not null then auth.uid() else null end
+        null,
+        null
       )
       on conflict (competition_id, user_id) do update
       set wallet_id = excluded.wallet_id,
