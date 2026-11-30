@@ -34,11 +34,11 @@ test('trip status combines with time filters and never mutates the original hist
   assert.deepEqual(rows,original);
 });
 
-test('TripHistory renders accessible recent/history and status selectors using the shared filter',async()=>{
+test('TripHistory renders accessible Active, Requests and History tabs with date-range filtering',async()=>{
   const fs=await import('node:fs/promises');
   const component=await fs.readFile('src/components/TripHistory.tsx','utf8');
   assert.match(component,/label:'Active'/);
-  assert.match(component,/label:'Pending'/);
+  assert.match(component,/label:'Requests'/);
   assert.match(component,/label:'History'/);
   assert.match(component,/isWithinDateRange\(t\.created_at,dateFrom,dateTo\)/);
   assert.match(component,/tripView==='active'/);
