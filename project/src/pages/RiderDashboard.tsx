@@ -928,7 +928,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 <button
                   onClick={() => setIsLoadModalOpen(true)}
                   disabled={!networkOnline || !canLoad || !hasSleAccount || isSettingUpWallet}
-                  className="p-4 sm:p-6 rounded-2xl bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"
+                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 px-3 py-4 text-center font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
                 >
                   <div className="p-3 bg-white rounded-full shadow-sm"><ArrowDownLeft size={24} /></div>
                   Load
@@ -937,21 +937,21 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 <button
                   onClick={() => setIsPayoutModalOpen(true)}
                   disabled={!networkOnline || !canSend || !hasSleAccount}
-                  className="p-4 sm:p-6 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"
+                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-50 px-3 py-4 text-center font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
                 >
-                  <ArrowUpRight size={24} /> Withdraw
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><ArrowUpRight size={24} /></div> Withdraw
                 </button>
 
                 <button
                   onClick={() => setIsTransferModalOpen(true)}
                   disabled={!networkOnline || !canSend || !hasSleAccount}
-                  className="p-4 sm:p-6 rounded-2xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"
+                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-purple-50 px-3 py-4 text-center font-bold text-purple-700 shadow-sm transition hover:bg-purple-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
                 >
                   <div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>
                   Transfer
                 </button>
 
-                <button type="button" onClick={() => setIsGetPaidOpen(true)} className="p-4 sm:p-6 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex flex-col items-center gap-3 font-bold"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
+                <button type="button" onClick={() => setIsGetPaidOpen(true)} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-indigo-50 px-3 py-4 text-center font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-100 hover:shadow-md active:scale-[.985] sm:min-h-[132px] sm:gap-3 sm:px-4"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
               </div>
             </div>
 
