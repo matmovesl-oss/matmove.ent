@@ -264,6 +264,6 @@ export function AuthCallbackPage() {
   }, [refreshSession, navigate]);
 
   return <AuthShell><AuthFormCard title={error ? 'Sign-in needs attention' : 'Completing sign-in'} subtitle="Your existing MatMove account and wallet stay linked.">
-    {error ? <><p role="alert">{error}</p><button className="primary-button mt-4" onClick={() => navigate('/login', {replace:true})}>Return to sign in</button></> : <p role="status">Please wait…</p>}
+    {error ? <><p role="alert">{error}</p><button className="primary-button mt-4" onClick={() => navigate('/login', {replace:true})}>Return to sign in</button><button className="mt-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700" onClick={() => navigate('/signup', {replace:true})}>Resend confirmation from sign-up</button></> : <p role="status">Please wait…</p>}
   </AuthFormCard></AuthShell>;
 }
