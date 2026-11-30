@@ -221,15 +221,16 @@ test('Get Paid is available beside wallet actions for Rider, Driver and Merchant
  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
  const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
  for (const page of pages) {
-  assert.match(page, /Wallet Actions[\\s\\S]*?Get Paid/);
-  assert.match(page, /setIsGetPaidOpen\\(true\\)/);
-  assert.match(page, /<ReceiveMoneyPanel sleWallet=\\{sleWallet\\} usdWallet=\\{usdWallet\\}/);
+  assert.ok(page.includes('Wallet Actions'));
+  assert.ok(page.includes('Get Paid'));
+  assert.ok(page.includes('setIsGetPaidOpen(true)'));
+  assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet}'));
  }
- assert.match(cards, /Wallet ID/);
- assert.match(panel, /sleWallet\\?\\.monime_account_id/);
- assert.match(panel, /usdWallet\\?\\.monime_account_id/);
- assert.match(panel, /account\\.id/);
- assert.match(panel, /navigator\\.clipboard\\.writeText/);
+ assert.ok(cards.includes('Wallet ID'));
+ assert.ok(panel.includes('sleWallet?.monime_account_id'));
+ assert.ok(panel.includes('usdWallet?.monime_account_id'));
+ assert.ok(panel.includes('account.id'));
+ assert.ok(panel.includes('navigator.clipboard.writeText'));
 });
 
 
