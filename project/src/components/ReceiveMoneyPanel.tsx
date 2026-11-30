@@ -11,7 +11,7 @@ type ReceiveLink = {
   smsReceiptsEnabled: boolean;
 };
 
-export default function ReceiveMoneyPanel({ sleWallet, role, onClose }: { sleWallet: any; role: 'rider' | 'driver' | 'merchant'; onClose: () => void }) {
+export default function ReceiveMoneyPanel({ sleWallet, usdWallet, role, onClose }: { sleWallet: any; usdWallet: any; role: 'rider' | 'driver' | 'merchant'; onClose: () => void }) {
   const [link, setLink] = useState<ReceiveLink | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -22,10 +22,9 @@ export default function ReceiveMoneyPanel({ sleWallet, role, onClose }: { sleWal
   const onCloseRef = useRef(onClose);
   const [error, setError] = useState('');
 
-  const available = Boolean(
-    sleWallet?.monime_account_id ||
-    sleWallet?.metadata?.monime_account_id
-  );
+  const sleAccountId = typeof (sleWallet?.monime_account_id || sleWallet?.metadata?.monime_account_id) === 'string' ? (sleWallet?.monime_account_id || sleWallet?.metadata?.monime_account_id) : null;
+  const usdAccountId = typeof (usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id) === 'string' ? (usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id) : null;
+  const available = Boolean(sleAccountId || usdAccountId);
 
   const refresh = useCallback(async () => {
     if (!available) return;
@@ -176,10 +175,37 @@ export default function ReceiveMoneyPanel({ sleWallet, role, onClose }: { sleWal
         </div>
         <div className="min-w-0 flex-1">
           <h3 id="receive-money-title" className="text-base font-extrabold">{roleTitle}</h3>
-          <p className="mt-1 text-sm leading-5 text-slate-600">Receive money securely into your MatMove SLE wallet.</p>
+          <p className="mt-1 text-sm leading-5 text-slate-600">Receive money into your MatMove SLE or USD wallet using your MoneyMe account details.</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close Get paid" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-slate-600"><X size={19}/></button>
         </div>
+      </div>
+
+      <div className="mt-4 space-y-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Your MoneyMe financial accounts</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Share the account ID for the currency you want to receive. These are your original MoneyMe FAC account IDs.</p>
+        </div>
+        {([
+          { currency: 'SLE', id: sleAccountId, label: 'SLE account' },
+          { currency: 'USD', id: usdAccountId, label: 'USD account' },
+        ] as const).map(account => (
+          <div key={account.currency} className="rounded-2xl border border-white/90 bg-white/75 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{account.label}</p>
+              <span className={account.id ? "rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700" : "rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"}>{account.id ? 'Available' : 'Not linked'}</span>
+            </div>
+            {account.id ? (
+              <>
+                <p className="mt-2 break-all font-mono text-base font-extrabold tracking-wide text-slate-900">{account.id}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void copy(account.id!, account.currency + ' FAC account ID')} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700"><Copy size={15}/>{copiedLabel === account.currency + ' FAC account ID' ? 'Copied ✓' : 'Copy account ID'}</button>
+                  <button type="button" onClick={() => { const text = 'My MatMove ' + account.currency + ' MoneyMe account ID: ' + account.id; if (navigator.share) void navigator.share({title:'MatMove receiving account',text}).catch((cause:any)=>{if(cause?.name!=='AbortError')setError('Unable to share account ID. Copy it instead.');}); else void copy(text,account.currency+' account details'); }} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3 py-2 text-sm font-bold text-white"><Share2 size={15}/>Share</button>
+                </div>
+              </>
+            ) : <p className="mt-2 text-sm text-slate-500">This currency account is not linked to your MatMove wallet yet. Contact support if you believe it should be available.</p>}
+          </div>
+        ))}
       </div>
 
       {monimePaymentUrl && (
