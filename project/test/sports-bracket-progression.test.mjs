@@ -36,7 +36,7 @@ test('player approvals, rejections and group seeding lock after bracket generati
 test('Admin eFootball manual registration accepts normalized SLE or USD wallet IDs but stores the SLE prize wallet', () => {
   const fix = readFileSync(new URL('../supabase/migrations/20261130110222_matmove_efootball_admin_wallet_lookup_v2.sql', import.meta.url), 'utf8');
   assert.match(fix, /lower\(regexp_replace\(btrim\(coalesce\(p_payload->>'wallet_lookup'/);
-  assert.match(fix, /lower\(w\.monime_account_id\)/);
+  assert.match(fix, /lower\(coalesce\(w\.monime_account_id/);
   assert.match(fix, /where w\.user_id = v_user_id\s+and w\.currency = 'SLE'/);
   assert.match(fix, /SLE_WALLET_REQUIRED/);
   assert.match(fix, /KYC_REQUIRED/);
