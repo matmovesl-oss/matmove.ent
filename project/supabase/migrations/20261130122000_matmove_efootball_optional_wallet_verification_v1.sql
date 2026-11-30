@@ -912,7 +912,7 @@ begin
     'prizes',coalesce((
       select jsonb_agg(to_jsonb(z) || jsonb_build_object(
         'player_name',(select coalesce(nullif(pr.full_name,''),concat_ws(' ',pr.first_name,pr.last_name),'Player') from public.matmove_sports_players x join public.profiles pr on pr.id=x.user_id where x.id=z.player_id),
-        'wallet_id',(select x.wallet_id from public.matmove_sports_players x where x.id=z.player_id)
+        'wallet_id',(select coalesce(w.monime_account_id,(select wu.monime_account_id from public.wallets wu where wu.user_id=x.user_id and wu.currency='USD' order by wu.created_at limit 1),w.id::text) from public.matmove_sports_players x left join public.wallets w on w.id=x.wallet_id where x.id=z.player_id)
       ) order by z.created_at desc)
       from public.matmove_sports_prizes z
       where p_competition_id is null or z.competition_id=p_competition_id
