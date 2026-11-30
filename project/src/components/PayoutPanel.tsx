@@ -293,7 +293,7 @@ export default function PayoutPanel({
                 setAmount(e.target.value);
                 resetQuote();
               }}
-              className="mt-1 w-full rounded-xl border p-3"
+              className="mt-1 w-full rounded-xl border p-3 text-black caret-black placeholder:text-slate-400"
             />
           </label>
 
