@@ -137,8 +137,6 @@ export default function ReceiveMoneyPanel({ sleWallet, usdWallet, role, onClose 
     }
   }
 
-  if (!available) return null;
-
   const roleTitle = role === 'driver' ? 'MatMove Driver Get Paid' : role === 'merchant' ? 'MatMove Merchant Get Paid' : 'MatMove Rider Get Paid';
 
   // The receiving alias comes from the authenticated wallet API, which verifies
