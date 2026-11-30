@@ -212,17 +212,25 @@ test('date-filtered transactions show every matching record rather than the five
   assert.match(source, /recent && !dateFilterActive \? dateRows\.slice\(0, 5\) : dateRows/);
 });
 
-test('Get Paid is placed beside wallet transfer actions and receives both original FAC account IDs for every role', async () => {
- const portal = await readFile(new URL('../src/components/PortalHome.tsx', import.meta.url), 'utf8');
+test('Get Paid is available beside wallet actions for Rider, Driver and Merchant and receives both FAC IDs', async () => {
+ const pages = await Promise.all([
+  readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
+ ]);
  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
  const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
- assert.match(portal, /Transfer<\/button>[\s\S]*?Get Paid<\/button>/);
- assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} usdWallet=\{usdWallet\}/);
- assert.doesNotMatch(cards, /ReceiveMoneyPanel|setGetPaidOpen/);
- assert.match(panel, /sleWallet\?\.monime_account_id/);
- assert.match(panel, /usdWallet\?\.monime_account_id/);
- assert.match(panel, /account\.id/);
- assert.match(panel, /navigator\.clipboard\.writeText/);
+ for (const page of pages) {
+  assert.ok(page.includes('Wallet Actions'));
+  assert.ok(page.includes('Get Paid'));
+  assert.ok(page.includes('setIsGetPaidOpen(true)'));
+  assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet}'));
+ }
+ assert.ok(cards.includes('Wallet ID'));
+ assert.ok(panel.includes('sleWallet?.monime_account_id'));
+ assert.ok(panel.includes('usdWallet?.monime_account_id'));
+ assert.ok(panel.includes('account.id'));
+ assert.ok(panel.includes('navigator.clipboard.writeText'));
 });
 
 
