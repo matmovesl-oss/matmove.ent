@@ -13,7 +13,8 @@ test('landing page account actions reach the real signup route', () => {
 });
 
 test('email signup validates the required identity fields before submission', () => {
-  assert.match(pages, /type="email" required autoComplete="email"/);
+  const signup = pages.slice(pages.indexOf('export function SignupPage()'));
+  assert.match(signup, /type="email" required autoComplete="email"/);
   assert.match(pages, /type="tel" required autoComplete="tel"/);
   assert.match(pages, /minLength=\{8\} autoComplete="new-password"/);
   assert.match(pages, /Passwords do not match/);
