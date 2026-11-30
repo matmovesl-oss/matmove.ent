@@ -890,7 +890,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
           <button onClick={() => setIsLoadModalOpen(true)} disabled={!canLoad || !hasSleAccount || isSettingUpWallet} className="bg-blue-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Load</button>
           <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canSend || !hasSleAccount} className="bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Payout</button>
           <button onClick={() => setIsTransferModalOpen(true)} disabled={!canSend || !hasSleAccount} className="bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-50">Transfer</button>
-          <button onClick={() => setIsGetPaidOpen(true)} className="bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Get Paid</button>
+          
         </div>
       </header>
 
@@ -1153,7 +1153,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
               <h3 className="text-xl font-bold text-slate-900 mb-2">Wallet Actions</h3>
               <p className="text-sm text-slate-500 mb-8">Load your wallet anytime. Verify your identity to transfer or withdraw.</p>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
                 <button
                   onClick={() => setIsLoadModalOpen(true)}
                   disabled={!canLoad || !hasSleAccount || isSettingUpWallet}
@@ -1179,6 +1179,14 @@ function RiderMain({ profile, wallet, activeSection }: any) {
                 >
                   <div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>
                   Transfer
+                </button>
+                
+                <button
+                  onClick={() => setIsGetPaidOpen(true)}
+                  className="p-4 sm:p-6 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex flex-col items-center gap-3 font-bold"
+                >
+                  <div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>
+                  Get Paid
                 </button>
               </div>
             </div>

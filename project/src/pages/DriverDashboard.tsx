@@ -16,6 +16,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import TripHistory from '@/components/TripHistory';
 
 import PayoutPanel from '@/components/PayoutPanel';
+import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { WalletTopUp } from '@/components/WalletTopUp';
@@ -187,6 +188,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
   const [isProcessingPayout, setIsProcessingPayout] = useState(false);
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isGetPaidOpen, setIsGetPaidOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState('');
   const [transferCurrency, setTransferCurrency] = useState<'SLE' | 'USD'>('SLE');
   const [transferError, setTransferError] = useState('');
@@ -727,10 +729,11 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
               </p>
             )}
 
-            <div className="grid grid-cols-3 gap-4 w-full">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
               <button onClick={() => setIsLoadModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="p-4 sm:p-6 rounded-2xl bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"><div className="p-3 bg-white rounded-full shadow-sm"><ArrowDownLeft size={24} /></div>Load</button>
               <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="p-4 sm:p-6 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"><ArrowUpRight size={24} /> Withdraw</button>
               <button onClick={() => setIsTransferModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="p-4 sm:p-6 rounded-2xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition flex flex-col items-center gap-3 font-bold disabled:opacity-50"><div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>Transfer</button>
+              <button type="button" onClick={() => setIsGetPaidOpen(true)} className="p-4 sm:p-6 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex flex-col items-center gap-3 font-bold"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
             </div>
           </div>
 
@@ -750,6 +753,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
         <PayoutPanel userId={profile.id} allowed={canTransact && hasSleAccount}
           onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
+
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role="driver" onClose={() => setIsGetPaidOpen(false)} />}
 
       {isTransferModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
