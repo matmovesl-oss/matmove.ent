@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { CarFront, ArrowRight, Mail, Lock, Phone, Eye, EyeOff, ShieldCheck, Zap, Fingerprint } from 'lucide-react';
 import { AuthShell, AuthFormCard, AuthBackButton } from '@/components/AuthShell';
 import { useAuth, customerPath } from '@/context/AuthContext';
-import { signInWithGoogle } from '@/services/authService';
+import { signInWithGoogle, resendSignupConfirmation } from '@/services/authService';
 import { supabase } from '@/lib/supabase';
 import { hasVerifiedPasswordRecovery } from '@/services/authRecoveryState';
 
@@ -53,7 +53,7 @@ export function LoginPage() {
         {authError && <p role="alert" className="mb-4 text-red-700">{authError}</p>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
-            <div className="input-field"><Mail size={17} /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
+            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
           </label>
           
           <label className="field">
@@ -88,8 +88,9 @@ export function SignupPage() {
   const [referral,setReferral]=useState(()=>{try{return new URLSearchParams(window.location.search).get('ref')||'';}catch{return '';}});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [resendBusy, setResendBusy] = useState(false);
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => { try { return new URLSearchParams(window.location.search).get('email') || ''; } catch { return ''; } });
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -112,31 +113,46 @@ export function SignupPage() {
     } finally { setBusy(false); }
   };
 
+  const handleResendConfirmation = async () => {
+    if (resendBusy) return;
+    if (!email.trim()) { setError('Enter your email address first.'); return; }
+    setResendBusy(true);
+    setError('');
+    try {
+      await resendSignupConfirmation(email);
+      setNotice('A fresh confirmation email has been sent. Open the newest MatMove email to finish creating your account.');
+    } catch (err: any) {
+      setError(err?.message || 'MatMove could not resend the confirmation email. Check the address and try again.');
+    } finally {
+      setResendBusy(false);
+    }
+  };
+
   return (
     <AuthShell>
       <AuthBackButton label="Back to welcome" onClick={() => navigate('/')} />
       <AuthFormCard title="Create your account" subtitle="Join MatMove in just a few steps.">
         <label className="mb-4 block text-sm font-semibold">Referral code (optional)<input aria-label="Signup referral code" value={referral} maxLength={30} autoComplete="off" onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="MM…" className="mt-1 min-h-11 w-full rounded-xl border p-3 text-base"/><span className="mt-1 block text-xs font-normal text-slate-500">Use a friend’s code when creating a new account. Rewards require verification and an active campaign.</span></label>{referral&&<button type="button" onClick={()=>setReferral('')} className="mb-3 min-h-11 text-sm font-semibold underline">Remove referral code</button>}
         <GoogleButton disabled={busy || loading} referral={referral}/>
-        {notice && <p role="status" className="mb-4 rounded-xl bg-green-50 p-4 text-green-800">{notice}</p>}
+        {notice && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900"><p>{notice}</p><button type="button" onClick={() => void handleResendConfirmation()} disabled={resendBusy || !email.trim()} className="mt-3 min-h-10 rounded-lg border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 disabled:opacity-50">{resendBusy ? 'Sending confirmation…' : 'Resend confirmation email'}</button></div>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
-            <div className="input-field"><Mail size={17} /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
+            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
           </label>
           <label className="field"><span>Phone number</span>
-            <div className="input-field"><Phone size={17} /><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000" /></div>
+            <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000" /></div>
           </label>
           <label className="field"><span>Password</span>
             <div className="input-field">
               <Lock size={17} />
-              <input type={showPass ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
+              <input type={showPass ? 'text' : 'password'} required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
               <button type="button" className="input-toggle absolute right-4 top-3.5 text-slate-400" onClick={() => setShowPass(!showPass)}>
                 {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
           </label>
           <label className="field"><span>Confirm password</span>
-            <div className="input-field"><Lock size={17} /><input type={showPass ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter password" /></div>
+            <div className="input-field"><Lock size={17} /><input type={showPass ? 'text' : 'password'} required minLength={8} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter password" /></div>
           </label>
           {error && <div className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">{error}</div>}
           <button className="primary-button full-button" type="submit" disabled={loading || busy}>
@@ -248,6 +264,6 @@ export function AuthCallbackPage() {
   }, [refreshSession, navigate]);
 
   return <AuthShell><AuthFormCard title={error ? 'Sign-in needs attention' : 'Completing sign-in'} subtitle="Your existing MatMove account and wallet stay linked.">
-    {error ? <><p role="alert">{error}</p><button className="primary-button mt-4" onClick={() => navigate('/login', {replace:true})}>Return to sign in</button></> : <p role="status">Please wait…</p>}
+    {error ? <><p role="alert">{error}</p><button className="primary-button mt-4" onClick={() => navigate('/login', {replace:true})}>Return to sign in</button><button className="mt-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700" onClick={() => navigate('/signup', {replace:true})}>Resend confirmation from sign-up</button></> : <p role="status">Please wait…</p>}
   </AuthFormCard></AuthShell>;
 }

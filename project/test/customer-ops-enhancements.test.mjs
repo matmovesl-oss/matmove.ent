@@ -34,12 +34,16 @@ test('trip status combines with time filters and never mutates the original hist
   assert.deepEqual(rows,original);
 });
 
-test('TripHistory renders accessible recent/history and status selectors using the shared filter',async()=>{
+test('TripHistory renders accessible Active, Requests and History tabs with date-range filtering',async()=>{
   const fs=await import('node:fs/promises');
   const component=await fs.readFile('src/components/TripHistory.tsx','utf8');
   assert.match(component,/label:'Active'/);
+  assert.match(component,/label:'Requests'/);
   assert.match(component,/label:'History'/);
-  assert.match(component,/filterTripHistory\(ownedTrips,period,statusFilter\)/);
+  assert.match(component,/isWithinDateRange\(t\.created_at,dateFrom,dateTo\)/);
+  assert.match(component,/tripView==='active'/);
+  assert.match(component,/tripView==='pending'/);
+  assert.match(component,/tripView==='history'/);
 });
 
 test('Merchant deletion is owner-scoped, reversible and hidden from every customer-facing catalogue',async()=>{
@@ -97,16 +101,17 @@ test('password recovery is offered at sign-in and passcode recovery remains sepa
   const login=auth.slice(auth.indexOf('export function LoginPage'),auth.indexOf('export function SignupPage'));
   const signup=auth.slice(auth.indexOf('export function SignupPage'),auth.indexOf('function GoogleButton'));
   assert.equal(login.includes('Forgot password?'),true);
-  assert.equal(login.includes('resetPassword(email)'),true);
-  assert.equal(login.includes('Forgot passcode?'),false);
+  assert.equal(login.includes("navigate('/forgot-password', { state: { email } })"),true);
+  assert.equal(login.includes('resetPassword(email)'),false);
+  assert.equal(login.includes('Forgot passcode?'),true);
   assert.equal(signup.includes('Forgot password?'),false);
   assert.equal(signup.includes('Forgot passcode?'),false);
   assert.equal(lock.includes('Forgot password?'),false);
   assert.equal(lock.includes('Forgot passcode?'),true);
   assert.equal(lock.includes('requestPasscodeReset(resetEmail)'),true);
   assert.equal(lock.includes('Your account password will not change'),true);
-  assert.equal(app.includes('path="/forgot-password"'),false);
-  assert.equal(app.includes('path="/forgot-passcode"'),false);
+  assert.equal(app.includes('path="/forgot-password"'),true);
+  assert.equal(app.includes('path="/forgot-passcode"'),true);
   assert.equal(app.includes('path="/reset-password"'),true);
   assert.equal(service.includes("customerAuthRedirect('/auth/callback?type=recovery&next=%2Freset-passcode')"),true);
   assert.equal(recovery.includes("customerPasscode(userId, 'recover', null, newPin)"),true);

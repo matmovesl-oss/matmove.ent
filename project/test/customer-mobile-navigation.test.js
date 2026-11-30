@@ -139,7 +139,7 @@ test('customer header keeps the bell beside Quick guide on Home and Account only
   assert.match(app, /\(activeSection==='home'\|\|activeSection==='account'\)&&\(/);
   assert.match(app, /header-notifications:/);
   assert.match(app, /Quick guide/);
-  assert.doesNotMatch(app, /const AccountIdentity =/);
+  assert.match(app, /const AccountIdentity = lazy\(/);
   assert.match(home, /Hello, \{name\}\./);
   assert.doesNotMatch(app, /Where to, \{profile\?\.first_name/);
 });

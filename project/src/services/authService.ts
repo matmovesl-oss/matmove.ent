@@ -74,6 +74,17 @@ export async function signUp(email: string, phone: string, password: string): Pr
   return data.session ? getCustomerSession() : null;
 }
 
+export async function resendSignupConfirmation(email: string): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) throw new Error('Enter your email address first.');
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: normalized,
+    options: { emailRedirectTo: customerAuthRedirect('/auth/callback') }
+  });
+  if (error) throw error;
+}
+
 export async function signIn(email: string, password: string): Promise<AuthSession> {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw error;
