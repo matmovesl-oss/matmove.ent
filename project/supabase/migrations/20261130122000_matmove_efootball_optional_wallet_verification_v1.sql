@@ -901,9 +901,9 @@ begin
     ),'[]'::jsonb),
     'matches',coalesce((
       select jsonb_agg(to_jsonb(m) || jsonb_build_object(
-        'player1_name',(select coalesce(nullif(pr.full_name,''),concat_ws(' ',pr.first_name,pr.last_name),'Player') from public.matmove_sports_players x join public.profiles pr on pr.id=x.user_id where x.id=m.player1_id),
-        'player2_name',(select coalesce(nullif(pr.full_name,''),concat_ws(' ',pr.first_name,pr.last_name),'Player') from public.matmove_sports_players x join public.profiles pr on pr.id=x.user_id where x.id=m.player2_id),
-        'winner_name',(select coalesce(nullif(pr.full_name,''),concat_ws(' ',pr.first_name,pr.last_name),'Player') from public.matmove_sports_players x join public.profiles pr on pr.id=x.user_id where x.id=m.winner_player_id)
+        'player1_name',(select coalesce(nullif(pr.full_name,''),nullif(concat_ws(' ',pr.first_name,pr.last_name),''),a.legal_name,'Player') from public.matmove_sports_players x left join public.profiles pr on pr.id=x.user_id left join public.matmove_sports_applications a on a.player_id=x.id where x.id=m.player1_id),
+        'player2_name',(select coalesce(nullif(pr.full_name,''),nullif(concat_ws(' ',pr.first_name,pr.last_name),''),a.legal_name,'Player') from public.matmove_sports_players x left join public.profiles pr on pr.id=x.user_id left join public.matmove_sports_applications a on a.player_id=x.id where x.id=m.player2_id),
+        'winner_name',(select coalesce(nullif(pr.full_name,''),nullif(concat_ws(' ',pr.first_name,pr.last_name),''),a.legal_name,'Player') from public.matmove_sports_players x left join public.profiles pr on pr.id=x.user_id left join public.matmove_sports_applications a on a.player_id=x.id where x.id=m.winner_player_id)
       ) order by case m.group_key when 'A' then 1 when 'B' then 2 else 3 end,m.stage,m.match_number)
       from public.matmove_sports_matches m
       where p_competition_id is null or m.competition_id=p_competition_id
