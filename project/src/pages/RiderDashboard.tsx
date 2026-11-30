@@ -8,6 +8,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import TripHistory from '@/components/TripHistory';
 import PayoutPanel from '@/components/PayoutPanel';
+import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { RideLocationPicker, TripLocations } from '@/components/RideLocationPicker';
 import { WalletTopUp } from '@/components/WalletTopUp';
 import { TransactionModal } from '@/components/TransactionModal';
@@ -166,6 +167,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isGetPaidOpen, setIsGetPaidOpen] = useState(false);
   const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
 
   useEffect(() => {
@@ -922,7 +924,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
               <h3 className="text-xl font-bold text-slate-900 mb-2">Wallet Actions</h3>
               <p className="text-sm text-slate-500 mb-8">Load your wallet anytime. Verify your identity to transfer or withdraw.</p>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
                 <button
                   onClick={() => setIsLoadModalOpen(true)}
                   disabled={!networkOnline || !canLoad || !hasSleAccount || isSettingUpWallet}
@@ -948,6 +950,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                   <div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>
                   Transfer
                 </button>
+
+                <button type="button" onClick={() => setIsGetPaidOpen(true)} className="p-4 sm:p-6 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex flex-col items-center gap-3 font-bold"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
               </div>
             </div>
 
@@ -963,6 +967,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       {isPayoutModalOpen && (
         <PayoutPanel userId={profile?.id} allowed={networkOnline && canSend && hasSleAccount} onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
+
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role="rider" onClose={() => setIsGetPaidOpen(false)} />}
 
       {isTransferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-900/60 p-2 backdrop-blur-sm">
