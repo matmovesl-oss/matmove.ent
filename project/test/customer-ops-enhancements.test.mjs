@@ -38,8 +38,12 @@ test('TripHistory renders accessible recent/history and status selectors using t
   const fs=await import('node:fs/promises');
   const component=await fs.readFile('src/components/TripHistory.tsx','utf8');
   assert.match(component,/label:'Active'/);
+  assert.match(component,/label:'Pending'/);
   assert.match(component,/label:'History'/);
-  assert.match(component,/filterTripHistory\(ownedTrips,period,statusFilter\)/);
+  assert.match(component,/isWithinDateRange\(t\.created_at,dateFrom,dateTo\)/);
+  assert.match(component,/tripView==='active'/);
+  assert.match(component,/tripView==='pending'/);
+  assert.match(component,/tripView==='history'/);
 });
 
 test('Merchant deletion is owner-scoped, reversible and hidden from every customer-facing catalogue',async()=>{
@@ -97,8 +101,9 @@ test('password recovery is offered at sign-in and passcode recovery remains sepa
   const login=auth.slice(auth.indexOf('export function LoginPage'),auth.indexOf('export function SignupPage'));
   const signup=auth.slice(auth.indexOf('export function SignupPage'),auth.indexOf('function GoogleButton'));
   assert.equal(login.includes('Forgot password?'),true);
-  assert.equal(login.includes('resetPassword(email)'),true);
-  assert.equal(login.includes('Forgot passcode?'),false);
+  assert.equal(login.includes("navigate('/forgot-password', { state: { email } })"),true);
+  assert.equal(login.includes('resetPassword(email)'),false);
+  assert.equal(login.includes('Forgot passcode?'),true);
   assert.equal(signup.includes('Forgot password?'),false);
   assert.equal(signup.includes('Forgot passcode?'),false);
   assert.equal(lock.includes('Forgot password?'),false);
