@@ -179,6 +179,7 @@ export default function ReceiveMoneyPanel({ sleWallet, usdWallet, role, onClose 
         </div>
       </div>
 
+      {copiedLabel && <div role="status" aria-live="polite" className="mb-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-bold text-emerald-800 shadow-lg"><ShieldCheck size={17}/> {copiedLabel} copied successfully</div>}
       <div className="mt-4 space-y-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Your MoneyMe financial accounts</p>
