@@ -6,7 +6,7 @@ import {
   IdCard,
   RefreshCw,
   Plus,
-  Eye, EyeOff, ChevronLeft, ChevronRight,
+  Eye, EyeOff, ChevronLeft, ChevronRight, Check,
 } from 'lucide-react';
 
 type Props = {
@@ -31,6 +31,20 @@ export default function WalletCards({
   const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(0);
   const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState('');
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  async function copyWalletId() {
+    if (!selectedAccount) return;
+    try {
+      await navigator.clipboard.writeText(selectedAccount.id);
+      setCopyFeedback('Wallet ID copied successfully.');
+    } catch {
+      setCopyFeedback('Copy is unavailable in this browser. Select the Wallet ID above to copy it.');
+    }
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopyFeedback(''), 2600);
+  }
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
   function move(index: number) {
@@ -156,7 +170,8 @@ export default function WalletCards({
             </div>
             <p className="mt-3 text-sm text-slate-600">This is the original FAC ID returned by MoneyMe for your verified financial account.</p>
             <p className="mt-4 break-all rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-base font-bold text-slate-900">{selectedAccount.id}</p>
-            <button type="button" onClick={() => { void navigator.clipboard.writeText(selectedAccount.id); }} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white"><IdCard size={17}/> Copy Wallet ID</button>
+            {copyFeedback && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{copyFeedback}</p>}
+            <button type="button" onClick={() => void copyWalletId()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition active:scale-[.98]">{copyFeedback.startsWith('Wallet ID copied') ? <Check size={17}/> : <IdCard size={17}/>} {copyFeedback.startsWith('Wallet ID copied') ? 'Copied!' : 'Copy Wallet ID'}</button>
           </section>
         </div>
       )}
