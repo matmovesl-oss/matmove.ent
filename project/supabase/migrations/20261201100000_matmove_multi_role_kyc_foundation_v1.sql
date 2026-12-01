@@ -132,6 +132,33 @@ where p.role in ('rider','driver','merchant')
   )
 on conflict (profile_id, role) do nothing;
 
+-- Preserve legacy pending KYC applications that have no role-scoped submission.
+-- They enter Admin review as submitted but cannot be approved until the required
+-- private documents and manual National ID verification are supplied.
+insert into public.kyc_submissions(
+  profile_id, target_role, status, submitted_at, details, rejection_reason, review_version
+)
+select
+  p.id,
+  p.role::public.user_role,
+  'submitted'::public.kyc_status,
+  coalesce(p.updated_at, p.created_at, now()),
+  jsonb_build_object(
+    'legacyImport', true,
+    'requiresDocumentReupload', true,
+    'legacyReviewNotice', 'Legacy KYC was pending, but the original document files could not be verified in private storage. Request new National ID front and back, a selfie, and any role-specific documents before approval.'
+  ),
+  null,
+  0
+from public.profiles p
+where p.role in ('rider','driver','merchant')
+  and p.kyc_status::text = 'pending'
+  and not exists (
+    select 1 from public.kyc_submissions existing
+    where existing.profile_id = p.id
+      and existing.target_role::text = p.role::text
+  );
+
 create or replace function public.matmove_customer_me()
 returns jsonb
 language plpgsql
@@ -1386,8 +1413,19 @@ begin
               ur.role::text as role,
               coalesce(
                 latest.status,
-                case when ur.role::text = p.role::text
-                  then coalesce(p.kyc_status::text, 'not_started')
+                case
+                  when ur.role::text = p.role::text
+                    and coalesce(p.kyc_status::text, 'not_started') = 'pending'
+                    and p.id_card_url is null
+                    and p.id_card_back_url is null
+                    and p.selfie_url is null
+                    and not exists (
+                      select 1 from public.kyc_submissions existing
+                      where existing.profile_id = p.id
+                        and existing.target_role::text = ur.role::text
+                    )
+                  then 'not_started'
+                  when ur.role::text = p.role::text then coalesce(p.kyc_status::text, 'not_started')
                   else 'not_started'
                 end
               ) as kyc_status
