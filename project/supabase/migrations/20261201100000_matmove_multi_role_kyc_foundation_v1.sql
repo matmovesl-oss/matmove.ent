@@ -1322,6 +1322,85 @@ begin
 end;
 $function$;
 
+create or replace function public.matmove_admin_customer_role_summaries(p_profile_ids uuid[])
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $roles$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not public.matmove_admin_can('customers') then
+    raise exception 'FORBIDDEN: Customer governance access is required.';
+  end if;
+
+  if coalesce(cardinality(p_profile_ids), 0) > 5000 then
+    raise exception 'INVALID: Request at most 5000 customer role summaries.';
+  end if;
+
+  select coalesce(
+    jsonb_object_agg(
+      p.id::text,
+      jsonb_build_object(
+        'activeRole', p.role::text,
+        'roles', (
+          select coalesce(
+            jsonb_agg(
+              jsonb_build_object(
+                'role', x.role,
+                'kycStatus', x.kyc_status,
+                'isActive', x.role = p.role::text
+              )
+              order by x.role = p.role::text desc, x.role
+            ),
+            '[]'::jsonb
+          )
+          from (
+            select
+              ur.role::text as role,
+              coalesce(
+                latest.status,
+                case when ur.role::text = p.role::text
+                  then coalesce(p.kyc_status::text, 'not_started')
+                  else 'not_started'
+                end
+              ) as kyc_status
+            from public.user_roles ur
+            left join lateral (
+              select s.status::text as status
+              from public.kyc_submissions s
+              where s.profile_id = p.id
+                and s.target_role::text = ur.role::text
+              order by s.created_at desc, s.id desc
+              limit 1
+            ) latest on true
+            where ur.profile_id = p.id
+              and ur.role::text in ('rider','driver','merchant')
+            union all
+            select
+              p.role::text,
+              coalesce(p.kyc_status::text, 'not_started')
+            where p.role::text in ('rider','driver','merchant')
+              and not exists (
+                select 1 from public.user_roles any_role
+                where any_role.profile_id = p.id
+              )
+          ) x
+        )
+      )
+    ),
+    '{}'::jsonb
+  )
+  into v_result
+  from public.profiles p
+  where p.id = any(coalesce(p_profile_ids, array[]::uuid[]));
+
+  return v_result;
+end;
+$roles$;
+
 revoke all on function public.matmove_customer_me() from public, anon;
 revoke all on function public.matmove_save_customer_account(text,text) from public, anon;
 revoke all on function public.matmove_customer_kyc_draft(text) from public, anon;
@@ -1333,6 +1412,7 @@ revoke all on function public.matmove_admin_record_verified_identity(uuid,uuid,t
 revoke all on function public.matmove_review_customer_kyc(uuid,uuid,bigint,text,text) from public, anon;
 revoke all on function public.matmove_set_active_customer_role(text) from public, anon;
 revoke all on function public.matmove_admin_kyc_queue_page(text,text,text,integer,integer) from public, anon;
+revoke all on function public.matmove_admin_customer_role_summaries(uuid[]) from public, anon;
 
 grant execute on function public.matmove_customer_me() to authenticated, service_role;
 grant execute on function public.matmove_save_customer_account(text,text) to authenticated, service_role;
@@ -1345,6 +1425,7 @@ grant execute on function public.matmove_admin_record_verified_identity(uuid,uui
 grant execute on function public.matmove_review_customer_kyc(uuid,uuid,bigint,text,text) to authenticated, service_role;
 grant execute on function public.matmove_set_active_customer_role(text) to authenticated, service_role;
 grant execute on function public.matmove_admin_kyc_queue_page(text,text,text,integer,integer) to authenticated, service_role;
+grant execute on function public.matmove_admin_customer_role_summaries(uuid[]) to authenticated, service_role;
 
 notify pgrst, 'reload schema';
 commit;
