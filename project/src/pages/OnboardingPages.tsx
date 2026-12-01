@@ -618,7 +618,7 @@ export function IdentityPage() {
             </div>
           </Field>
 
-          {!hideStandardIdFields && (
+          {(
             <>
             </>
           )}
