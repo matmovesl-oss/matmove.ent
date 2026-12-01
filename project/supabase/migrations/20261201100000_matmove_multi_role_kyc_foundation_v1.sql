@@ -15,6 +15,35 @@ begin
 
 begin;
 
+-- Store an Admin-verified National ID encrypted and outside customer-readable tables.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.matmove_verified_identities (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  source_submission_id uuid not null references public.kyc_submissions(id) on delete restrict,
+  national_id_ciphertext bytea not null,
+  national_id_fingerprint bytea not null unique,
+  national_id_last_four text not null,
+  verified_by uuid not null references auth.users(id) on delete restrict,
+  verified_at timestamptz not null default now()
+);
+revoke all on private.matmove_verified_identities from public, anon, authenticated, service_role;
+
+-- Generate the encryption/HMAC key once in Supabase Vault. It is never returned by an RPC.
+do $identity_key$
+begin
+  if to_regclass('vault.secrets') is not null
+     and not exists (select 1 from vault.secrets where name = 'matmove_kyc_nin_encryption_key') then
+    perform vault.create_secret(
+      encode(extensions.gen_random_bytes(32), 'hex'),
+      'matmove_kyc_nin_encryption_key',
+      'Encryption and keyed fingerprint key for MatMove Admin-verified National ID values'
+    );
+  end if;
+end;
+$identity_key$;
+
 alter table public.profiles
   add column if not exists kyc_rejection_reason text,
   add column if not exists kyc_reviewed_at timestamptz,
@@ -760,6 +789,89 @@ begin
 end;
 $function$;
 
+create or replace function public.matmove_admin_record_verified_identity(
+  p_profile uuid,
+  p_submission uuid,
+  p_national_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, vault, extensions
+as $function$
+declare
+  v_key text;
+  v_national_id text;
+  v_normalized text;
+  v_fingerprint bytea;
+  v_submission public.kyc_submissions%rowtype;
+begin
+  if auth.uid() is null or not public.matmove_admin_any(array['kyc']::text[]) then
+    raise exception 'FORBIDDEN: KYC review access is required.';
+  end if;
+
+  v_national_id := btrim(coalesce(p_national_id, ''));
+  v_normalized := upper(regexp_replace(v_national_id, '[[:space:]-]', '', 'g'));
+  if length(v_normalized) not between 5 and 64 then
+    raise exception 'INVALID: Enter the National ID number exactly as shown on the document.';
+  end if;
+
+  select * into v_submission
+  from public.kyc_submissions
+  where id = p_submission
+    and profile_id = p_profile
+    and target_role::text in ('rider','driver','merchant')
+    and status::text in ('submitted','under_review')
+  for update;
+
+  if not found then
+    raise exception 'CONFLICT: This role application is no longer awaiting review.';
+  end if;
+
+  select decrypted_secret into v_key
+  from vault.decrypted_secrets
+  where name = 'matmove_kyc_nin_encryption_key'
+  limit 1;
+
+  if v_key is null or length(v_key) < 32 then
+    raise exception 'UNAVAILABLE: National ID encryption is not configured. Contact the system owner.';
+  end if;
+
+  v_fingerprint := extensions.hmac(
+    convert_to(v_normalized, 'UTF8'),
+    convert_to(v_key, 'UTF8'),
+    'sha256'
+  );
+
+  insert into private.matmove_verified_identities (
+    profile_id, source_submission_id, national_id_ciphertext,
+    national_id_fingerprint, national_id_last_four, verified_by, verified_at
+  )
+  values (
+    p_profile, p_submission,
+    extensions.pgp_sym_encrypt(v_normalized, v_key, 'cipher-algo=aes256, compress-algo=0'),
+    v_fingerprint, right(v_normalized, 4), auth.uid(), now()
+  )
+  on conflict (profile_id) do update
+  set source_submission_id = excluded.source_submission_id,
+      national_id_ciphertext = excluded.national_id_ciphertext,
+      national_id_fingerprint = excluded.national_id_fingerprint,
+      national_id_last_four = excluded.national_id_last_four,
+      verified_by = excluded.verified_by,
+      verified_at = excluded.verified_at;
+
+  return jsonb_build_object(
+    'success', true,
+    'verified', true,
+    'maskedNationalId', '••••' || right(v_normalized, 4),
+    'sourceSubmissionId', p_submission
+  );
+exception
+  when unique_violation then
+    raise exception 'CONFLICT: This National ID is already linked to another MatMove identity.';
+end;
+$function$;
+
 create or replace function public.matmove_review_customer_kyc(
   p_profile uuid,
   p_submission uuid,
@@ -876,6 +988,15 @@ begin
        and not ('business_document' = any(v_types)) then
       raise exception 'INVALID: A business document is required for Merchant approval.';
     end if;
+  end if;
+
+  if p_decision = 'approved' and not exists (
+    select 1 from private.matmove_verified_identities i
+    where i.profile_id = v_profile.id
+      and i.source_submission_id = v_submission.id
+      and i.verified_by is not null
+  ) then
+    raise exception 'INVALID: An Admin must verify and record the National ID for this exact role application before approval.';
   end if;
 
   v_version := v_submission.review_version + 1;
@@ -1135,6 +1256,15 @@ begin
         'created_at', s.created_at,
         'review_version', s.review_version,
         'details', s.details,
+        'national_id_verified', exists (
+          select 1 from private.matmove_verified_identities i
+          where i.profile_id = p.id and i.source_submission_id = s.id
+        ),
+        'masked_national_id', (
+          select '••••' || i.national_id_last_four
+          from private.matmove_verified_identities i
+          where i.profile_id = p.id and i.source_submission_id = s.id
+        ),
         'profile', to_jsonb(p) - 'passcode'
       ) as row_value,
       s.submitted_at,
@@ -1172,6 +1302,7 @@ revoke all on function public.matmove_customer_kyc_draft() from public, anon;
 revoke all on function public.matmove_save_kyc_draft(bigint,text,jsonb,text) from public, anon;
 revoke all on function public.matmove_save_kyc_draft(bigint,text,jsonb) from public, anon;
 revoke all on function public.matmove_submit_customer_kyc(text,jsonb,jsonb) from public, anon;
+revoke all on function public.matmove_admin_record_verified_identity(uuid,uuid,text) from public, anon;
 revoke all on function public.matmove_review_customer_kyc(uuid,uuid,bigint,text,text) from public, anon;
 revoke all on function public.matmove_set_active_customer_role(text) from public, anon;
 revoke all on function public.matmove_admin_kyc_queue_page(text,text,text,integer,integer) from public, anon;
@@ -1183,6 +1314,7 @@ grant execute on function public.matmove_customer_kyc_draft() to authenticated, 
 grant execute on function public.matmove_save_kyc_draft(bigint,text,jsonb,text) to authenticated, service_role;
 grant execute on function public.matmove_save_kyc_draft(bigint,text,jsonb) to authenticated, service_role;
 grant execute on function public.matmove_submit_customer_kyc(text,jsonb,jsonb) to authenticated, service_role;
+grant execute on function public.matmove_admin_record_verified_identity(uuid,uuid,text) to authenticated, service_role;
 grant execute on function public.matmove_review_customer_kyc(uuid,uuid,bigint,text,text) to authenticated, service_role;
 grant execute on function public.matmove_set_active_customer_role(text) to authenticated, service_role;
 grant execute on function public.matmove_admin_kyc_queue_page(text,text,text,integer,integer) to authenticated, service_role;
