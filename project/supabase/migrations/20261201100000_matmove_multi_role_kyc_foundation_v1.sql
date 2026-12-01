@@ -1338,7 +1338,26 @@ begin
         'submitted_at', s.submitted_at,
         'created_at', s.created_at,
         'review_version', s.review_version,
-        'details', s.details,
+        'details',
+        case
+          when coalesce((s.details->>'requiresDocumentReupload')::boolean, false)
+            or not exists (
+              select 1
+              from public.kyc_documents d
+              join storage.objects o
+                on o.bucket_id = 'kyc-documents'
+               and o.name = d.storage_path
+              where d.submission_id = s.id
+            )
+          then coalesce(s.details, '{}'::jsonb) || jsonb_build_object(
+            'requiresDocumentReupload', true,
+            'legacyReviewNotice', coalesce(
+              nullif(s.details->>'legacyReviewNotice', ''),
+              'No verifiable private KYC documents are attached to this application. Request National ID front and back, a selfie, and any role-specific documents before approval.'
+            )
+          )
+          else s.details
+        end,
         'national_id_verified', exists (
           select 1 from private.matmove_verified_identities i
           where i.profile_id = p.id and i.source_submission_id = s.id
