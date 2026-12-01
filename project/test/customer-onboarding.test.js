@@ -157,7 +157,7 @@ test('existing Admin approval flow preserves document links and synchronizes the
 }));
 
 test('deactivated or unassigned staff cannot approve KYC, and a skipped KYC record cannot be approved from the old screen',()=>withDb(async f=>{
- await f.session(driver);await f.rpc('matmove_submit_customer_kyc',['driver',details('+23276000002'),await f.files(driver,['drivers_license_front','selfie'])]);
+ await f.session(driver);await f.rpc('matmove_submit_customer_kyc',['driver',details('+23276000002'),await f.files(driver,['identity_front','identity_back','drivers_license_front','selfie'])]);
  await f.session(admin);await f.pg.query("update test_staff_assignments set permissions='[]' where id=$1",[admin]);await f.pg.exec('set role authenticated');
  await assert.rejects(()=>f.pg.query("update profiles set kyc_status='approved' where id=$1",[driver]),/assigned KYC reviewer/);
  await f.pg.exec('reset role');await f.pg.query("update test_staff_assignments set permissions=$1::jsonb,is_active=false where id=$2",[JSON.stringify(["kyc"]),admin]);await f.pg.exec('set role authenticated');
@@ -169,8 +169,9 @@ test('deactivated or unassigned staff cannot approve KYC, and a skipped KYC reco
 
 test('legacy role trigger accepts secured onboarding with a real browser role and blocks direct changes, even for a legacy admin row',()=>withDb(async f=>{
  await f.session(driver);await f.pg.exec('set role authenticated');
- const result=await f.rpc('matmove_save_customer_account',['driver','+23276000002']);assert.deepEqual(result.roles,['driver']);
- await assert.rejects(()=>f.rpc('matmove_save_customer_account',['merchant','+23276000002']),/already assigned/);
+ const result=await f.rpc('matmove_save_customer_account',['driver','+23276000002']);assert.deepEqual(result.roles,['driver']);assert.equal(result.activeRole,'driver');
+ const added=await f.rpc('matmove_save_customer_account',['merchant','+23276000002']);assert.deepEqual(added.roles,['driver','merchant']);assert.equal(added.activeRole,'driver');
+ await f.rpc('matmove_save_customer_account',['merchant','+23276000002']);
  await assert.rejects(()=>f.pg.query("update profiles set role='admin' where id=$1",[driver]),/authorized server/);
  await f.session(admin);
  await assert.rejects(()=>f.pg.query("update profiles set role='merchant' where id=$1",[driver]),/authorized server/);
