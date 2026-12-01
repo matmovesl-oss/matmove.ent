@@ -184,7 +184,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   const {session:portalSession}=useAuth();
   const sectionOwner=portalSession?.user.id||'';
   const sessionUser=portalSession?.user;
-  const activeCustomerRole = portalSession?.activeRole && portalSession.roles.includes(portalSession.activeRole)
+  const activeCustomerRole = portalSession?.activeRole && portalSession?.roles?.includes(portalSession.activeRole)
     ? portalSession.activeRole : portalSession?.roles?.[0];
   const initialProfile=sessionUser?.id&&activeCustomerRole?{
     id:sessionUser.id,
