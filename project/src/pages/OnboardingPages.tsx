@@ -249,7 +249,7 @@ export function RoleSelectionPage() {
     ? session?.roleStatuses?.[selected] || (session?.activeRole === selected ? session.kycStatus : 'not_started')
     : 'not_started';
   const alreadyLinked = !!selected && !!session?.roles.includes(selected);
-  const awaitingReview = selectedStatus === 'submitted' || selectedStatus === 'under_review';
+  const awaitingReview = selectedStatus === 'pending' || selectedStatus === 'submitted' || selectedStatus === 'under_review';
   const roleApproved = selectedStatus === 'approved';
   const phoneLocked = !!session?.user.phone;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -314,7 +314,7 @@ export function RoleSelectionPage() {
   const statusText = (role: UserRole) => {
     const status = session?.roleStatuses?.[role] || (session?.activeRole===role ? session.kycStatus : 'not_started');
     if (status === 'approved') return 'KYC approved';
-    if (status === 'submitted' || status === 'under_review') return 'Awaiting Admin review';
+    if (status === 'pending' || status === 'submitted' || status === 'under_review') return 'Awaiting Admin review';
     if (status === 'rejected' || status === 'resubmission_required') return 'Action required';
     return session?.roles.includes(role) ? 'Verification not completed' : 'Not added to account';
   };
@@ -1278,7 +1278,7 @@ export function SubmittedPage() {
   const role = getActiveRole();
   const status = session?.roleStatuses?.[role] || (session?.activeRole === role ? session.kycStatus : 'submitted');
   const activeRole = session?.activeRole || session?.roles[0] || role;
-  const awaiting = status === 'submitted' || status === 'under_review';
+  const awaiting = status === 'pending' || status === 'submitted' || status === 'under_review';
   const approved = status === 'approved';
   const portalPath = '/customer/' + activeRole;
 
