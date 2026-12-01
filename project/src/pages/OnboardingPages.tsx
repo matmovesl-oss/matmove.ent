@@ -1090,7 +1090,7 @@ export function ReviewPage() {
       }));
       const result = await supabase.rpc('matmove_submit_customer_kyc', {
         p_role: role,
-        p_details: { ...info, phone: displayPhone, idType: currentIdType, idIssuingCountry: identity.idIssuingCountry || 'Sierra Leone',
+        p_details: { ...info, phone: displayPhone, idType: identity.idType || 'National ID', idIssuingCountry: identity.idIssuingCountry || 'Sierra Leone',
           idExpiryDate: identity.idExpiryDate || '', vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
           operatingRegion: vehicle.region, driverLicenseNumber: driver.licenseNumber || '',
           driverLicenseClass: driver.licenseClass || '', businessName: merchant.businessName || '',
