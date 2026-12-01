@@ -38,7 +38,8 @@ export function KycWorkspace({children}: {children: ReactNode}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [ready, setReady] = useState(false);
-  const [locked, setLocked] = useState(session?.kycStatus === 'approved');
+  const [locked, setLocked] = useState(false);
+  const [roleKycStatus, setRoleKycStatus] = useState<string>('not_started');
   const [error, setError] = useState('');
   const [saveStatus, setSaveStatus] = useState('Loading saved progress…');
   const [reload, setReload] = useState(0);
@@ -46,9 +47,12 @@ export function KycWorkspace({children}: {children: ReactNode}) {
   const version = useRef(0), savedDigest = useRef(''), paused = useRef(false), finished = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null), mounted = useRef(true), saveFailed = useRef(false);
   const step = useRef('personal');
-  const userId = session?.user.id || '', role = session?.roles[0] || '';
+  const storedTargetRole = sessionStorage.getItem('ob_role');
+  const role = (storedTargetRole === 'rider' || storedTargetRole === 'driver' || storedTargetRole === 'merchant')
+    ? storedTargetRole : session?.activeRole || session?.roles[0] || '';
+  const userId = session?.user.id || '';
   step.current = location.pathname.split('/').pop() || 'personal';
-  const portal = `/customer/${role}`;
+  const portal = '/customer/' + (session?.activeRole || session?.roles[0] || role);
 
   useEffect(() => {
     mounted.current = true;
@@ -59,11 +63,12 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     let active = true;
     setReady(false); setError(''); paused.current = true; finished.current = false; saveFailed.current = false;
     void (async () => {
-      const result = await supabase.rpc('matmove_customer_kyc_draft');
+      const result = await supabase.rpc('matmove_customer_kyc_draft', {p_role: role});
       if (result.error) throw new Error(result.error.message);
       if (!active) return;
       const record = result.data;
       if (!record || record.role !== role) throw new Error('The saved verification account could not be confirmed.');
+      setRoleKycStatus(record.status || 'not_started');
       setLocked(record.locked === true);
       version.current = Number(record.version);
       if (!Number.isSafeInteger(version.current) || version.current < 0) throw new Error('The saved draft version is invalid.');
@@ -99,7 +104,7 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     if (digest === savedDigest.current) return;
     const work = (async () => {
       if (mounted.current) setSaveStatus('Saving progress…');
-      const result = await supabase.rpc('matmove_save_kyc_draft', {p_expected: version.current, p_step: step.current, p_payload: payload});
+      const result = await supabase.rpc('matmove_save_kyc_draft', {p_expected: version.current, p_step: step.current, p_payload: payload, p_role: role});
       if (result.error) throw new Error(result.error.message);
       const next = Number(result.data?.version);
       if (!Number.isSafeInteger(next) || next !== version.current + 1) throw new Error('Draft saving was not confirmed. Reload your saved draft.');
@@ -123,8 +128,10 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     if (!ready || locked) return;
     const timer = window.setInterval(() => { void persist().catch(() => {}); }, 1200);
     const statusTimer = window.setInterval(() => {
-      void supabase.from('profiles').select('kyc_status').eq('id', userId).single().then(({data}) => {
-        if (mounted.current && data?.kyc_status === 'approved') { paused.current = true; setLocked(true); void refreshSession().catch(() => {}); }
+      void supabase.from('kyc_submissions').select('status').eq('profile_id', userId).eq('target_role', role).order('created_at', {ascending:false}).limit(1).maybeSingle().then(({data}) => {
+        if (!mounted.current || !data?.status) return;
+        setRoleKycStatus(data.status);
+        if (['approved','submitted','under_review'].includes(data.status)) { paused.current = true; setLocked(true); void refreshSession().catch(() => {}); }
       });
     }, 10000);
     return () => { window.clearInterval(timer); window.clearInterval(statusTimer); };
@@ -136,7 +143,11 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     try { paused.current = true; await persist(true); navigate(portal); }
     catch { /* Keep the form open and show the save error. */ }
   };
-  if (locked) return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">Verified identity — locked</h1><p>Your identity is approved. Contact MatMove support or an administrator for changes.</p><button className="primary-button" onClick={() => navigate(portal)}>Access dashboard</button></div>;
+  if (locked) {
+    const approved = roleKycStatus === 'approved';
+    const awaiting = roleKycStatus === 'submitted' || roleKycStatus === 'under_review';
+    return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">{approved ? 'Role verification approved' : 'Role verification submitted'}</h1><p>{approved ? 'Your ' + role + ' verification is approved. You can return to MatMove.' : awaiting ? 'Your ' + role + ' application is awaiting MatMove Admin review. You will receive an update when a decision is recorded.' : 'This role verification is locked. Contact MatMove support for assistance.'}</p><button className="primary-button" onClick={() => navigate(portal)}>{approved ? 'Return to MatMove' : 'Return to current dashboard'}</button></div>;
+  }
   return <KycDraftContext.Provider value={{beforeSubmit, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
     <div className="sticky top-0 z-40 border-b bg-white p-3 shadow-sm"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-slate-600">{saveStatus}</p>
