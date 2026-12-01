@@ -1297,14 +1297,12 @@ export function ReviewPage() {
 export function SubmittedPage() {
   const { session } = useAuth();
   const navigate = useNavigate();
-  const role = session?.roles[0] || getActiveRole();
-
-  const portalPath =
-    role === 'driver'
-      ? '/customer/driver'
-      : role === 'merchant'
-        ? '/customer/merchant'
-        : '/customer/rider';
+  const role = getActiveRole();
+  const status = session?.roleStatuses?.[role] || (session?.activeRole === role ? session.kycStatus : 'submitted');
+  const activeRole = session?.activeRole || session?.roles[0] || role;
+  const awaiting = status === 'submitted' || status === 'under_review';
+  const approved = status === 'approved';
+  const portalPath = '/customer/' + activeRole;
 
   return (
     <OnboardingShell step={7}>
@@ -1314,23 +1312,24 @@ export function SubmittedPage() {
         </div>
 
         <h2 className="text-3xl font-bold mb-3">
-          Welcome to MatMove!
+          {approved ? 'Role verified' : 'Application received'}
         </h2>
 
         <p className="text-slate-500 mb-10">
-          Your verification details have been saved. You can now access your dashboard.
-          {role !== 'rider' &&
-            " Approval pending: your wallet features unlock after your documents are approved."}
+          {approved
+            ? 'Your ' + role + ' verification is approved.'
+            : awaiting
+              ? 'Your ' + role + ' application has been submitted for manual MatMove Admin review. We will update your account when a decision is recorded.'
+              : 'Your verification information has been saved. You can check the status from your MatMove account.'}
+          {!approved && ' You can continue using services already approved on your account.'}
         </p>
 
         <button
           type="button"
           className="primary-button w-full py-4"
-          onClick={() => {
-            navigate(portalPath, { replace: true });
-          }}
+          onClick={() => navigate(portalPath, { replace: true })}
         >
-          Access dashboard
+          Return to MatMove
         </button>
       </div>
     </OnboardingShell>
