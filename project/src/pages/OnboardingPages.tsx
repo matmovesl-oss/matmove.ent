@@ -579,30 +579,17 @@ export function IdentityPage() {
   const updateMerchant = (field: string, value: string) =>
     setMerchant({ ...merchant, [field]: value });
 
-  const idTypes =
-    role === 'driver'
-      ? ["Driver's License"]
-      : role === 'merchant'
-        ? ['National ID', 'Passport', 'Business Registration']
-        : ['National ID', 'Passport'];
-
-  const currentIdType =
-    identity.idType && idTypes.includes(identity.idType)
-      ? identity.idType
-      : idTypes[0];
+  // National ID is the identity document for every Sierra Leone role.
+  // Driver's licence and business-registration documents are additional role documents.
+  const idTypes = ['National ID'];
+  const currentIdType = 'National ID';
 
   const isDigitalMerchant =
     role === 'merchant' &&
     merchant.infrastructure === 'Digital / Online Only';
 
-  const hideStandardIdFields =
-    (role === 'driver' && currentIdType === "Driver's License") ||
-    (role === 'merchant' && currentIdType === 'Business Registration');
-
   useEffect(() => {
-    if (identity.idType !== currentIdType) {
-      updateId('idType', currentIdType);
-    }
+    if (identity.idType !== currentIdType) updateId('idType', currentIdType);
   }, [identity.idType, currentIdType]);
 
   return (
@@ -633,22 +620,6 @@ export function IdentityPage() {
 
           {!hideStandardIdFields && (
             <>
-              <Field label="ID number">
-                <input
-                  className="ob-input"
-                  value={identity.idNumber ?? ''}
-                  onChange={(e) => updateId('idNumber', e.target.value)}
-                />
-              </Field>
-
-              <Field label="ID expiry date">
-                <input
-                  className="ob-input"
-                  type="date"
-                  value={identity.idExpiryDate ?? ''}
-                  onChange={(e) => updateId('idExpiryDate', e.target.value)}
-                />
-              </Field>
             </>
           )}
 
@@ -1119,7 +1090,8 @@ export function ReviewPage() {
       }));
       const result = await supabase.rpc('matmove_submit_customer_kyc', {
         p_role: role,
-        p_details: { ...info, phone: displayPhone, vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
+        p_details: { ...info, phone: displayPhone, idType: currentIdType, idIssuingCountry: identity.idIssuingCountry || 'Sierra Leone',
+          idExpiryDate: identity.idExpiryDate || '', vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
           operatingRegion: vehicle.region, driverLicenseNumber: driver.licenseNumber || '',
           driverLicenseClass: driver.licenseClass || '', businessName: merchant.businessName || '',
           businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '',
