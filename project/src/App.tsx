@@ -194,7 +194,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
     last_name:sessionUser.lastName||'',
     full_name:[sessionUser.firstName,sessionUser.lastName].filter(Boolean).join(' '),
     role:activeCustomerRole,
-    kyc_status:portalSession.kycStatus||'not_started'
+    kyc_status:portalSession?.kycStatus||'not_started'
   }:null;
 
   const [profile, setProfile] =
