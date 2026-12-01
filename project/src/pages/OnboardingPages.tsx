@@ -762,62 +762,17 @@ export function DocumentsPage() {
       Partial<MerchantInfo> & { infrastructure?: string }
     >('ob_merchant', {});
 
-  let displayDocs: {
-    id: string;
-    label: string;
-    required: boolean;
-  }[] = [];
-
-  if (role === 'driver') {
-    displayDocs = [
-      {
-        id: 'license_doc',
-        label: "Driver's License",
-        required: true
-      }
-    ];
-  } else if (role === 'merchant') {
-    if (merchant.infrastructure === 'Digital / Online Only') {
-      displayDocs = [
-        {
-          id: 'id_front',
-          label: 'Identity Card (Front)',
-          required: true
-        },
-        {
-          id: 'id_back',
-          label: 'Identity Card (Back)',
-          required: true
-        }
-      ];
-    } else {
-      displayDocs = [
-        {
-          id: 'business_doc',
-          label: 'Business Registration Document',
-          required: true
-        },
-        {
-          id: 'business_doc_2',
-          label: 'Additional Document (Optional)',
-          required: false
-        }
-      ];
-    }
-  } else {
-    displayDocs = [
-      {
-        id: 'id_front',
-        label: 'National ID (Front)',
-        required: true
-      },
-      {
-        id: 'id_back',
-        label: 'National ID (Back)',
-        required: true
-      }
-    ];
-  }
+  const displayDocs: { id: string; label: string; required: boolean }[] = [
+    { id: 'id_front', label: 'National ID (Front)', required: true },
+    { id: 'id_back', label: 'National ID (Back)', required: true },
+    ...(role === 'driver' ? [
+      { id: 'license_doc', label: "Driver's License (Front)", required: true }
+    ] : []),
+    ...(role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? [
+      { id: 'business_doc', label: 'Business Registration Document', required: true },
+      { id: 'business_doc_2', label: 'Additional Business Document (Optional)', required: false }
+    ] : [])
+  ];
 
   const [docs, setDocs] =
     useOnboardingState<Record<string, any>>('ob_docs', {});
@@ -1138,14 +1093,16 @@ export function ReviewPage() {
 
   const handleFinalSubmit = async () => {
     if (isSubmitting || loading) return;
-    if (session?.kycStatus === 'approved') { setSubmitError('Your verified identity is locked. Contact MatMove support for changes.'); return; }
+    const roleStatus = session?.roleStatuses?.[role] || (session?.activeRole === role ? session.kycStatus : 'not_started');
+    if (roleStatus === 'approved') { setSubmitError('Your ' + role + ' verification is already approved. Contact MatMove support for changes.'); return; }
+    if (roleStatus === 'submitted' || roleStatus === 'under_review') { setSubmitError('Your ' + role + ' application is already awaiting Admin review.'); return; }
     if (!session) { navigate('/login'); return; }
     if (!displayPhone) { setSubmitError('Please complete your phone number in Personal information.'); return; }
     setIsSubmitting(true); setSubmitError('');
     try {
       await draft.beforeSubmit();
       const userId = session.user.id;
-      const required = role === 'driver' ? ['license_doc'] : role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? ['business_doc'] : ['id_front', 'id_back'];
+      const required = ['id_front', 'id_back', ...(role === 'driver' ? ['license_doc'] : []), ...(role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? ['business_doc'] : [])];
       for (const key of required) await verifyKycDocument(docs[key], userId);
       await verifyKycDocument(selfieData, userId);
       const canonicalType: Record<string,string> = { id_front:'identity_front', id_back:'identity_back', license_doc:'drivers_license_front', business_doc:'business_document', business_doc_2:'business_document' };
@@ -1157,8 +1114,11 @@ export function ReviewPage() {
       const result = await supabase.rpc('matmove_submit_customer_kyc', {
         p_role: role,
         p_details: { ...info, phone: displayPhone, vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
-          driverLicenseNumber: driver.licenseNumber || identity.idNumber || '', businessName: merchant.businessName || '',
-          businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '' },
+          operatingRegion: vehicle.region, driverLicenseNumber: driver.licenseNumber || '',
+          driverLicenseClass: driver.licenseClass || '', businessName: merchant.businessName || '',
+          businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '',
+          businessAddress: merchant.businessAddress || '', authRepName: merchant.authRepName || '',
+          authRepPhone: merchant.authRepPhone || '' },
         p_documents: documents
       });
       if (result.error || result.data?.success !== true) throw new Error(result.error?.message || 'Verification submission was not confirmed. Retry without creating another account.');
