@@ -55,6 +55,7 @@ import { ForgotPasswordPage, ForgotPasscodePage } from '@/pages/PasswordPages';
 
 import {
   UserCircle,
+  Users,
   Gift,
   LogOut,
   Globe,
