@@ -72,9 +72,15 @@ export function KycWorkspace({children}: {children: ReactNode}) {
       setLocked(record.locked === true);
       version.current = Number(record.version);
       if (!Number.isSafeInteger(version.current) || version.current < 0) throw new Error('The saved draft version is invalid.');
+      const priorLocalRole = sessionStorage.getItem('ob_local_role');
+      if (priorLocalRole !== role) {
+        KYC_DRAFT_KEYS.forEach(key => sessionStorage.removeItem(key));
+        sessionStorage.removeItem('ob_local_updated_at');
+        sessionStorage.setItem('ob_local_role', role);
+      }
       const localTime = Number(sessionStorage.getItem('ob_local_updated_at') || 0);
       const serverTime = Date.parse(record.updatedAt || '') || 0;
-      const hasLocal = KYC_DRAFT_KEYS.some(key => sessionStorage.getItem(key));
+      const hasLocal = priorLocalRole === role && KYC_DRAFT_KEYS.some(key => sessionStorage.getItem(key));
       const restore = reload > 0 || (!hasLocal && record.payload) || (serverTime > 0 && serverTime >= localTime);
       if (!record.locked && restore) {
         for (const key of KYC_DRAFT_KEYS) {
