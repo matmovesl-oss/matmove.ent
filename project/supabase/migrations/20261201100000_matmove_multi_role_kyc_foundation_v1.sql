@@ -207,6 +207,17 @@ begin
           limit 1
         ),
         case
+          when r.role::text = p.role::text
+            and coalesce(p.kyc_status::text, 'not_started') = 'pending'
+            and p.id_card_url is null
+            and p.id_card_back_url is null
+            and p.selfie_url is null
+            and not exists (
+              select 1 from public.kyc_submissions existing
+              where existing.profile_id = p.id
+                and existing.target_role::text = r.role::text
+            )
+          then 'not_started'
           when r.role::text = p.role::text then coalesce(p.kyc_status::text, 'not_started')
           else 'not_started'
         end
@@ -218,7 +229,20 @@ begin
 
   if not (v_role_statuses ? p.role::text) then
     v_role_statuses := v_role_statuses || jsonb_build_object(
-      p.role::text, coalesce(p.kyc_status::text, 'not_started')
+      p.role::text,
+      case
+        when coalesce(p.kyc_status::text, 'not_started') = 'pending'
+          and p.id_card_url is null
+          and p.id_card_back_url is null
+          and p.selfie_url is null
+          and not exists (
+            select 1 from public.kyc_submissions existing
+            where existing.profile_id = p.id
+              and existing.target_role::text = p.role::text
+          )
+        then 'not_started'
+        else coalesce(p.kyc_status::text, 'not_started')
+      end
     );
   end if;
 
