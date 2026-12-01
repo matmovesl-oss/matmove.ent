@@ -15,8 +15,8 @@ async function fixture(){
  create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
  insert into vault.secrets values('matmove_kyc_nin_encryption_key');
  insert into vault.decrypted_secrets values('matmove_kyc_nin_encryption_key','test-only-kyc-encryption-key-not-for-production-123456789');
- create function extensions.pgp_sym_encrypt(text,text,text) returns bytea language sql immutable as $select convert_to($1,'UTF8')$;
- create function extensions.hmac(bytea,bytea,text) returns bytea language sql immutable as $select decode(md5(encode($1,'hex')||encode($2,'hex')),'hex')$;
+ create function extensions.pgp_sym_encrypt(text,text,text) returns bytea language sql immutable as 'select convert_to(''test-encrypted:''||$1,''UTF8'')';
+ create function extensions.hmac(bytea,bytea,text) returns bytea language sql immutable as 'select decode(md5(encode($1,''hex'')||encode($2,''hex'')),''hex'')';
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
  create type user_role as enum('rider','driver','merchant','admin','corporate');
