@@ -346,6 +346,16 @@ begin
         phone = coalesce(nullif(phone,''), v_phone),
         phone_number = coalesce(nullif(phone_number,''), v_phone),
         role = v_active_role,
+        kyc_status = case
+          when p.role is null
+            and coalesce(p.kyc_status::text, 'pending') = 'pending'
+            and p.id_card_url is null
+            and p.id_card_back_url is null
+            and p.selfie_url is null
+            and not exists (select 1 from public.kyc_submissions existing where existing.profile_id = u.id)
+          then 'not_started'
+          else p.kyc_status
+        end,
         customer_onboarding_role = coalesce(customer_onboarding_role, v_active_role),
         customer_account_started_at = coalesce(customer_account_started_at, now()),
         updated_at = now()
