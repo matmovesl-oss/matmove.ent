@@ -34,7 +34,7 @@ revoke all on function public.matmove_customer_phone_match(text) from public, an
 begin;
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+-- Do not change existing private-schema grants; lock down only the new identity table below.
 
 create table if not exists private.matmove_verified_identities (
   profile_id uuid primary key references public.profiles(id) on delete cascade,
