@@ -7,7 +7,7 @@ test('customer role selection validates and formats Sierra Leone phone numbers b
  const page=src.slice(src.indexOf('export function RoleSelectionPage'),src.indexOf('export function PersonalInfoPage'));
  assert.match(src,/import \{ normalizeCustomerPhone \} from '\.\.\/\.\.\/shared\/customer-access\.js'/);
  assert.match(page,/normalizeCustomerPhone\(phone\)/);
- assert.match(page,/disabled=\{!selected \|\| !phone\.trim\(\) \|\| !phoneIsValid/);
+ assert.match(page,/disabled=\{!selected \|\| \(!phoneLocked && \(!phone\.trim\(\) \|\| !phoneIsValid\)\) \|\| busy \|\| loading/);
  assert.match(page,/onBlur=\{\(\) => \{ setPhoneTouched\(true\); setPhone\(current => formatSierraLeonePhone\(current\)\); \}\}/);
  assert.match(page,/Use your Sierra Leone mobile number/);
  assert.match(page,/aria-invalid=\{!!phoneValidationMessage\}/);
