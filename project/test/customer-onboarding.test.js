@@ -109,6 +109,45 @@ test('drivers and merchants may finish onboarding but all wallet movement remain
  }
 }));
 
+test('one MatMove identity keeps independent Rider and Driver KYC approvals and switches safely',()=>withDb(async f=>{
+ await f.session(rider);
+ const account=await f.rpc('matmove_save_customer_account',['rider','+23276000001']);
+ assert.equal(account.activeRole,'rider');
+ const riderDocs=await f.files(rider,['identity_front','identity_back','selfie']);
+ const riderSubmission=await f.rpc('matmove_submit_customer_kyc',['rider',details(),riderDocs]);
+ assert.equal(riderSubmission.kyc_status,'submitted');
+
+ await f.session(admin);
+ const riderReview=await f.rpc('matmove_review_customer_kyc',[rider,riderSubmission.kyc_submission_id,0,'approved','']);
+ assert.equal(riderReview.status,'approved');
+
+ await f.session(rider);
+ const driverRole=await f.rpc('matmove_save_customer_account',['driver','+23276000001']);
+ assert.deepEqual(driverRole.roles,['rider','driver']);
+ assert.equal(driverRole.activeRole,'rider');
+ const driverDocs=await f.files(rider,['identity_front','identity_back','drivers_license_front','selfie']);
+ const driverSubmission=await f.rpc('matmove_submit_customer_kyc',['driver',details(),driverDocs]);
+ assert.equal(driverSubmission.kyc_status,'submitted');
+ const afterDriverSubmit=await f.rpc('matmove_customer_me');
+ assert.equal(afterDriverSubmit.activeRole,'rider');
+ assert.equal(afterDriverSubmit.roleStatuses.rider,'approved');
+ assert.equal(afterDriverSubmit.roleStatuses.driver,'submitted');
+ assert.equal((await f.pg.query('select kyc_status from profiles where id=$1',[rider])).rows[0].kyc_status,'approved');
+
+ await f.session(admin);
+ const driverReview=await f.rpc('matmove_review_customer_kyc',[rider,driverSubmission.kyc_submission_id,0,'approved','']);
+ assert.equal(driverReview.status,'approved');
+ await f.session(rider);
+ const activated=await f.rpc('matmove_set_active_customer_role',['driver']);
+ assert.equal(activated.activeRole,'driver');
+ assert.deepEqual(activated.roles,['driver','rider']);
+ assert.equal(activated.roleStatuses.rider,'approved');
+ assert.equal(activated.roleStatuses.driver,'approved');
+ const profile=(await f.pg.query('select role,kyc_status from profiles where id=$1',[rider])).rows[0];
+ assert.deepEqual(profile,{role:'driver',kyc_status:'approved'});
+ assert.equal((await f.pg.query('select count(*)::int as n from user_roles where profile_id=$1',[rider])).rows[0].n,2);
+}));
+
 test('browser writes cannot forge verification, customer roles or approval receipts',()=>withDb(async f=>{
  await f.session(rider);await f.rpc('matmove_save_customer_account',['rider','+23276000001']);await f.pg.exec('set role authenticated');
  await assert.rejects(()=>f.pg.query("update profiles set kyc_status='approved' where id=$1",[rider]),/authorized server/);
