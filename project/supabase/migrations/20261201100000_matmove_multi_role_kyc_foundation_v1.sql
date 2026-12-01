@@ -15,9 +15,35 @@ begin
 
 begin;
 
+alter table public.profiles
+  add column if not exists kyc_rejection_reason text,
+  add column if not exists kyc_reviewed_at timestamptz,
+  add column if not exists kyc_reviewed_by uuid,
+  add column if not exists kyc_review_version bigint not null default 0;
+
 alter table public.kyc_submissions
   add column if not exists details jsonb not null default '{}'::jsonb,
   add column if not exists review_version bigint not null default 0;
+
+create table if not exists public.matmove_kyc_drafts (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  step text not null default 'personal',
+  version bigint not null default 1,
+  updated_at timestamptz not null default now(),
+  constraint matmove_kyc_drafts_pkey primary key (user_id)
+);
+
+create table if not exists public.matmove_kyc_review_events (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references public.profiles(id),
+  submission_id uuid not null references public.kyc_submissions(id),
+  reviewer_id uuid not null references auth.users(id),
+  decision text not null check (decision in ('approved','rejected','resubmission_required')),
+  reason text,
+  review_version bigint not null,
+  created_at timestamptz not null default now()
+);
 
 alter table public.matmove_kyc_drafts
   add column if not exists target_role public.user_role;
