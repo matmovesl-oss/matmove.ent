@@ -153,6 +153,11 @@ select
 from public.profiles p
 where p.role in ('rider','driver','merchant')
   and p.kyc_status::text = 'pending'
+  and (
+    p.id_card_url is not null
+    or p.id_card_back_url is not null
+    or p.selfie_url is not null
+  )
   and not exists (
     select 1 from public.kyc_submissions existing
     where existing.profile_id = p.id
