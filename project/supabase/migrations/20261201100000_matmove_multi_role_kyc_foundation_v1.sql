@@ -1,4 +1,5 @@
--- Keep strict validation for new values while safely ignoring malformed legacy values.
+
+-- Preserve strict new-phone validation while safely normalizing legacy data.
 create or replace function public.matmove_customer_phone_match(p_phone text)
 returns text
 language plpgsql
@@ -9,13 +10,29 @@ declare
   v text := regexp_replace(trim(coalesce(p_phone,'')), '[[:space:]().-]', '', 'g');
 begin
   if v = '' then return null; end if;
-  if v ~ '^0[0-9]{8}-- This migration keeps profiles.role as the active dashboard mode for compatibility
--- with the existing ride, merchant, dispatch and wallet functions. user_roles stores
--- the complete requested/assigned role set; kyc_submissions stores approval per role.
+  if length(v) = 9 and left(v,1) = '0' and substring(v from 2) ~ '^[0-9]{8}' then
+    v := '+232' || substring(v from 2);
+  elsif length(v) = 8 and v ~ '^[0-9]{8}' then
+    v := '+232' || v;
+  elsif length(v) = 11 and left(v,3) = '232' and substring(v from 4) ~ '^[0-9]{8}' then
+    v := '+' || v;
+  end if;
+  if left(v,4) = '+232' and length(v) <> 12 then return null; end if;
+  if left(v,1) = '+' and length(v) between 9 and 16
+     and substring(v from 2) ~ '^[1-9][0-9]+' then
+    return v;
+  end if;
+  return null;
+end;
+$phone$;
 
+revoke all on function public.matmove_customer_phone_match(text) from public, anon, authenticated;
+
+-- MatMove multi-role identity and independent role KYC foundation.
+-- profiles.role remains the active dashboard mode for compatibility with
+-- existing ride, dispatch, merchant and wallet authorization rules.
 begin;
 
--- Store an Admin-verified National ID encrypted and outside customer-readable tables.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
