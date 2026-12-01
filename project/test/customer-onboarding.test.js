@@ -10,7 +10,13 @@ const sql=()=>readFile(new URL('../docs/CUSTOMER_ONBOARDING_SETUP.sql',import.me
 const roleFoundation=()=>readFile(new URL('../supabase/migrations/20261201100000_matmove_multi_role_kyc_foundation_v1.sql',import.meta.url),'utf8');
 async function fixture(){
  const pg=new PGlite();
- await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;
+ await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema extensions;create schema vault;
+ create table vault.secrets(name text primary key);
+ create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
+ insert into vault.secrets values('matmove_kyc_nin_encryption_key');
+ insert into vault.decrypted_secrets values('matmove_kyc_nin_encryption_key','test-only-kyc-encryption-key-not-for-production-123456789');
+ create function extensions.pgp_sym_encrypt(text,text,text) returns bytea language sql immutable as $select convert_to($1,'UTF8')$;
+ create function extensions.hmac(bytea,bytea,text) returns bytea language sql immutable as $select decode(md5(encode($1,'hex')||encode($2,'hex')),'hex')$;
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
  create type user_role as enum('rider','driver','merchant','admin','corporate');
@@ -85,7 +91,7 @@ test('role selection rejects administrative access and adds a secondary role wit
 test('rider completion checks owned real uploads, uses storage size and approves once without duplicate documents',()=>withDb(async f=>{
  await f.session(rider);const docs=await f.files(rider,['identity_front','identity_back','selfie']);
  const result=await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);assert.equal(result.kyc_status,'submitted');
- await f.session(admin);const review=await f.rpc('matmove_review_customer_kyc',[rider,result.kyc_submission_id,0,'approved','']);assert.equal(review.status,'approved');
+ await f.session(admin);await f.rpc('matmove_admin_record_verified_identity',[rider,result.kyc_submission_id,'SL-NIN-TEST-00123']);const review=await f.rpc('matmove_review_customer_kyc',[rider,result.kyc_submission_id,0,'approved','']);assert.equal(review.status,'approved');
  await f.session(rider);
  const p=(await f.pg.query('select * from profiles where id=$1',[rider])).rows[0];assert.equal(p.kyc_status,'approved');assert.equal(p.id_card_url,`${rider}/identity_front.jpg`);assert.equal(p.id_card_back_url,`${rider}/identity_back.jpg`);assert.equal(p.selfie_url,`${rider}/selfie.jpg`);assert.doesNotThrow(()=>assertAllowed(p,[],'transfer'));
  assert.deepEqual((await f.pg.query('select distinct file_size_bytes from kyc_documents')).rows,[{file_size_bytes:1234}]);
@@ -118,6 +124,7 @@ test('one MatMove identity keeps independent Rider and Driver KYC approvals and 
  assert.equal(riderSubmission.kyc_status,'submitted');
 
  await f.session(admin);
+ await f.rpc('matmove_admin_record_verified_identity',[rider,riderSubmission.kyc_submission_id,'SL-NIN-TEST-00123']);
  const riderReview=await f.rpc('matmove_review_customer_kyc',[rider,riderSubmission.kyc_submission_id,0,'approved','']);
  assert.equal(riderReview.status,'approved');
 
@@ -135,6 +142,7 @@ test('one MatMove identity keeps independent Rider and Driver KYC approvals and 
  assert.equal((await f.pg.query('select kyc_status from profiles where id=$1',[rider])).rows[0].kyc_status,'approved');
 
  await f.session(admin);
+ await f.rpc('matmove_admin_record_verified_identity',[rider,driverSubmission.kyc_submission_id,'SL-NIN-TEST-00123']);
  const driverReview=await f.rpc('matmove_review_customer_kyc',[rider,driverSubmission.kyc_submission_id,0,'approved','']);
  assert.equal(driverReview.status,'approved');
  await f.session(rider);
@@ -146,6 +154,26 @@ test('one MatMove identity keeps independent Rider and Driver KYC approvals and 
  const profile=(await f.pg.query('select role,kyc_status from profiles where id=$1',[rider])).rows[0];
  assert.deepEqual(profile,{role:'driver',kyc_status:'approved'});
  assert.equal((await f.pg.query('select count(*)::int as n from user_roles where profile_id=$1',[rider])).rows[0].n,2);
+}));
+
+
+test('KYC cannot be approved before an Admin verifies National ID; the value is encrypted and unique to one MatMove identity',()=>withDb(async f=>{
+ await f.session(rider);
+ const docs=await f.files(rider,['identity_front','identity_back','selfie']);
+ const submission=await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);
+ await f.session(admin);
+ await assert.rejects(()=>f.rpc('matmove_review_customer_kyc',[rider,submission.kyc_submission_id,0,'approved','']),/Admin must verify and record the National ID/);
+ const receipt=await f.rpc('matmove_admin_record_verified_identity',[rider,submission.kyc_submission_id,' SL-NIN-UNIQUE-998877 ']);
+ assert.equal(receipt.success,true);assert.equal(receipt.maskedNationalId,'••••8877');
+ const stored=(await f.pg.query('select national_id_ciphertext,national_id_last_four,source_submission_id from private.matmove_verified_identities where profile_id=$1',[rider])).rows[0];
+ assert.equal(stored.national_id_last_four,'8877');assert.equal(stored.source_submission_id,submission.kyc_submission_id);
+ assert.notEqual(Buffer.from(stored.national_id_ciphertext).toString('utf8'),'SL-NIN-UNIQUE-998877');
+ await f.session(driver);
+ await f.rpc('matmove_save_customer_account',['rider','+23276000002']);
+ const driverDocs=await f.files(driver,['identity_front','identity_back','selfie']);
+ const other=await f.rpc('matmove_submit_customer_kyc',['rider',details('+23276000002'),driverDocs]);
+ await f.session(admin);
+ await assert.rejects(()=>f.rpc('matmove_admin_record_verified_identity',[driver,other.kyc_submission_id,'SL-NIN-UNIQUE-998877']),/already linked to another MatMove identity/);
 }));
 
 test('browser writes cannot forge verification, customer roles or approval receipts',()=>withDb(async f=>{
