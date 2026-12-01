@@ -217,8 +217,8 @@ function customerAccountErrorMessage(error: unknown): string {
 
 export function RoleSelectionPage() {
   const navigate = useNavigate();
-  const { session, saveAccount, loading } = useAuth();
-  const [selected, setSelected] = useState<UserRole | null>(session?.roles[0] || null);
+  const { session, saveAccount, setActiveRole, loading } = useAuth();
+  const [selected, setSelected] = useState<UserRole | null>(session?.activeRole || session?.roles[0] || null);
   const [phone, setPhone] = useState(session?.user.phone || '');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -228,14 +228,26 @@ export function RoleSelectionPage() {
     ? 'Enter a valid Sierra Leone mobile number, for example +232 76 000 000.'
     : '';
   const proceeding=useRef(false),accountNow=useRef(session?.user.id),alive=useRef(true);accountNow.current=session?.user.id;
+  const selectedStatus = selected
+    ? session?.roleStatuses?.[selected] || (session?.activeRole === selected ? session.kycStatus : 'not_started')
+    : 'not_started';
+  const alreadyLinked = !!selected && !!session?.roles.includes(selected);
+  const awaitingReview = selectedStatus === 'submitted' || selectedStatus === 'under_review';
+  const roleApproved = selectedStatus === 'approved';
+  const phoneLocked = !!session?.user.phone;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  useEffect(()=>{proceeding.current=false;setBusy(false);setSelected(session?.roles[0]||null);setPhone(session?.user.phone||'');setPhoneTouched(false);setError('');},[session?.user.id]);
-  useEffect(() => {
-    if (session?.roles[0]) setSelected(session.roles[0]);
-    if (session?.user.phone) setPhone(session.user.phone);
-  }, [session]);
-  const proceed = async (skip: boolean) => {
+  useEffect(()=>{
+    proceeding.current=false;setBusy(false);
+    setSelected(session?.activeRole || session?.roles[0] || null);
+    setPhone(session?.user.phone||'');setPhoneTouched(false);setError('');
+  },[session?.user.id]);
+  useEffect(()=>{
+    if(session?.user.phone)setPhone(session.user.phone);
+  },[session?.user.phone]);
+
+  const proceed = async (skipKyc: boolean) => {
     if (!selected || busy || proceeding.current || !session?.user.id) return;
+    if (skipKyc && selected !== 'rider') return;
     let normalizedPhone: string;
     try {
       normalizedPhone = normalizeCustomerPhone(phone);
@@ -244,47 +256,92 @@ export function RoleSelectionPage() {
       setError('Enter a valid Sierra Leone mobile number, for example +232 76 000 000.');
       return;
     }
-    const actor=session.user.id;proceeding.current=true;
-    setBusy(true); setError('');
+
+    const actor=session.user.id;proceeding.current=true;setBusy(true);setError('');
     try {
+      if (alreadyLinked) {
+        if (awaitingReview) {
+          const active = session.activeRole || session.roles[0] || selected;
+          navigate('/customer/' + active, {replace:true});
+          return;
+        }
+        if (roleApproved || (skipKyc && selected === 'rider')) {
+          const current = await setActiveRole(selected);
+          if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
+          navigate('/customer/' + selected, {replace:true});
+          return;
+        }
+        sessionStorage.setItem('ob_role', selected);
+        navigate('/onboarding/personal?resume=1');
+        return;
+      }
+
       const current = await saveAccount(selected, normalizedPhone);
       if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
-      navigate(skip ? `/customer/${current.roles[0]}` : '/onboarding/personal');
-    } catch (error: unknown) { if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error)); }
-    finally { if(alive.current&&accountNow.current===actor){proceeding.current=false;setBusy(false);} }
+      sessionStorage.setItem('ob_role', selected);
+
+      if (skipKyc && selected === 'rider') {
+        const activated = await setActiveRole('rider');
+        if(!alive.current||accountNow.current!==actor||activated.user.id!==actor)return;
+        navigate('/customer/rider', {replace:true});
+      } else {
+        navigate('/onboarding/personal');
+      }
+    } catch (error: unknown) {
+      if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error));
+    } finally {
+      if(alive.current&&accountNow.current===actor){proceeding.current=false;setBusy(false);}
+    }
   };
+
+  const statusText = (role: UserRole) => {
+    const status = session?.roleStatuses?.[role] || (session?.activeRole===role ? session.kycStatus : 'not_started');
+    if (status === 'approved') return 'KYC approved';
+    if (status === 'submitted' || status === 'under_review') return 'Awaiting Admin review';
+    if (status === 'rejected' || status === 'resubmission_required') return 'Action required';
+    return session?.roles.includes(role) ? 'Verification not completed' : 'Not added to account';
+  };
+
+  const actionLabel = !selected ? 'Choose a role' : awaitingReview
+    ? 'Return to MatMove'
+    : roleApproved ? 'Switch to ' + roleLabels[selected]
+    : alreadyLinked ? 'Continue ' + roleLabels[selected] + ' verification'
+    : 'Apply for ' + roleLabels[selected];
+
   return <OnboardingShell step={2}><div className="ob-page animate-in">
-    <h2 className="ob-title">How will you use MatMove?</h2>
-    <p className="ob-subtitle">Save your phone number and account type. You can verify your identity now or later.</p>
+    <h2 className="ob-title">{session?.roles.length ? 'Manage your MatMove roles' : 'How will you use MatMove?'}</h2>
+    <p className="ob-subtitle">One MatMove identity can have Rider, Driver and Merchant access. Each role is reviewed separately; switching into Driver or Merchant services requires approval for that role.</p>
     <div className="role-choice-grid">{([
       { key: 'rider', Icon: CarFront, illustration: '/matmove-car.svg' },
       { key: 'driver', Icon: Truck, illustration: '/matmove-bike.svg' },
       { key: 'merchant', Icon: Store, illustration: null }
     ] as const).map(({ key, Icon, illustration }) => <button key={key} type="button"
-      className={`role-choice-card ${selected === key ? 'selected' : ''}`}
-      disabled={busy || (!!session?.roles.length && session.roles[0] !== key)} onClick={() => setSelected(key)}>
+      className={'role-choice-card ' + (selected === key ? 'selected' : '')}
+      disabled={busy || loading} onClick={() => setSelected(key)}>
       <span className="flex h-14 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50">{illustration?<img src={illustration} alt="" className="h-12 w-14 object-contain"/>:<Icon size={26} strokeWidth={1.8}/>}</span>
       <strong>{roleLabels[key]}</strong><span>{roleDescriptions[key]}</span>
+      <span className="text-xs font-semibold text-slate-500">{statusText(key)}</span>
       {selected === key && <Check size={16}/>}</button>)}</div>
-    <label className="field mt-6"><span>Phone number</span><input
-      type="tel"
-      inputMode="tel"
-      autoComplete="tel"
-      maxLength={24}
-      aria-invalid={!!phoneValidationMessage}
-      aria-describedby="customer-phone-help"
-      className={`input-field ${phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : ''}`}
-      value={phone}
-      onChange={e => { setPhone(e.target.value); setError(''); }}
+    {!phoneLocked && <label className="field mt-6"><span>Phone number</span><input
+      type="tel" inputMode="tel" autoComplete="tel" maxLength={24}
+      aria-invalid={!!phoneValidationMessage} aria-describedby="customer-phone-help"
+      className={'input-field ' + (phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '')}
+      value={phone} onChange={e => { setPhone(e.target.value); setError(''); }}
       onBlur={() => { setPhoneTouched(true); setPhone(current => formatSierraLeonePhone(current)); }}
       placeholder="+232 76 000 000"
-    /></label>
-    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">Use your Sierra Leone mobile number, for example +232 76 000 000. Spaces are optional.</p>
+    /></label>}
+    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your Sierra Leone mobile number, for example +232 76 000 000. Spaces are optional.'}</p>
     {phoneValidationMessage && <p role="alert" className="mt-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{phoneValidationMessage}</p>}
-    <p className="mt-4 text-sm text-slate-600">Riders can load their wallet before verification. Transfers and withdrawals require completed verification. Driver and merchant wallets require approval.</p>
+    <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
-    <div className="ob-actions"><button type="button" className="primary-button" disabled={!selected || !phone.trim() || !phoneIsValid || busy || loading} onClick={() => void proceed(false)}>{busy ? 'Saving…' : 'Verify identity now'}<ArrowRight size={17}/></button>
-    <button type="button" className="back-button" disabled={!selected || !phone.trim() || !phoneIsValid || busy || loading} onClick={() => void proceed(true)}>Skip KYC for now</button></div>
+    <div className="ob-actions">
+      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
+        {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
+      </button>
+      {selected === 'rider' && !awaitingReview && !roleApproved && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
+        Continue to Rider services without completing KYC
+      </button>}
+    </div>
   </div></OnboardingShell>;
 }
 
