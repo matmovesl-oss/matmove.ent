@@ -135,7 +135,7 @@ on conflict (profile_id, role) do nothing;
 create or replace function public.matmove_customer_me()
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = pg_catalog, public
 as $function$
