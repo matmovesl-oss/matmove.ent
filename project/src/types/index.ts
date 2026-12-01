@@ -4,6 +4,7 @@ export type UserRole =
   | 'merchant';
 
 export type KycStatus =
+  | 'pending'
   | 'not_started'
   | 'draft'
   | 'submitted'
