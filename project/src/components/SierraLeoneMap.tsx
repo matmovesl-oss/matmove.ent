@@ -290,9 +290,9 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
             .addTo(map.current);
         }
         const Bounds = (mapbox.current!.default as any).LngLatBounds;
-        const bounds = new Bounds(line[0], line[0]);
-        line.forEach((point) => bounds.extend(point));
-        map.current.fitBounds(bounds, { padding: 56, maxZoom: 8.2, duration: 900 });
+        // Keep the national outline visible rather than zooming into a route and implying coverage.
+        const countryBounds = new Bounds([-13.42, 6.95], [-10.18, 10.02]);
+        map.current.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
         setRouteState('ready');
       })
       .catch((error) => {
