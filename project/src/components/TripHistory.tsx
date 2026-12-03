@@ -155,8 +155,8 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const ownedTrips=loadedOwner===userId?trips:[];
   const selected = ownedTrips.find(t => t.id === selectedId);
   const validDateRange=!(dateFrom&&dateTo&&dateFrom>dateTo);
-  const dateScopedTrips=showAllTrips?(validDateRange?ownedTrips.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):[]):ownedTrips;
-  const filteredTrips=dateScopedTrips.filter(t=>tripView==='active'?['accepted','in_progress'].includes(t.status):tripView==='pending'?['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status):['completed','cancelled'].includes(t.status));
+  const dateScopedTrips=showAllTrips&&validDateRange?ownedTrips:[];
+  const filteredTrips=(showAllTrips?dateScopedTrips.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):ownedTrips).filter(t=>tripView==='active'?['accepted','in_progress'].includes(t.status):tripView==='pending'?['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status):['completed','cancelled'].includes(t.status));
   const visibleTrips=showAllTrips?filteredTrips:filteredTrips.slice(0,5);
   const activeRequests = ownedTrips.filter(t => ['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
   const [cancellingId,setCancellingId]=useState<string|null>(null);
