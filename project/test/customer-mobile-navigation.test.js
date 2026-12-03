@@ -59,12 +59,15 @@ test('ride booking uses the full map-first location picker for rider and merchan
 
 });
 
-test('public welcome screen rotates three clearly labelled illustrative routes and provides account entry', async () => {
+test('public welcome screen rotates three geographic road previews and provides account entry', async () => {
   const landing = await readFile('src/pages/LandingPage.tsx', 'utf8');
+  const map = await readFile('src/components/SierraLeoneMap.tsx', 'utf8');
   assert.ok(landing.includes("from:'Freetown'"));
   assert.ok(landing.includes("from:'Bo'"));
   assert.ok(landing.includes("from:'Makeni'"));
-  assert.ok(landing.includes('Illustrative route preview'));
+  assert.ok(landing.includes('SierraLeoneMap'));
+  assert.ok(map.includes('Illustrative · not live tracking'));
+  assert.ok(map.includes('mapbox://mapbox.country-boundaries-v1'));
   assert.ok(landing.includes('navigate(\'/login\')'));
   assert.ok(landing.includes('navigate(\'/signup\')'));
   assert.ok(landing.includes('setInterval'));
@@ -90,13 +93,17 @@ test('all customer roles have a clear back path from services and role dashboard
   assert.ok(services.includes("onNavigate('home')"));
 });
 
-test('home map car motion can be paused, resumed and its selected route shared', async () => {
-  const map = await readFile('src/components/CustomerHomeMap.tsx', 'utf8');
-  assert.ok(map.includes('pauseAnimations()'));
-  assert.ok(map.includes('unpauseAnimations()'));
-  assert.ok(map.includes('Share route'));
-  assert.ok(map.includes('navigator.share'));
-  assert.ok(map.includes('setActiveRoute'));
+test('home geographic route movement can be paused, resumed and its selected route shared', async () => {
+  const home = await readFile('src/components/CustomerHomeMap.tsx', 'utf8');
+  const map = await readFile('src/components/SierraLeoneMap.tsx', 'utf8');
+  assert.ok(home.includes('setIsPlaying'));
+  assert.ok(home.includes('playing={isPlaying}'));
+  assert.ok(home.includes('Share route'));
+  assert.ok(home.includes('navigator.share'));
+  assert.ok(home.includes('setActiveRoute'));
+  assert.ok(map.includes('requestAnimationFrame'));
+  assert.ok(map.includes('vehicleMarker'));
+  assert.ok(map.includes('prefers-reduced-motion'));
 });
 
 test('Account Services entry is compact and the Services directory uses separate full-screen sections', async () => {
