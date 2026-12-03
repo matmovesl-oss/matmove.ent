@@ -14,7 +14,7 @@ test('customer Trips and Transactions use compact previews and date-filtered ful
   assert.match(trip, /View all trips/);
   assert.match(transactions, /showAllTransactions/);
   assert.match(transactions, /showAllTransactions&&<HistoryDateFilter/);
-  assert.match(transactions, /rows[.]slice[(]0, 5[)]/);
+  assert.match(transactions, /dateRows[.]slice[(]0, 5[)]/);
   assert.match(transactions, /View all transactions/);
 });
 
