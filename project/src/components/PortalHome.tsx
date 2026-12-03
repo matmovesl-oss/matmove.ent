@@ -1871,20 +1871,23 @@ function RiderShop({ profile, wallet }: any) {
       };
       let result=await request(true);
       if(result.error)result=await request(false);
-      if(result.error)throw result.error;
-      if(!Array.isArray(result.data)||typeof result.count!=='number'||!Number.isInteger(result.count)||result.count<0)throw new Error('The public product count could not be confirmed.');
-      if(result.data.length>(showAllProducts?50:5)||(result.data.length===0&&(showAllProducts?offset:0)<result.count))throw new Error('The product page was incomplete. Retry before continuing.');
-      if(result.data.some(product=>product.is_available!==true||product.deleted_at!=null))throw new Error('An unavailable product was returned by the public catalog.');
-      if(append&&productCountRef.current!==0&&result.count!==productCountRef.current)throw new Error('The product catalog changed while loading. Refresh the complete listing before continuing.');
+      const verifiedResult=result as unknown as {data:any[]|null;count:number|null;error:any};
+      if(verifiedResult.error)throw verifiedResult.error;
+      const rows=verifiedResult.data;
+      const total=verifiedResult.count;
+      if(!Array.isArray(rows)||typeof total!=='number'||!Number.isInteger(total)||total<0)throw new Error('The public product count could not be confirmed.');
+      if(rows.length>(showAllProducts?50:5)||(rows.length===0&&(showAllProducts?offset:0)<total))throw new Error('The product page was incomplete. Retry before continuing.');
+      if(rows.some((product:any)=>product.is_available!==true||product.deleted_at!=null))throw new Error('An unavailable product was returned by the public catalog.');
+      if(append&&productCountRef.current!==0&&total!==productCountRef.current)throw new Error('The product catalog changed while loading. Refresh the complete listing before continuing.');
       if(generation===productsGeneration.current){
         setProducts(previous=>{
-          if(!append)return result.data||[];
+          if(!append)return rows;
           const known=new Set(previous.map(product=>product.id));
-          return [...previous,...(result.data||[]).filter(product=>!known.has(product.id))];
+          return [...previous,...rows.filter(product=>!known.has(product.id))];
         });
-        setProductTotal(result.count);
-        productCountRef.current=result.count;
-        setProductHasMore((showAllProducts?offset:0)+(result.data?.length||0)<result.count);
+        setProductTotal(total);
+        productCountRef.current=total;
+        setProductHasMore((showAllProducts?offset:0)+rows.length<total);
       }
     } catch(error) {
       if(generation===productsGeneration.current)setProductsError(error instanceof Error?error.message:'Could not load shop products.');
