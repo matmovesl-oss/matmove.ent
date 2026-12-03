@@ -27,7 +27,7 @@ test('Public landing and customer home reuse one geographic map; live tracking r
   const tracking = await readFile(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
   assert.match(landing, /SierraLeoneMap/);
   assert.match(home, /SierraLeoneMap/);
-  assert.match(landing, /Illustrative · not live tracking/);
+  assert.match(map, /Illustrative · not live tracking/);
   assert.match(home, /SierraLeoneMap routeIndex/);
   assert.match(tracking, /tripLocationRpc/);
   assert.match(tracking, /validateTripSnapshot/);
