@@ -71,16 +71,16 @@ test('history refuses missing cursors and cursors on terminal pages',()=>page(as
 }));
 test('a changed identity blocks a new read before fetch and signing out hides retained history immediately',()=>page(async h=>{
  assert.match(h.text,/Friend signup reward/);h.setUser(other);await h.click('Refresh reward history');assert.equal(h.calls.length,1);assert.match(h.text,/Sign-in changed/);h.event(null);await h.settle();assert.ok(!h.text.includes('Friend signup reward'));
-},{record:{userId:uid,rewards:[reward('completed')],hasMore:false}}));
+},{record:{userId:uid,rewards:[reward('completed')],hasMore:false,nextCursor:null}}));
 test('an Auth identity change rejects a delayed reply even when the old token request succeeds',()=>page(async h=>{
  h.setUser(other);h.event(other);await h.settle();h.resolveFetch();await h.settle();assert.match(h.text,/Sign-in changed/);assert.ok(!h.text.includes('Friend signup reward'));assert.ok(h.calls[0].options.signal.aborted);
-},{record:{userId:uid,rewards:[reward('completed')],hasMore:false},delay:true}));
+},{record:{userId:uid,rewards:[reward('completed')],hasMore:false,nextCursor:null},delay:true}));
 test('timeout releases the read without allowing a late successful response to publish',()=>page(async h=>{
  h.timeout();await h.settle();assert.match(h.text,/timed out/);assert.ok(h.calls[0].options.signal.aborted);h.resolveFetch();await h.settle();assert.ok(!h.text.includes('Friend signup reward'));
-},{record:{userId:uid,rewards:[reward('completed')],hasMore:false},delay:true}));
+},{record:{userId:uid,rewards:[reward('completed')],hasMore:false,nextCursor:null},delay:true}));
 test('leaving Account aborts the read and no late reward is published',()=>page(async h=>{
  h.unmount();h.resolveFetch();await h.settle();assert.ok(h.calls[0].options.signal.aborted);assert.ok(!h.text.includes('Friend signup reward'));
-},{record:{userId:uid,rewards:[reward('completed')],hasMore:false},delay:true}));
+},{record:{userId:uid,rewards:[reward('completed')],hasMore:false,nextCursor:null},delay:true}));
 test('malformed JSON and server errors never display raw sensitive provider messages',()=>page(async h=>{
  h.setHandler(async()=>({ok:false,json:async()=>({error:'secret fac-private trn-private'})}));await h.click('Refresh reward history');assert.ok(!h.text.includes('fac-private'));assert.match(h.text,/unavailable/);
  h.setHandler(async()=>({ok:true,json:async()=>{throw new Error('secret provider exception');}}));await h.click('Refresh reward history');assert.ok(!h.text.includes('secret provider'));assert.match(h.text,/unavailable/);
@@ -93,4 +93,4 @@ test('referral guides remain role-scoped and open existing Account or assigned F
 
 test('post-response identity verification rejects an account switch even without an Auth event',()=>page(async h=>{
  h.setUser(other);h.resolveFetch();await h.settle();assert.match(h.text,/Sign-in changed/);assert.ok(!h.text.includes('Friend signup reward'));
-},{record:{userId:uid,rewards:[reward('completed')],hasMore:false},delay:true}));
+},{record:{userId:uid,rewards:[reward('completed')],hasMore:false,nextCursor:null},delay:true}));
