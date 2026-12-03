@@ -1432,7 +1432,7 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
     : activeSection === 'account' ? 'profile'
-    : ['ride', 'delivery', 'trips'].includes(activeSection) ? 'rides' : 'home';
+    : (activeSection === 'ride' || activeSection === 'delivery' || activeSection === 'trips') ? 'rides' : 'home';
   const activeIndex = Math.max(0, tabs.findIndex(item => item.id === activeId));
   const ActiveIcon = tabs[activeIndex].icon;
   const indicatorPosition = (activeIndex + 0.5) * 25;
