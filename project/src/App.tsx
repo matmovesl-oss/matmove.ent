@@ -1425,17 +1425,30 @@ function AccountSection({
 
 function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole }) {
   const tabs = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'ride', label: role === 'driver' ? 'Ride' : 'Ride', icon: role === 'driver' ? Navigation : Car },
-    { id: 'services', label: 'Services', icon: Store },
-    { id: 'trips', label: 'Trips', icon: Navigation },
-  ];
+    { id: 'home', section: 'home', label: 'Home', icon: Home },
+    { id: 'rides', section: 'ride', label: 'Rides', icon: role === 'driver' ? Navigation : Car },
+    { id: 'wallet', section: 'wallet', label: 'Wallet', icon: Wallet },
+    { id: 'profile', section: 'account', label: 'Profile', icon: UserCircle },
+  ] as const;
+  const activeId = activeSection === 'wallet' ? 'wallet'
+    : activeSection === 'account' ? 'profile'
+    : ['ride', 'delivery', 'trips'].includes(activeSection) ? 'rides' : 'home';
+  const activeIndex = Math.max(0, tabs.findIndex(item => item.id === activeId));
+  const ActiveIcon = tabs[activeIndex].icon;
+  const indicatorPosition = (activeIndex + 0.5) * 25;
   return <nav className="mm-portal-nav" aria-label="Main navigation">
-    <div>{tabs.map(item => {
-      const Icon = item.icon;
-      const active = activeSection === item.id || (activeSection === 'delivery' && item.id === 'ride');
-      return <button key={item.id} type="button" aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.id as PortalSection)}><Icon size={20}/><span>{item.label}</span></button>;
-    })}</div>
+    <div className="mm-portal-nav-inner">
+      <span className="mm-portal-nav-notch" style={{ left: indicatorPosition + '%' }} aria-hidden="true" />
+      <span className="mm-portal-nav-indicator" style={{ left: indicatorPosition + '%' }} aria-hidden="true"><ActiveIcon size={22} strokeWidth={2.35}/></span>
+      {tabs.map(item => {
+        const Icon = item.icon;
+        const active = activeId === item.id;
+        return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
+          <span className="mm-portal-nav-icon"><Icon size={20}/></span>
+          <span className="mm-portal-nav-label">{item.label}</span>
+        </button>;
+      })}
+    </div>
   </nav>;
 }
 
