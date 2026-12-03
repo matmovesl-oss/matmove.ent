@@ -27,6 +27,15 @@ test('merchant orders retain realtime updates and gain compact preview plus date
   assert.match(page, /postgres_changes/);
   assert.match(page, /handleUpdateOrderStatus/);
   assert.match(page, /handleWhatsAppCustomer/);
+  assert.match(page, /\.select\('\\*, rider:profiles!app_orders_rider_id_fkey\(full_name, phone\)',\{count:'exact'\}\)/);
+  assert.match(page, /\.eq\('merchant_id',profile\.id\)/);
+  assert.match(page, /\.range\(offset,offset\+49\)/);
+  assert.match(page, /query\.gte\('created_at'/);
+  assert.match(page, /query\.lt\('created_at'/);
+  assert.match(page, /query\.ilike\('product_name'/);
+  assert.match(page, /View All/);
+  assert.match(page, /Load 50 more orders/);
+  assert.doesNotMatch(page, /statusOrders\.filter\(order=>isWithinDateRange/);
 });
 
 test('customer app uses reusable smooth motion with reduced-motion support', async () => {
