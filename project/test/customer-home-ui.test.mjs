@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
-test('customer landing and auth screens show an animated, labelled Freetown route',async()=>{
- const [landing,auth]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/components/AuthShell.tsx')]);
- assert.match(landing,/animateMotion/);assert.match(landing,/Illustrative route preview/);
+test('customer landing uses the shared geographic Sierra Leone map and authentication remains independently labelled',async()=>{
+ const [landing,map,auth]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/components/SierraLeoneMap.tsx'),read('../src/components/AuthShell.tsx')]);
+ assert.match(landing,/SierraLeoneMap/);
+ assert.match(map,/mapbox:\/\/mapbox\.country-boundaries-v1/);
+ assert.match(map,/requestAnimationFrame/);
+ assert.match(map,/Illustrative · not live tracking/);
  assert.match(auth,/animateMotion/);assert.match(auth,/FREETOWN ROUTE PREVIEW/);
 });
 test('customer home starts with ride intent, role-aware services and no more than three home updates',async()=>{

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bike, Car, ChevronLeft, ChevronRight, MapPin, Package, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Bike, Car, ChevronLeft, ChevronRight, Package, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
+import SierraLeoneMap from '@/components/SierraLeoneMap';
 
 const journeys=[
- {from:'Freetown',via:'Aberdeen · Lumley',to:'Central Freetown',label:'CITY RIDES',detail:'Move across the capital with a ride that meets you where you are.'},
- {from:'Bo',via:'Mile 91 · Masiaka',to:'Kenema',label:'INTERCITY',detail:'Connect towns and districts with journeys made easier.'},
- {from:'Makeni',via:'Lunsar · Port Loko',to:'Freetown',label:'DELIVERY & TRAVEL',detail:'Keep people, packages and local businesses moving.'}
+ {from:'Freetown',via:'Western Area',to:'Waterloo',label:'CITY JOURNEY',detail:'Explore a road journey between Freetown and Waterloo.'},
+ {from:'Bo',via:'Southern Province',to:'Kenema',label:'SOUTH & EAST',detail:'Explore the road connection between Bo and Kenema.'},
+ {from:'Makeni',via:'North West',to:'Port Loko',label:'NORTH WEST',detail:'Explore the road connection between Makeni and Port Loko.'}
 ];
 
 const ANDROID_RELEASE_BUCKET = 'matmove-app-releases';
@@ -51,7 +52,7 @@ export function LandingPage(){
  const [androidDownloadUrl,setAndroidDownloadUrl]=useState('');
  const [androidReleaseState,setAndroidReleaseState]=useState<'checking'|'ready'|'missing'|'error'>('checking');
  useEffect(()=>{
-  const timer=window.setInterval(()=>setJourney(current=>(current+1)%journeys.length),5200);
+  const timer=window.setInterval(()=>setJourney(current=>(current+1)%journeys.length),18000);
   return()=>window.clearInterval(timer);
  },[]);
  useEffect(()=>{
@@ -144,7 +145,7 @@ export function LandingPage(){
 
   <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[.92fr_1.08fr] lg:gap-14 lg:pb-24 lg:pt-14">
    <div className="relative z-10">
-    <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-xs font-bold uppercase tracking-[.16em] text-emerald-800"><Sparkles size={15}/> Sierra Leone moves with MatMove</p>
+    <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-xs font-bold uppercase tracking-[.16em] text-emerald-800"><Sparkles size={15}/> Movement made easy in Sierra Leone</p>
     <h1 className="font-display max-w-2xl text-5xl font-black leading-[1.02] tracking-[-.055em] text-slate-950 sm:text-6xl lg:text-7xl">Your world moves. <span className="text-[#168163]">MatMove moves with you.</span></h1>
     <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">One connected place for rides, earning, food, deliveries, rentals and travel. Built around the way Sierra Leone moves.</p>
     <div className="mt-8 flex flex-wrap gap-3"><button onClick={()=>navigate('/signup')} className="inline-flex min-h-14 items-center gap-3 rounded-2xl bg-[#1554a0] px-7 text-base font-bold text-white shadow-xl shadow-blue-900/20 transition hover:-translate-y-0.5 hover:bg-[#10427f]">Create your account <ArrowRight size={19}/></button><button onClick={()=>navigate('/login')} className="min-h-14 rounded-2xl border border-slate-300 bg-white px-7 font-bold text-slate-800 hover:border-slate-400">I already have an account</button></div>
@@ -153,30 +154,18 @@ export function LandingPage(){
 
    <div className="relative min-w-0">
     <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-200/80 via-sky-100 to-blue-100 blur-2xl"/>
-    <section className="relative overflow-hidden rounded-[2.25rem] border border-white/60 bg-[#0c1e31] p-5 text-white shadow-[0_28px_90px_rgba(10,34,56,.28)] sm:p-7" aria-label="Animated MatMove journeys">
-     <div className="flex items-center justify-between gap-3"><span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1.5 text-[10px] font-black tracking-[.18em] text-emerald-200">{item.label}</span><div className="flex items-center gap-1.5 text-xs text-slate-300"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400"/> LIVE ROUTE PREVIEW</div></div>
-     <div className="relative mt-6 h-[290px] overflow-hidden rounded-[1.7rem] border border-white/10 bg-[#102b43] sm:h-[330px]">
-      <div className="absolute inset-0 opacity-50" style={{backgroundImage:'linear-gradient(rgba(154,193,205,.09) 1px, transparent 1px),linear-gradient(90deg,rgba(154,193,205,.09) 1px,transparent 1px)',backgroundSize:'32px 32px'}}/>
-      <svg viewBox="0 0 680 330" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-       <path d="M-30 265 C68 220 108 292 201 226 S333 82 418 151 S550 250 713 61" fill="none" stroke="#24546a" strokeWidth="34" strokeLinecap="round"/>
-       <path d="M-30 265 C68 220 108 292 201 226 S333 82 418 151 S550 250 713 61" fill="none" stroke="#c5e4dc" strokeWidth="2.5" strokeDasharray="9 13" strokeLinecap="round"/>
-       <path d="M50 48 C115 90 176 37 244 77 S363 120 452 55" fill="none" stroke="#315b72" strokeWidth="9" strokeLinecap="round"/>
-       <path d="M50 48 C115 90 176 37 244 77 S363 120 452 55" fill="none" stroke="#7698a4" strokeWidth="1.5" strokeDasharray="5 9"/>
-       <g fill="#8de0bf"><circle cx="78" cy="250" r="7"/><circle cx="418" cy="151" r="7"/><circle cx="630" cy="102" r="7"/></g>
-       <g fill="#d8e9e8" opacity=".22"><circle cx="78" cy="250" r="20"/><circle cx="418" cy="151" r="20"/><circle cx="630" cy="102" r="20"/></g>
-      </svg>
-      <div className="absolute left-[7%] top-[69%] rounded-xl border border-white/10 bg-[#0b1d2e]/90 px-3 py-2 backdrop-blur"><p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Start</p><p className="mt-0.5 text-sm font-bold">{item.from}</p></div>
-      <div className="absolute left-[54%] top-[36%] rounded-xl border border-white/10 bg-[#0b1d2e]/90 px-3 py-2 backdrop-blur"><p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Passing</p><p className="mt-0.5 text-sm font-bold">{item.via.split(' · ')[0]}</p></div>
-      <div className="absolute bottom-[10%] right-[5%] rounded-xl border border-white/10 bg-[#0b1d2e]/90 px-3 py-2 backdrop-blur"><p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Destination</p><p className="mt-0.5 text-sm font-bold">{item.to}</p></div>
-      <svg viewBox="0 0 680 330" className="mm-landing-car-svg pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true"><g><image href="/matmove-car.svg" x="-42" y="-28" width="84" height="56" preserveAspectRatio="xMidYMid meet"/><animateMotion dur="5.2s" repeatCount="indefinite" rotate="auto" path="M78 250 C68 220 108 292 201 226 S333 82 418 151 S550 250 630 102"/></g></svg>
-      <div className="absolute bottom-4 left-4 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-slate-200 backdrop-blur">Illustrative route preview · not live tracking</div>
-     </div>
-     <div className="mt-5 flex items-center justify-between gap-4">
-      <div className="min-w-0"><p className="text-lg font-extrabold">{item.from} <span className="text-emerald-300">→</span> {item.to}</p><p className="mt-1 text-sm leading-5 text-slate-300">{item.detail}</p></div>
-      <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10"><ChevronRight size={19}/></button></div>
-     </div>
-     <div className="mt-4 flex gap-2">{journeys.map((j,i)=><button key={j.from} type="button" aria-label={'Show '+j.from+' route'} aria-current={i===journey?'true':undefined} onClick={()=>setJourney(i)} className={i===journey?'h-1.5 flex-1 rounded-full bg-emerald-300':'h-1.5 flex-1 rounded-full bg-white/20'}/>)}</div>
-    </section>
+    <section className="relative overflow-hidden rounded-[2.25rem] border border-white/70 bg-white p-3 text-slate-900 shadow-[0_28px_90px_rgba(10,34,56,.18)] sm:p-4" aria-label="Geographic MatMove routes across Sierra Leone">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-3 pt-1">
+     <div><span className="text-[10px] font-black tracking-[.17em] text-emerald-700">MOVEMENT MADE EASY</span><p className="mt-1 text-sm font-bold text-slate-800">Connecting places across Sierra Leone</p></div>
+     <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[9px] font-extrabold tracking-wide text-emerald-800">ROAD ROUTE PREVIEW · NOT LIVE</span>
+    </div>
+    <SierraLeoneMap routeIndex={journey} playing heightClassName="h-[270px] sm:h-[370px]" />
+    <div className="mt-3 flex items-center justify-between gap-3 px-1">
+     <div className="min-w-0"><p className="text-sm font-extrabold text-slate-900">{item.from} <span className="text-emerald-700">→</span> {item.to}</p><p className="mt-1 text-xs leading-5 text-slate-500">{item.detail}</p></div>
+     <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><ChevronRight size={19}/></button></div>
+    </div>
+    <div className="mt-3 flex gap-2 px-1">{journeys.map((j,i)=><button key={j.from} type="button" aria-label={'Show '+j.from+' route'} aria-current={i===journey?'true':undefined} onClick={()=>setJourney(i)} className={i===journey?'h-1.5 flex-1 rounded-full bg-emerald-600':'h-1.5 flex-1 rounded-full bg-slate-200'}/>)}</div>
+   </section>
    </div>
   </section>
 
