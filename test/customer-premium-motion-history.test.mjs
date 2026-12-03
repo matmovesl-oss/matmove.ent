@@ -118,5 +118,6 @@ test('customer marketplace shows a five-product preview and paginated public-onl
   assert.match(shop, /Load 50 more products/);
   assert.match(shop, /rows\.some\(\(product:any\)=>product\.is_available!==true\|\|product\.deleted_at!=null\)/);
   assert.match(shop, /catalogCheckoutAllowed\(product\)/);
-  assert.match(shop, /\.eq\('rider_id', profile\.id\)/);
+  assert.match(shop, /session\.data\.session\.user\.id!==profile\.id/);
+  assert.match(shop, /rider_id: profile\.id/);
 });
