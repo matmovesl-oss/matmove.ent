@@ -168,6 +168,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [travelHistoryDateTo,setTravelHistoryDateTo]=useState('');
   const travelHistoryGeneration=useRef(0);
   const travelHistoryCount=useRef(0);
+  const travelHistoryRefreshRef=useRef<()=>void>(()=>{});
   const [events, setEvents] = useState<any[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState('');
@@ -318,6 +319,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count)||count<0)throw new Error('Travel booking history count could not be confirmed.');
       if(data.length>(showAllTravelHistory?50:5)||(data.length===0&&start<count))throw new Error('Travel booking history returned an incomplete page.');
       if(data.some(row=>row.user_id!==uid||!['pending_approval','approved','cancel_requested','cancelled'].includes(row.status)))throw new Error('Travel booking ownership or status could not be verified.');
+      if(append&&travelHistoryCount.current!==0&&count!==travelHistoryCount.current)throw new Error('New booking activity was detected while loading. Refresh the complete travel history before continuing.');
       if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
       if(token===travelHistoryGeneration.current){
         setTravelHistory(previous=>{
@@ -337,6 +339,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       if(token===travelHistoryGeneration.current)setTravelHistoryLoading(false);
     }
   },[uid,sameIdentity,showAllTravelHistory,travelHistoryStatus,travelHistoryDateFrom,travelHistoryDateTo]);
+  travelHistoryRefreshRef.current=()=>{void refreshTravelHistory(0,false);};
 
   useEffect(()=>{
     void refreshTravelHistory(0,false);
@@ -366,17 +369,17 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
     mounted.current = true;
     void refreshPreferences(); void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents();
     const refreshVisible = () => {
-      if (document.visibilityState === 'visible') { void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); }
+      if (document.visibilityState === 'visible') { void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }
     };
     const online = () => {
       setNetworkOnline(true);
-      void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents();
+      void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); travelHistoryRefreshRef.current();
     };
     const offline = () => setNetworkOnline(false);
     const timer = window.setInterval(refreshVisible, 30000);
     const liveChannel = supabase.channel(`customer-travel-events-${uid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_settings', filter: 'id=eq.bus_ghana' }, () => { void fetchTravelAndEvents(); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_bookings' }, () => { void fetchTravelAndEvents(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_bookings' }, () => { void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_events' }, () => { void fetchTravelAndEvents(); })
       .subscribe();
     document.addEventListener('visibilitychange', refreshVisible);
@@ -402,6 +405,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       setExistingBooking(null);
       setPanel(null);
       void fetchTravelAndEvents();
+      travelHistoryRefreshRef.current();
     } catch (err: any) {
       alert(err.message || 'Failed to cancel the booking.');
     }
@@ -553,8 +557,8 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
           {showAllTravelHistory&&travelHistoryHasMore&&<button type="button" disabled={travelHistoryLoading} onClick={()=>void refreshTravelHistory(travelHistory.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{travelHistoryLoading?'Loading more bookings…':'Load 50 more bookings'}</button>}
           {showAllTravelHistory&&!travelHistoryHasMore&&travelHistory.length>0&&!travelHistoryLoading&&<p className="text-center text-xs text-slate-500">All {travelHistory.length.toLocaleString()} of {travelHistoryTotal.toLocaleString()} matching bookings have been loaded.</p>}
         </section>
-        {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); }} onClose={() => setPanel(null)}/>}
-        {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); }} onClose={() => setPanel(null)}/>}
+        {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
+        {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
       </div>
     </main>
   );
@@ -584,8 +588,8 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
         {extraServices.map(serviceRow)}
       </section>
       {(panel === 'places' || panel === 'cards') && <div className="fixed inset-0 z-[120] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]"><div className="mx-auto max-w-3xl"><PersonalTools key={`${uid}:${panel}`} uid={uid} panel={panel} preferences={preferences} error={preferencesError} loading={preferencesLoading} refresh={refreshPreferences} onClose={() => setPanel(null)}/></div></div>}
-      {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); }} onClose={() => setPanel(null)}/>}
-      {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); }} onClose={() => setPanel(null)}/>}
+      {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
+      {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
       {panel === 'events' && <EventsModal uid={uid} userPhone={userPhone} walletBalance={travelWalletBalance} events={events} eventsLoading={eventsLoading} eventsError={eventsError} networkOnline={networkOnline} onRetry={fetchTravelAndEvents} onWalletRefresh={refreshWallets} onClose={() => setPanel(null)}/>} 
       <p className="pb-2 text-center text-xs text-slate-400">Made for your everyday moves.</p>
     </main>
