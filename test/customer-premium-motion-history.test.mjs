@@ -87,3 +87,21 @@ test('full Trip History retrieves every authorised page with database-side statu
   assert.match(trip, /View all trips/);
   assert.doesNotMatch(trip, /filteredTrips\.length>0&&<button[^>]*>View all trips/s);
 });
+
+
+test('customer travel reservations have an owner-scoped, paginated date and status filtered View All history', async () => {
+  const portal = await read('../project/src/components/PortalHome.tsx');
+  assert.match(portal, /from\('travel_bookings'\)/);
+  assert.match(portal, /\.eq\('user_id',uid\)/);
+  assert.match(portal, /\.select\('id,user_id,passengers_count,fare_amount,departure_date,status,is_paid,created_at,payment_id,cancel_reason,cancel_requested_at',\{count:'exact'\}\)/);
+  assert.match(portal, /query\.gte\('created_at'/);
+  assert.match(portal, /query\.lt\('created_at'/);
+  assert.match(portal, /\.range\(start,end\)/);
+  assert.match(portal, /travelHistoryGeneration\.current/);
+  assert.match(portal, /showAllTravelHistory&&<HistoryDateFilter/);
+  assert.match(portal, /View All/);
+  assert.match(portal, /Load 50 more bookings/);
+  assert.match(portal, /travelHistoryRefreshRef\.current\(\)/);
+  assert.match(portal, /timeZone:'Africa\/Freetown'/);
+  assert.doesNotMatch(portal, /select\('\*'\).*travel_bookings/);
+});
