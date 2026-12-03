@@ -12,7 +12,6 @@ import TransactionHistory from '@/components/TransactionHistory';
 
 import TripHistory from '@/components/TripHistory';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
-import { isWithinDateRange } from '../../shared/activity-date-range.js';
 
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
@@ -640,14 +639,26 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   );
 }
 
+function nextMerchantOrderDateBoundary(value: string): string {
+  // Africa/Freetown is UTC+0; make an inclusive date selection an exclusive next-day SQL bound.
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime())) return '';
+  parsed.setUTCDate(parsed.getUTCDate() + 1);
+  return parsed.toISOString();
+}
+
 function MerchantInventory({ profile }: any) {
   const [activeTab, setActiveTab] = useState<'products' | 'orders'>('products');
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [ordersTotal,setOrdersTotal]=useState(0);
+  const [ordersHasMore,setOrdersHasMore]=useState(false);
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [showAllOrders,setShowAllOrders]=useState(false);
   const [orderDateFrom,setOrderDateFrom]=useState('');
   const [orderDateTo,setOrderDateTo]=useState('');
+  const [orderSearchDraft,setOrderSearchDraft]=useState('');
+  const [orderSearch,setOrderSearch]=useState('');
   const [error, setError] = useState('');
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
 
@@ -656,6 +667,8 @@ function MerchantInventory({ profile }: any) {
   const [productsError, setProductsError] = useState('');
   const [ordersError, setOrdersError] = useState('');
   const productsGeneration = useRef(0), ordersGeneration = useRef(0);
+  const ordersTotalRef=useRef(0);
+  const refreshOrdersRef=useRef<()=>void>(()=>{});
   const fetchProducts = useCallback(async () => {
     const generation = ++productsGeneration.current;
     setProductsLoading(true); setProductsError('');
@@ -671,19 +684,83 @@ function MerchantInventory({ profile }: any) {
     const generation = ++ordersGeneration.current;
     setOrdersLoading(true); setOrdersError('');
     try {
-      const { data, error: queryError } = await supabase.from('app_orders').select('*, rider:profiles!app_orders_rider_id_fkey(full_name, phone)').eq('merchant_id', profile.id).order('created_at', { ascending: false });
-      if (queryError) throw queryError;
-      if (!Array.isArray(data)) throw new Error('Invalid order response.');
-      if (generation === ordersGeneration.current) setOrders(data);
-    } catch { if (generation === ordersGeneration.current) setOrdersError('Could not load your orders. Please retry.'); }
-    finally { if (generation === ordersGeneration.current) setOrdersLoading(false); }
-  }, [profile.id]);
+      let query=supabase.from('app_orders')
+        .select('*, rider:profiles!app_orders_rider_id_fkey(full_name, phone)',{count:'exact'})
+        .eq('merchant_id',profile.id);
+      if(orderFilter!=='all')query=query.eq('status',orderFilter);
+      const {data,count,error:queryError}=await query
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .range(0,4);
+      if(queryError)throw queryError;
+      if(!Array.isArray(data)||typeof count!=='number')throw new Error('Your order count could not be confirmed.');
+      if(data.some(order=>order.merchant_id!==profile.id))throw new Error('Order ownership could not be verified.');
+      if(generation===ordersGeneration.current){
+        setOrders(data);setOrdersTotal(count);ordersTotalRef.current=count;
+        setOrdersHasMore(count>data.length);
+      }
+    } catch(error) {
+      if(generation===ordersGeneration.current)setOrdersError(error instanceof Error?error.message:'Could not load your orders. Please retry.');
+    } finally { if(generation===ordersGeneration.current)setOrdersLoading(false); }
+  }, [profile.id,orderFilter]);
+
+  const fetchOrdersPage = useCallback(async(offset=0,append=false)=>{
+    const generation=++ordersGeneration.current;
+    setOrdersLoading(true);setOrdersError('');
+    try {
+      if(orderDateFrom&&orderDateTo&&orderDateFrom>orderDateTo)throw new Error('Choose a valid order date range.');
+      let query=supabase.from('app_orders')
+        .select('*, rider:profiles!app_orders_rider_id_fkey(full_name, phone)',{count:'exact'})
+        .eq('merchant_id',profile.id);
+      if(orderFilter!=='all')query=query.eq('status',orderFilter);
+      if(orderDateFrom)query=query.gte('created_at',`${orderDateFrom}T00:00:00.000Z`);
+      if(orderDateTo){
+        const exclusiveEnd=nextMerchantOrderDateBoundary(orderDateTo);
+        if(!exclusiveEnd)throw new Error('Choose a valid order end date.');
+        query=query.lt('created_at',exclusiveEnd);
+      }
+      if(orderSearch.trim())query=query.ilike('product_name',`%${orderSearch.trim()}%`);
+      const {data,count,error:queryError}=await query
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .range(offset,offset+49);
+      if(queryError)throw queryError;
+      if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count))throw new Error('The complete order count could not be confirmed.');
+      if(data.length>50||(data.length===0&&offset<count))throw new Error('The order history returned an incomplete page. Retry before continuing.');
+      if(data.some(order=>order.merchant_id!==profile.id||orderFilter!=='all'&&order.status!==orderFilter))throw new Error('Order ownership or status could not be verified.');
+      if(generation===ordersGeneration.current){
+        setOrders(previous=>{
+          if(!append)return data;
+          const seen=new Set(previous.map(order=>order.id));
+          return [...previous,...data.filter(order=>!seen.has(order.id))];
+        });
+        setOrdersTotal(count);ordersTotalRef.current=count;
+        setOrdersHasMore(offset+data.length<count);
+      }
+    }catch(error){
+      if(generation===ordersGeneration.current)setOrdersError(error instanceof Error?error.message:'Could not load your complete order history.');
+    }finally{if(generation===ordersGeneration.current)setOrdersLoading(false);}
+  },[profile.id,orderFilter,orderDateFrom,orderDateTo,orderSearch]);
+
+  const refreshOrders=useCallback(()=>{
+    if(showAllOrders)void fetchOrdersPage(0,false);
+    else void fetchOrders();
+  },[showAllOrders,fetchOrders,fetchOrdersPage]);
+  refreshOrdersRef.current=refreshOrders;
+
   useEffect(() => {
-    setProducts([]); setOrders([]); void fetchProducts(); void fetchOrders();
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void fetchOrders(); }, 15000);
-    const channel = supabase.channel(`merchant-orders-${profile.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'app_orders', filter: `merchant_id=eq.${profile.id}` }, () => void fetchOrders()).subscribe();
+    setProducts([]); setOrders([]); setOrdersTotal(0); setOrdersHasMore(false);
+    void fetchProducts(); refreshOrdersRef.current();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') refreshOrdersRef.current(); }, 15000);
+    const channel = supabase.channel(`merchant-orders-${profile.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'app_orders', filter: `merchant_id=eq.${profile.id}` }, () => refreshOrdersRef.current()).subscribe();
     return () => { productsGeneration.current++; ordersGeneration.current++; window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, [profile.id, fetchProducts, fetchOrders]);
+  }, [profile.id, fetchProducts]);
+
+  useEffect(()=>{
+    if(showAllOrders)void fetchOrdersPage(0,false);
+    else void fetchOrders();
+    return()=>{ordersGeneration.current++;};
+  },[showAllOrders,fetchOrders,fetchOrdersPage]);
 
   const handleUpdateOrderStatus = async (orderId: string, status: string) => {
     if (updatingOrder) return;
@@ -691,7 +768,7 @@ function MerchantInventory({ profile }: any) {
     try {
       const { error: updateError } = await supabase.from('app_orders').update({ status }).eq('id', orderId).eq('merchant_id', profile.id);
       if (updateError) throw updateError;
-      await fetchOrders();
+      if(showAllOrders)await fetchOrdersPage(0,false);else await fetchOrders();
     } catch (err: any) { setError(err.message || 'Unable to update this order.'); } finally { setUpdatingOrder(null); }
   };
 
@@ -703,10 +780,7 @@ function MerchantInventory({ profile }: any) {
     window.open(`https://wa.me/${digits}?text=${message}`, '_blank', 'noopener,noreferrer');
   };
 
-  const statusOrders = orders.filter(order => orderFilter === 'all' || order.status === orderFilter);
-  const validOrderDateRange=!(orderDateFrom&&orderDateTo&&orderDateFrom>orderDateTo);
-  const dateOrders=showAllOrders?(validOrderDateRange?statusOrders.filter(order=>isWithinDateRange(order.created_at||order.delivery_time,orderDateFrom,orderDateTo)):[]):statusOrders;
-  const displayedOrders=showAllOrders?dateOrders:dateOrders.slice(0,5);
+  const displayedOrders=showAllOrders?orders:orders.slice(0,5);
 
   return (
     <div className="mm-merchant-workspace mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
@@ -723,11 +797,12 @@ function MerchantInventory({ profile }: any) {
       ) :(
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="text-base font-extrabold text-slate-900">{showAllOrders?'All in-app orders':'Recent in-app orders'}</h2><p className="mt-1 text-xs text-slate-500">{showAllOrders?'Filter your loaded order list by date.':'Latest five customer orders.'}</p></div>
-            <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}<button onClick={() => void fetchOrders()} className="flex min-h-10 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button></div>
+            <div><h2 className="text-base font-extrabold text-slate-900">{showAllOrders?'All in-app orders':'Recent in-app orders'}</h2><p className="mt-1 text-xs text-slate-500">{showAllOrders?'Filter all your orders by status, date and product.':'Latest five customer orders.'}</p></div>
+            <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');setOrderSearch('');setOrderSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}{!showAllOrders&&ordersTotal>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}<button onClick={() => void refreshOrders()} className="flex min-h-10 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button></div>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
-          {showAllOrders&&<HistoryDateFilter fromDate={orderDateFrom} toDate={orderDateTo} onFromDateChange={setOrderDateFrom} onToDateChange={setOrderDateTo} filteredCount={dateOrders.length} totalCount={statusOrders.length} noun="orders"/>}
+          {showAllOrders&&<HistoryDateFilter fromDate={orderDateFrom} toDate={orderDateTo} onFromDateChange={setOrderDateFrom} onToDateChange={setOrderDateTo} filteredCount={orders.length} totalCount={ordersTotal} noun="orders"/>}
+          {showAllOrders&&<form onSubmit={event=>{event.preventDefault();setOrderSearch(orderSearchDraft.trim());}} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2"><input type="search" aria-label="Search in-app orders" value={orderSearchDraft} onChange={event=>setOrderSearchDraft(event.target.value)} placeholder="Search product name…" className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"/><button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button></form>}
           {ordersLoading && !orders.length ? <SkeletonList count={3} /> : ordersError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{ordersError}<button type="button" className="ml-2 min-h-11 px-2 font-bold underline" onClick={() => void fetchOrders()}>Retry orders</button></p> : !displayedOrders.length ? <p className="rounded-2xl border bg-white py-10 text-center text-slate-500">No orders found.</p> : null}
           <div className="mm-motion-list space-y-3">{displayedOrders.map(order => (
             <article key={order.id} className="flex flex-col justify-between gap-4 rounded-2xl border bg-white p-5 sm:flex-row">
@@ -753,7 +828,8 @@ function MerchantInventory({ profile }: any) {
               </div>
             </article>
           ))}</div>
-          {!showAllOrders&&statusOrders.length>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50">View all orders <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{statusOrders.length}</span></button>}
+          {showAllOrders&&ordersHasMore&&<button type="button" disabled={ordersLoading} onClick={()=>void fetchOrdersPage(orders.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{ordersLoading?'Loading more orders…':'Load 50 more orders'}</button>}
+          {showAllOrders&&!ordersHasMore&&orders.length>0&&!ordersLoading&&<p className="text-center text-xs text-slate-500">All {orders.length.toLocaleString()} of {ordersTotal.toLocaleString()} matching orders have been loaded.</p>}
         </div>
       )}
     </div>
