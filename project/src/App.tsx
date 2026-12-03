@@ -38,6 +38,7 @@ import { resolveCustomerRole } from '../shared/customer-access.js';
 import { catalogMoney, catalogCheckoutAllowed } from '@/lib/catalogMoney';
 import { customerPasscode } from '@/lib/customerPasscode';
 import { customerHelpSection } from '@/lib/customerHelpNavigation';
+import HistoryDateFilter from '@/components/HistoryDateFilter';
 
 import { LandingPage } from '@/pages/LandingPage';
 import {
@@ -146,9 +147,18 @@ type MerchantSummary = { business_name?: string | null; full_name?: string | nul
 type CartProduct = { id: string; merchant_id?: string | null; merchant?: MerchantSummary | null; name?: string | null; price?: number | string | null; currency?: string | null; is_available?: boolean | null; [key: string]: unknown };
 type CustomerCartItem = { id: string; product_id?: string | null; product?: CartProduct | null; quantity?: number | null; [key: string]: unknown };
 type CustomerOrder = { id: string; status?: string | null; price?: number | string | null; product_name?: string | null; quantity?: number | null; wallet_payment_status?: string | null; wallet_payment_id?: string | null; merchant?: MerchantSummary | null; created_at?: string | null; [key: string]: unknown };
+type RiderOrderStatus = 'all' | 'pending' | 'completed';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
 type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; };
+
+function nextFreetownDayBoundary(value: string): string {
+  // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime())) return '';
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString();
+}
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim();
@@ -607,6 +617,16 @@ function AccountSection({
 
   const [riderOrders, setRiderOrders] =
     useState<CustomerOrder[]>([]);
+  const [riderOrdersTotal, setRiderOrdersTotal] = useState(0);
+  const [riderOrdersHasMore, setRiderOrdersHasMore] = useState(false);
+  const [riderOrdersLoading, setRiderOrdersLoading] = useState(false);
+  const [riderOrdersError, setRiderOrdersError] = useState('');
+  const riderOrdersRequest = useRef(0);
+  const [showAllRiderOrders, setShowAllRiderOrders] = useState(false);
+  const [riderOrderFromDate, setRiderOrderFromDate] = useState('');
+  const [riderOrderToDate, setRiderOrderToDate] = useState('');
+  const [riderOrderSearchDraft, setRiderOrderSearchDraft] = useState('');
+  const [riderOrderSearch, setRiderOrderSearch] = useState('');
 
   const [
     viewingCartOrders,
@@ -622,47 +642,90 @@ function AccountSection({
     >('all');
 
   const fetchCartAndOrders = useCallback(async () => {
-    if (
-      profile.role !== 'rider'
-    ) {
+    if (profile.role !== 'rider') return;
+    const requestId = ++riderOrdersRequest.current;
+
+    const { data: cartData } = await supabase
+      .from('cart_items')
+      .select('*, product:product_id(*)')
+      .eq('rider_id', profile.id);
+
+    if (cartData) setCartItems(Array.isArray(cartData) ? cartData : []);
+
+    const { data: orderData, count: orderCount, error: orderError } = await supabase
+      .from('app_orders')
+      .select('*, merchant:merchant_id(business_name, full_name)', { count: 'exact' })
+      .eq('rider_id', profile.id)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(0, 4);
+
+    if (requestId !== riderOrdersRequest.current) return;
+    if (orderError) {
+      setRiderOrdersError(errorMessage(orderError, 'Your order history could not be loaded.'));
       return;
     }
 
-    const {
-      data: cartData,
-    } = await supabase
-      .from('cart_items')
-      .select(
-        '*, product:product_id(*)'
-      )
-      .eq('rider_id', profile.id);
+    const rows = Array.isArray(orderData) ? orderData as CustomerOrder[] : [];
+    setRiderOrders(rows);
+    setRiderOrdersTotal(typeof orderCount === 'number' ? orderCount : rows.length);
+    setRiderOrdersHasMore((typeof orderCount === 'number' ? orderCount : rows.length) > rows.length);
+    setRiderOrdersError('');
+  }, [profile.id, profile.role]);
 
-    if (cartData) {
-      setCartItems(
-        Array.isArray(cartData)
-          ? cartData
-          : []
-      );
-    }
+  const loadRiderOrdersPage = useCallback(async ({
+    offset, fromDate, toDate, status, search,
+  }: {
+    offset: number; fromDate: string; toDate: string; status: RiderOrderStatus; search: string;
+  }) => {
+    if (profile.role !== 'rider') return;
+    const requestId = ++riderOrdersRequest.current;
+    setRiderOrdersLoading(true);
+    setRiderOrdersError('');
 
-    const {
-      data: orderData,
-    } = await supabase
-      .from('app_orders')
-      .select(
-        '*, merchant:merchant_id(business_name, full_name)'
-      )
-      .eq('rider_id', profile.id)
-      .order('created_at', {
-        ascending: false,
+    try {
+      let query = supabase
+        .from('app_orders')
+        .select('*, merchant:merchant_id(business_name, full_name)', { count: 'exact' })
+        .eq('rider_id', profile.id);
+
+      if (status !== 'all') query = query.eq('status', status);
+      if (fromDate) query = query.gte('created_at', `${fromDate}T00:00:00.000Z`);
+      if (toDate) {
+        const exclusiveEnd = nextFreetownDayBoundary(toDate);
+        if (!exclusiveEnd) throw new Error('Choose a valid end date.');
+        query = query.lt('created_at', exclusiveEnd);
+      }
+      if (search.trim()) query = query.ilike('product_name', `%${search.trim()}%`);
+
+      const { data, count, error } = await query
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + 49);
+
+      if (requestId !== riderOrdersRequest.current) return;
+      if (error) throw error;
+
+      const rows = Array.isArray(data) ? data as CustomerOrder[] : [];
+      setRiderOrders(current => {
+        if (offset === 0) return rows;
+        const seen = new Set(current.map(order => order.id));
+        return [...current, ...rows.filter(order => !seen.has(order.id))];
       });
-
-    if (orderData) {
-      setRiderOrders(
-        Array.isArray(orderData)
-          ? orderData
-          : []
-      );
+      const total = typeof count === 'number' ? count : offset + rows.length;
+      setRiderOrdersTotal(total);
+      setRiderOrdersHasMore(offset + rows.length < total);
+    } catch (error) {
+      if (requestId === riderOrdersRequest.current) {
+        setRiderOrdersError(errorMessage(error, 'Your order history could not be loaded.'));
+        if (offset === 0) {
+          setRiderOrders([]);
+          setRiderOrdersTotal(0);
+          setRiderOrdersHasMore(false);
+        }
+      }
+    } finally {
+      if (requestId === riderOrdersRequest.current) setRiderOrdersLoading(false);
     }
   }, [profile.id, profile.role]);
 
@@ -878,6 +941,26 @@ function AccountSection({
     fetchAnalytics,
   ]);
 
+  useEffect(() => {
+    if (!viewingCartOrders || cartOrderTab !== 'orders' || !showAllRiderOrders) return;
+    if (riderOrderFromDate && riderOrderToDate && riderOrderFromDate > riderOrderToDate) {
+      riderOrdersRequest.current += 1;
+      setRiderOrders([]);
+      setRiderOrdersTotal(0);
+      setRiderOrdersHasMore(false);
+      setRiderOrdersLoading(false);
+      return;
+    }
+    void loadRiderOrdersPage({
+      offset: 0,
+      fromDate: riderOrderFromDate,
+      toDate: riderOrderToDate,
+      status: orderFilter,
+      search: riderOrderSearch,
+    });
+    return () => { riderOrdersRequest.current += 1; };
+  }, [viewingCartOrders, cartOrderTab, showAllRiderOrders, riderOrderFromDate, riderOrderToDate, orderFilter, riderOrderSearch, loadRiderOrdersPage]);
+
   const deletionBusy = useRef(false);
   useEffect(()=>{
     let active=true;
@@ -922,13 +1005,10 @@ function AccountSection({
   const checkoutListingsReady = checkoutItems.length>0 && checkoutItems.every(item =>catalogCheckoutAllowed(item.product));
 
 
-  const filteredRiderOrders =
-    riderOrders.filter(
-      o =>
-        orderFilter === 'all'
-          ? true
-          : o.status === orderFilter
-    );
+  const filteredRiderOrders = riderOrders.filter(
+    order => orderFilter === 'all' ? true : order.status === orderFilter,
+  );
+  const visibleRiderOrders = showAllRiderOrders ? filteredRiderOrders : filteredRiderOrders.slice(0, 5);
 
   if (viewingGames) {
     return (
@@ -1083,7 +1163,7 @@ function AccountSection({
           type="button"
           aria-label="Back to Profile"
           title="Profile"
-          onClick={() => setViewingCartOrders(false)}
+          onClick={() => { setViewingCartOrders(false); setShowAllRiderOrders(false); }}
           className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
         >
           <ArrowLeft size={19}/>
@@ -1117,7 +1197,7 @@ function AccountSection({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            My Orders ({riderOrders.length})
+            My Orders ({riderOrdersTotal})
           </button>
         </div>
 
@@ -1206,104 +1286,122 @@ function AccountSection({
         </div>}
 
         {cartOrderTab === 'orders' && (
-          <div className="space-y-4">
-            <div className="flex gap-2 mb-4 bg-white p-2 rounded-xl border border-slate-200 w-fit shadow-sm">
-              <button
-                onClick={() =>
-                  setOrderFilter('all')
-                }
-                className={`px-4 py-1.5 text-xs font-bold rounded-lg transition ${
-                  orderFilter === 'all'
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'bg-white text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                All
-              </button>
-
-              <button
-                onClick={() =>
-                  setOrderFilter('pending')
-                }
-                className={`px-4 py-1.5 text-xs font-bold rounded-lg transition ${
-                  orderFilter === 'pending'
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-white text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                Pending
-              </button>
-
-              <button
-                onClick={() =>
-                  setOrderFilter('completed')
-                }
-                className={`px-4 py-1.5 text-xs font-bold rounded-lg transition ${
-                  orderFilter === 'completed'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-white text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                Completed
-              </button>
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-slate-900">My Orders</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {showAllRiderOrders ? 'Your complete customer order history.' : 'Your five most recent customer orders.'}
+                </p>
+              </div>
+              {showAllRiderOrders ? (
+                <button type="button" onClick={() => {
+                  setShowAllRiderOrders(false);
+                  setRiderOrderFromDate('');
+                  setRiderOrderToDate('');
+                  setRiderOrderSearch('');
+                  setRiderOrderSearchDraft('');
+                  setOrderFilter('all');
+                  void fetchCartAndOrders();
+                }} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                  Recent orders <ArrowLeft size={14}/>
+                </button>
+              ) : (
+                <button type="button" onClick={() => setShowAllRiderOrders(true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100">
+                  View All <ArrowRight size={14}/>
+                </button>
+              )}
             </div>
 
-            {filteredRiderOrders.length === 0 ? (
-              <p className="text-center text-slate-500 py-10 bg-white rounded-3xl border border-slate-200">
-                No orders found.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {filteredRiderOrders.map(o => (
-                  <div
-                    key={o.id}
-                    className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-4 transition hover:shadow-md"
-                  >
-                    <div>
-                      <div className="font-bold text-slate-900 text-lg flex items-center gap-2">
-                        {o.product_name}
+            {showAllRiderOrders && <HistoryDateFilter
+              fromDate={riderOrderFromDate}
+              toDate={riderOrderToDate}
+              onFromDateChange={setRiderOrderFromDate}
+              onToDateChange={setRiderOrderToDate}
+              filteredCount={riderOrders.length}
+              totalCount={riderOrdersTotal}
+              noun="orders"
+            />}
 
-                        <span className="bg-slate-100 text-slate-600 text-xs px-2.5 py-0.5 rounded-full font-bold">
-                          Qty: {o.quantity || 1}
-                        </span>
+            {showAllRiderOrders && <form onSubmit={event => {
+              event.preventDefault();
+              setRiderOrderSearch(riderOrderSearchDraft.trim());
+            }} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
+              <input
+                type="search"
+                value={riderOrderSearchDraft}
+                onChange={event => setRiderOrderSearchDraft(event.target.value)}
+                placeholder="Search product name…"
+                aria-label="Search orders by product name"
+                className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-sky-400"
+              />
+              <button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button>
+            </form>}
+
+            <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+              {(['all', 'pending', 'completed'] as const).map(status => (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={orderFilter === status}
+                  onClick={() => setOrderFilter(status)}
+                  className={'min-h-9 rounded-lg px-4 py-1.5 text-xs font-bold capitalize transition ' + (orderFilter === status
+                    ? status === 'pending' ? 'bg-amber-50 text-amber-800' : status === 'completed' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'
+                    : 'text-slate-500 hover:bg-slate-50')}
+                >
+                  {status === 'all' ? 'All' : status}
+                </button>
+              ))}
+            </div>
+
+            {riderOrdersError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{riderOrdersError}</p>}
+            {riderOrdersLoading && riderOrders.length === 0 && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">Loading your orders…</p>}
+            {!riderOrdersLoading && visibleRiderOrders.length === 0 && !riderOrdersError && (
+              <p className="rounded-2xl border border-slate-200 bg-white py-10 text-center text-sm text-slate-500">No orders found for these filters.</p>
+            )}
+
+            {visibleRiderOrders.length > 0 && (
+              <div className="space-y-3">
+                {visibleRiderOrders.map(o => (
+                  <article key={o.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center sm:p-5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
+                        <span className="break-words">{o.product_name}</span>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">Qty: {o.quantity || 1}</span>
                       </div>
-
                       <p className="mt-2 text-sm font-bold">{o.wallet_payment_status === 'paid' ? 'Paid in-app — merchant credited' : 'Payment not confirmed'}</p>
-                      {o.wallet_payment_id && <p className="mt-1 break-all text-xs">Payment receipt: {o.wallet_payment_id}</p>}
-                      <div className="text-sm text-slate-500 mt-2 flex items-center gap-1.5">
-                        <Store size={14} />
-                        {o.merchant?.business_name ||
-                          o.merchant?.full_name ||
-                          'Store Merchant'}
-                      </div>
-
-                      <div className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
-                        <Clock size={12} />
-                        {new Date(o.created_at || 0).toLocaleString()}
-                      </div>
+                      {o.wallet_payment_id && <p className="mt-1 break-all text-xs text-slate-500">Payment receipt: {o.wallet_payment_id}</p>}
+                      <div className="mt-2 flex items-center gap-1.5 text-sm text-slate-500"><Store size={14}/>{o.merchant?.business_name || o.merchant?.full_name || 'Store Merchant'}</div>
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400"><Clock size={12}/>{o.created_at ? new Date(o.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Freetown' }) : 'Date unavailable'}</div>
                     </div>
-
-                    <div className="text-left sm:text-right flex flex-col sm:items-end">
-                      <div className="font-bold text-xl text-slate-900">
-                        SLE{' '}
-                        {Number(o.price).toFixed(2)}
-                      </div>
-
-                      <span
-                        className={`mt-2 inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg border ${
-                          o.status === 'completed'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-amber-50 border-amber-200 text-amber-700'
-                        }`}
-                      >
-                        {o.status}
-                      </span>
+                    <div className="flex flex-col items-start text-left sm:items-end sm:text-right">
+                      <div className="text-xl font-black text-slate-900">SLE {Number(o.price || 0).toFixed(2)}</div>
+                      <span className={'mt-2 inline-block rounded-lg border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ' + (o.status === 'completed'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-700')}>{o.status || 'unknown'}</span>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             )}
-          </div>
+
+            {showAllRiderOrders && riderOrdersHasMore && !riderOrdersLoading && (
+              <div className="flex justify-center">
+                <button type="button" onClick={() => void loadRiderOrdersPage({
+                  offset: riderOrders.length,
+                  fromDate: riderOrderFromDate,
+                  toDate: riderOrderToDate,
+                  status: orderFilter,
+                  search: riderOrderSearch,
+                })} className="min-h-11 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
+                  Load more orders
+                </button>
+              </div>
+            )}
+            {showAllRiderOrders && !riderOrdersHasMore && riderOrders.length > 0 && !riderOrdersLoading && (
+              <p className="text-center text-xs text-slate-500">All {riderOrders.length.toLocaleString()} matching orders have been loaded.</p>
+            )}
+          </section>
         )}
       </div>
     );
@@ -1396,7 +1494,7 @@ function AccountSection({
         <button type="button" onClick={() => setActivePanel('invite')} className="mm-account-row"><span className="mm-account-link-icon bg-amber-50 text-amber-700"><Gift size={19}/></span><span className="min-w-0 flex-1"><b>Invite & Earn</b><small>Your referral code, friends and rewards</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('policy')} className="mm-account-row"><span className="mm-account-link-icon bg-orange-50 text-orange-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Compliance</b><small>MatMove safety rules and user policy</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setViewingAnalytics(true)} className="mm-account-row"><span className="mm-account-link-icon bg-violet-50 text-violet-700"><BarChart2 size={19}/></span><span className="min-w-0 flex-1"><b>{profile.role === 'merchant' ? 'Business Analytics' : profile.role === 'driver' ? 'Driving Analytics' : 'Rider Analytics'}</b><small>Performance, activity and reports</small></span><ArrowRight size={18}/></button>
-        {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrders.length} orders</small></span><ArrowRight size={18}/></button>}
+        {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrdersTotal} orders</small></span><ArrowRight size={18}/></button>}
       </div>
 
       <button type="button" onClick={() => setViewingGames(true)} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-purple-950 to-slate-950 p-4 text-left text-white">

@@ -4,7 +4,7 @@ import type mapboxgl from 'mapbox-gl';
 type MapboxModule = typeof import('mapbox-gl');
 type Coordinate = [number, number];
 type Place = { name: string; region: string; coordinates: Coordinate };
-type RoutePreset = { label: string; from: string; to: string; vehicle: 'car' | 'keke' | 'van'; detail: string };
+type RoutePreset = { label: string; from: string; to: string; vehicle: 'car' | 'keke' | 'van' | 'okada'; detail: string };
 
 const places: Place[] = [
   { name: 'Freetown', region: 'Western Area', coordinates: [-13.236, 8.487] },
@@ -27,7 +27,26 @@ export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
   { label: 'CITY JOURNEY', from: 'Freetown', to: 'Waterloo', vehicle: 'car', detail: 'A road journey across the Western Area' },
   { label: 'SOUTH & EAST', from: 'Bo', to: 'Kenema', vehicle: 'keke', detail: 'A regional road connection between Bo and Kenema' },
   { label: 'NORTH WEST', from: 'Makeni', to: 'Port Loko', vehicle: 'van', detail: 'A road connection between Makeni and Port Loko' },
+  { label: 'CITY RIDER', from: 'Freetown', to: 'Aberdeen', vehicle: 'okada', detail: 'An illustrative short city journey by motorcycle' },
 ];
+
+const vehicleGlyphs: Record<RoutePreset['vehicle'], string> = {
+  car: '<path d="M5 15.5 6.7 9.7A2.5 2.5 0 0 1 9.1 8h5.8a2.5 2.5 0 0 1 2.4 1.7l1.7 5.8v3h-2v-1.3H7v1.3H5zM8.2 14.2h7.6l-1-3.3a.8.8 0 0 0-.8-.6H10a.8.8 0 0 0-.8.6zM7.4 15.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2m9.2 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2"/>',
+  keke: '<path d="M7 5.5h9.5c1.1 0 2 .9 2 2v5.1h-1.7v2.9H7.1v-2.9H5.5V8c0-1.4.7-2.5 1.5-2.5Zm1.1 2.4-.9 3.4h9.5l-1-3.4Z"/><circle cx="6.8" cy="17.1" r="1.6"/><circle cx="17.2" cy="17.1" r="1.6"/>',
+  van: '<path d="M3.5 7.5h10.2v8.8H3.5zM13.7 10h3.4l3.4 3.4v2.9h-6.8zM15.2 11.6v2.2h3.1l-2.1-2.2z"/><circle cx="7" cy="17.2" r="1.6"/><circle cx="17.4" cy="17.2" r="1.6"/>',
+  okada: '<path d="M5 15.8h2l2.1-5.6h4.2l2.3 4.7h2.2l.8 1.2h-3.6l-2.5-4.3h-2.3l-1.8 4.3H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.8" cy="17.1" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17.1" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 10.2 10 7.8h3.7l1.6 2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+};
+
+export function vehicleMarkerMarkup(vehicle: RoutePreset['vehicle']): string {
+  return '<span class="mm-sl-route-vehicle-core"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + vehicleGlyphs[vehicle] + '</svg></span>';
+}
+
+function vehicleLabel(vehicle: RoutePreset['vehicle']): string {
+  if (vehicle === 'keke') return 'Kekeh / tricycle';
+  if (vehicle === 'van') return 'Delivery van';
+  if (vehicle === 'okada') return 'Okada motorcycle';
+  return 'Car / taxi';
+}
 
 const emptyFeatureCollection = { type: 'FeatureCollection' as const, features: [] as any[] };
 const findPlace = (name: string) => places.find((place) => place.name === name)!;
@@ -282,8 +301,10 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         } as any);
         const markerElement = document.createElement('div');
         markerElement.className = 'mm-sl-route-vehicle';
-        markerElement.setAttribute('aria-label', 'Illustrative vehicle moving along a road route');
-        markerElement.innerHTML = '<span class="mm-sl-route-vehicle-core"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5 6.7 9.7A2.5 2.5 0 0 1 9.1 8h5.8a2.5 2.5 0 0 1 2.4 1.7l1.7 5.8v3h-2v-1.3H7v1.3H5zM8.2 14.2h7.6l-1-3.3a.8.8 0 0 0-.8-.6H10a.8.8 0 0 0-.8.6zM7.4 15.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2m9.2 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2" /></svg></span>';
+        markerElement.dataset.vehicle = preset.vehicle;
+        markerElement.dataset.illustrative = 'true';
+        markerElement.setAttribute('aria-label', 'Illustrative ' + vehicleLabel(preset.vehicle) + ' moving along a road route');
+        markerElement.innerHTML = vehicleMarkerMarkup(preset.vehicle);
         const sdk = mapbox.current?.default;
         if (sdk) {
           vehicleMarker.current = new sdk.Marker({ element: markerElement, anchor: 'center' })
@@ -346,7 +367,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
     }
   }, [selectedPlaceName, mapState]);
 
-  const displayVehicle = preset.vehicle === 'keke' ? 'Kekeh / tricycle' : preset.vehicle === 'van' ? 'Delivery van' : 'Car / taxi';
+  const displayVehicle = vehicleLabel(preset.vehicle);
   return (
     <div className="mm-sierra-map-wrap">
       <div className="mm-sierra-map-toolbar">
