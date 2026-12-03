@@ -233,7 +233,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
 
   useEffect(() => {
     mounted.current=true;revision.current++;allTripsGeneration.current++;inFlight.current=false;
-    setTrips([]);setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
+    setTrips([]);setTripCounts({active:0,pending:0,history:0});setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
     setLoadedOwner(userId);setSelectedId(null);setLoading(true);setError('');
     void refresh();
     // Supabase Realtime provides prompt trip-status updates. The polling fallback
