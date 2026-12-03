@@ -11,6 +11,8 @@ import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 
 import TripHistory from '@/components/TripHistory';
+import HistoryDateFilter from '@/components/HistoryDateFilter';
+import { isWithinDateRange } from '../../shared/activity-date-range.js';
 
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
@@ -643,6 +645,9 @@ function MerchantInventory({ profile }: any) {
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [showAllOrders,setShowAllOrders]=useState(false);
+  const [orderDateFrom,setOrderDateFrom]=useState('');
+  const [orderDateTo,setOrderDateTo]=useState('');
   const [error, setError] = useState('');
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
 
@@ -698,7 +703,10 @@ function MerchantInventory({ profile }: any) {
     window.open(`https://wa.me/${digits}?text=${message}`, '_blank', 'noopener,noreferrer');
   };
 
-  const displayedOrders = orders.filter(order => orderFilter === 'all' || order.status === orderFilter);
+  const statusOrders = orders.filter(order => orderFilter === 'all' || order.status === orderFilter);
+  const validOrderDateRange=!(orderDateFrom&&orderDateTo&&orderDateFrom>orderDateTo);
+  const dateOrders=showAllOrders?(validOrderDateRange?statusOrders.filter(order=>isWithinDateRange(order.created_at||order.delivery_time,orderDateFrom,orderDateTo)):[]):statusOrders;
+  const displayedOrders=showAllOrders?dateOrders:dateOrders.slice(0,5);
 
   return (
     <div className="mm-merchant-workspace mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
@@ -715,11 +723,13 @@ function MerchantInventory({ profile }: any) {
       ) :(
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
-            <button onClick={() => void fetchOrders()} className="flex items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button>
+            <div><h2 className="text-base font-extrabold text-slate-900">{showAllOrders?'All in-app orders':'Recent in-app orders'}</h2><p className="mt-1 text-xs text-slate-500">{showAllOrders?'Filter your loaded order list by date.':'Latest five customer orders.'}</p></div>
+            <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}<button onClick={() => void fetchOrders()} className="flex min-h-10 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button></div>
           </div>
+          <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
+          {showAllOrders&&<HistoryDateFilter fromDate={orderDateFrom} toDate={orderDateTo} onFromDateChange={setOrderDateFrom} onToDateChange={setOrderDateTo} filteredCount={dateOrders.length} totalCount={statusOrders.length} noun="orders"/>}
           {ordersLoading && !orders.length ? <SkeletonList count={3} /> : ordersError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{ordersError}<button type="button" className="ml-2 min-h-11 px-2 font-bold underline" onClick={() => void fetchOrders()}>Retry orders</button></p> : !displayedOrders.length ? <p className="rounded-2xl border bg-white py-10 text-center text-slate-500">No orders found.</p> : null}
-          {displayedOrders.map(order => (
+          <div className="mm-motion-list space-y-3">{displayedOrders.map(order => (
             <article key={order.id} className="flex flex-col justify-between gap-4 rounded-2xl border bg-white p-5 sm:flex-row">
               <div>
                 <h3 className="text-lg font-bold">{order.product_name}</h3>
@@ -742,7 +752,8 @@ function MerchantInventory({ profile }: any) {
                 </div>
               </div>
             </article>
-          ))}
+          ))}</div>
+          {!showAllOrders&&statusOrders.length>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50">View all orders <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{statusOrders.length}</span></button>}
         </div>
       )}
     </div>
