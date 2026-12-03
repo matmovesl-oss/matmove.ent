@@ -16,7 +16,7 @@ test('Trips centre has compact Active, Requests and History tabs',()=>{
  assert.match(trips,/View full receipt/);
 });
 test('Driver and customer trip lists restore owned bookings and enrich participant/payment status',()=>{
- assert.match(trips,/\.eq\(role === 'driver' \? 'driver_id' : 'rider_id', id\)/);
+ assert.match(trips,/\.eq\(ownerColumn,id\)/);
  assert.match(trips,/attachTripContacts/);
  assert.match(trips,/readCashRideStatus/);
  assert.match(trips,/visibilitychange/);
@@ -30,7 +30,9 @@ test('Trip detail shows who requested, who accepted, payment and handover status
 });
 
 test('Trips loads bookings without invalid profile embeds and keeps last successful rows on refresh failure',()=>{
- assert.match(trips,/\.from\('bookings'\)\.select\('\*'\)/);
+ assert.match(trips,/\.from\('bookings'\)\.select\('\*',\{count:'exact'\}\)/);
+ assert.match(trips,/\.limit\(5\)\.abortSignal\(controller\.signal\)/);
+ assert.match(trips,/select\('id',\{count:'exact',head:true\}\)/);
  assert.doesNotMatch(trips,/driver:driver_id|rider:rider_id/);
  assert.doesNotMatch(trips,/setTrips\(\[\]\);setError/);
  assert.match(trips,/attachTripContacts/);
@@ -76,7 +78,7 @@ test('Compact Requests tab continues to include cash reserve and cash review sta
 });
 
 test('Trips loads only the current account owner records and keeps merchant orders separate',()=>{
- assert.match(trips,/\.eq\(role === 'driver' \? 'driver_id' : 'rider_id', id\)/);
+ assert.match(trips,/\.eq\(ownerColumn,id\)/);
  assert.match(merchantDashboard,/MerchantTrips profile=\{props\.profile\}/);
 });
 

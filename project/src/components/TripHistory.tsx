@@ -104,6 +104,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const [allTrips,setAllTrips]=useState<any[]>([]);
   const [allTripsTotal,setAllTripsTotal]=useState(0);
   const [allTripsHasMore,setAllTripsHasMore]=useState(false);
+  const [tripCounts,setTripCounts]=useState({active:0,pending:0,history:0});
   const [allTripsLoading,setAllTripsLoading]=useState(false);
   const [allTripsError,setAllTripsError]=useState('');
   const allTripsGeneration=useRef(0);
@@ -121,10 +122,21 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     try{
       const before=await supabase.auth.getSession();if(before.error||before.data.session?.user.id!==id)throw Error('Your sign-in changed. Reopen Trips.');
       if(!live())return;
-      const result = await supabase.from('bookings').select('*')
-        .eq(role === 'driver' ? 'driver_id' : 'rider_id', id).order('created_at', { ascending: false }).abortSignal(controller.signal);
-      if(result.error)throw Error('Trip history could not be loaded. Retry; no records have been deleted.');
-      if(!Array.isArray(result.data)||result.data.some(t=>t[role==='driver'?'driver_id':'rider_id']!==id))throw Error('Trip ownership could not be verified.');
+      const ownerColumn=role==='driver'?'driver_id':'rider_id';
+      const [result,...countResults]=await Promise.all([
+        supabase.from('bookings').select('*',{count:'exact'})
+          .eq(ownerColumn,id).in('status',tripStatuses[tripView])
+          .order('created_at',{ascending:false}).order('id',{ascending:false})
+          .limit(5).abortSignal(controller.signal),
+        ...(['active','pending','history'] as const).map(view=>
+          supabase.from('bookings').select('id',{count:'exact',head:true})
+            .eq(ownerColumn,id).in('status',tripStatuses[view]).abortSignal(controller.signal)
+        )
+      ]);
+      if(result.error||countResults.some(item=>item.error))throw Error('Trip history could not be loaded. Retry; no records have been deleted.');
+      if(!Array.isArray(result.data)||result.data.length>5||typeof result.count!=='number'||!Number.isInteger(result.count)||result.count<0||
+        countResults.some(item=>typeof item.count!=='number'||!Number.isInteger(item.count)||item.count<0))throw Error('Trip history totals could not be confirmed.');
+      if(result.data.some(t=>t[ownerColumn]!==id||!tripStatuses[tripView].includes(t.status)))throw Error('Trip ownership or status could not be verified.');
       const withContacts=await attachTripContacts(result.data);
       const unfinished=withContacts.filter(t=>['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
       const cashStatuses=new Map<string,any>(),cashReturns=new Map<string,any>();
@@ -139,12 +151,12 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       const enriched=withContacts.map(t=>({...t,cashPayment:cashStatuses.get(t.id)||t.cashPayment||null,cashReturn:cashReturns.get(t.id)||t.cashReturn||null}));
       const after=await supabase.auth.getSession();if(after.error||after.data.session?.user.id!==id)throw Error('Your sign-in changed. Reopen Trips.');
       if(live()){
-        setTrips(enriched);setLoadedOwner(id);setError('');
+        setTrips(enriched);setTripCounts({active:countResults[0].count!,pending:countResults[1].count!,history:countResults[2].count!});setLoadedOwner(id);setError('');
         if(showAllTripsRef.current)void loadAllTripsRef.current?.(0,false);
       }
     }catch(e){if(live()){setError(e instanceof Error?e.message:'Trip history could not be refreshed. Showing the last successfully loaded records if available.');}}
     finally{clearTimeout(timeout);if(live()){inFlight.current=false;setLoading(false);if(queuedRefresh.current){queuedRefresh.current=false;queueMicrotask(()=>void refresh());}}}
-  }, [userId, role]);
+  }, [userId, role, tripView]);
 
   const loadAllTrips = useCallback(async (offset=0,append=false) => {
     const token=++allTripsGeneration.current;
@@ -221,7 +233,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
 
   useEffect(() => {
     mounted.current=true;revision.current++;allTripsGeneration.current++;inFlight.current=false;
-    setTrips([]);setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
+    setTrips([]);setTripCounts({active:0,pending:0,history:0});setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
     setLoadedOwner(userId);setSelectedId(null);setLoading(true);setError('');
     void refresh();
     // Supabase Realtime provides prompt trip-status updates. The polling fallback
@@ -260,7 +272,6 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const dateScopedTrips=showAllTrips&&validDateRange?visibleSource.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):visibleSource;
   const filteredTrips=dateScopedTrips.filter(t=>tripStatuses[tripView].includes(t.status));
   const visibleTrips=showAllTrips?filteredTrips:filteredTrips.slice(0,5);
-  const activeRequests = ownedTrips.filter(t => ['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
   const [cancellingId,setCancellingId]=useState<string|null>(null);
   const [actionError,setActionError]=useState('');
   const [actionNotice,setActionNotice]=useState('');
@@ -344,12 +355,12 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   return <section className="mx-auto w-full max-w-3xl space-y-3 px-3 py-4 pb-24 sm:px-5 sm:py-6">
     <header className="flex items-center justify-between gap-3">
       <div className="min-w-0">{showAllTrips?<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">All trips</h1>:<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1>}<p className="mt-1 text-sm text-slate-500">{showAllTrips?'Complete trip history from your account.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
-      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back</button>}{!showAllTrips&&filteredTrips.length>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
+      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back</button>}{!showAllTrips&&tripCounts[tripView]>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
     </header>
     {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={allTrips.length} totalCount={allTripsTotal} noun="trips"/>}
     {showAllTrips&&allTripsError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{allTripsError}<button type="button" onClick={()=>void loadAllTrips(0,false)} className="ml-2 min-h-11 font-bold underline">Retry full trip history</button></p>}
     <div role="tablist" aria-label="Trips" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1">
-      {([{id:'active',label:'Active',count:ownedTrips.filter(t=>['accepted','in_progress'].includes(t.status)).length},{id:'pending',label:'Requests',count:ownedTrips.filter(t=>['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status)).length},{id:'history',label:'History',count:ownedTrips.filter(t=>['completed','cancelled'].includes(t.status)).length}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
+      {([{id:'active',label:'Active',count:tripCounts.active},{id:'pending',label:'Requests',count:tripCounts.pending},{id:'history',label:'History',count:tripCounts.history}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
     </div>
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {actionError&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
