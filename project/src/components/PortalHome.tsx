@@ -1832,8 +1832,13 @@ function EventsModal({ uid, userPhone, walletBalance, events, eventsLoading, eve
 // -----------------------------------------------------------------------------
 function RiderShop({ profile, wallet }: any) {
   const [products, setProducts] = useState<any[]>([]);
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [productTotal,setProductTotal]=useState(0);
+  const [productHasMore,setProductHasMore]=useState(false);
+  const [showAllProducts,setShowAllProducts]=useState(false);
+  const [productSearchDraft,setProductSearchDraft]=useState('');
+  const [productSearch,setProductSearch]=useState('');
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [orderQty, setOrderQty] = useState(1);
   const checkoutDialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -1846,31 +1851,60 @@ function RiderShop({ profile, wallet }: any) {
   const [cartNotice, setCartNotice] = useState('');
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
+  const productsGeneration=useRef(0);
+  const productCountRef=useRef(0);
 
-  const fetchShopProducts = useCallback(async () => {
-    setProductsLoading(true); setProductsError('');
+  const fetchShopProducts = useCallback(async (offset=0,append=false) => {
+    const generation=++productsGeneration.current;
+    setProductsLoading(true);setProductsError('');
     try {
-      let result = await supabase.from('products').select('*, merchant:merchant_id(business_name, whatsapp_number)').order('created_at', { ascending: false });
-      if (result.error) result = await supabase.from('products').select('*').order('created_at', { ascending: false });
-      if (result.error) throw result.error;
-      setProducts(result.data || []);
-    } catch {
-      setProductsError('Could not load shop products.');
+      const request=async(withMerchant:boolean)=>{
+        let query=supabase.from('products')
+          .select(withMerchant?'*, merchant:merchant_id(business_name, whatsapp_number)':'*',{count:'exact'})
+          .eq('is_available',true)
+          .is('deleted_at',null);
+        if(productSearch.trim())query=query.ilike('name',`%${productSearch.trim()}%`);
+        return await query
+          .order('created_at',{ascending:false})
+          .order('id',{ascending:false})
+          .range(showAllProducts?offset:0,showAllProducts?offset+49:4);
+      };
+      let result=await request(true);
+      if(result.error)result=await request(false);
+      if(result.error)throw result.error;
+      if(!Array.isArray(result.data)||typeof result.count!=='number'||!Number.isInteger(result.count)||result.count<0)throw new Error('The public product count could not be confirmed.');
+      if(result.data.length>(showAllProducts?50:5)||(result.data.length===0&&(showAllProducts?offset:0)<result.count))throw new Error('The product page was incomplete. Retry before continuing.');
+      if(result.data.some(product=>product.is_available!==true||product.deleted_at!=null))throw new Error('An unavailable product was returned by the public catalog.');
+      if(append&&productCountRef.current!==0&&result.count!==productCountRef.current)throw new Error('The product catalog changed while loading. Refresh the complete listing before continuing.');
+      if(generation===productsGeneration.current){
+        setProducts(previous=>{
+          if(!append)return result.data||[];
+          const known=new Set(previous.map(product=>product.id));
+          return [...previous,...(result.data||[]).filter(product=>!known.has(product.id))];
+        });
+        setProductTotal(result.count);
+        productCountRef.current=result.count;
+        setProductHasMore((showAllProducts?offset:0)+(result.data?.length||0)<result.count);
+      }
+    } catch(error) {
+      if(generation===productsGeneration.current)setProductsError(error instanceof Error?error.message:'Could not load shop products.');
     } finally {
-      setProductsLoading(false);
+      if(generation===productsGeneration.current)setProductsLoading(false);
     }
-  }, []);
+  },[showAllProducts,productSearch]);
 
-  useEffect(() => {
-    void fetchShopProducts();
-  }, [fetchShopProducts]);
+  useEffect(()=>{
+    setProducts([]);setProductTotal(0);setProductHasMore(false);productCountRef.current=0;
+    void fetchShopProducts(0,false);
+    return()=>{productsGeneration.current++;};
+  },[fetchShopProducts]);
 
   const handleAddToCart = async (product: any) => {
     if (cartWriteLock.current || !catalogCheckoutAllowed(product)) return;
     cartWriteLock.current = true; setCartBusy(true);
     try {
       const session = await supabase.auth.getSession();
-      if (!session.data.session) throw new Error('Sign in again.');
+      if (!session.data.session || session.data.session.user.id!==profile.id) throw new Error('Sign in again.');
       const { error } = await supabase.from('cart_items').insert({
         rider_id: profile.id,
         product_id: product.id,
@@ -1886,43 +1920,42 @@ function RiderShop({ profile, wallet }: any) {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center gap-3 mb-6">
-        <ShoppingBag className="text-blue-600" size={28} />
-        <h1 className="text-3xl font-bold text-slate-900">Shop Marketplace</h1>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <ShoppingBag className="shrink-0 text-blue-600" size={26} />
+          <div><h1 className="text-xl font-black text-slate-900">{showAllProducts?'Marketplace':'Shop Marketplace'}</h1><p className="mt-1 text-xs text-slate-500">{showAllProducts?'Browse the available published catalog.':'The latest available products from MatMove merchants.'}</p></div>
+        </div>
+        <div className="flex items-center gap-2">
+          {showAllProducts
+            ? <button type="button" onClick={()=>{setShowAllProducts(false);setProductSearch('');setProductSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Recent products</button>
+            : productTotal>0&&<button type="button" onClick={()=>setShowAllProducts(true)} className="min-h-10 rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800">View All</button>}
+          <button type="button" disabled={productsLoading} onClick={()=>void fetchShopProducts(0,false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-50">Refresh</button>
+        </div>
+      </header>
       {cartNotice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm">{cartNotice}</p>}
-      {productsLoading ? (
-        <div className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="animate-spin mx-auto mb-2" /> Loading products…</div>
+      {showAllProducts&&<form onSubmit={event=>{event.preventDefault();setProductSearch(productSearchDraft.trim());}} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
+        <input type="search" value={productSearchDraft} onChange={event=>setProductSearchDraft(event.target.value)} aria-label="Search products" placeholder="Search available products…" className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"/>
+        <button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button>
+      </form>}
+      {productsLoading && !products.length ? (
+        <div role="status" className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="mx-auto mb-2 animate-spin" /> Loading products…</div>
       ) : productsError ? (
-        <div className="p-4 bg-red-50 text-red-800 text-sm rounded-xl">{productsError}</div>
+        <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={()=>void fetchShopProducts(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
+      ) : !products.length ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No available products match this search.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map(p => (
-            <div key={p.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
+            <div key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <ProductGallery product={p} />
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="font-bold text-base text-slate-900">{p.name}</h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
-                </div>
-                <div className="mt-4 pt-3 border-t">
-                  <span className="text-lg font-black text-blue-600 block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div><h4 className="text-sm font-bold text-slate-900">{p.name}</h4><p className="mt-1 line-clamp-2 text-xs text-slate-500">{p.description}</p>{p.merchant?.business_name&&<p className="mt-2 text-[11px] font-semibold text-slate-500">{p.merchant.business_name}</p>}</div>
+                <div className="mt-3 border-t pt-3">
+                  <span className="mb-3 block text-base font-black text-blue-600">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      disabled={cartBusy || !catalogCheckoutAllowed(p)}
-                      onClick={() => handleAddToCart(p)}
-                      className="bg-slate-100 text-slate-700 text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
-                    >
-                      <ShoppingBag size={14} /> Add to Cart
-                    </button>
-                    <button
-                      disabled={!catalogCheckoutAllowed(p)}
-                      onClick={() => { setSelectedProduct(p); setOrderQty(1); setOrderModalOpen(true); }}
-                      className="bg-blue-600 text-white text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
-                    >
-                      <ArrowRight size={14} /> Order
-                    </button>
+                    <button type="button" disabled={cartBusy || !catalogCheckoutAllowed(p)} onClick={() => void handleAddToCart(p)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-50"><ShoppingBag size={14} /> Add to Cart</button>
+                    <button type="button" disabled={!catalogCheckoutAllowed(p)} onClick={() => { setSelectedProduct(p); setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 text-xs font-bold text-white disabled:opacity-50"><ArrowRight size={14} /> Order</button>
                   </div>
                 </div>
               </div>
@@ -1930,13 +1963,15 @@ function RiderShop({ profile, wallet }: any) {
           ))}
         </div>
       )}
+      {showAllProducts&&productHasMore&&<button type="button" disabled={productsLoading} onClick={()=>void fetchShopProducts(products.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{productsLoading?'Loading more products…':'Load 50 more products'}</button>}
+      {showAllProducts&&!productHasMore&&products.length>0&&!productsLoading&&<p className="text-center text-xs text-slate-500">All {products.length.toLocaleString()} of {productTotal.toLocaleString()} available products have been loaded.</p>}
 
       <dialog ref={checkoutDialog} onClose={() => setOrderModalOpen(false)} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
-        <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
         {selectedProduct && (
-          <label className="block text-xs font-bold text-slate-700 mb-3">
+          <label className="mb-3 block text-xs font-bold text-slate-700">
             Quantity
-            <input type="number" min="1" max="100" value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full border rounded-xl p-2.5 text-sm" />
+            <input type="number" min="1" max="100" value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </label>
         )}
         <MerchantCheckout userId={profile?.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : []} initialPhone={profile?.phone || profile?.phone_number || ''} />
