@@ -8,12 +8,16 @@ test('all customer roles use the same four compact bottom destinations', async (
   const end = app.indexOf('function CustomerPortal', start);
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
-  for (const entry of ["id: 'home'", "id: 'ride'", "id: 'services'", "id: 'trips'"]) {
+  for (const entry of ["id: 'home'", "id: 'rides'", "id: 'wallet'", "id: 'profile'"]) {
     assert.ok(nav.includes(entry), 'missing tab: ' + entry);
   }
-  assert.equal(nav.includes("id: 'wallet'"), false);
-  assert.equal(nav.includes("id: 'shop'"), false);
-  assert.equal(nav.includes("id: 'inventory'"), false);
+  assert.match(nav, /section: 'ride'/);
+  assert.match(nav, /section: 'wallet'/);
+  assert.match(nav, /section: 'account'/);
+  assert.match(nav, /mm-portal-nav-indicator/);
+  assert.match(nav, /mm-portal-nav-notch/);
+  assert.equal(nav.includes("id: 'services'"), false);
+  assert.equal(nav.includes("id: 'trips'"), false);
 });
 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
@@ -88,7 +92,7 @@ test('all customer roles have a clear back path from services and role dashboard
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
   assert.ok(app.includes('Back to Services'));
   assert.ok(app.includes('Back to Home'));
-  assert.ok(app.includes("setActiveSection(activeSection === 'ride' || activeSection === 'delivery' ? 'home' : 'services')"));
+  assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' || activeSection === 'trips'"));
   assert.ok(services.includes('aria-label="Back to Home"'));
   assert.ok(services.includes("onNavigate('home')"));
 });

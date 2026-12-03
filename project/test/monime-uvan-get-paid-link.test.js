@@ -149,8 +149,8 @@ test('trip and transaction history both expose shared calendar date-range filter
   assert.match(transactions, /HistoryDateFilter/);
   assert.match(transactions, /isWithinDateRange/);
   assert.match(filter, /type="date"/);
-  assert.match(filter, /Last 7 days/);
-  assert.match(filter, /Last 30 days/);
+  assert.match(filter, /Last 7 Days/);
+  assert.match(filter, /Last 30 Days/);
 });
 
 test('Monime transaction history follows cursor pages and deduplicates overlapping records', async () => {
