@@ -1160,3 +1160,7 @@ button:not(:disabled):active { transform: scale(.985); }
   .mm-sierra-map-place { min-height:34px; padding-inline:9px; }
 }
 @media (prefers-reduced-motion:reduce) { .mm-sierra-map-place { transition:none; } }
+
+/* The moving bubble owns the active highlight; avoid a second static pill behind the selected tab. */
+.mm-portal-nav button::before { content:none !important; }
+.mm-portal-nav button[aria-current=page] { background:transparent !important; }
