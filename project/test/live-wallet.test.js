@@ -211,6 +211,14 @@ test('older transaction pages remain bound to the verified currency account and 
  assert.equal(result.hasMoreTransactions,true);
 });
 
+test('repeated Monime continuation cursors are rejected instead of creating an infinite history loop',async()=>{
+ await assert.rejects(()=>loadMoreTransactionHistory({db:{},user:{id:'driver'},wallets},{SLE:'cursor-same',USD:null},{
+  verify,
+  provider:async()=>({result:[],pagination:{next:'cursor-same'}}),
+  enrich:async(_db,_user,items)=>items,
+ }),/repeated its continuation cursor/i);
+});
+
 test('invalid transaction cursors are rejected before calling Monime',async()=>{
  let calls=0;
  await assert.rejects(()=>loadMoreTransactionHistory({db:{},user:{id:'driver'},wallets},{SLE:{bad:true},USD:null},{
