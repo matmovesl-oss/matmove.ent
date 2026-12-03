@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bike, Car, ChevronLeft, ChevronRight, Package, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
@@ -36,12 +36,14 @@ type PublicCompetitionFeed = {
 };
 
 const services=[
- {name:'Ride',detail:'Go where life takes you.',icon:Car,illustration:'/matmove-car.svg'},
- {name:'Earn',detail:'Drive and grow with MatMove.',icon:Navigation,illustration:'/matmove-bike.svg'},
- {name:'Food',detail:'Discover local food and shops.',icon:Store,illustration:null},
- {name:'Package',detail:'Send parcels across town.',icon:Package,illustration:null},
- {name:'Rental',detail:'Find a vehicle for longer trips.',icon:Truck,illustration:'/matmove-van.svg'},
- {name:'Travel',detail:'Plan journeys beyond the city.',icon:Bike,illustration:'/matmove-keke.svg'}
+ {name:'Rides',detail:'Book a Keke, okada, taxi or van for your journey.',icon:Car,illustration:'/matmove-car.svg'},
+ {name:'Delivery',detail:'Move items across town with a MatMove vehicle.',icon:Truck,illustration:'/matmove-van.svg'},
+ {name:'Shop local',detail:'Discover products and order from local merchants.',icon:Store,illustration:null},
+ {name:'Travel to Ghana',detail:'Explore the Freetown–Accra direct bus service.',icon:Bus,illustration:null},
+ {name:'Events',detail:'Discover published MatMove events and competitions.',icon:CalendarDays,illustration:null},
+ {name:'Concierge',detail:'Explore additional services and request details.',icon:Briefcase,illustration:null},
+ {name:'Drive with MatMove',detail:'Register as a driver and earn from trips.',icon:Navigation,illustration:'/matmove-bike.svg'},
+ {name:'Merchant partners',detail:'Create a merchant account and manage orders.',icon:Store,illustration:null}
 ];
 
 export function LandingPage(){
@@ -117,7 +119,7 @@ export function LandingPage(){
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
  return <main className="min-h-screen overflow-hidden bg-[#f5f8f7] font-sans text-slate-950">
   <nav className="mm-landing-header mx-auto max-w-7xl px-5 py-4 sm:px-8">
-   <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">Move with possibility</span></a>
+   <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#1554a0] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#10427f]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
@@ -199,7 +201,7 @@ export function LandingPage(){
 
   <PublicHomepagePosts/>
 
-  <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8"><div className="mb-5"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">MatMove fleet</p><h2 className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Choose your way to move.</h2><p className="mt-2 text-sm text-slate-500">A ride for every road and every day.</p></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:'Keke',src:'/matmove-keke.svg',detail:'Easy city trips'},{label:'Bike',src:'/matmove-bike.svg',detail:'Quick solo rides'},{label:'Car',src:'/matmove-car.svg',detail:'Comfortable journeys'},{label:'Van',src:'/matmove-van.svg',detail:'Extra room' }].map(item=><div key={item.label} className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><div className="flex h-28 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-50 via-white to-emerald-50"><img src={item.src} alt={`MatMove ${item.label}`} className="h-24 w-full object-contain"/></div><p className="mt-3 text-sm font-black text-slate-950">{item.label}</p><p className="mt-1 text-xs text-slate-500">{item.detail}</p></div>)}</div></section>
+  <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8"><div className="mb-5"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">MatMove fleet</p><h2 className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Choose your way to move.</h2><p className="mt-2 text-sm text-slate-500">A ride for every road and every day.</p></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:'Keke',src:'/matmove-keke.svg',detail:'Easy city trips'},{label:'Okada',src:'/matmove-bike.svg',detail:'Quick solo trips'},{label:'Taxi / Car',src:'/matmove-car.svg',detail:'Comfortable journeys'},{label:'Van',src:'/matmove-van.svg',detail:'Extra room' }].map(item=><div key={item.label} className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><div className="flex h-28 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-50 via-white to-emerald-50"><img src={item.src} alt={`MatMove ${item.label}`} className="h-24 w-full object-contain"/></div><p className="mt-3 text-sm font-black text-slate-950">{item.label}</p><p className="mt-1 text-xs text-slate-500">{item.detail}</p></div>)}</div></section>
   <section className="border-y border-slate-200 bg-white py-16 sm:py-20">
    <div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="mb-9 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">One platform, many ways to move</p><h2 className="font-display mt-3 text-3xl font-black tracking-tight sm:text-4xl">More than a ride. A whole city connected.</h2><p className="mt-3 leading-7 text-slate-500">Start with what you need today. Your MatMove account brings your services and activity together.</p></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{services.map((service,i)=>{const Icon=service.icon;return <div key={service.name} className="group rounded-3xl border border-slate-200 bg-[#fbfdfc] p-5 transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg"><div className="flex h-16 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-sky-50">{service.illustration?<img src={service.illustration} alt="" className="h-14 w-[4.5rem] object-contain drop-shadow-sm"/>:<Icon size={25} strokeWidth={1.9} className="text-emerald-800"/>}</div><h3 className="mt-4 text-lg font-extrabold">{service.name}</h3><p className="mt-1 text-sm text-slate-500">{service.detail}</p></div>})}</div>
