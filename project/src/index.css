@@ -1164,3 +1164,11 @@ button:not(:disabled):active { transform: scale(.985); }
 /* The moving bubble owns the active highlight; avoid a second static pill behind the selected tab. */
 .mm-portal-nav button::before { content:none !important; }
 .mm-portal-nav button[aria-current=page] { background:transparent !important; }
+
+
+.mm-sl-route-vehicle[data-vehicle="keke"] { border-radius:10px 10px 13px 13px; }
+.mm-sl-route-vehicle[data-vehicle="van"] { border-radius:9px; }
+.mm-sl-route-vehicle[data-vehicle="okada"] { width:28px; height:28px; }
+@media (prefers-reduced-motion: reduce) {
+  .mm-sl-route-vehicle { transition:none !important; }
+}
