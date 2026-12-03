@@ -801,7 +801,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
       setTransactionHistoryError(error instanceof Error ? error.message : 'Older transaction records could not be loaded.');
     } finally {
       transactionPageBusy.current = false;
-      setLoadingMoreTransactions(false);
+      if (transactionMountedRef.current && transactionOwnerRef.current === ownerId) setLoadingMoreTransactions(false);
     }
   };
 
