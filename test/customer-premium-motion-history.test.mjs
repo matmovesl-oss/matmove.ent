@@ -36,3 +36,22 @@ test('customer app uses reusable smooth motion with reduced-motion support', asy
   assert.match(styles, /prefers-reduced-motion/);
   assert.match(styles, /cubic-bezier[(][.]2,0,0,1[)]/);
 });
+
+
+test('buyer order history has a five-record preview and complete backend-paginated listing', async () => {
+  const app = await read('../project/src/App.tsx');
+  assert.match(app, /\.range\(0, 4\)/);
+  assert.match(app, /\.range\(offset, offset \+ 49\)/);
+  assert.match(app, /\.eq\('rider_id', profile\.id\)/);
+  assert.match(app, /showAllRiderOrders/);
+  assert.match(app, /View All/);
+  assert.match(app, /HistoryDateFilter/);
+  assert.match(app, /onFromDateChange=\{setRiderOrderFromDate\}/);
+  assert.match(app, /onToDateChange=\{setRiderOrderToDate\}/);
+  assert.match(app, /query\.gte\('created_at'/);
+  assert.match(app, /query\.lt\('created_at'/);
+  assert.match(app, /query\.eq\('status', status\)/);
+  assert.match(app, /query\.ilike\('product_name'/);
+  assert.match(app, /timeZone: 'Africa\/Freetown'/);
+  assert.match(app, /riderOrdersRequest\.current/);
+});
