@@ -46,3 +46,18 @@ test('Geographic markers and route choices remain selectable and visibly non-ope
   assert.match(home, /Open ride map/);
   assert.match(home, /confirmed service coverage/);
 });
+
+
+test('illustrative route markers match their transport type', async () => {
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /export function vehicleMarkerMarkup/);
+  assert.match(map, /markerElement\.dataset\.vehicle = preset\.vehicle/);
+  assert.match(map, /markerElement\.innerHTML = vehicleMarkerMarkup\(preset\.vehicle\)/);
+  assert.match(map, /Illustrative ' \+ vehicleLabel\(preset\.vehicle\)/);
+  for (const vehicle of ['car', 'keke', 'van', 'okada']) {
+    assert.match(map, new RegExp("vehicle: '" + vehicle + "'"));
+    assert.match(map, new RegExp('(?:^|\\n)\\s*' + vehicle + ':'));
+  }
+  assert.match(map, /An illustrative short city journey by motorcycle/);
+  assert.match(map, /Illustrative · not live tracking/);
+});
