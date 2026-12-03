@@ -88,7 +88,7 @@ export default function TransactionHistory({
 
       {!rows.length && (
         <p className="py-5 text-center text-slate-500">
-          No transactions found.
+          {showAllTransactions&&hasMore?'No matching transactions in the loaded pages. Load more to search older records.':'No transactions found.'}
         </p>
       )}
 
@@ -192,7 +192,7 @@ export default function TransactionHistory({
       </div>
 
       {historyError&&<p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{historyError}</p>}
-      {showAllTransactions&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>onLoadMore?.()} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{loadingMore?'Loading older transactions…':'Load 50 more transactions'}</button>}
+      {showAllTransactions&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>onLoadMore?.()} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{loadingMore?'Loading older transactions…':'Load more transactions'}</button>}
       {showAllTransactions&&!hasMore&&rows.length>0&&!loadingMore&&<p className="mt-3 text-center text-xs text-slate-500">All available ledger records have been loaded ({rows.length.toLocaleString()}).</p>}
       <p className="mt-4 border-t pt-3 text-xs text-slate-500">
         Ledger history loads in verified 50-record pages for each linked currency account. Amounts marked + were received; amounts marked − were sent.
