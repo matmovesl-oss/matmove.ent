@@ -17,11 +17,19 @@ import {
 type Props = {
   transactions: any[];
   onSelect: (tx: any) => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  historyError?: string;
+  onLoadMore?: () => void;
 };
 
 export default function TransactionHistory({
   transactions,
   onSelect,
+  hasMore = false,
+  loadingMore = false,
+  historyError = '',
+  onLoadMore,
 }: Props) {
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [notice, setNotice] = useState('');
@@ -69,8 +77,11 @@ export default function TransactionHistory({
   return (
     <section className="rounded-3xl border bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-lg font-bold">{showAllTransactions?'All transactions':'Transactions'}</h3><p className="mt-1 text-xs text-slate-500">{showAllTransactions?'Filter your loaded ledger history by date.':'Your five most recent loaded ledger entries.'}</p></div>
-        {showAllTransactions&&<button type="button" onClick={()=>{setShowAllTransactions(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back to wallet</button>}
+        <div><h3 className="text-lg font-bold">{showAllTransactions?'All transactions':'Transactions'}</h3><p className="mt-1 text-xs text-slate-500">{showAllTransactions?'Filter your complete, paginated ledger history by date.':'Your five most recent ledger entries.'}</p></div>
+        <div className="flex items-center gap-2">
+          {!showAllTransactions&&rows.length>0&&<button type="button" onClick={()=>setShowAllTransactions(true)} className="min-h-10 rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800">View All <span className="ml-1 text-sky-600">{rows.length}{hasMore?'+':''}</span></button>}
+          {showAllTransactions&&<button type="button" onClick={()=>{setShowAllTransactions(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back to wallet</button>}
+        </div>
       </div>
 
       {showAllTransactions&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={dateRows.length} totalCount={rows.length} noun="transactions" />}
@@ -180,11 +191,11 @@ export default function TransactionHistory({
         })}
       </div>
 
-      {!showAllTransactions&&rows.length>0&&<button type="button" onClick={()=>setShowAllTransactions(true)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50">View all transactions <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{rows.length}</span></button>}
+      {historyError&&<p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{historyError}</p>}
+      {showAllTransactions&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>onLoadMore?.()} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{loadingMore?'Loading older transactions…':'Load 50 more transactions'}</button>}
+      {showAllTransactions&&!hasMore&&rows.length>0&&!loadingMore&&<p className="mt-3 text-center text-xs text-slate-500">All available ledger records have been loaded ({rows.length.toLocaleString()}).</p>}
       <p className="mt-4 border-t pt-3 text-xs text-slate-500">
-        Latest available ledger entries, up to 50 per
-        currency. Amounts marked + were received;
-        amounts marked − were sent.
+        Ledger history loads in verified 50-record pages for each linked currency account. Amounts marked + were received; amounts marked − were sent.
       </p>
     </section>
   );
