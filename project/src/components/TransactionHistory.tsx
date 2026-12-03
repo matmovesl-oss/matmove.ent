@@ -57,12 +57,14 @@ export default function TransactionHistory({
   }
 
   const validDateRange = !(dateFrom && dateTo && dateFrom > dateTo);
-  const dateRows = showAllTransactions && validDateRange ? rows.filter(tx => isWithinDateRange(
+  const dateFilterActive = Boolean(dateFrom || dateTo);
+  const recent = !showAllTransactions;
+  const dateRows = validDateRange ? rows.filter(tx => isWithinDateRange(
     tx.timestamp || tx.createTime || tx.createdAt || tx.created_at || tx.date,
     dateFrom,
     dateTo
-  )) : (showAllTransactions ? [] : rows);
-  const displayedRows = showAllTransactions ? dateRows : rows.slice(0, 5);
+  )) : [];
+  const displayedRows = recent && !dateFilterActive ? dateRows.slice(0, 5) : dateRows;
 
   return (
     <section className="rounded-3xl border bg-white p-5">
