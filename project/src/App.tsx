@@ -729,7 +729,7 @@ function AccountSection({
     }
   }, [profile.id, profile.role]);
 
-
+  const fetchAnalytics = useCallback(async () => {
     const now = new Date();
     const timeLimit = new Date();
 
