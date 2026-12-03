@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { liveWallet } from '../server/live-wallet.js';
+import { liveWallet, loadMoreTransactionHistory } from '../server/live-wallet.js';
 import { isWithinDateRange, localDateKey } from '../shared/activity-date-range.js';
 
 const SLE_WALLET = [{
@@ -153,43 +153,67 @@ test('trip and transaction history both expose shared calendar date-range filter
   assert.match(filter, /Last 30 Days/);
 });
 
-test('Monime transaction history follows cursor pages and deduplicates overlapping records', async () => {
+test('Monime transaction history loads the first page and preserves its continuation cursor', async () => {
   const calls = [];
   const tx = (id, createdAt) => ({
     id,
     amount: { currency: 'SLE', value: 1000 },
     createTime: createdAt,
   });
-  const pages = [
-    {
-      result: [tx('trn-first', '2026-10-01T10:00:00Z')],
-      pagination: { next: 'cursor-2' },
-    },
-    {
-      result: [tx('trn-second', '2026-10-02T10:00:00Z'), tx('trn-first', '2026-10-01T10:00:00Z')],
-      pagination: { next: null },
-    },
-  ];
-
   const result = await liveWallet(
     { wallets: SLE_WALLET, user: { id: 'customer-1' } },
     {
       verify: async () => account('SLE', '027027550'),
       provider: async (path, options) => {
         calls.push({ path, options });
-        return pages.shift();
+        return {
+          result: [tx('trn-first', '2026-10-01T10:00:00Z')],
+          pagination: { next: 'cursor-2' },
+        };
       },
     },
   );
 
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.equal(calls[0].options.includePagination, true);
   assert.match(calls[0].path, /limit=50/);
-  assert.match(calls[1].path, /after=cursor-2/);
-  assert.deepEqual(result.transactions.map(tx => tx.id), ['trn-second', 'trn-first']);
+  assert.deepEqual(result.transactions.map(tx => tx.id), ['trn-first']);
+  assert.deepEqual(result.transactionCursors, { SLE: 'cursor-2', USD: null });
+  assert.equal(result.hasMoreTransactions, true);
 });
 
-test('Monime transaction history stops at the safety page cap and reports that older records may remain', async () => {
+test('Monime transaction history continuation loads an older page using the verified account cursor', async () => {
+  const calls = [];
+  const tx = (id, createdAt) => ({
+    id,
+    amount: { currency: 'SLE', value: 1000 },
+    createTime: createdAt,
+  });
+  const result = await loadMoreTransactionHistory(
+    { db: {}, wallets: SLE_WALLET, user: { id: 'customer-1' } },
+    { SLE: 'cursor-2', USD: null },
+    {
+      verify: async () => account('SLE', '027027550'),
+      provider: async (path, options) => {
+        calls.push({ path, options });
+        return {
+          result: [tx('trn-second', '2026-10-02T10:00:00Z')],
+          pagination: { next: null },
+        };
+      },
+      enrich: async (_db, _userId, transactions) => transactions,
+    },
+  );
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.includePagination, true);
+  assert.match(calls[0].path, /after=cursor-2/);
+  assert.deepEqual(result.transactions.map(tx => tx.id), ['trn-second']);
+  assert.deepEqual(result.transactionCursors, { SLE: null, USD: null });
+  assert.equal(result.hasMoreTransactions, false);
+});
+
+test('Monime transaction history reports older records through a cursor instead of silently stopping at a fixed page cap', async () => {
   let calls = 0;
   const result = await liveWallet(
     { wallets: SLE_WALLET, user: { id: 'customer-1' } },
@@ -202,8 +226,10 @@ test('Monime transaction history stops at the safety page cap and reports that o
     },
   );
 
-  assert.equal(calls, 20);
-  assert.ok(result.warnings.some(warning => warning.includes('latest 1000 records')));
+  assert.equal(calls, 1);
+  assert.equal(result.transactionCursors.SLE, 'cursor-1');
+  assert.equal(result.hasMoreTransactions, true);
+  assert.equal(result.warnings.length, 0);
 });
 
 test('date-filtered transactions show every matching record rather than the five-row recent preview', async () => {
