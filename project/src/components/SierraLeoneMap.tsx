@@ -150,7 +150,8 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
             id: 'mm-sl-road-route-line',
             type: 'line',
             source: 'mm-sl-road-route',
-            paint: { 'line-color': '#087d62', 'line-width': 4, 'line-opacity': 0.96, 'line-cap': 'round', 'line-join': 'round' },
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': '#087d62', 'line-width': 4, 'line-opacity': 0.96 },
           });
           created.addSource('mm-sl-places', {
             type: 'geojson',
