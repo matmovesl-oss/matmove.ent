@@ -55,3 +55,21 @@ test('buyer order history has a five-record preview and complete backend-paginat
   assert.match(app, /timeZone: 'Africa\/Freetown'/);
   assert.match(app, /riderOrdersRequest\.current/);
 });
+
+
+test('full Trip History retrieves every authorised page with database-side status and Freetown date filters', async () => {
+  const trip = await read('../project/src/components/TripHistory.tsx');
+  assert.match(trip, /\.select\('\*',\{count:'exact'\}\)/);
+  assert.match(trip, /\.eq\(role==='driver'\?'driver_id':'rider_id',id\)/);
+  assert.match(trip, /\.in\('status',tripStatuses\[tripView\]\)/);
+  assert.match(trip, /query\.gte\('created_at'/);
+  assert.match(trip, /query\.lt\('created_at'/);
+  assert.match(trip, /\.range\(offset,offset\+49\)/);
+  assert.match(trip, /result\.count as number/);
+  assert.match(trip, /Trip ownership or status could not be verified/);
+  assert.match(trip, /Load 50 more trips/);
+  assert.match(trip, /allTripsTotal/);
+  assert.match(trip, /showAllTrips&&<HistoryDateFilter/);
+  assert.match(trip, /View all trips/);
+  assert.doesNotMatch(trip, /filteredTrips\.length>0&&<button[^>]*>View all trips/s);
+});
