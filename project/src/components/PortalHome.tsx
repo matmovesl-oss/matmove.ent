@@ -36,7 +36,7 @@ function nextPortalFreetownDayBoundary(value:string):string{
   return parsed.toISOString();
 }
 
-type TravelHistoryStatus='all'|'pending_approval'|'approved'|'cancel_requested'|'cancelled';
+type TravelHistoryStatus='all'|'pending_approval'|'approved'|'boarded'|'cancel_requested'|'cancelled'|'rejected';
 
 // -----------------------------------------------------------------------------
 // Shared Types & Maps Configuration
@@ -318,7 +318,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       if(error)throw error;
       if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count)||count<0)throw new Error('Travel booking history count could not be confirmed.');
       if(data.length>(showAllTravelHistory?50:5)||(data.length===0&&start<count))throw new Error('Travel booking history returned an incomplete page.');
-      if(data.some(row=>row.user_id!==uid||!['pending_approval','approved','cancel_requested','cancelled'].includes(row.status)))throw new Error('Travel booking ownership or status could not be verified.');
+      if(data.some(row=>row.user_id!==uid||typeof row.status!=='string'||!row.status.trim()))throw new Error('Travel booking ownership or status could not be verified.');
       if(append&&travelHistoryCount.current!==0&&count!==travelHistoryCount.current)throw new Error('New booking activity was detected while loading. Refresh the complete travel history before continuing.');
       if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
       if(token===travelHistoryGeneration.current){
@@ -542,7 +542,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
             </div>
           </div>
           {showAllTravelHistory&&<div className="flex flex-wrap gap-2" aria-label="Travel booking status filter">
-            {(['all','pending_approval','approved','cancel_requested','cancelled'] as const).map(status=><button key={status} type="button" aria-pressed={travelHistoryStatus===status} onClick={()=>setTravelHistoryStatus(status)} className={`min-h-9 rounded-lg px-3 py-2 text-xs font-bold capitalize ${travelHistoryStatus===status?'bg-slate-900 text-white':'border border-slate-200 bg-white text-slate-600'}`}>{status==='all'?'All':status.replace(/_/g,' ')}</button>)}
+            {(['all','pending_approval','approved','boarded','cancel_requested','cancelled','rejected'] as const).map(status=><button key={status} type="button" aria-pressed={travelHistoryStatus===status} onClick={()=>setTravelHistoryStatus(status)} className={`min-h-9 rounded-lg px-3 py-2 text-xs font-bold capitalize ${travelHistoryStatus===status?'bg-slate-900 text-white':'border border-slate-200 bg-white text-slate-600'}`}>{status==='all'?'All':status.replace(/_/g,' ')}</button>)}
           </div>}
           {showAllTravelHistory&&<HistoryDateFilter fromDate={travelHistoryDateFrom} toDate={travelHistoryDateTo} onFromDateChange={setTravelHistoryDateFrom} onToDateChange={setTravelHistoryDateTo} filteredCount={travelHistory.length} totalCount={travelHistoryTotal} noun="bookings"/>}
           {travelHistoryError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{travelHistoryError}<button type="button" onClick={()=>void refreshTravelHistory(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></p>}
