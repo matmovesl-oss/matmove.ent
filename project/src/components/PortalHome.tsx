@@ -614,6 +614,8 @@ function RiderMain({ profile, wallet, activeSection }: any) {
   const [loadingMoreTransactions,setLoadingMoreTransactions]=useState(false);
   const [transactionHistoryError,setTransactionHistoryError]=useState('');
   const transactionPageBusy=useRef(false);
+  const transactionOwnerRef=useRef(profile?.id);
+  transactionOwnerRef.current=profile?.id;
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -764,6 +766,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
 
   const loadMoreTransactions = async () => {
     if (!profile?.id || !hasMoreTransactions || transactionPageBusy.current) return;
+    const ownerId=profile.id;
     transactionPageBusy.current = true;
     setLoadingMoreTransactions(true);
     setTransactionHistoryError('');
@@ -773,6 +776,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
         cursors: transactionCursors,
       });
       if (!response.ok) throw new Error(data.error || 'Older transaction records could not be loaded.');
+      if (transactionOwnerRef.current !== ownerId) return;
       if (!Array.isArray(data.transactions) || !data.transactionCursors ||
         typeof data.hasMoreTransactions !== 'boolean') {
         throw new Error('Transaction history continuation could not be confirmed.');
