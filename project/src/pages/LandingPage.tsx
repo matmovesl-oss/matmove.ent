@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bike, Car, ChevronLeft, ChevronRight, Package, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase } from 'lucide-react';
+import { ArrowRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
