@@ -726,6 +726,7 @@ function MerchantInventory({ profile }: any) {
         .range(offset,offset+49);
       if(queryError)throw queryError;
       if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count))throw new Error('The complete order count could not be confirmed.');
+      if(append&&offset>0&&ordersTotalRef.current!==0&&count!==ordersTotalRef.current)throw new Error('New order activity was detected while loading. Refresh the full order list before continuing.');
       if(data.length>50||(data.length===0&&offset<count))throw new Error('The order history returned an incomplete page. Retry before continuing.');
       if(data.some(order=>order.merchant_id!==profile.id||orderFilter!=='all'&&order.status!==orderFilter))throw new Error('Order ownership or status could not be verified.');
       if(generation===ordersGeneration.current){
