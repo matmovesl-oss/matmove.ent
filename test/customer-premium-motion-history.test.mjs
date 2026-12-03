@@ -105,3 +105,18 @@ test('customer travel reservations have an owner-scoped, paginated date and stat
   assert.match(portal, /timeZone:'Africa\/Freetown'/);
   assert.doesNotMatch(portal, /select\('\*'\).*travel_bookings/);
 });
+
+
+test('customer marketplace shows a five-product preview and paginated public-only catalog', async () => {
+  const portal = await read('../project/src/components/PortalHome.tsx');
+  const shop = portal.slice(portal.indexOf('function RiderShop('), portal.indexOf('function RiderTrips('));
+  assert.match(shop, /\.eq\('is_available',true\)/);
+  assert.match(shop, /\.is\('deleted_at',null\)/);
+  assert.match(shop, /\.range\(showAllProducts\?offset:0,showAllProducts\?offset\+49:4\)/);
+  assert.match(shop, /query\.ilike\('name'/);
+  assert.match(shop, /View All/);
+  assert.match(shop, /Load 50 more products/);
+  assert.match(shop, /result\.data\.some\(product=>product\.is_available!==true\|\|product\.deleted_at!=null\)/);
+  assert.match(shop, /catalogCheckoutAllowed\(product\)/);
+  assert.match(shop, /\.eq\('rider_id', profile\.id\)/);
+});
