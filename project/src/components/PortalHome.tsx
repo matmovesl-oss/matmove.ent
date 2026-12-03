@@ -13,6 +13,7 @@ import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import TripHistory from '@/components/TripHistory';
+import HistoryDateFilter from '@/components/HistoryDateFilter';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { WalletTopUp } from '@/components/WalletTopUp';
@@ -27,6 +28,15 @@ const ArcadeGames = lazy(() =>
 );
 
 const WHATSAPP_NUMBER = '23290330362';
+
+function nextPortalFreetownDayBoundary(value:string):string{
+  const parsed=new Date(`${value}T00:00:00.000Z`);
+  if(!Number.isFinite(parsed.getTime()))return '';
+  parsed.setUTCDate(parsed.getUTCDate()+1);
+  return parsed.toISOString();
+}
+
+type TravelHistoryStatus='all'|'pending_approval'|'approved'|'cancel_requested'|'cancelled';
 
 // -----------------------------------------------------------------------------
 // Shared Types & Maps Configuration
@@ -147,6 +157,17 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
   const [confirmedSeats, setConfirmedSeats] = useState(0);
   const [existingBooking, setExistingBooking] = useState<any>(null);
+  const [travelHistory,setTravelHistory]=useState<any[]>([]);
+  const [travelHistoryTotal,setTravelHistoryTotal]=useState(0);
+  const [travelHistoryHasMore,setTravelHistoryHasMore]=useState(false);
+  const [travelHistoryLoading,setTravelHistoryLoading]=useState(true);
+  const [travelHistoryError,setTravelHistoryError]=useState('');
+  const [showAllTravelHistory,setShowAllTravelHistory]=useState(false);
+  const [travelHistoryStatus,setTravelHistoryStatus]=useState<TravelHistoryStatus>('all');
+  const [travelHistoryDateFrom,setTravelHistoryDateFrom]=useState('');
+  const [travelHistoryDateTo,setTravelHistoryDateTo]=useState('');
+  const travelHistoryGeneration=useRef(0);
+  const travelHistoryCount=useRef(0);
   const [events, setEvents] = useState<any[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState('');
@@ -266,6 +287,61 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       }
     }
   }, [uid, sameIdentity]);
+
+  const refreshTravelHistory = useCallback(async(offset=0,append=false)=>{
+    const token=++travelHistoryGeneration.current;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),20000);
+    setTravelHistoryLoading(true);
+    setTravelHistoryError('');
+    try{
+      if(showAllTravelHistory&&travelHistoryDateFrom&&travelHistoryDateTo&&travelHistoryDateFrom>travelHistoryDateTo)throw new Error('Choose a valid travel booking date range.');
+      if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
+      let query=supabase.from('travel_bookings')
+        .select('id,user_id,passengers_count,fare_amount,departure_date,status,is_paid,created_at,payment_id,cancel_reason,cancel_requested_at',{count:'exact'})
+        .eq('user_id',uid);
+      if(showAllTravelHistory&&travelHistoryStatus!=='all')query=query.eq('status',travelHistoryStatus);
+      if(showAllTravelHistory&&travelHistoryDateFrom)query=query.gte('created_at',`${travelHistoryDateFrom}T00:00:00.000Z`);
+      if(showAllTravelHistory&&travelHistoryDateTo){
+        const exclusiveEnd=nextPortalFreetownDayBoundary(travelHistoryDateTo);
+        if(!exclusiveEnd)throw new Error('Choose a valid travel booking end date.');
+        query=query.lt('created_at',exclusiveEnd);
+      }
+      const start=showAllTravelHistory?offset:0;
+      const end=showAllTravelHistory?offset+49:4;
+      const {data,count,error}=await query
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .range(start,end)
+        .abortSignal(controller.signal);
+      if(error)throw error;
+      if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count)||count<0)throw new Error('Travel booking history count could not be confirmed.');
+      if(data.length>(showAllTravelHistory?50:5)||(data.length===0&&start<count))throw new Error('Travel booking history returned an incomplete page.');
+      if(data.some(row=>row.user_id!==uid||!['pending_approval','approved','cancel_requested','cancelled'].includes(row.status)))throw new Error('Travel booking ownership or status could not be verified.');
+      if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
+      if(token===travelHistoryGeneration.current){
+        setTravelHistory(previous=>{
+          if(!append)return data;
+          const known=new Set(previous.map(row=>row.id));
+          return [...previous,...data.filter(row=>!known.has(row.id))];
+        });
+        setTravelHistoryTotal(count);
+        travelHistoryCount.current=count;
+        setTravelHistoryHasMore(start+data.length<count);
+        setTravelHistoryError('');
+      }
+    }catch(error){
+      if(token===travelHistoryGeneration.current)setTravelHistoryError(error instanceof Error?error.message:'Travel booking history could not be loaded.');
+    }finally{
+      window.clearTimeout(timeout);
+      if(token===travelHistoryGeneration.current)setTravelHistoryLoading(false);
+    }
+  },[uid,sameIdentity,showAllTravelHistory,travelHistoryStatus,travelHistoryDateFrom,travelHistoryDateTo]);
+
+  useEffect(()=>{
+    void refreshTravelHistory(0,false);
+    return()=>{travelHistoryGeneration.current++;};
+  },[refreshTravelHistory]);
 
   const refreshTrips = useCallback(async () => {
     if (tripsBusy.current) return;
@@ -451,6 +527,31 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
             {existingBooking.is_paid && !['cancel_requested','cancelled'].includes(existingBooking.status) && <button type="button" onClick={() => setPanel('cancel_travel')} className="min-h-11 w-full rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-bold text-rose-700">Request cancellation (refund)</button>}
             {existingBooking.status === 'cancel_requested' && <p className="text-xs text-rose-700">Your cancellation request is pending dispatch review. Reason: {existingBooking.cancel_reason}</p>}
           </div> : <>{existingBooking?.status === 'cancelled' && <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600"><span>Previous reservation cancelled.</span><button type="button" onClick={() => {try{localStorage.setItem(`matmove.travel.cancelled.dismissed.${uid}.${existingBooking.id}`,'1');}catch{/* Browser storage may be unavailable. */}setExistingBooking(null);}} className="font-bold underline">Dismiss</button></div>}<button type="button" disabled={travelLoading || !!travelError || isBusFull} onClick={() => { setExistingBooking(null); setPanel('travel'); }} className="min-h-12 w-full rounded-xl bg-slate-950 px-4 font-bold text-white disabled:opacity-50">{isBusFull ? 'Bus is full for this departure' : 'Book a seat'}</button></>}
+        </section>
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Travel booking history">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-base font-extrabold text-slate-900">{showAllTravelHistory?'All travel bookings':'Recent travel bookings'}</h2><p className="mt-1 text-xs text-slate-500">{showAllTravelHistory?'Your complete booking records, filtered by status and date.':'Your five most recent Freetown–Accra booking records.'}</p></div>
+            <div className="flex items-center gap-2">
+              {!showAllTravelHistory&&travelHistoryTotal>0&&<button type="button" onClick={()=>setShowAllTravelHistory(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}
+              {showAllTravelHistory&&<button type="button" onClick={()=>setShowAllTravelHistory(false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Recent bookings</button>}
+              <button type="button" disabled={travelHistoryLoading} onClick={()=>void refreshTravelHistory(0,false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-50">Refresh</button>
+            </div>
+          </div>
+          {showAllTravelHistory&&<div className="flex flex-wrap gap-2" aria-label="Travel booking status filter">
+            {(['all','pending_approval','approved','cancel_requested','cancelled'] as const).map(status=><button key={status} type="button" aria-pressed={travelHistoryStatus===status} onClick={()=>setTravelHistoryStatus(status)} className={`min-h-9 rounded-lg px-3 py-2 text-xs font-bold capitalize ${travelHistoryStatus===status?'bg-slate-900 text-white':'border border-slate-200 bg-white text-slate-600'}`}>{status==='all'?'All':status.replace(/_/g,' ')}</button>)}
+          </div>}
+          {showAllTravelHistory&&<HistoryDateFilter fromDate={travelHistoryDateFrom} toDate={travelHistoryDateTo} onFromDateChange={setTravelHistoryDateFrom} onToDateChange={setTravelHistoryDateTo} filteredCount={travelHistory.length} totalCount={travelHistoryTotal} noun="bookings"/>}
+          {travelHistoryError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{travelHistoryError}<button type="button" onClick={()=>void refreshTravelHistory(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></p>}
+          {travelHistoryLoading&&!travelHistory.length&&<p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-500">Loading travel bookings…</p>}
+          {!travelHistoryLoading&&!travelHistoryError&&!travelHistory.length&&<p className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">No travel bookings found for these filters.</p>}
+          <div className="space-y-2">
+            {travelHistory.map(row=><article key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+              <div className="min-w-0"><p className="text-sm font-bold text-slate-900">Freetown – Accra Direct · {row.passengers_count} seat{row.passengers_count===1?'':'s'}</p><p className="mt-1 text-xs text-slate-500">Departure {row.departure_date} · Booked {new Date(row.created_at).toLocaleString('en-GB',{timeZone:'Africa/Freetown'})}</p><p className="mt-1 break-all text-[10px] text-slate-400">Reference {row.id}</p></div>
+              <div className="shrink-0 text-right"><p className="text-sm font-extrabold text-slate-900">SLE {Number(row.fare_amount).toLocaleString()}</p><p className="mt-1 text-[10px] font-bold uppercase text-slate-600">{row.status.replace(/_/g,' ')} · {row.is_paid?'Paid':'Unpaid'}</p></div>
+            </article>)}
+          </div>
+          {showAllTravelHistory&&travelHistoryHasMore&&<button type="button" disabled={travelHistoryLoading} onClick={()=>void refreshTravelHistory(travelHistory.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{travelHistoryLoading?'Loading more bookings…':'Load 50 more bookings'}</button>}
+          {showAllTravelHistory&&!travelHistoryHasMore&&travelHistory.length>0&&!travelHistoryLoading&&<p className="text-center text-xs text-slate-500">All {travelHistory.length.toLocaleString()} of {travelHistoryTotal.toLocaleString()} matching bookings have been loaded.</p>}
         </section>
         {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); }} onClose={() => setPanel(null)}/>}
         {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); }} onClose={() => setPanel(null)}/>}
