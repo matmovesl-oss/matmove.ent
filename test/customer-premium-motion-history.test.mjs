@@ -32,7 +32,7 @@ test('merchant orders retain realtime updates and gain compact preview plus date
   assert.match(page, /postgres_changes/);
   assert.match(page, /handleUpdateOrderStatus/);
   assert.match(page, /handleWhatsAppCustomer/);
-  assert.match(page, /\.select\('\\*, rider:profiles!app_orders_rider_id_fkey\(full_name, phone\)',\{count:'exact'\}\)/);
+  assert.ok(page.includes(".select('*, rider:profiles!app_orders_rider_id_fkey(full_name, phone)',{count:'exact'})"));
   assert.match(page, /\.eq\('merchant_id',profile\.id\)/);
   assert.match(page, /\.range\(offset,offset\+49\)/);
   assert.match(page, /query\.gte\('created_at'/);
@@ -116,7 +116,7 @@ test('customer marketplace shows a five-product preview and paginated public-onl
   assert.match(shop, /query\.ilike\('name'/);
   assert.match(shop, /View All/);
   assert.match(shop, /Load 50 more products/);
-  assert.match(shop, /result\.data\.some\(product=>product\.is_available!==true\|\|product\.deleted_at!=null\)/);
+  assert.match(shop, /rows\.some\(\(product:any\)=>product\.is_available!==true\|\|product\.deleted_at!=null\)/);
   assert.match(shop, /catalogCheckoutAllowed\(product\)/);
   assert.match(shop, /\.eq\('rider_id', profile\.id\)/);
 });
