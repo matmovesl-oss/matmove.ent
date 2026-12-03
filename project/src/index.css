@@ -1038,3 +1038,45 @@ button:not(:disabled):active { transform: scale(.985); }
   button, a { transition-duration: .01ms !important; }
   button:not(:disabled):active { transform: none; }
 }
+
+
+/* MatMove premium navigation and list motion — lightweight on lower-end phones. */
+:root { --mm-customer-ease: cubic-bezier(.2,0,0,1); --mm-customer-fast: 140ms; --mm-customer-standard: 210ms; --mm-customer-page: 225ms; }
+.portal-shell .mm-section-enter {
+  animation: mm-customer-page-in var(--mm-customer-page) var(--mm-customer-ease) both;
+  will-change: opacity, transform;
+}
+@keyframes mm-customer-page-in {
+  from { opacity: 0; transform: translate3d(0,5px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+.portal-shell .mm-motion-list > * {
+  animation: mm-customer-row-in 210ms var(--mm-customer-ease) both;
+}
+.portal-shell .mm-motion-list > *:nth-child(2) { animation-delay: 20ms; }
+.portal-shell .mm-motion-list > *:nth-child(3) { animation-delay: 35ms; }
+.portal-shell .mm-motion-list > *:nth-child(4) { animation-delay: 50ms; }
+.portal-shell .mm-motion-list > *:nth-child(5) { animation-delay: 65ms; }
+@keyframes mm-customer-row-in {
+  from { opacity: 0; transform: translate3d(0,4px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+.portal-shell :is(button,a,[role="tab"],input,select,textarea) {
+  transition-duration: var(--mm-customer-standard);
+  transition-timing-function: var(--mm-customer-ease);
+}
+.portal-shell :is(button,a)[class*="rounded-"]:not(:disabled):active { transform: scale(.988); }
+.portal-shell .mm-portal-nav button { transition: color 180ms var(--mm-customer-ease), background-color 180ms var(--mm-customer-ease), transform 140ms var(--mm-customer-ease); }
+.portal-shell [role="dialog"], .portal-shell dialog[open] {
+  animation: mm-customer-dialog-in 190ms var(--mm-customer-ease) both;
+}
+@keyframes mm-customer-dialog-in {
+  from { opacity: 0; transform: translate3d(0,8px,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-section-enter, .portal-shell .mm-motion-list > *,
+  .portal-shell [role="dialog"], .portal-shell dialog[open] { animation: none !important; will-change: auto; }
+  .portal-shell :is(button,a,[role="tab"],input,select,textarea) { transition-duration: .01ms !important; }
+  .portal-shell :is(button,a)[class*="rounded-"]:not(:disabled):active { transform: none !important; }
+}
