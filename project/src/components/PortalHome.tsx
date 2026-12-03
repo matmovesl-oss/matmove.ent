@@ -13,6 +13,7 @@ import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import TripHistory from '@/components/TripHistory';
+import HistoryDateFilter from '@/components/HistoryDateFilter';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { WalletTopUp } from '@/components/WalletTopUp';
@@ -27,6 +28,15 @@ const ArcadeGames = lazy(() =>
 );
 
 const WHATSAPP_NUMBER = '23290330362';
+
+function nextPortalFreetownDayBoundary(value:string):string{
+  const parsed=new Date(`${value}T00:00:00.000Z`);
+  if(!Number.isFinite(parsed.getTime()))return '';
+  parsed.setUTCDate(parsed.getUTCDate()+1);
+  return parsed.toISOString();
+}
+
+type TravelHistoryStatus='all'|'pending_approval'|'approved'|'boarded'|'cancel_requested'|'cancelled'|'rejected';
 
 // -----------------------------------------------------------------------------
 // Shared Types & Maps Configuration
@@ -147,6 +157,18 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
   const [confirmedSeats, setConfirmedSeats] = useState(0);
   const [existingBooking, setExistingBooking] = useState<any>(null);
+  const [travelHistory,setTravelHistory]=useState<any[]>([]);
+  const [travelHistoryTotal,setTravelHistoryTotal]=useState(0);
+  const [travelHistoryHasMore,setTravelHistoryHasMore]=useState(false);
+  const [travelHistoryLoading,setTravelHistoryLoading]=useState(true);
+  const [travelHistoryError,setTravelHistoryError]=useState('');
+  const [showAllTravelHistory,setShowAllTravelHistory]=useState(false);
+  const [travelHistoryStatus,setTravelHistoryStatus]=useState<TravelHistoryStatus>('all');
+  const [travelHistoryDateFrom,setTravelHistoryDateFrom]=useState('');
+  const [travelHistoryDateTo,setTravelHistoryDateTo]=useState('');
+  const travelHistoryGeneration=useRef(0);
+  const travelHistoryCount=useRef(0);
+  const travelHistoryRefreshRef=useRef<()=>void>(()=>{});
   const [events, setEvents] = useState<any[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState('');
@@ -267,6 +289,63 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
     }
   }, [uid, sameIdentity]);
 
+  const refreshTravelHistory = useCallback(async(offset=0,append=false)=>{
+    const token=++travelHistoryGeneration.current;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),20000);
+    setTravelHistoryLoading(true);
+    setTravelHistoryError('');
+    try{
+      if(showAllTravelHistory&&travelHistoryDateFrom&&travelHistoryDateTo&&travelHistoryDateFrom>travelHistoryDateTo)throw new Error('Choose a valid travel booking date range.');
+      if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
+      let query=supabase.from('travel_bookings')
+        .select('id,user_id,passengers_count,fare_amount,departure_date,status,is_paid,created_at,payment_id,cancel_reason,cancel_requested_at',{count:'exact'})
+        .eq('user_id',uid);
+      if(showAllTravelHistory&&travelHistoryStatus!=='all')query=query.eq('status',travelHistoryStatus);
+      if(showAllTravelHistory&&travelHistoryDateFrom)query=query.gte('created_at',`${travelHistoryDateFrom}T00:00:00.000Z`);
+      if(showAllTravelHistory&&travelHistoryDateTo){
+        const exclusiveEnd=nextPortalFreetownDayBoundary(travelHistoryDateTo);
+        if(!exclusiveEnd)throw new Error('Choose a valid travel booking end date.');
+        query=query.lt('created_at',exclusiveEnd);
+      }
+      const start=showAllTravelHistory?offset:0;
+      const end=showAllTravelHistory?offset+49:4;
+      const {data,count,error}=await query
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .range(start,end)
+        .abortSignal(controller.signal);
+      if(error)throw error;
+      if(!Array.isArray(data)||typeof count!=='number'||!Number.isInteger(count)||count<0)throw new Error('Travel booking history count could not be confirmed.');
+      if(data.length>(showAllTravelHistory?50:5)||(data.length===0&&start<count))throw new Error('Travel booking history returned an incomplete page.');
+      if(data.some(row=>row.user_id!==uid||typeof row.status!=='string'||!row.status.trim()))throw new Error('Travel booking ownership or status could not be verified.');
+      if(append&&travelHistoryCount.current!==0&&count!==travelHistoryCount.current)throw new Error('New booking activity was detected while loading. Refresh the complete travel history before continuing.');
+      if(!await sameIdentity())throw new Error('Your sign-in changed. Reopen Travel.');
+      if(token===travelHistoryGeneration.current){
+        setTravelHistory(previous=>{
+          if(!append)return data;
+          const known=new Set(previous.map(row=>row.id));
+          return [...previous,...data.filter(row=>!known.has(row.id))];
+        });
+        setTravelHistoryTotal(count);
+        travelHistoryCount.current=count;
+        setTravelHistoryHasMore(start+data.length<count);
+        setTravelHistoryError('');
+      }
+    }catch(error){
+      if(token===travelHistoryGeneration.current)setTravelHistoryError(error instanceof Error?error.message:'Travel booking history could not be loaded.');
+    }finally{
+      window.clearTimeout(timeout);
+      if(token===travelHistoryGeneration.current)setTravelHistoryLoading(false);
+    }
+  },[uid,sameIdentity,showAllTravelHistory,travelHistoryStatus,travelHistoryDateFrom,travelHistoryDateTo]);
+  travelHistoryRefreshRef.current=()=>{void refreshTravelHistory(0,false);};
+
+  useEffect(()=>{
+    void refreshTravelHistory(0,false);
+    return()=>{travelHistoryGeneration.current++;};
+  },[refreshTravelHistory]);
+
   const refreshTrips = useCallback(async () => {
     if (tripsBusy.current) return;
     tripsBusy.current = true;
@@ -290,17 +369,17 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
     mounted.current = true;
     void refreshPreferences(); void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents();
     const refreshVisible = () => {
-      if (document.visibilityState === 'visible') { void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); }
+      if (document.visibilityState === 'visible') { void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }
     };
     const online = () => {
       setNetworkOnline(true);
-      void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents();
+      void refreshWallets(); void refreshTrips(); void fetchTravelAndEvents(); travelHistoryRefreshRef.current();
     };
     const offline = () => setNetworkOnline(false);
     const timer = window.setInterval(refreshVisible, 30000);
     const liveChannel = supabase.channel(`customer-travel-events-${uid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_settings', filter: 'id=eq.bus_ghana' }, () => { void fetchTravelAndEvents(); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_bookings' }, () => { void fetchTravelAndEvents(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_bookings' }, () => { void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_events' }, () => { void fetchTravelAndEvents(); })
       .subscribe();
     document.addEventListener('visibilitychange', refreshVisible);
@@ -326,6 +405,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       setExistingBooking(null);
       setPanel(null);
       void fetchTravelAndEvents();
+      travelHistoryRefreshRef.current();
     } catch (err: any) {
       alert(err.message || 'Failed to cancel the booking.');
     }
@@ -452,8 +532,33 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
             {existingBooking.status === 'cancel_requested' && <p className="text-xs text-rose-700">Your cancellation request is pending dispatch review. Reason: {existingBooking.cancel_reason}</p>}
           </div> : <>{existingBooking?.status === 'cancelled' && <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600"><span>Previous reservation cancelled.</span><button type="button" onClick={() => {try{localStorage.setItem(`matmove.travel.cancelled.dismissed.${uid}.${existingBooking.id}`,'1');}catch{/* Browser storage may be unavailable. */}setExistingBooking(null);}} className="font-bold underline">Dismiss</button></div>}<button type="button" disabled={travelLoading || !!travelError || isBusFull} onClick={() => { setExistingBooking(null); setPanel('travel'); }} className="min-h-12 w-full rounded-xl bg-slate-950 px-4 font-bold text-white disabled:opacity-50">{isBusFull ? 'Bus is full for this departure' : 'Book a seat'}</button></>}
         </section>
-        {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); }} onClose={() => setPanel(null)}/>}
-        {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); }} onClose={() => setPanel(null)}/>}
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Travel booking history">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-base font-extrabold text-slate-900">{showAllTravelHistory?'All travel bookings':'Recent travel bookings'}</h2><p className="mt-1 text-xs text-slate-500">{showAllTravelHistory?'Your complete booking records, filtered by status and date.':'Your five most recent Freetown–Accra booking records.'}</p></div>
+            <div className="flex items-center gap-2">
+              {!showAllTravelHistory&&travelHistoryTotal>0&&<button type="button" onClick={()=>setShowAllTravelHistory(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}
+              {showAllTravelHistory&&<button type="button" onClick={()=>setShowAllTravelHistory(false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Recent bookings</button>}
+              <button type="button" disabled={travelHistoryLoading} onClick={()=>void refreshTravelHistory(0,false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-50">Refresh</button>
+            </div>
+          </div>
+          {showAllTravelHistory&&<div className="flex flex-wrap gap-2" aria-label="Travel booking status filter">
+            {(['all','pending_approval','approved','boarded','cancel_requested','cancelled','rejected'] as const).map(status=><button key={status} type="button" aria-pressed={travelHistoryStatus===status} onClick={()=>setTravelHistoryStatus(status)} className={`min-h-9 rounded-lg px-3 py-2 text-xs font-bold capitalize ${travelHistoryStatus===status?'bg-slate-900 text-white':'border border-slate-200 bg-white text-slate-600'}`}>{status==='all'?'All':status.replace(/_/g,' ')}</button>)}
+          </div>}
+          {showAllTravelHistory&&<HistoryDateFilter fromDate={travelHistoryDateFrom} toDate={travelHistoryDateTo} onFromDateChange={setTravelHistoryDateFrom} onToDateChange={setTravelHistoryDateTo} filteredCount={travelHistory.length} totalCount={travelHistoryTotal} noun="bookings"/>}
+          {travelHistoryError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{travelHistoryError}<button type="button" onClick={()=>void refreshTravelHistory(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></p>}
+          {travelHistoryLoading&&!travelHistory.length&&<p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-500">Loading travel bookings…</p>}
+          {!travelHistoryLoading&&!travelHistoryError&&!travelHistory.length&&<p className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">No travel bookings found for these filters.</p>}
+          <div className="space-y-2">
+            {travelHistory.map(row=><article key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+              <div className="min-w-0"><p className="text-sm font-bold text-slate-900">Freetown – Accra Direct · {row.passengers_count} seat{row.passengers_count===1?'':'s'}</p><p className="mt-1 text-xs text-slate-500">Departure {row.departure_date} · Booked {new Date(row.created_at).toLocaleString('en-GB',{timeZone:'Africa/Freetown'})}</p><p className="mt-1 break-all text-[10px] text-slate-400">Reference {row.id}</p></div>
+              <div className="shrink-0 text-right"><p className="text-sm font-extrabold text-slate-900">SLE {Number(row.fare_amount).toLocaleString()}</p><p className="mt-1 text-[10px] font-bold uppercase text-slate-600">{row.status.replace(/_/g,' ')} · {row.is_paid?'Paid':'Unpaid'}</p></div>
+            </article>)}
+          </div>
+          {showAllTravelHistory&&travelHistoryHasMore&&<button type="button" disabled={travelHistoryLoading} onClick={()=>void refreshTravelHistory(travelHistory.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{travelHistoryLoading?'Loading more bookings…':'Load 50 more bookings'}</button>}
+          {showAllTravelHistory&&!travelHistoryHasMore&&travelHistory.length>0&&!travelHistoryLoading&&<p className="text-center text-xs text-slate-500">All {travelHistory.length.toLocaleString()} of {travelHistoryTotal.toLocaleString()} matching bookings have been loaded.</p>}
+        </section>
+        {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
+        {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
       </div>
     </main>
   );
@@ -483,8 +588,8 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
         {extraServices.map(serviceRow)}
       </section>
       {(panel === 'places' || panel === 'cards') && <div className="fixed inset-0 z-[120] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]"><div className="mx-auto max-w-3xl"><PersonalTools key={`${uid}:${panel}`} uid={uid} panel={panel} preferences={preferences} error={preferencesError} loading={preferencesLoading} refresh={refreshPreferences} onClose={() => setPanel(null)}/></div></div>}
-      {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); }} onClose={() => setPanel(null)}/>}
-      {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); }} onClose={() => setPanel(null)}/>}
+      {panel === 'travel' && <TravelBookingModal uid={uid} userName={profile.full_name || profile.first_name || ''} userPhone={userPhone} walletBalance={travelWalletBalance} priceSle={Number(busSettings.price_sle || 2400)} departureDate={busSettings.departure_date} availableSeats={availableSeats} existingBooking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); void refreshWallets(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
+      {panel === 'cancel_travel' && existingBooking && <CancelTravelModal booking={existingBooking} onSuccess={() => { setPanel(null); void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); }} onClose={() => setPanel(null)}/>}
       {panel === 'events' && <EventsModal uid={uid} userPhone={userPhone} walletBalance={travelWalletBalance} events={events} eventsLoading={eventsLoading} eventsError={eventsError} networkOnline={networkOnline} onRetry={fetchTravelAndEvents} onWalletRefresh={refreshWallets} onClose={() => setPanel(null)}/>} 
       <p className="pb-2 text-center text-xs text-slate-400">Made for your everyday moves.</p>
     </main>
@@ -1727,8 +1832,13 @@ function EventsModal({ uid, userPhone, walletBalance, events, eventsLoading, eve
 // -----------------------------------------------------------------------------
 function RiderShop({ profile, wallet }: any) {
   const [products, setProducts] = useState<any[]>([]);
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [productTotal,setProductTotal]=useState(0);
+  const [productHasMore,setProductHasMore]=useState(false);
+  const [showAllProducts,setShowAllProducts]=useState(false);
+  const [productSearchDraft,setProductSearchDraft]=useState('');
+  const [productSearch,setProductSearch]=useState('');
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [orderQty, setOrderQty] = useState(1);
   const checkoutDialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -1741,31 +1851,63 @@ function RiderShop({ profile, wallet }: any) {
   const [cartNotice, setCartNotice] = useState('');
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
+  const productsGeneration=useRef(0);
+  const productCountRef=useRef(0);
 
-  const fetchShopProducts = useCallback(async () => {
-    setProductsLoading(true); setProductsError('');
+  const fetchShopProducts = useCallback(async (offset=0,append=false) => {
+    const generation=++productsGeneration.current;
+    setProductsLoading(true);setProductsError('');
     try {
-      let result = await supabase.from('products').select('*, merchant:merchant_id(business_name, whatsapp_number)').order('created_at', { ascending: false });
-      if (result.error) result = await supabase.from('products').select('*').order('created_at', { ascending: false });
-      if (result.error) throw result.error;
-      setProducts(result.data || []);
-    } catch {
-      setProductsError('Could not load shop products.');
+      const request=async(withMerchant:boolean)=>{
+        let query=supabase.from('products')
+          .select(withMerchant?'*, merchant:merchant_id(business_name, whatsapp_number)':'*',{count:'exact'})
+          .eq('is_available',true)
+          .is('deleted_at',null);
+        if(productSearch.trim())query=query.ilike('name',`%${productSearch.trim()}%`);
+        return await query
+          .order('created_at',{ascending:false})
+          .order('id',{ascending:false})
+          .range(showAllProducts?offset:0,showAllProducts?offset+49:4);
+      };
+      let result=await request(true);
+      if(result.error)result=await request(false);
+      const verifiedResult=result as unknown as {data:any[]|null;count:number|null;error:any};
+      if(verifiedResult.error)throw verifiedResult.error;
+      const rows=verifiedResult.data;
+      const total=verifiedResult.count;
+      if(!Array.isArray(rows)||typeof total!=='number'||!Number.isInteger(total)||total<0)throw new Error('The public product count could not be confirmed.');
+      if(rows.length>(showAllProducts?50:5)||(rows.length===0&&(showAllProducts?offset:0)<total))throw new Error('The product page was incomplete. Retry before continuing.');
+      if(rows.some((product:any)=>product.is_available!==true||product.deleted_at!=null))throw new Error('An unavailable product was returned by the public catalog.');
+      if(append&&productCountRef.current!==0&&total!==productCountRef.current)throw new Error('The product catalog changed while loading. Refresh the complete listing before continuing.');
+      if(generation===productsGeneration.current){
+        setProducts(previous=>{
+          if(!append)return rows;
+          const known=new Set(previous.map(product=>product.id));
+          return [...previous,...rows.filter(product=>!known.has(product.id))];
+        });
+        setProductTotal(total);
+        productCountRef.current=total;
+        setProductHasMore((showAllProducts?offset:0)+rows.length<total);
+      }
+    } catch(error) {
+      if(generation===productsGeneration.current)setProductsError(error instanceof Error?error.message:'Could not load shop products.');
     } finally {
-      setProductsLoading(false);
+      if(generation===productsGeneration.current)setProductsLoading(false);
     }
-  }, []);
+  },[showAllProducts,productSearch]);
 
-  useEffect(() => {
-    void fetchShopProducts();
-  }, [fetchShopProducts]);
+  useEffect(()=>{
+    setProducts([]);setProductTotal(0);setProductHasMore(false);productCountRef.current=0;
+    void fetchShopProducts(0,false);
+    return()=>{productsGeneration.current++;};
+  },[fetchShopProducts]);
 
   const handleAddToCart = async (product: any) => {
     if (cartWriteLock.current || !catalogCheckoutAllowed(product)) return;
     cartWriteLock.current = true; setCartBusy(true);
     try {
       const session = await supabase.auth.getSession();
-      if (!session.data.session) throw new Error('Sign in again.');
+      if (!session.data.session || session.data.session.user.id!==profile.id) throw new Error('Sign in again.');
       const { error } = await supabase.from('cart_items').insert({
         rider_id: profile.id,
         product_id: product.id,
@@ -1781,43 +1923,42 @@ function RiderShop({ profile, wallet }: any) {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center gap-3 mb-6">
-        <ShoppingBag className="text-blue-600" size={28} />
-        <h1 className="text-3xl font-bold text-slate-900">Shop Marketplace</h1>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <ShoppingBag className="shrink-0 text-blue-600" size={26} />
+          <div><h1 className="text-xl font-black text-slate-900">{showAllProducts?'Marketplace':'Shop Marketplace'}</h1><p className="mt-1 text-xs text-slate-500">{showAllProducts?'Browse the available published catalog.':'The latest available products from MatMove merchants.'}</p></div>
+        </div>
+        <div className="flex items-center gap-2">
+          {showAllProducts
+            ? <button type="button" onClick={()=>{setShowAllProducts(false);setProductSearch('');setProductSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Recent products</button>
+            : productTotal>0&&<button type="button" onClick={()=>setShowAllProducts(true)} className="min-h-10 rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800">View All</button>}
+          <button type="button" disabled={productsLoading} onClick={()=>void fetchShopProducts(0,false)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 disabled:opacity-50">Refresh</button>
+        </div>
+      </header>
       {cartNotice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm">{cartNotice}</p>}
-      {productsLoading ? (
-        <div className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="animate-spin mx-auto mb-2" /> Loading products…</div>
+      {showAllProducts&&<form onSubmit={event=>{event.preventDefault();setProductSearch(productSearchDraft.trim());}} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
+        <input type="search" value={productSearchDraft} onChange={event=>setProductSearchDraft(event.target.value)} aria-label="Search products" placeholder="Search available products…" className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"/>
+        <button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button>
+      </form>}
+      {productsLoading && !products.length ? (
+        <div role="status" className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="mx-auto mb-2 animate-spin" /> Loading products…</div>
       ) : productsError ? (
-        <div className="p-4 bg-red-50 text-red-800 text-sm rounded-xl">{productsError}</div>
+        <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={()=>void fetchShopProducts(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
+      ) : !products.length ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No available products match this search.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map(p => (
-            <div key={p.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
+            <div key={p.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <ProductGallery product={p} />
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="font-bold text-base text-slate-900">{p.name}</h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
-                </div>
-                <div className="mt-4 pt-3 border-t">
-                  <span className="text-lg font-black text-blue-600 block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div><h4 className="text-sm font-bold text-slate-900">{p.name}</h4><p className="mt-1 line-clamp-2 text-xs text-slate-500">{p.description}</p>{p.merchant?.business_name&&<p className="mt-2 text-[11px] font-semibold text-slate-500">{p.merchant.business_name}</p>}</div>
+                <div className="mt-3 border-t pt-3">
+                  <span className="mb-3 block text-base font-black text-blue-600">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      disabled={cartBusy || !catalogCheckoutAllowed(p)}
-                      onClick={() => handleAddToCart(p)}
-                      className="bg-slate-100 text-slate-700 text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
-                    >
-                      <ShoppingBag size={14} /> Add to Cart
-                    </button>
-                    <button
-                      disabled={!catalogCheckoutAllowed(p)}
-                      onClick={() => { setSelectedProduct(p); setOrderQty(1); setOrderModalOpen(true); }}
-                      className="bg-blue-600 text-white text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
-                    >
-                      <ArrowRight size={14} /> Order
-                    </button>
+                    <button type="button" disabled={cartBusy || !catalogCheckoutAllowed(p)} onClick={() => void handleAddToCart(p)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-50"><ShoppingBag size={14} /> Add to Cart</button>
+                    <button type="button" disabled={!catalogCheckoutAllowed(p)} onClick={() => { setSelectedProduct(p); setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 text-xs font-bold text-white disabled:opacity-50"><ArrowRight size={14} /> Order</button>
                   </div>
                 </div>
               </div>
@@ -1825,13 +1966,15 @@ function RiderShop({ profile, wallet }: any) {
           ))}
         </div>
       )}
+      {showAllProducts&&productHasMore&&<button type="button" disabled={productsLoading} onClick={()=>void fetchShopProducts(products.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{productsLoading?'Loading more products…':'Load 50 more products'}</button>}
+      {showAllProducts&&!productHasMore&&products.length>0&&!productsLoading&&<p className="text-center text-xs text-slate-500">All {products.length.toLocaleString()} of {productTotal.toLocaleString()} available products have been loaded.</p>}
 
       <dialog ref={checkoutDialog} onClose={() => setOrderModalOpen(false)} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
-        <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
         {selectedProduct && (
-          <label className="block text-xs font-bold text-slate-700 mb-3">
+          <label className="mb-3 block text-xs font-bold text-slate-700">
             Quantity
-            <input type="number" min="1" max="100" value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full border rounded-xl p-2.5 text-sm" />
+            <input type="number" min="1" max="100" value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </label>
         )}
         <MerchantCheckout userId={profile?.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : []} initialPhone={profile?.phone || profile?.phone_number || ''} />

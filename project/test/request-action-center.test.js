@@ -9,7 +9,11 @@ test('Rider and Merchant Trips expose unfinished requests and a real cancellatio
   const switcher = await read('../src/components/CustomerTripSwitcher.tsx');
   assert.match(switcher, /onSelect\(b\.id\);onRefresh\?\.\(\)/);
   assert.match(source, /aria-label="Trips"/);
-  assert.match(source, /const filteredTrips=.*isWithinDateRange/);
+  assert.match(source, /\.in\('status',tripStatuses\[tripView\]\)/);
+  assert.match(source, /query\.gte\('created_at'/);
+  assert.match(source, /query\.lt\('created_at'/);
+  assert.match(source, /\.range\(offset,offset\+49\)/);
+  assert.match(source, /\.eq\(role==='driver'\?'driver_id':'rider_id',id\)/);
   assert.match(source, /updateRide\('cancel',t\.id\)/);
   assert.match(source, /View request/);
   assert.match(source, /'Cancel'/);

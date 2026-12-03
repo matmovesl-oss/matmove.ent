@@ -14,6 +14,20 @@ const date = (value: unknown) => {
   const d = new Date(String(value));
   return Number.isNaN(d.getTime()) ? 'Not recorded' : d.toLocaleString();
 };
+function nextFreetownDayBoundary(value: string): string {
+  // Africa/Freetown is UTC+0; use an exclusive next-day boundary for date-only filters.
+  const dateValue = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(dateValue.getTime())) return '';
+  dateValue.setUTCDate(dateValue.getUTCDate() + 1);
+  return dateValue.toISOString();
+}
+
+const tripStatuses: Record<'active' | 'pending' | 'history', string[]> = {
+  active: ['accepted', 'in_progress'],
+  pending: ['pending', 'pending_admin', 'cash_reserve_pending', 'cash_review_required'],
+  history: ['completed', 'cancelled'],
+};
+
 const cashReturnLabel = (status: unknown) => {
   const labels: Record<string, string> = { not_requested: 'Not requested', requested: 'Awaiting confirmation', driver_confirmed: 'Driver confirmed', rider_confirmed: 'Customer confirmed', both_confirmed: 'Both parties confirmed', refunded: 'Refunded' };
   const value = String(status || '');
@@ -87,10 +101,18 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const [dateFrom,setDateFrom]=useState('');
   const [dateTo,setDateTo]=useState('');
   const [showAllTrips,setShowAllTrips]=useState(false);
+  const [allTrips,setAllTrips]=useState<any[]>([]);
+  const [allTripsTotal,setAllTripsTotal]=useState(0);
+  const [allTripsHasMore,setAllTripsHasMore]=useState(false);
+  const [allTripsLoading,setAllTripsLoading]=useState(false);
+  const [allTripsError,setAllTripsError]=useState('');
+  const allTripsGeneration=useRef(0);
   const [tripView,setTripView]=useState<'active'|'pending'|'history'>(role==='driver'?'active':'pending');
   const dialog = useRef<HTMLDialogElement>(null);
   const owner=useRef(userId);owner.current=userId;
   const mounted=useRef(false),inFlight=useRef(false),queuedRefresh=useRef(false),revision=useRef(0),abort=useRef<AbortController|null>(null);
+  const showAllTripsRef=useRef(showAllTrips);showAllTripsRef.current=showAllTrips;
+  const loadAllTripsRef=useRef<((offset:number,append:boolean)=>Promise<void>)|null>(null);
   const [loadedOwner,setLoadedOwner]=useState(userId);
   const refresh = useCallback(async () => {
     if(inFlight.current){queuedRefresh.current=true;return;}inFlight.current=true;const n=++revision.current,id=userId;
@@ -116,12 +138,91 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       }));
       const enriched=withContacts.map(t=>({...t,cashPayment:cashStatuses.get(t.id)||t.cashPayment||null,cashReturn:cashReturns.get(t.id)||t.cashReturn||null}));
       const after=await supabase.auth.getSession();if(after.error||after.data.session?.user.id!==id)throw Error('Your sign-in changed. Reopen Trips.');
-      if(live()){setTrips(enriched);setLoadedOwner(id);setError('');}
+      if(live()){
+        setTrips(enriched);setLoadedOwner(id);setError('');
+        if(showAllTripsRef.current)void loadAllTripsRef.current?.(0,false);
+      }
     }catch(e){if(live()){setError(e instanceof Error?e.message:'Trip history could not be refreshed. Showing the last successfully loaded records if available.');}}
     finally{clearTimeout(timeout);if(live()){inFlight.current=false;setLoading(false);if(queuedRefresh.current){queuedRefresh.current=false;queueMicrotask(()=>void refresh());}}}
   }, [userId, role]);
+
+  const loadAllTrips = useCallback(async (offset=0,append=false) => {
+    const token=++allTripsGeneration.current;
+    const id=userId;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),20000);
+    setAllTripsLoading(true);
+    setAllTripsError('');
+    const live=()=>mounted.current&&owner.current===id&&allTripsGeneration.current===token&&showAllTripsRef.current;
+    try {
+      if(dateFrom&&dateTo&&dateFrom>dateTo)throw new Error('Choose a valid trip date range.');
+      const before=await supabase.auth.getSession();
+      if(before.error||before.data.session?.user.id!==id)throw new Error('Your sign-in changed. Reopen Trips.');
+      if(!live())return;
+
+      let query=supabase.from('bookings')
+        .select('*',{count:'exact'})
+        .eq(role==='driver'?'driver_id':'rider_id',id)
+        .in('status',tripStatuses[tripView]);
+      if(dateFrom)query=query.gte('created_at',`${dateFrom}T00:00:00.000Z`);
+      if(dateTo){
+        const exclusiveEnd=nextFreetownDayBoundary(dateTo);
+        if(!exclusiveEnd)throw new Error('Choose a valid trip end date.');
+        query=query.lt('created_at',exclusiveEnd);
+      }
+      const result=await query
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .range(offset,offset+49)
+        .abortSignal(controller.signal);
+      if(result.error)throw new Error('The complete trip history could not be loaded. Retry; no records have been changed.');
+      if(!Array.isArray(result.data)||typeof result.count!=='number'||!Number.isInteger(result.count)||result.count<0)throw new Error('The trip history page total could not be confirmed.');
+      if(result.data.length>50||(result.data.length===0&&offset<result.count))throw new Error('The trip history returned an incomplete page. Retry before continuing.');
+      if(result.data.some(t=>t[role==='driver'?'driver_id':'rider_id']!==id||!tripStatuses[tripView].includes(t.status)))throw new Error('Trip ownership or status could not be verified.');
+
+      const withContacts=await attachTripContacts(result.data);
+      const unfinished=withContacts.filter(t=>['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
+      const cashStatuses=new Map<string,any>(),cashReturns=new Map<string,any>();
+      await Promise.all(unfinished.filter(t=>t.payment_method==='cash').map(async t=>{
+        const [status,returnData]=await Promise.all([
+          readCashRideStatus(t.id).catch(()=>null),
+          Promise.resolve(supabase.rpc('matmove_cash_ride_return_status',{p_booking_id:t.id})).then(r=>r.error?null:r.data).catch(()=>null)
+        ]);
+        if(status?.booking?.id===t.id&&status?.payment)cashStatuses.set(t.id,status.payment);
+        if(returnData?.bookingId===t.id)cashReturns.set(t.id,returnData);
+      }));
+      const enriched=withContacts.map(t=>({...t,cashPayment:cashStatuses.get(t.id)||t.cashPayment||null,cashReturn:cashReturns.get(t.id)||t.cashReturn||null}));
+      const after=await supabase.auth.getSession();
+      if(after.error||after.data.session?.user.id!==id)throw new Error('Your sign-in changed. Reopen Trips.');
+      if(live()){
+        setAllTrips(previous=>{
+          if(!append)return enriched;
+          const known=new Set(previous.map(t=>t.id));
+          return [...previous,...enriched.filter(t=>!known.has(t.id))];
+        });
+        setAllTripsTotal(result.count as number);
+        setAllTripsHasMore(offset+enriched.length<(result.count as number));
+        setAllTripsError('');
+      }
+    }catch(error){
+      if(live())setAllTripsError(error instanceof Error?error.message:'The complete trip history could not be refreshed.');
+    }finally{
+      window.clearTimeout(timeout);
+      if(live())setAllTripsLoading(false);
+    }
+  },[userId,role,tripView,dateFrom,dateTo]);
+  loadAllTripsRef.current=loadAllTrips;
+
+  useEffect(()=>{
+    if(!showAllTrips)return;
+    void loadAllTrips(0,false);
+    return()=>{allTripsGeneration.current++;};
+  },[showAllTrips,loadAllTrips]);
+
   useEffect(() => {
-    mounted.current=true;revision.current++;inFlight.current=false;setTrips([]);setLoadedOwner(userId);setSelectedId(null);setLoading(true);setError('');
+    mounted.current=true;revision.current++;allTripsGeneration.current++;inFlight.current=false;
+    setTrips([]);setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
+    setLoadedOwner(userId);setSelectedId(null);setLoading(true);setError('');
     void refresh();
     // Supabase Realtime provides prompt trip-status updates. The polling fallback
     // remains enabled in case Realtime is unavailable or the table is not published.
@@ -143,7 +244,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     window.addEventListener('pageshow',onResume);
     window.addEventListener('online',onResume);
     return () => {
-      mounted.current=false;revision.current++;inFlight.current=false;abort.current?.abort();
+      mounted.current=false;revision.current++;allTripsGeneration.current++;inFlight.current=false;abort.current?.abort();
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange',onResume);
       window.removeEventListener('focus',onResume);
@@ -153,10 +254,11 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     };
   }, [refresh,userId,role]);
   const ownedTrips=loadedOwner===userId?trips:[];
-  const selected = ownedTrips.find(t => t.id === selectedId);
+  const visibleSource=showAllTrips?allTrips:ownedTrips;
+  const selected = [...ownedTrips,...allTrips].find(t => t.id === selectedId);
   const validDateRange=!(dateFrom&&dateTo&&dateFrom>dateTo);
-  const dateScopedTrips=showAllTrips&&validDateRange?ownedTrips:[];
-  const filteredTrips=(showAllTrips?dateScopedTrips.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):ownedTrips).filter(t=>tripView==='active'?['accepted','in_progress'].includes(t.status):tripView==='pending'?['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status):['completed','cancelled'].includes(t.status));
+  const dateScopedTrips=showAllTrips&&validDateRange?visibleSource.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):visibleSource;
+  const filteredTrips=dateScopedTrips.filter(t=>tripStatuses[tripView].includes(t.status));
   const visibleTrips=showAllTrips?filteredTrips:filteredTrips.slice(0,5);
   const activeRequests = ownedTrips.filter(t => ['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
   const [cancellingId,setCancellingId]=useState<string|null>(null);
@@ -241,18 +343,19 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const methodLabel=(t:any)=>t.payment_method==='cash'||t.paymentInfo?.method==='cash'?'Cash':t.payment_method==='wallet'||t.paymentInfo?.method==='wallet'?'MatMove Wallet':'Digital payment';
   return <section className="mx-auto w-full max-w-3xl space-y-3 px-3 py-4 pb-24 sm:px-5 sm:py-6">
     <header className="flex items-center justify-between gap-3">
-      <div className="min-w-0">{showAllTrips?<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">All trips</h1>:<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1>}<p className="mt-1 text-sm text-slate-500">{showAllTrips?'Review your complete loaded trip history and filter it by date.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
-      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
+      <div className="min-w-0">{showAllTrips?<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">All trips</h1>:<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1>}<p className="mt-1 text-sm text-slate-500">{showAllTrips?'Complete trip history from your account.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
+      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back</button>}{!showAllTrips&&filteredTrips.length>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
     </header>
+    {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={allTrips.length} totalCount={allTripsTotal} noun="trips"/>}
+    {showAllTrips&&allTripsError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{allTripsError}<button type="button" onClick={()=>void loadAllTrips(0,false)} className="ml-2 min-h-11 font-bold underline">Retry full trip history</button></p>}
     <div role="tablist" aria-label="Trips" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1">
       {([{id:'active',label:'Active',count:ownedTrips.filter(t=>['accepted','in_progress'].includes(t.status)).length},{id:'pending',label:'Requests',count:ownedTrips.filter(t=>['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status)).length},{id:'history',label:'History',count:ownedTrips.filter(t=>['completed','cancelled'].includes(t.status)).length}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
     </div>
-    {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={filteredTrips.length} totalCount={ownedTrips.length} noun="trips" />}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {actionError&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
     {actionNotice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{actionNotice}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {loading?<SkeletonList count={3}/>:filteredTrips.length===0?<div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="mm-motion-list space-y-2">
+    {(loading||(showAllTrips&&allTripsLoading&&!allTrips.length))?<SkeletonList count={3}/>:filteredTrips.length===0?<div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="mm-motion-list space-y-2">
       {visibleTrips.map(t=>{
         const paid=paymentConfirmed(t);
         const live=['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status);
@@ -275,7 +378,8 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
         </article>;
       })}
     </div>}
-    {!showAllTrips&&filteredTrips.length>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50">View all trips <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{filteredTrips.length}</span></button>}
+    {showAllTrips&&allTripsHasMore&&<button type="button" disabled={allTripsLoading} onClick={()=>void loadAllTrips(allTrips.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{allTripsLoading?'Loading more trips…':'Load 50 more trips'}</button>}
+    {showAllTrips&&!allTripsHasMore&&allTrips.length>0&&!allTripsLoading&&<p className="text-center text-xs text-slate-500">All {allTrips.length.toLocaleString()} of {allTripsTotal.toLocaleString()} matching trips have been loaded.</p>}
     <dialog ref={dialog} onClose={()=>{setSelectedId(null);setNotice('');}} className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-0 p-4 shadow-2xl backdrop:bg-slate-950/60 sm:p-6">
       {selected&&<><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold text-slate-900">{paymentConfirmed(selected)?'Trip receipt':'Request details'}</h2><p className="mt-1 text-xs text-slate-500">Reference {selected.id}</p></div><button type="button" autoFocus onClick={()=>dialog.current?.close()} className="inline-flex h-8 min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-slate-200 px-2 text-xs font-semibold leading-none">Close</button></div>
         {paymentConfirmed(selected)&&<div className="my-4 rounded-xl bg-emerald-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Payment confirmed</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">SLE {Number(selected.fare_amount||0).toFixed(2)}</p><p className="mt-1 text-xs text-emerald-800">{methodLabel(selected)} · Both parties confirmed</p></div>}
