@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';import {mkdtemp,rm,readFile} from 'node:fs/promises';import {join} from 'node:path';import {pathToFileURL} from 'node:url';
 const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',code='MM123456ABCDEF';
 const reward=(state='pending',id='33333333-3333-4333-8333-333333333333')=>({id,kind:'inviter',amountMinor:'100',currency:'SLE',state,createdAt:'2026-10-28T06:00:00Z'});
-const empty=()=>({userId:uid,rewards:[],hasMore:false});
+const empty=()=>({userId:uid,rewards:[],hasMore:false,nextCursor:null});
 
 function nodes(n){if(!n||typeof n!=='object')return[];if(Array.isArray(n))return n.flatMap(nodes);return[n,...nodes(n.props?.children)];}
 function text(n){if(n==null||typeof n==='boolean')return'';if(typeof n!=='object')return String(n);if(Array.isArray(n))return n.map(text).join('');return text(n.props?.children);}
@@ -34,7 +34,7 @@ test('Account history sends only an authenticated private status read, never a r
 }));
 test('every saved state has an honest label and only completed rewards show Credited',()=>page(async h=>{
  for(const [state,label] of [['pending','Pending eligibility checks'],['processing','Payment processing'],['completed','Credited'],['review_required','Needs review'],['failed','Payment failed']]){
-  h.setRecord({userId:uid,rewards:[reward(state)],hasMore:false});await h.click('Refresh reward history');assert.match(h.text,new RegExp(label));assert.equal(h.text.includes('Credited'),state==='completed');assert.match(h.text,/SLE 1/);assert.ok(!h.text.includes('fac-'));assert.ok(!h.text.includes('trn-'));assert.ok(!h.text.includes(reward().id));
+  h.setRecord({userId:uid,rewards:[reward(state)],hasMore:false,nextCursor:null});await h.click('Refresh reward history');assert.match(h.text,new RegExp(label));assert.equal(h.text.includes('Credited'),state==='completed');assert.match(h.text,/SLE 1/);assert.ok(!h.text.includes('fac-'));assert.ok(!h.text.includes('trn-'));assert.ok(!h.text.includes(reward().id));
  }
 }));
 test('load failure never becomes an empty success and Refresh can recover',()=>page(async h=>{
@@ -44,12 +44,30 @@ test('pending reads show Loading and repeated refresh clicks send one read',()=>
  assert.match(h.text,/Loading reward history/);assert.ok(!h.text.includes('No referral rewards'));h.button('Refresh reward history').props.onClick();assert.equal(h.calls.length,1);h.resolveFetch();await h.settle();assert.match(h.text,/No referral rewards/);
 },{delay:true}));
 test('wrong owner, duplicate rows, private extras, forged amount and unknown state fail the whole page',()=>page(async h=>{
- for(const value of [{...empty(),userId:other},{...empty(),rewards:[reward(),reward()]},{...empty(),rewards:[{...reward(),providerId:'trn-private'}]},{...empty(),rewards:[{...reward(),amountMinor:'200'}]},{...empty(),rewards:[reward('paid')]},{...empty(),rewards:[{...reward(),createdAt:'tomorrow'}]},{...empty(),hasMore:true}]){
+ for(const value of [{...empty(),userId:other},{...empty(),rewards:[reward(),reward()]},{...empty(),rewards:[{...reward(),providerId:'trn-private'}]},{...empty(),rewards:[{...reward(),amountMinor:'200'}]},{...empty(),rewards:[reward('paid')]},{...empty(),rewards:[{...reward(),createdAt:'tomorrow'}]},{...empty(),hasMore:true,nextCursor:'encoded-cursor'}]){
   h.setRecord(value);await h.click('Refresh reward history');assert.match(h.text,/could not be verified/);assert.ok(!h.text.includes('Friend signup reward'));
  }
 }));
-test('truncated history shows a precise newest-50 notice and keeps totals separate',()=>page(async h=>{
- const rewards=Array.from({length:50},(_,i)=>reward('pending',`33333333-3333-4333-8333-${String(i).padStart(12,'0')}`));h.setRecord({userId:uid,rewards,hasMore:true});await h.click('Refresh reward history');assert.match(h.text,/50 most recent/);assert.match(h.text,/totals include older/);assert.equal((h.text.match(/Friend signup reward/g)||[]).length,50);
+test('reward history exposes View All at the header and loads the next authenticated cursor page',()=>page(async h=>{
+ const first=Array.from({length:50},(_,i)=>reward('pending',`33333333-3333-4333-8333-${String(i).padStart(12,'0')}`));
+ h.setRecord({userId:uid,rewards:first,hasMore:true,nextCursor:'first-page-cursor'});
+ await h.click('Refresh reward history');
+ assert.match(h.text,/Your reward history/);
+ assert.match(h.text,/View All/);
+ await h.click('View All');
+ assert.equal((h.text.match(/Friend signup reward/g)||[]).length,50);
+ const second=[reward('completed','44444444-4444-4444-8444-444444444444')];
+ let sent;
+ h.setHandler(async(url,options)=>{sent=JSON.parse(options.body);return{ok:true,json:async()=>({userId:uid,rewards:second,hasMore:false,nextCursor:null})};});
+ await h.click('Load 50 more rewards');
+ assert.deepEqual(sent,{action:'referral_status',userId:uid,cursor:'first-page-cursor'});
+ assert.equal((h.text.match(/Friend signup reward/g)||[]).length,51);
+ assert.match(h.text,/All 51 of your reward records have been loaded/);
+}));
+test('history refuses missing cursors and cursors on terminal pages',()=>page(async h=>{
+ for(const value of [{...empty(),hasMore:true},{...empty(),nextCursor:'unexpected-cursor'}]){
+  h.setRecord(value);await h.click('Refresh reward history');assert.match(h.text,/could not be verified/);
+ }
 }));
 test('a changed identity blocks a new read before fetch and signing out hides retained history immediately',()=>page(async h=>{
  assert.match(h.text,/Friend signup reward/);h.setUser(other);await h.click('Refresh reward history');assert.equal(h.calls.length,1);assert.match(h.text,/Sign-in changed/);h.event(null);await h.settle();assert.ok(!h.text.includes('Friend signup reward'));
