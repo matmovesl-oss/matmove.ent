@@ -23,7 +23,7 @@ export default function TransactionHistory({
   transactions,
   onSelect,
 }: Props) {
-  const [recent, setRecent] = useState(true);
+  const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [notice, setNotice] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -57,47 +57,23 @@ export default function TransactionHistory({
   }
 
   const validDateRange = !(dateFrom && dateTo && dateFrom > dateTo);
+  const dateFilterActive = Boolean(dateFrom || dateTo);
+  const recent = !showAllTransactions;
   const dateRows = validDateRange ? rows.filter(tx => isWithinDateRange(
     tx.timestamp || tx.createTime || tx.createdAt || tx.created_at || tx.date,
     dateFrom,
     dateTo
   )) : [];
-  const dateFilterActive = Boolean(dateFrom || dateTo);
   const displayedRows = recent && !dateFilterActive ? dateRows.slice(0, 5) : dateRows;
 
   return (
     <section className="rounded-3xl border bg-white p-5">
-      <div className="mb-4 flex flex-wrap justify-between gap-3">
-        <h3 className="text-lg font-bold">
-          Transactions
-        </h3>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setRecent(true)}
-            className={`rounded-lg px-3 py-2 text-sm ${
-              recent
-                ? 'bg-blue-100 text-blue-800'
-                : 'bg-slate-50'
-            }`}
-          >
-            Recent
-          </button>
-
-          <button
-            onClick={() => setRecent(false)}
-            className={`rounded-lg px-3 py-2 text-sm ${
-              !recent
-                ? 'bg-blue-100 text-blue-800'
-                : 'bg-slate-50'
-            }`}
-          >
-            Loaded history
-          </button>
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="text-lg font-bold">{showAllTransactions?'All transactions':'Transactions'}</h3><p className="mt-1 text-xs text-slate-500">{showAllTransactions?'Filter your loaded ledger history by date.':'Your five most recent loaded ledger entries.'}</p></div>
+        {showAllTransactions&&<button type="button" onClick={()=>{setShowAllTransactions(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back to wallet</button>}
       </div>
 
-      <HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={dateRows.length} totalCount={rows.length} noun="transactions" />
+      {showAllTransactions&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={dateRows.length} totalCount={rows.length} noun="transactions" />}
 
       {!rows.length && (
         <p className="py-5 text-center text-slate-500">
@@ -114,7 +90,7 @@ export default function TransactionHistory({
         </p>
       )}
 
-      <div className="space-y-3">
+      <div className="mm-motion-list space-y-3">
         {displayedRows.map(tx => {
           const direction = transactionDirection(tx);
 
@@ -204,6 +180,7 @@ export default function TransactionHistory({
         })}
       </div>
 
+      {!showAllTransactions&&rows.length>0&&<button type="button" onClick={()=>setShowAllTransactions(true)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50">View all transactions <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{rows.length}</span></button>}
       <p className="mt-4 border-t pt-3 text-xs text-slate-500">
         Latest available ledger entries, up to 50 per
         currency. Amounts marked + were received;

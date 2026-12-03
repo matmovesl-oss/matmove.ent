@@ -86,6 +86,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const [notice, setNotice] = useState('');
   const [dateFrom,setDateFrom]=useState('');
   const [dateTo,setDateTo]=useState('');
+  const [showAllTrips,setShowAllTrips]=useState(false);
   const [tripView,setTripView]=useState<'active'|'pending'|'history'>(role==='driver'?'active':'pending');
   const dialog = useRef<HTMLDialogElement>(null);
   const owner=useRef(userId);owner.current=userId;
@@ -154,7 +155,9 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const ownedTrips=loadedOwner===userId?trips:[];
   const selected = ownedTrips.find(t => t.id === selectedId);
   const validDateRange=!(dateFrom&&dateTo&&dateFrom>dateTo);
-  const filteredTrips=(validDateRange?ownedTrips.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):[]).filter(t=>tripView==='active'?['accepted','in_progress'].includes(t.status):tripView==='pending'?['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status):['completed','cancelled'].includes(t.status));
+  const dateScopedTrips=showAllTrips&&validDateRange?ownedTrips:[];
+  const filteredTrips=(showAllTrips?dateScopedTrips.filter(t=>isWithinDateRange(t.created_at,dateFrom,dateTo)):ownedTrips).filter(t=>tripView==='active'?['accepted','in_progress'].includes(t.status):tripView==='pending'?['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status):['completed','cancelled'].includes(t.status));
+  const visibleTrips=showAllTrips?filteredTrips:filteredTrips.slice(0,5);
   const activeRequests = ownedTrips.filter(t => ['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status));
   const [cancellingId,setCancellingId]=useState<string|null>(null);
   const [actionError,setActionError]=useState('');
@@ -238,19 +241,19 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const methodLabel=(t:any)=>t.payment_method==='cash'||t.paymentInfo?.method==='cash'?'Cash':t.payment_method==='wallet'||t.paymentInfo?.method==='wallet'?'MatMove Wallet':'Digital payment';
   return <section className="mx-auto w-full max-w-3xl space-y-3 px-3 py-4 pb-24 sm:px-5 sm:py-6">
     <header className="flex items-center justify-between gap-3">
-      <div className="min-w-0"><h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1><p className="mt-1 text-sm text-slate-500">Your requests, active trips and confirmed receipts in one place.</p></div>
-      <button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button>
+      <div className="min-w-0">{showAllTrips?<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">All trips</h1>:<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1>}<p className="mt-1 text-sm text-slate-500">{showAllTrips?'Review your complete loaded trip history and filter it by date.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
+      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
     </header>
     <div role="tablist" aria-label="Trips" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1">
       {([{id:'active',label:'Active',count:ownedTrips.filter(t=>['accepted','in_progress'].includes(t.status)).length},{id:'pending',label:'Requests',count:ownedTrips.filter(t=>['pending','pending_admin','cash_reserve_pending','cash_review_required'].includes(t.status)).length},{id:'history',label:'History',count:ownedTrips.filter(t=>['completed','cancelled'].includes(t.status)).length}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
     </div>
-    <HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={filteredTrips.length} totalCount={ownedTrips.length} noun="trips" />
+    {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={filteredTrips.length} totalCount={ownedTrips.length} noun="trips" />}
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {actionError&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
     {actionNotice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{actionNotice}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {loading?<SkeletonList count={3}/>:filteredTrips.length===0?<div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="space-y-2">
-      {filteredTrips.map(t=>{
+    {loading?<SkeletonList count={3}/>:filteredTrips.length===0?<div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="mm-motion-list space-y-2">
+      {visibleTrips.map(t=>{
         const paid=paymentConfirmed(t);
         const live=['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status);
         const statusLabel=t.status==='pending'&&Array.isArray(t.matmove_excluded_driver_ids)&&t.matmove_excluded_driver_ids.length>0?'Finding another driver':t.status==='cash_review_required'?'Payment review':String(t.status||'requested').replace(/_/g,' ');
@@ -272,6 +275,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
         </article>;
       })}
     </div>}
+    {!showAllTrips&&filteredTrips.length>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50">View all trips <span aria-hidden="true">→</span><span className="text-xs font-semibold text-slate-400">{filteredTrips.length}</span></button>}
     <dialog ref={dialog} onClose={()=>{setSelectedId(null);setNotice('');}} className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-0 p-4 shadow-2xl backdrop:bg-slate-950/60 sm:p-6">
       {selected&&<><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold text-slate-900">{paymentConfirmed(selected)?'Trip receipt':'Request details'}</h2><p className="mt-1 text-xs text-slate-500">Reference {selected.id}</p></div><button type="button" autoFocus onClick={()=>dialog.current?.close()} className="inline-flex h-8 min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-slate-200 px-2 text-xs font-semibold leading-none">Close</button></div>
         {paymentConfirmed(selected)&&<div className="my-4 rounded-xl bg-emerald-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Payment confirmed</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">SLE {Number(selected.fare_amount||0).toFixed(2)}</p><p className="mt-1 text-xs text-emerald-800">{methodLabel(selected)} · Both parties confirmed</p></div>}
