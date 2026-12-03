@@ -243,6 +243,7 @@ export async function loadMoreTransactionHistory(
       return true;
     });
     const next = Array.isArray(response) ? null : response?.pagination?.next;
+    if (next && next === after) throw new Error(currency + ' transaction history repeated its continuation cursor.');
     if (next !== null && next !== undefined && next !== '' && (typeof next !== 'string' || next.length > 2048)) {
       throw new Error(currency + ' transaction history returned an invalid continuation cursor.');
     }
