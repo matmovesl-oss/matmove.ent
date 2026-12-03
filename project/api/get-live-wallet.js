@@ -3,7 +3,7 @@ import {referralStatus,reconcileReferrals} from '../server/referral-api.js';
 export const config = {maxDuration:60};
 
 import { protectedWallet, dbClient } from '../server/wallet-security.js';
-import { liveWallet } from '../server/live-wallet.js';
+import { liveWallet, loadMoreTransactionHistory } from '../server/live-wallet.js';
 import { syncMonimeWalletLabels } from '../server/create-wallet.js';
 import { activityAnalyticsAction } from '../server/activity-analytics.js';
 import { reconcileMatMovePayments } from '../server/payment-reconciliation.js';
@@ -15,6 +15,7 @@ const spinActions = new Set(['spin_config','spin_enter','spin_status','spin_draw
 const arcadeActions = new Set(['arcade_config','arcade_quote','arcade_enter','arcade_cancel','arcade_status','arcade_draw']);
 const customer = protectedWallet('read', async (req, res) => {
   const action = req.body.action;
+  if (action === 'transactions_page') return res.status(200).json(await loadMoreTransactionHistory(req.matmove, req.body.cursors));
   if (action === 'sync_account_labels') return res.status(200).json(await syncMonimeWalletLabels(req.matmove));
   if (action === 'receive_link_manage') return res.status(200).json(await manageReceiveLink(req.matmove, req.body || {}));
   if (action === 'activity_analytics') return activityAnalyticsAction(req, res);
