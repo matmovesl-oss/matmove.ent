@@ -78,7 +78,7 @@ test('Compact Requests tab continues to include cash reserve and cash review sta
 });
 
 test('Trips loads only the current account owner records and keeps merchant orders separate',()=>{
- assert.match(trips,/\.eq\(role === 'driver' \? 'driver_id' : 'rider_id', id\)/);
+ assert.match(trips,/\.eq\(ownerColumn,id\)/);
  assert.match(merchantDashboard,/MerchantTrips profile=\{props\.profile\}/);
 });
 
