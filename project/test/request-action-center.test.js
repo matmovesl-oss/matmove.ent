@@ -10,6 +10,11 @@ test('Rider and Merchant Trips expose unfinished requests and a real cancellatio
   assert.match(switcher, /onSelect\(b\.id\);onRefresh\?\.\(\)/);
   assert.match(source, /aria-label="Trips"/);
   assert.match(source, /\.in\('status',tripStatuses\[tripView\]\)/);
+  assert.match(source, /\.select\('\*',\{count:'exact'\}\)/);
+  assert.match(source, /\.limit\(5\)\.abortSignal\(controller\.signal\)/);
+  assert.match(source, /select\('id',\{count:'exact',head:true\}\)/);
+  assert.match(source, /setTripCounts\(\{active:countResults\[0\]\.count!,pending:countResults\[1\]\.count!,history:countResults\[2\]\.count!\}\)/);
+  assert.match(source, /tripCounts\[tripView\]>0/);
   assert.match(source, /query\.gte\('created_at'/);
   assert.match(source, /query\.lt\('created_at'/);
   assert.match(source, /\.range\(offset,offset\+49\)/);
