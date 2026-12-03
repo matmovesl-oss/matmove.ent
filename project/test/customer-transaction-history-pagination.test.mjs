@@ -17,7 +17,7 @@ test('customer transaction View All is in the section header and supports pagina
  assert.ok(header>=0&&viewAll>header&&viewAll<dateFilter);
  assert.match(history,/hasMore&&<button/);
  assert.match(history,/onClick=\{\(\)=>onLoadMore\?\.\(\)\}/);
- assert.match(history,/Load 50 more transactions/);
+ assert.match(history,/Load more transactions/);
  assert.match(history,/All available ledger records have been loaded/);
  assert.match(portal,/action: 'transactions_page'/);
  assert.match(portal,/setTransactionCursors\(data\.transactionCursors\)/);
