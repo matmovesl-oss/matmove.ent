@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 test('Sierra Leone marketing map uses Mapbox country geometry and actual road directions', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
   assert.match(map, /mapbox:\/\/mapbox\.country-boundaries-v1/);
-  assert.match(map, /source-layer: 'country_boundaries'/);
+  assert.match(map, /'source-layer': 'country_boundaries'/);
   assert.match(map, /iso_3166_1/);
   assert.match(map, /'SL'/);
   assert.match(map, /directions\/v5\/mapbox\/driving/);
@@ -24,6 +24,7 @@ test('Sierra Leone marketing map uses Mapbox country geometry and actual road di
 test('Public landing and customer home reuse one geographic map; live tracking remains a separate authorised flow', async () => {
   const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   const home = await readFile(new URL('../src/components/CustomerHomeMap.tsx', import.meta.url), 'utf8');
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
   const tracking = await readFile(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
   assert.match(landing, /SierraLeoneMap/);
   assert.match(home, /SierraLeoneMap/);
