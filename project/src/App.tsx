@@ -149,7 +149,7 @@ type MerchantSummary = { business_name?: string | null; full_name?: string | nul
 type CartProduct = { id: string; merchant_id?: string | null; merchant?: MerchantSummary | null; name?: string | null; price?: number | string | null; currency?: string | null; is_available?: boolean | null; [key: string]: unknown };
 type CustomerCartItem = { id: string; product_id?: string | null; product?: CartProduct | null; quantity?: number | null; [key: string]: unknown };
 type CustomerOrder = { id: string; status?: string | null; price?: number | string | null; product_name?: string | null; quantity?: number | null; wallet_payment_status?: string | null; wallet_payment_id?: string | null; merchant?: MerchantSummary | null; created_at?: string | null; [key: string]: unknown };
-type RiderOrderStatus = 'all' | 'pending' | 'completed';
+type RiderOrderStatus = 'all' | 'pending' | 'completed' | 'cancelled';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
 type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; };
@@ -642,7 +642,7 @@ function AccountSection({
 
   const [orderFilter, setOrderFilter] =
     useState<
-      'all' | 'pending' | 'completed'
+      'all' | 'pending' | 'completed' | 'cancelled'
     >('all');
 
   const fetchCartAndOrders = useCallback(async () => {
@@ -1343,14 +1343,14 @@ function AccountSection({
             </form>}
 
             <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-              {(['all', 'pending', 'completed'] as const).map(status => (
+              {(['all', 'pending', 'completed', 'cancelled'] as const).map(status => (
                 <button
                   key={status}
                   type="button"
                   aria-pressed={orderFilter === status}
                   onClick={() => setOrderFilter(status)}
                   className={'min-h-9 rounded-lg px-4 py-1.5 text-xs font-bold capitalize transition ' + (orderFilter === status
-                    ? status === 'pending' ? 'bg-amber-50 text-amber-800' : status === 'completed' ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800'
+                    ? status === 'pending' ? 'bg-amber-50 text-amber-800' : status === 'completed' ? 'bg-emerald-50 text-emerald-800' : status === 'cancelled' ? 'bg-slate-100 text-slate-700' : 'bg-sky-50 text-sky-800'
                     : 'text-slate-500 hover:bg-slate-50')}
                 >
                   {status === 'all' ? 'All' : status}
@@ -1382,7 +1382,9 @@ function AccountSection({
                       <div className="text-xl font-black text-slate-900">SLE {Number(o.price || 0).toFixed(2)}</div>
                       <span className={'mt-2 inline-block rounded-lg border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ' + (o.status === 'completed'
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                        : 'border-amber-200 bg-amber-50 text-amber-700')}>{o.status || 'unknown'}</span>
+                        : o.status === 'cancelled'
+                          ? 'border-slate-200 bg-slate-100 text-slate-700'
+                          : 'border-amber-200 bg-amber-50 text-amber-700')}>{o.status || 'unknown'}</span>
                     </div>
                   </article>
                 ))}
