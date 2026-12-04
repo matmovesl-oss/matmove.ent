@@ -9,7 +9,7 @@ test('full Trips history is rendered in a document-level portal with a left-side
  assert.match(source,/mm-history-fullscreen fixed inset-0 z-\[10000\]/);
  assert.match(source,/aria-label="Back to recent trips"/);
  assert.match(source,/RefreshCw/);
- assert.match(source,/showAllTrips\?\?/);
+ assert.match(source,/return showAllTrips \\? createPortal/);
 });
 test('full Transactions history is rendered above application stacking contexts with a left-side Back action',async()=>{
  const source=await readFile(new URL('../src/components/TransactionHistory.tsx',import.meta.url),'utf8');
