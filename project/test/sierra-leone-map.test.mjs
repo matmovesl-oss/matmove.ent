@@ -51,7 +51,7 @@ test('district and service exploration are accessible and five requested routes 
   assert.match(map, /Zoom in on Sierra Leone map/);
   assert.match(map, /Zoom out on Sierra Leone map/);
   assert.match(map, /NavigationControl/);
-  assert.match(map, /Services in \\{selectedDistrict\\}/);
+  assert.match(map, /Services in \{selectedDistrict\}/);
   assert.match(map, /hoveredDistrict/);
   assert.match(map, /SERVICE_DETAILS\[activeService\]/);
 });
