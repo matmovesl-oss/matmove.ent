@@ -24,10 +24,11 @@ const places: Place[] = [
 ];
 
 export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
-  { label: 'CITY JOURNEY', from: 'Freetown', to: 'Waterloo', vehicle: 'car', detail: 'A road journey across the Western Area' },
-  { label: 'SOUTH & EAST', from: 'Bo', to: 'Kenema', vehicle: 'keke', detail: 'A regional road connection between Bo and Kenema' },
-  { label: 'NORTH WEST', from: 'Makeni', to: 'Port Loko', vehicle: 'van', detail: 'A road connection between Makeni and Port Loko' },
-  { label: 'CITY RIDER', from: 'Freetown', to: 'Aberdeen', vehicle: 'okada', detail: 'An illustrative short city journey by motorcycle' },
+  { label: 'FREETOWN → BO', from: 'Freetown', to: 'Bo', vehicle: 'car', detail: 'A long-distance road route from the Western Area to Bo' },
+  { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'van', detail: 'A northern road connection to Bombali District' },
+  { label: 'FREETOWN → KENEMA', from: 'Freetown', to: 'Kenema', vehicle: 'car', detail: 'An eastern road journey to Kenema District' },
+  { label: 'BO → KENEMA', from: 'Bo', to: 'Kenema', vehicle: 'keke', detail: 'A regional road route between Bo and Kenema' },
+  { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'van', detail: 'A road route from Makeni toward Kono District and Koidu' },
 ];
 
 const vehicleGlyphs: Record<RoutePreset['vehicle'], string> = {
@@ -124,7 +125,7 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
     <g filter="url(#mm-sl-district-shadow)">
       {districts.map(feature=>{
         const name=feature.properties.district_name,selected=name===selectedDistrict,hovered=name===hoveredDistrict;
-        return <path key={feature.id} d={districtPath(feature,bounds)} fill={selected?'#f59e0b':hovered?'#fbbf24':'#253442'} fillOpacity={selected?.92:hovered?.82:.88} stroke={selected?'#fff1bd':hovered?'#fde68a':'#a9b5c1'} strokeWidth={selected?2.1:1.15} strokeLinejoin="round" tabIndex={0} role="button" aria-label={name+' district'} aria-pressed={selected} onMouseEnter={()=>onHoverDistrict(name)} onMouseLeave={()=>onHoverDistrict(null)} onFocus={()=>onHoverDistrict(name)} onBlur={()=>onHoverDistrict(null)} onClick={()=>onSelectDistrict(name)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelectDistrict(name);}}}><title>{name} District</title></path>;
+        return <path key={feature.id} d={districtPath(feature,bounds)} fill={selected?'#f59e0b':hovered?'#fbbf24':'#253442'} fillOpacity={selected ? 0.92 : hovered ? 0.82 : 0.88} stroke={selected?'#fff1bd':hovered?'#fde68a':'#a9b5c1'} strokeWidth={selected?2.1:1.15} strokeLinejoin="round" tabIndex={0} role="button" aria-label={name+' district'} aria-pressed={selected} onMouseEnter={()=>onHoverDistrict(name)} onMouseLeave={()=>onHoverDistrict(null)} onFocus={()=>onHoverDistrict(name)} onBlur={()=>onHoverDistrict(null)} onClick={()=>onSelectDistrict(name)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelectDistrict(name);}}}><title>{name} District</title></path>;
       })}
     </g>
     {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#f59e0b':isOrigin?'#e2e8f0':'#eab308'} stroke="#0b1118" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#f8fafc" paintOrder="stroke" stroke="#101821" strokeWidth="2">{place.name}</text></g>;})}
@@ -191,12 +192,14 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
     const token = import.meta.env.VITE_MAPBOX_TOKEN || '';
     if (!token) {
       setMapState('error');
-      setMapMessage('Showing the built-in Sierra Leone map while the live map service is unavailable.');
+      setMapMessage('The official districts remain visible. Live road routing needs a configured Mapbox token.');
+      setRouteState('error');
+      setRouteMessage('Live driving directions are not configured.');
       return () => { live = false; };
     }
     const mapLoadTimer=window.setTimeout(()=>{
       if(live)setMapState(current=>current==='loading'?'error':current);
-      if(live)setMapMessage('Showing the built-in Sierra Leone geographic map.');
+      if(live)setMapMessage('The live map could not load. Showing verified district boundaries.');
     },7000);
 
     void loadMapbox().then((module) => {
@@ -206,11 +209,13 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       sdk.accessToken = token;
       const created = new sdk.Map({
         container: host.current,
-        style: 'mapbox://styles/mapbox/streets-v12',
+        style: 'mapbox://styles/mapbox/dark-v11',
         center: [-11.8, 8.45],
         zoom: 5.1,
         minZoom: 4.6,
         maxZoom: 13,
+        pitch: 22,
+        maxPitch: 38,
         attributionControl: true,
         cooperativeGestures: true,
         pitchWithRotate: false,
@@ -373,13 +378,13 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         if (message.includes('token') || message.includes('unauthorized') || message.includes('style') || message.includes('forbidden')) {
           window.clearTimeout(mapLoadTimer);
         }
-        setMapMessage('Showing the built-in Sierra Leone geographic map.');
+        setMapMessage('The live map could not load. Showing verified district boundaries.');
       });
     }).catch(() => {
       if (live) {
         window.clearTimeout(mapLoadTimer);
         setMapState('error');
-        setMapMessage('Showing the built-in Sierra Leone geographic map.');
+        setMapMessage('The live map could not load. Showing verified district boundaries.');
       }
     });
 
@@ -519,8 +524,8 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
   }, [selectedPlaceName, selectedDistrict, activeService, mapState]);
 
   const displayVehicle = vehicleLabel(preset.vehicle);
+  const routeStatusLabel=mapState==='ready'&&routeState==='ready'?'REAL ROAD DIRECTIONS':'GEOGRAPHIC DISTRICT MAP';
   const activeDistrict=districts.find(feature=>feature.properties.district_name===selectedDistrict);
-  const mapRoutesReady=mapState==='ready'&&routeState==='ready';
   return (
     <div className="mm-sierra-map-wrap mm-sierra-map-dark">
       <div className="mm-sierra-map-toolbar">
@@ -529,7 +534,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
           <h3 className="mm-sierra-map-title">{origin.name} <span aria-hidden="true">→</span> {selectedPlace.name}</h3>
           <p className="mm-sierra-map-copy">{SERVICE_DETAILS[activeService]} · {displayVehicle}</p>
         </div>
-        <span className="mm-sierra-map-chip">{mapRoutesReady?'Road route confirmed':'District geography · route preview'}</span>
+        <span className="mm-sierra-map-chip">{routeStatusLabel}</span>
       </div>
       <div className="mm-sierra-map-canvas mm-sierra-map-dark-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
         {mapState !== 'ready' && (
