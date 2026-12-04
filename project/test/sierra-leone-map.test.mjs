@@ -13,6 +13,11 @@ test('Sierra Leone marketing map uses Mapbox country geometry and actual road di
   assert.match(map, /overview: 'full'/);
   assert.match(map, /validLine/);
   assert.match(map, /prefers-reduced-motion/);
+  assert.match(map, /StaticSierraLeoneMap/);
+  assert.match(map, /mm-sierra-map-fallback-wrap/);
+  assert.match(map, /setMapState\(current => current === 'loading' \? 'error' : current\)/);
+  assert.match(map, /mapLoadTimer/);
+  assert.match(map, /animateMotion/);
   assert.match(map, /Town markers provide geographic context only/);
   assert.doesNotMatch(map, /Math\.random/);
   assert.doesNotMatch(map, /navigator\.geolocation/);
