@@ -1542,8 +1542,8 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
     { id: 'wallet', section: 'wallet' as PortalSection, label: 'Wallet', icon: Wallet },
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
-    : activeSection === 'trips' ? 'trips'
-    : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' || activeSection === 'delivery' ? 'services'
+    : activeSection === 'trips' || activeSection === 'delivery' ? 'trips'
+    : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : role === 'driver' ? 'ride' : 'home';
   return <nav className="mm-portal-nav" aria-label="Main navigation">
     <div className="mm-portal-nav-inner">
