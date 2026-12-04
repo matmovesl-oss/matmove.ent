@@ -62,7 +62,8 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
  assert.doesNotMatch(picker,/Back to Home/,'map-only Back must remain hidden while pickup and destination are being planned');
  assert.match(picker,/hasSelectedRoute&&onBackToSelection/,'map back must distinguish a selected route from a fresh map');
- assert.match(picker,/Change locations/,'location edit action must remain available');
+  assert.match(picker,/aria-label="Back to plan your ride"/,'the single map back arrow must provide the location edit action');
+  assert.doesNotMatch(picker,/Change locations<\/button>/,'the duplicate location edit control must not appear');
  assert.match(ride,/bookingReady=\{Boolean\(pickupCoords && destinationCoords && !routeEditing\)\}/,'ride readiness must collapse location editing after route selection');
  assert.match(ride,/onRouteEditingChange=\{setRouteEditing\}/,'route edit state must remain controlled by the rider page');
  assert.match(app,/onBack=\{\s*\(\) =>\s*setActiveSection\('home'\)\s*\}/,'map back action must return to the MatMove home section');
