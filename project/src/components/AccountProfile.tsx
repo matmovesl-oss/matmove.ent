@@ -66,7 +66,7 @@ function Photo({url,size='small',onImageError}:{url:string;size?:'small'|'large'
 }
 export function AccountIdentity({userId,fallbackName}:{userId:string;fallbackName:string}){
  const {record,photoUrl,reload}=usePresentation(userId);
- return <><span className="min-w-0"><b className="block text-sm text-slate-900">Account</b><span className="block max-w-48 truncate text-xs text-slate-500">{record?.display_name||fallbackName}</span></span><Photo url={photoUrl} onImageError={()=>void reload()}/></>;
+ return <><span className="min-w-0"><b className="block text-sm text-slate-900">Profile</b><span className="block max-w-48 truncate text-xs text-slate-500">{record?.display_name||fallbackName}</span></span><Photo url={photoUrl} onImageError={()=>void reload()}/></>;
 }
 export async function prepareProfilePhoto(file:File):Promise<Blob>{
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<=0||file.size>5*1024*1024)throw new Error('Choose a JPG, PNG or WebP photo up to 5 MB.');
