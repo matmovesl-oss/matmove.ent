@@ -70,7 +70,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function RiderDashboard(props: RiderDashboardProps) {
   if (props.activeSection === 'shop') {
-    return <RiderShop profile={props.profile} onBack={props.onBack} />;
+    return <RiderShop profile={props.profile} />;
   }
 
   if (props.activeSection === 'trips') {
