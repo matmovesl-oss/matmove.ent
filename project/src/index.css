@@ -1326,3 +1326,42 @@ button:not(:disabled):active { transform: scale(.985); }
 @media (prefers-reduced-motion: reduce) {
   .mm-startup-card, .mm-startup-logo-frame, .mm-startup-progress > span, .mm-shop-detail { animation: none !important; }
 }
+
+/* Deterministic Sierra Leone geographic fallback shown when the live map provider is unavailable. */
+.mm-sierra-map-fallback-wrap {
+  position: relative;
+  display: grid;
+  min-height: 250px;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 13% 20%, rgba(255,255,255,.25), transparent 38%),
+    linear-gradient(145deg, #7bd1e8 0%, #a1d9e8 100%);
+}
+.mm-sierra-fallback-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 250px;
+  max-height: 470px;
+}
+.mm-sierra-map-fallback-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #14553f;
+  background: rgba(255,255,255,.88);
+  box-shadow: 0 4px 14px rgba(9,39,57,.12);
+  font-size: 9px;
+  font-weight: 850;
+  backdrop-filter: blur(10px);
+}
+.mm-sl-fallback-town { cursor: default; }
+.mm-sl-fallback-vehicle { filter: drop-shadow(0 3px 3px rgba(9,50,48,.25)); }
+@media (prefers-reduced-motion: reduce) {
+  .mm-sl-fallback-vehicle animateMotion { display: none; }
+}
