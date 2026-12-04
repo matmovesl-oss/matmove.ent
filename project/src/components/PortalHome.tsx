@@ -609,6 +609,15 @@ function RiderMain({ profile, wallet, activeSection }: any) {
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<any>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactionCursors,setTransactionCursors]=useState<{SLE:string|null;USD:string|null}>({SLE:null,USD:null});
+  const [hasMoreTransactions,setHasMoreTransactions]=useState(false);
+  const [loadingMoreTransactions,setLoadingMoreTransactions]=useState(false);
+  const [transactionHistoryError,setTransactionHistoryError]=useState('');
+  const transactionPageBusy=useRef(false);
+  const transactionOwnerRef=useRef(profile?.id);
+  const transactionMountedRef=useRef(true);
+  useEffect(()=>()=>{transactionMountedRef.current=false;},[]);
+  transactionOwnerRef.current=profile?.id;
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -742,7 +751,10 @@ function RiderMain({ profile, wallet, activeSection }: any) {
 
       if (data.sleWallet) setSleWallet(data.sleWallet);
       if (data.usdWallet) setUsdWallet(data.usdWallet);
-      if (data.transactions) setTransactions(data.transactions);
+      if (Array.isArray(data.transactions)) setTransactions(data.transactions);
+      setTransactionCursors(data.transactionCursors || {SLE:null,USD:null});
+      setHasMoreTransactions(data.hasMoreTransactions === true);
+      setTransactionHistoryError('');
       setWalletNotice(data.sleWallet?.balanceAvailable === false ? data.sleWallet.balanceError || 'Balance unavailable.' : (data.warnings || []).join(' '));
     } catch (err: any) {
       setWalletNotice(err.message || 'Wallet refresh failed.');
@@ -750,6 +762,53 @@ function RiderMain({ profile, wallet, activeSection }: any) {
     } finally {
       balanceBusy.current = false;
       setIsRefreshing(false);
+    }
+  };
+
+
+  const loadMoreTransactions = async () => {
+    if (!profile?.id || !hasMoreTransactions || transactionPageBusy.current) return;
+    const ownerId=profile.id;
+    transactionPageBusy.current = true;
+    setLoadingMoreTransactions(true);
+    setTransactionHistoryError('');
+    try {
+      const { response, data } = await walletFetch('/api/get-live-wallet', {
+        action: 'transactions_page',
+        cursors: transactionCursors,
+      });
+      if (!response.ok) throw new Error(data.error || 'Older transaction records could not be loaded.');
+      if (!transactionMountedRef.current || transactionOwnerRef.current !== ownerId) return;
+      if (!Array.isArray(data.transactions) || !data.transactionCursors ||
+        typeof data.hasMoreTransactions !== 'boolean') {
+        throw new Error('Transaction history continuation could not be confirmed.');
+      }
+      setTransactions(previous => {
+        const seen = new Set<string>();
+        const merged = [...previous, ...data.transactions];
+        const unique = merged.filter(tx => {
+          const key = String(tx?.id || '') + ':' + String(tx?.amount?.currency || '');
+          if (!tx?.id || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        const transactionTime = (tx: any) => {
+          const value = tx?.timestamp || tx?.createTime || tx?.createdAt || tx?.created_at || tx?.date;
+          const time = Date.parse(value || '');
+          return Number.isFinite(time) ? time : 0;
+        };
+        return unique.sort((a, b) => transactionTime(b) - transactionTime(a));
+      });
+      setTransactionCursors(data.transactionCursors);
+      setHasMoreTransactions(data.hasMoreTransactions);
+      if (Array.isArray(data.warnings) && data.warnings.length) {
+        setWalletNotice(data.warnings.join(' '));
+      }
+    } catch (error) {
+      setTransactionHistoryError(error instanceof Error ? error.message : 'Older transaction records could not be loaded.');
+    } finally {
+      transactionPageBusy.current = false;
+      if (transactionMountedRef.current && transactionOwnerRef.current === ownerId) setLoadingMoreTransactions(false);
     }
   };
 
@@ -1296,7 +1355,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
               </div>
             </div>
 
-            <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
+            <TransactionHistory transactions={transactions} onSelect={setSelectedTx} hasMore={hasMoreTransactions} loadingMore={loadingMoreTransactions} historyError={transactionHistoryError} onLoadMore={loadMoreTransactions} />
           </div>
         )}
       </div>
