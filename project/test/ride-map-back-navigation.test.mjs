@@ -10,6 +10,8 @@ test('map-only Back arrow appears only after a confirmed route and returns to pl
   assert.match(picker, /aria-label="Back to plan your ride"/);
   assert.match(picker, /setEditingRoute\(true\);onRouteEditingChange\?\.\(true\);onBackToSelection\(\)/);
   assert.doesNotMatch(picker, /aria-label=.*Back to Home/);
+  assert.doesNotMatch(picker, /Change locations<\/button>/);
+  assert.match(picker, /Route selected/);
 });
 test('returning to location planning preserves the selected pickup and destination', () => {
   assert.match(rider, /onBackToSelection=\{\(\) => \{ setRouteEditing\(true\); setViewMode\('new'\); setBookingSheetExpanded\(true\); \}\}/);
