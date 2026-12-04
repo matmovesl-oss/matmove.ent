@@ -91,6 +91,14 @@ create table if not exists public.matmove_kyc_review_events (
   created_at timestamptz not null default now()
 );
 
+-- These tables hold role-specific onboarding PII and internal KYC audit records.
+-- All access is through the SECURITY DEFINER RPCs below; clients (including
+-- service_role) must not read or mutate them directly.
+alter table public.matmove_kyc_drafts enable row level security;
+alter table public.matmove_kyc_review_events enable row level security;
+revoke all privileges on table public.matmove_kyc_drafts from public, anon, authenticated, service_role;
+revoke all privileges on table public.matmove_kyc_review_events from public, anon, authenticated, service_role;
+
 alter table public.matmove_kyc_drafts
   add column if not exists target_role public.user_role;
 
