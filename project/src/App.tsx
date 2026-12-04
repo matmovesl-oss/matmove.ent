@@ -223,10 +223,12 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   // Restore the same portal tab and booking after a passcode lock, reload or app resume.
   const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
+    const driverHome: PortalSection = activeCustomerRole === 'driver' ? 'ride' : 'home';
     try {
       const saved = sessionStorage.getItem(`matmove:portal-section:v1:${sectionOwner}`) as PortalSection | null;
-      return saved && savedSections.includes(saved) ? saved : 'home';
-    } catch { return 'home'; }
+      if (!saved || !savedSections.includes(saved)) return driverHome;
+      return activeCustomerRole === 'driver' && saved === 'home' ? 'ride' : saved;
+    } catch { return driverHome; }
   });
   const [resumeTripId, setResumeTripId] = useState<string | null>(() => {
     try { return localStorage.getItem(`matmove:active-booking:v1:${sectionOwner}`); }
