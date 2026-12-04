@@ -785,12 +785,19 @@ function RiderMain({ profile, wallet, activeSection }: any) {
       }
       setTransactions(previous => {
         const seen = new Set<string>();
-        return [...previous, ...data.transactions].filter(tx => {
+        const merged = [...previous, ...data.transactions];
+        const unique = merged.filter(tx => {
           const key = String(tx?.id || '') + ':' + String(tx?.amount?.currency || '');
           if (!tx?.id || seen.has(key)) return false;
           seen.add(key);
           return true;
         });
+        const transactionTime = (tx: any) => {
+          const value = tx?.timestamp || tx?.createTime || tx?.createdAt || tx?.created_at || tx?.date;
+          const time = Date.parse(value || '');
+          return Number.isFinite(time) ? time : 0;
+        };
+        return unique.sort((a, b) => transactionTime(b) - transactionTime(a));
       });
       setTransactionCursors(data.transactionCursors);
       setHasMoreTransactions(data.hasMoreTransactions);
