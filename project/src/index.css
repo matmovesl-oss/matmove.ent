@@ -1365,3 +1365,54 @@ button:not(:disabled):active { transform: scale(.985); }
 @media (prefers-reduced-motion: reduce) {
   .mm-sl-fallback-vehicle animateMotion { display: none; }
 }
+
+/* Public MatMove landing page — staggered, lightweight entrance motion. */
+.mm-landing-motion .mm-landing-reveal {
+  opacity: 0;
+  animation: mm-landing-slide-in 650ms cubic-bezier(.18,.78,.22,1) both;
+}
+.mm-landing-motion .mm-landing-reveal-1 { animation-delay: 60ms; }
+.mm-landing-motion .mm-landing-reveal-2 { animation-delay: 140ms; }
+.mm-landing-motion .mm-landing-reveal-3 { animation-delay: 240ms; }
+.mm-landing-motion .mm-landing-reveal-4 { animation-delay: 340ms; }
+.mm-landing-motion .mm-landing-reveal-5 { animation-delay: 440ms; }
+.mm-landing-motion .mm-landing-hero-section > div:last-child {
+  animation: mm-landing-map-rise 820ms 250ms cubic-bezier(.18,.78,.22,1) both;
+}
+.mm-landing-motion .mm-landing-hero-copy h1 {
+  text-wrap: balance;
+  animation: mm-landing-title-in 760ms 160ms cubic-bezier(.16,.82,.22,1) both;
+}
+.mm-landing-motion .mm-landing-hero-copy h1 span {
+  display: inline;
+  animation: mm-landing-accent-in 880ms 360ms cubic-bezier(.16,.82,.22,1) both;
+}
+.mm-landing-motion section article {
+  transition: transform 220ms cubic-bezier(.2,.78,.22,1), box-shadow 220ms ease, border-color 220ms ease;
+}
+.mm-landing-motion section article:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 17px 40px rgba(16,50,83,.11);
+}
+@keyframes mm-landing-slide-in {
+  from { opacity: 0; transform: translate3d(0,18px,0); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0,0,0); filter: blur(0); }
+}
+@keyframes mm-landing-title-in {
+  from { opacity: 0; transform: translate3d(0,16px,0) scale(.985); letter-spacing: -.025em; }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes mm-landing-accent-in {
+  from { color: #0e7660; filter: blur(3px); }
+  to { color: #168163; filter: blur(0); }
+}
+@keyframes mm-landing-map-rise {
+  from { opacity: 0; transform: translate3d(18px,10px,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-landing-motion .mm-landing-reveal,
+  .mm-landing-motion .mm-landing-hero-section > div:last-child,
+  .mm-landing-motion .mm-landing-hero-copy h1 { animation: none !important; opacity: 1 !important; filter: none !important; transform: none !important; }
+  .mm-landing-motion section article { transition: none !important; }
+}
