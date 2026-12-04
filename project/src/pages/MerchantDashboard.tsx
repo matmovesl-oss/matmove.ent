@@ -653,7 +653,7 @@ function MerchantInventory({ profile }: any) {
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersTotal,setOrdersTotal]=useState(0);
   const [ordersHasMore,setOrdersHasMore]=useState(false);
-  const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'completed' | 'cancelled'>('all');
   const [showAllOrders,setShowAllOrders]=useState(false);
   const [orderDateFrom,setOrderDateFrom]=useState('');
   const [orderDateTo,setOrderDateTo]=useState('');
@@ -801,7 +801,7 @@ function MerchantInventory({ profile }: any) {
             <div><h2 className="text-base font-extrabold text-slate-900">{showAllOrders?'All in-app orders':'Recent in-app orders'}</h2><p className="mt-1 text-xs text-slate-500">{showAllOrders?'Filter all your orders by status, date and product.':'Latest five customer orders.'}</p></div>
             <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');setOrderSearch('');setOrderSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}{!showAllOrders&&ordersTotal>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}<button onClick={() => void refreshOrders()} className="flex min-h-10 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button></div>
           </div>
-          <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
+          <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed', 'cancelled'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
           {showAllOrders&&<HistoryDateFilter fromDate={orderDateFrom} toDate={orderDateTo} onFromDateChange={setOrderDateFrom} onToDateChange={setOrderDateTo} filteredCount={orders.length} totalCount={ordersTotal} noun="orders"/>}
           {showAllOrders&&<form onSubmit={event=>{event.preventDefault();setOrderSearch(orderSearchDraft.trim());}} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2"><input type="search" aria-label="Search in-app orders" value={orderSearchDraft} onChange={event=>setOrderSearchDraft(event.target.value)} placeholder="Search product name…" className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"/><button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button></form>}
           {ordersLoading && !orders.length ? <SkeletonList count={3} /> : ordersError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{ordersError}<button type="button" className="ml-2 min-h-11 px-2 font-bold underline" onClick={() => void fetchOrders()}>Retry orders</button></p> : !displayedOrders.length ? <p className="rounded-2xl border bg-white py-10 text-center text-slate-500">No orders found.</p> : null}
@@ -824,7 +824,7 @@ function MerchantInventory({ profile }: any) {
                 <p className="text-xl font-bold text-orange-600">{catalogMoney(order.price,'SLE')}</p>
                 <div className="mt-3 flex flex-wrap gap-2 sm:justify-end">
                   <button onClick={() => handleWhatsAppCustomer(order)} className="flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><MessageCircle size={14} /> WhatsApp Customer</button>
-                  <button disabled={updatingOrder !== null} onClick={() => void handleUpdateOrderStatus(order.id, order.status === 'pending' ? 'completed' : 'pending')} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{updatingOrder === order.id ? 'Saving…' : order.status === 'pending' ? 'Mark Completed' : 'Mark Pending'}</button>
+                  <button disabled={updatingOrder !== null || order.status !== 'pending'} onClick={() => void handleUpdateOrderStatus(order.id, 'completed')} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{updatingOrder === order.id ? 'Saving…' : order.status === 'pending' ? 'Mark Completed' : order.status === 'completed' ? 'Delivered' : order.status === 'cancelled' ? 'Cancelled' : 'Finalized'}</button>
                 </div>
               </div>
             </article>
