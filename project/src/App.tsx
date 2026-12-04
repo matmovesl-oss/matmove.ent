@@ -1602,7 +1602,7 @@ function MatMoveStartupSplash() {
       <div className="mm-startup-orb mm-startup-orb-two" aria-hidden="true"/>
       <div className="mm-startup-card">
         <div className="mm-startup-logo-frame">
-          <img src="/logo.png" alt="MatMove" className="mm-startup-logo"/>
+          <img src="/logo.jpg" alt="MatMove" className="mm-startup-logo"/>
         </div>
         <p className="mm-startup-wordmark">MATMOVE</p>
         <p className="mm-startup-caption">Your everyday, connected</p>
