@@ -69,11 +69,6 @@ const distance = (a: Coordinate, b: Coordinate) => {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
-const fallbackPoint = (coordinate: Coordinate) => ({
-  x: 48 + (coordinate[0] + 13.5) * 103,
-  y: 30 + (10 - coordinate[1]) * 139,
-});
-
 type DistrictFeature = {
   type: 'Feature';
   id: string;
