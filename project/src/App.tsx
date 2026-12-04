@@ -56,6 +56,7 @@ import { ForgotPasswordPage, ForgotPasscodePage } from '@/pages/PasswordPages';
 
 import {
   UserCircle,
+  Users,
   Gift,
   LogOut,
   Globe,
@@ -193,15 +194,17 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   const {session:portalSession}=useAuth();
   const sectionOwner=portalSession?.user.id||'';
   const sessionUser=portalSession?.user;
-  const initialProfile=sessionUser?.id&&portalSession?.roles?.[0]?{
+  const activeCustomerRole = portalSession?.activeRole && portalSession?.roles?.includes(portalSession.activeRole)
+    ? portalSession.activeRole : portalSession?.roles?.[0];
+  const initialProfile=sessionUser?.id&&activeCustomerRole?{
     id:sessionUser.id,
     email:sessionUser.email||'',
     phone:sessionUser.phone||'',
     first_name:sessionUser.firstName||'',
     last_name:sessionUser.lastName||'',
     full_name:[sessionUser.firstName,sessionUser.lastName].filter(Boolean).join(' '),
-    role:portalSession.roles[0],
-    kyc_status:portalSession.kycStatus||'not_started'
+    role:activeCustomerRole,
+    kyc_status:portalSession?.kycStatus||'not_started'
   }:null;
 
   const [profile, setProfile] =
@@ -217,7 +220,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
     useState('');
 
   // Restore the same portal tab and booking after a passcode lock, reload or app resume.
-  const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(portalSession?.roles?.[0]==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:portalSession?.roles?.[0]==='merchant'?['inventory' as PortalSection]:[])];
+  const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
     try {
       const saved = sessionStorage.getItem(`matmove:portal-section:v1:${sectionOwner}`) as PortalSection | null;
@@ -1489,6 +1492,7 @@ function AccountSection({
       <PasskeySecurity key={profile.id} userId={profile.id}/>
 
       <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+        <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('invite')} className="mm-account-row"><span className="mm-account-link-icon bg-amber-50 text-amber-700"><Gift size={19}/></span><span className="min-w-0 flex-1"><b>Invite & Earn</b><small>Your referral code, friends and rewards</small></span><ArrowRight size={18}/></button>
@@ -1567,7 +1571,7 @@ function CustomerPortal() {
     );
   }
 
-  if (session.roles.length !== 1 || !session.user.phone) return <Navigate to="/select-role" replace />;
+  if (!session.activeRole || !session.roles.includes(session.activeRole) || !session.user.phone) return <Navigate to="/select-role" replace />;
   return <PortalApp />;
 }
 
@@ -1577,10 +1581,14 @@ function OnboardingGuard({ children, needsRole = true }: { children: React.React
   if (loading) return <CustomerWorkspaceLoading fullScreen label="Syncing your account and onboarding progress…"/>;
   if (authError) return <div className="p-8"><p role="alert">{authError}</p><button className="primary-button mt-4" onClick={() => void refreshSession().catch(() => {})}>Retry</button><button className="ml-4" onClick={() => void signOut()}>Sign out</button></div>;
   if (!session) return <Navigate to="/login" replace />;
-  if (needsRole && (session.roles.length !== 1 || !session.user.phone)) return <Navigate to="/select-role" replace />;
-  if (session.roles[0]) sessionStorage.setItem('ob_role', session.roles[0]);
+  if (needsRole && (!session.roles.length || !session.user.phone)) return <Navigate to="/select-role" replace />;
+  const stored = sessionStorage.getItem('ob_role');
+  if (!(stored === 'rider' || stored === 'driver' || stored === 'merchant') || !session.roles.includes(stored)) {
+    if (session.activeRole && session.roles.includes(session.activeRole)) sessionStorage.setItem('ob_role', session.activeRole);
+    else if (session.roles[0]) sessionStorage.setItem('ob_role', session.roles[0]);
+  }
   const finished = ['/onboarding/submitted','/verification'].includes(location.pathname);
-  if (!needsRole && session.kycStatus === 'approved') return <Navigate to={`/customer/${session.roles[0]}`} replace />;
+  if (!needsRole && session.kycStatus === 'approved') return <Navigate to={'/customer/' + (session.activeRole || session.roles[0])} replace />;
   if (needsRole && !finished) return <KycWorkspace>{children}</KycWorkspace>;
   return <>{children}</>;
 }
