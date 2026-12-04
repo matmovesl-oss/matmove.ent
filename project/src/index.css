@@ -1416,3 +1416,21 @@ button:not(:disabled):active { transform: scale(.985); }
   .mm-landing-motion .mm-landing-hero-copy h1 { animation: none !important; opacity: 1 !important; filter: none !important; transform: none !important; }
   .mm-landing-motion section article { transition: none !important; }
 }
+
+.mm-shop-detail {
+  position: fixed;
+  z-index: 500;
+  inset: 0;
+  width: 100%;
+  max-width: none !important;
+  min-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f1f6f4;
+  padding-top: calc(18px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.mm-shop-detail > :is(header,.mm-shop-detail-gallery,section,.mm-shop-detail-actions) {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+}
