@@ -9,6 +9,7 @@ test('all customer roles use four fixed bottom destinations with a role-specific
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
   assert.match(nav, /role === 'driver'/);
+  assert.match(app, /activeCustomerRole === 'driver' \? 'ride' : 'home'/);
   assert.match(nav, /id: 'ride'/);
   assert.match(nav, /label: 'Ride'/);
   assert.match(nav, /id: 'home'/);
