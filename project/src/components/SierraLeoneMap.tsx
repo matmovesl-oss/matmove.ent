@@ -105,7 +105,7 @@ function projectDistrictPoint(point:Coordinate,bounds:ReturnType<typeof district
 }
 function districtPath(feature:DistrictFeature,bounds:ReturnType<typeof districtBounds>) {
   return districtRings(feature).map(ring=>ring.map((point,i)=>{
-    const p=projectDistrictPoint(point,bounds);
+    const p=projectDistrictPoint(point as Coordinate,bounds);
     return (i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2);
   }).join(' ')+' Z').join(' ');
 }
