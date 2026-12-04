@@ -24,6 +24,8 @@ test('rider marketplace opens a full product preview before ordering and keeps c
   assert.match(rider, /function RiderShop/);
   assert.match(rider, /Product details for \\$\{selectedProduct\\.name\}/);
   assert.match(rider, /Back to all products/);
+  assert.match(rider, /Product details/);
+  assert.match(await readFile('src/index.css', 'utf8'), /\.mm-shop-detail\s*\{\s*position: fixed/);
   assert.match(rider, /About this product/);
   assert.match(rider, /Add to cart/);
   assert.match(rider, /Order now/);
