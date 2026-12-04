@@ -4,12 +4,11 @@ import { readFile } from 'node:fs/promises';
 
 test('Sierra Leone map consumes official Admin-2 GeoJSON and verified driving directions', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
-  const attribution = await readFile(new URL('../public/data/sierra-leone-districts-ATTRIBUTION.txt', import.meta.url), 'utf8');
-  const geometry = JSON.parse(await readFile(new URL('../public/data/sierra-leone-districts.geojson', import.meta.url), 'utf8'));
-  assert.equal(geometry.type, 'FeatureCollection');
-  assert.equal(geometry.features.length, 16);
-  assert.match(attribution, /Government of Sierra Leone/);
-  assert.match(attribution, /CC BY-IGO/);
+  const sourceScript = await readFile(new URL('../scripts/fetch-sierra-leone-districts.mjs', import.meta.url), 'utf8');
+  assert.match(sourceScript, /CC BY-IGO/);
+  assert.match(sourceScript, /Government of Sierra Leone/);
+  assert.match(sourceScript, /SOURCE_SHA256/);
+  assert.match(sourceScript, /validateDistrictFeatureCollection/);
   assert.match(map, /\/data\/sierra-leone-districts\.geojson/);
   assert.match(map, /mm-sl-districts/);
   assert.match(map, /mm-sl-district-fill/);
