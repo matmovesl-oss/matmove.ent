@@ -1162,7 +1162,7 @@ function AccountSection({
     profile.role === 'rider'
   ) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className={showAllRiderOrders ? "fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "max-w-4xl mx-auto px-4 sm:px-6 py-8"}>
         <button
           type="button"
           aria-label={showAllRiderOrders ? "Back to recent orders" : "Back to Profile"}
