@@ -45,9 +45,11 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
     }
     captureReferralIdentity(session.user);
     const customer=result.data as AuthSession;
+    const activeRole = (customer.activeRole && customer.roles.includes(customer.activeRole))
+      ? customer.activeRole : customer.roles[0] || null;
     // Keep Google/email profile data available to onboarding without creating a
     // second profile or overwriting any existing customer record.
-    return {...customer,user:{
+    return {...customer,activeRole,roleStatuses:customer.roleStatuses||{},user:{
       ...customer.user,
       email:customer.user.email||session.user.email||'',
       phone:customer.user.phone||session.user.phone||metadata.phone||'',
@@ -103,7 +105,7 @@ export async function saveCustomerAccount(role: UserRole, phone: string): Promis
   const result = await supabase.rpc('matmove_save_customer_account', { p_role: role, p_phone: normalizeCustomerPhone(phone) });
   if (result.error) throw new Error(result.error.message);
   const session = await getCustomerSession();
-  if (!session || session.roles.length !== 1 || session.roles[0] !== role) throw new Error('Account setup was not confirmed. Retry without creating another account.');
+  if (!session || !session.roles.includes(role)) throw new Error('Account setup was not confirmed. Retry without creating another account.');
   sessionStorage.setItem('ob_role', role);
   // Attribution is optional and separate from account creation and wallet payments.
   void recordSignupReferral(session.user.id).catch(() => null);
