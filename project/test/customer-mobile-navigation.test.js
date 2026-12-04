@@ -73,7 +73,8 @@ test('ride booking uses the full map-first location picker for rider and merchan
   const driver = await readFile('src/pages/DriverDashboard.tsx', 'utf8');
   assert.ok(picker.includes("layout === 'map-first'"));
   assert.ok(picker.includes("min(56dvh,520px)"));
-  assert.ok(picker.includes('Back to pickup and destination'));
+  assert.ok(picker.includes('Back to plan your ride'));
+  assert.ok(picker.includes('mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection'));
   assert.ok(picker.includes('hasSelectedRoute&&onBackToSelection'));
   assert.ok(rider.includes('onBackToSelection={() => { setRouteEditing(true); setViewMode(\'new\'); setBookingSheetExpanded(true); }}'));
   assert.ok(merchant.includes('onBackToSelection={() => setRouteEditing(false)}'));
@@ -87,14 +88,15 @@ test('ride booking uses the full map-first location picker for rider and merchan
 
 });
 
-test('public welcome screen rotates three geographic road previews and provides account entry', async () => {
+test('public welcome screen rotates five genuine geographic road previews and provides account entry', async () => {
   const landing = await readFile('src/pages/LandingPage.tsx', 'utf8');
   const map = await readFile('src/components/SierraLeoneMap.tsx', 'utf8');
   assert.ok(landing.includes("from:'Freetown'"));
   assert.ok(landing.includes("from:'Bo'"));
   assert.ok(landing.includes("from:'Makeni'"));
   assert.ok(landing.includes('SierraLeoneMap'));
-  assert.ok(map.includes('Illustrative · not live tracking'));
+  assert.ok(map.includes('not live tracking'));
+  assert.ok(map.includes('Government of Sierra Leone / OCHA COD-AB SLE v02'));
   assert.ok(map.includes('mapbox://mapbox.country-boundaries-v1'));
   assert.ok(landing.includes('navigate(\'/login\')'));
   assert.ok(landing.includes('navigate(\'/signup\')'));
