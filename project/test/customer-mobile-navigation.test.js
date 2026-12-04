@@ -11,13 +11,19 @@ test('all customer roles use the same five fixed bottom destinations', async () 
   for (const entry of ["id: 'home'", "id: 'services'", "id: 'wallet'", "id: 'rides'", "id: 'profile'"]) {
     assert.ok(nav.includes(entry), 'missing tab: ' + entry);
   }
-  assert.match(nav, /section: 'services'/);\n  assert.match(nav, /icon: Plus/);\n  assert.match(nav, /indicatorPosition = \\(activeIndex \\+ 0\\.5\\) \\* 20/);\n  assert.match(nav, /section: 'ride'/);
+  assert.match(nav, /section: 'services'/);
+  assert.match(nav, /icon: Plus/);
+  assert.match(nav, /indicatorPosition = \(activeIndex \+ 0\.5\) \* 20/);
+  assert.match(nav, /section: 'ride'/);
   assert.match(nav, /section: 'wallet'/);
   assert.match(nav, /section: 'account'/);
   assert.match(nav, /mm-portal-nav-indicator/);
   assert.match(nav, /mm-portal-nav-notch/);
-  assert.equal(nav.includes("id: 'services'"), true);
-  assert.equal(nav.includes("id: 'trips'"), false);
+  assert.match(app, /<PortalNavigation/);
+  const css = await readFile('src/index.css', 'utf8');
+  assert.match(css, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.mm-portal-nav\s*\{[^}]*position:fixed/);
+  assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
 });
 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {

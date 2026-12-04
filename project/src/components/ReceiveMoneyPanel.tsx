@@ -89,7 +89,7 @@ export default function ReceiveMoneyPanel({ sleWallet, usdWallet, role, onClose 
           <p className="mt-1">Choose the currency, copy or share that account ID, and give it to the person sending you money. Only share the receiving details—not your MatMove sign-in or passcode.</p>
         </div>
 
-        {copiedLabel && <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-bold text-emerald-800"><ShieldCheck size={17}/> {copiedLabel} copied</div>}
+        {copiedLabel && <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-bold text-emerald-800"><ShieldCheck size={17}/> {copiedLabel} copied successfully</div>}
 
         <div className="mt-4 space-y-3">
           {([
