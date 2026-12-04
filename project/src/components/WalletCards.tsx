@@ -93,8 +93,8 @@ export default function WalletCards({
               className={`relative w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-3xl p-4 text-white shadow-xl ${colour}`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/95">
-                  <img src="/logo.jpg" alt="MatMove" className="h-10 w-10 object-contain" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/80 bg-white/95 p-2 shadow-[0_4px_12px_rgba(8,40,50,.16)]">
+                  <img src="/logo.jpg" alt="MatMove" className="h-7 w-7 object-contain" />
                 </div>
 
                 <button

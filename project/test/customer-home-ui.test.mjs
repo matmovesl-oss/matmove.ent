@@ -189,7 +189,7 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(home,/item\.label==='Package'\?'delivery':'services'/,'Package must not route through the general services hub');
  assert.match(app,/profile\.role==='rider'\?\['shop','delivery'\]/,'Delivery intent must be valid and restorable only for Rider accounts');
  assert.match(app,/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/,'App must pass Delivery intent to the Rider dashboard');
- assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \|\| activeSection === 'trips'\) \? 'rides'/,'Ride navigation should remain selected for Delivery requests');
+ assert.match(app,/activeSection === 'trips' \|\| activeSection === 'delivery' \? 'trips'/,'Trip navigation should remain selected for Delivery requests');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
  assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : 'ride'\}/);

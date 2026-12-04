@@ -68,6 +68,55 @@ const distance = (a: Coordinate, b: Coordinate) => {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
+const fallbackPoint = (coordinate: Coordinate) => ({
+  x: 48 + (coordinate[0] + 13.5) * 103,
+  y: 30 + (10 - coordinate[1]) * 139,
+});
+
+function StaticSierraLeoneMap({origin,destination,vehicle,playing,reducedMotion}:{origin:Place;destination:Place;vehicle:RoutePreset['vehicle'];playing:boolean;reducedMotion:boolean}) {
+  const from=fallbackPoint(origin.coordinates),to=fallbackPoint(destination.coordinates);
+  const routePath=`M ${from.x} ${from.y} Q ${(from.x+to.x)/2+24} ${(from.y+to.y)/2-34} ${to.x} ${to.y}`;
+  const labels:Record<string,{dx:number;dy:number;anchor:'start'|'end'|'middle'}>={
+    Freetown:{dx:10,dy:5,anchor:'start'},Waterloo:{dx:10,dy:20,anchor:'start'},Hastings:{dx:10,dy:19,anchor:'start'},
+    Aberdeen:{dx:-10,dy:-10,anchor:'end'},Lumley:{dx:-10,dy:14,anchor:'end'},'Port Loko':{dx:10,dy:-10,anchor:'start'},
+    Makeni:{dx:10,dy:-10,anchor:'start'},Bo:{dx:10,dy:17,anchor:'start'},Kenema:{dx:10,dy:17,anchor:'start'},
+    Koidu:{dx:10,dy:-10,anchor:'start'},Kabala:{dx:10,dy:-10,anchor:'start'},Moyamba:{dx:-8,dy:18,anchor:'end'},
+    Pujehun:{dx:10,dy:18,anchor:'start'},Lunsar:{dx:-10,dy:-9,anchor:'end'}
+  };
+  return <svg viewBox="0 0 440 480" role="img" aria-label="Illustrative geographic map of Sierra Leone showing towns and a moving MatMove vehicle" className="mm-sierra-fallback-svg">
+    <defs>
+      <linearGradient id="mm-sl-country-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e0f2e1"/><stop offset="1" stopColor="#c7e8d1"/></linearGradient>
+      <linearGradient id="mm-sl-road" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#0da77a"/><stop offset="1" stopColor="#087dbe"/></linearGradient>
+      <filter id="mm-sl-map-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#164b4c" floodOpacity=".18"/></filter>
+    </defs>
+    <rect width="440" height="480" fill="#81d3eb"/>
+    <path d="M0 0H440V480H300C279 451 250 440 218 447C188 450 165 432 142 413C115 394 90 381 63 351C43 329 33 305 25 278C18 247 12 222 0 204Z" fill="#79c49b"/>
+    <path d="M127 35L291 35L311 49L322 76L347 93L360 126L385 158L390 190L374 213L383 239L373 270L357 290L366 316L344 338L332 366L301 382L283 411L255 438L222 448L190 434L169 415L137 411L117 393L88 379L64 356L44 329L31 300L35 270L27 246L41 218L38 192L56 170L60 145L76 129L79 100L97 86L103 61Z" fill="url(#mm-sl-country-fill)" stroke="#078a5f" strokeWidth="5" strokeLinejoin="round" filter="url(#mm-sl-map-shadow)"/>
+    <path d="M51 186C96 180 112 219 155 211C186 205 190 179 225 184C267 190 281 166 306 151C328 139 338 122 363 114" fill="none" stroke="#83cbed" strokeWidth="5" strokeLinecap="round"/>
+    <path d="M84 294C123 282 139 306 171 301C209 295 212 342 249 335C282 329 295 300 328 287C351 278 362 253 369 229" fill="none" stroke="#83cbed" strokeWidth="4" strokeLinecap="round"/>
+    <path d="M142 407C162 382 189 382 205 357C224 329 239 322 253 300" fill="none" stroke="#83cbed" strokeWidth="4" strokeLinecap="round"/>
+    <text x="215" y="244" textAnchor="middle" fontSize="25" fontWeight="900" letterSpacing="2" fill="#174735" opacity=".8">SIERRA LEONE</text>
+    <text x="17" y="34" fontSize="12" fontWeight="900" fill="#176a58" letterSpacing="2">NORTH WEST</text>
+    <text x="345" y="450" fontSize="12" fontWeight="900" fill="#176a58" letterSpacing="1.5">LIBERIA</text>
+    <text x="15" y="461" fontSize="13" fontWeight="800" fill="#087eaf">ATLANTIC OCEAN</text>
+    <path d={routePath} fill="none" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" opacity=".9"/>
+    <path d={routePath} fill="none" stroke="url(#mm-sl-road)" strokeWidth="5" strokeLinecap="round" strokeDasharray="9 5"/>
+    {places.map(place=>{
+      const point=fallbackPoint(place.coordinates),label=labels[place.name]||{dx:8,dy:-8,anchor:'start' as const};
+      const selected=place.name===destination.name,starting=place.name===origin.name;
+      return <g key={place.name} className="mm-sl-fallback-town">
+        <circle cx={point.x} cy={point.y} r={selected||starting?6:3.5} fill={selected?'#f59e0b':starting?'#0a8b62':'#153f52'} stroke="#ffffff" strokeWidth="2"/>
+        <text x={point.x+label.dx} y={point.y+label.dy} textAnchor={label.anchor} fontSize={selected||starting?11:9} fontWeight={selected||starting?850:700} fill="#173a43" paintOrder="stroke" stroke="#e4f2e5" strokeWidth="3" strokeLinejoin="round">{place.name}</text>
+      </g>;
+    })}
+    {playing&&!reducedMotion
+      ? <g className="mm-sl-fallback-vehicle" data-vehicle={vehicle}><circle r="11" fill="#087c61" stroke="#fff" strokeWidth="3"/><path d="M-6 2 -4 -4H4L7 2V5H-6Z" fill="#fff"/><animateMotion dur="18s" repeatCount="indefinite" rotate="auto" path={routePath}/></g>
+      : <g transform={`translate(${from.x} ${from.y})`}><circle r="11" fill="#087c61" stroke="#fff" strokeWidth="3"/><path d="M-6 2 -4 -4H4L7 2V5H-6Z" fill="#fff"/></g>}
+    <g transform="translate(405 34)"><path d="M0 20 10 0 20 20 10 15Z" fill="#174735"/><text x="10" y="34" textAnchor="middle" fontSize="10" fontWeight="900" fill="#174735">N</text></g>
+    <text x="20" y="74" fontSize="10" fontWeight="750" fill="#176a58">SIERRA LEONE · TOWN ROUTE PREVIEW</text>
+  </svg>;
+}
+
 export type SierraLeoneMapProps = {
   routeIndex?: number;
   playing?: boolean;
@@ -107,9 +156,13 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
     const token = import.meta.env.VITE_MAPBOX_TOKEN || '';
     if (!token) {
       setMapState('error');
-      setMapMessage('The map service is not configured for this deployment.');
+      setMapMessage('Showing the built-in Sierra Leone map while the live map service is unavailable.');
       return () => { live = false; };
     }
+    const mapLoadTimer=window.setTimeout(()=>{
+      if(live)setMapState(current=>current==='loading'?'error':current);
+      if(live)setMapMessage('Showing the built-in Sierra Leone geographic map.');
+    },7000);
 
     void loadMapbox().then((module) => {
       if (!live || !host.current) return;
@@ -133,6 +186,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
 
       created.on('load', () => {
         if (!live) return;
+        window.clearTimeout(mapLoadTimer);
         try {
           created.addSource('mm-sl-country-boundary', {
             type: 'vector',
@@ -221,22 +275,25 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         }
       });
       created.on('error', (event) => {
-        if (live && event.error?.message) {
-          const message = event.error.message.toLowerCase();
-          if (message.includes('token') || message.includes('unauthorized')) {
-            setMapMessage('Map access was rejected by the provider. Check the production Mapbox token and allowed origins.');
-          }
+        if (!live) return;
+        const message = String(event.error?.message || '').toLowerCase();
+        setMapState(current => current === 'loading' ? 'error' : current);
+        if (message.includes('token') || message.includes('unauthorized') || message.includes('style') || message.includes('forbidden')) {
+          window.clearTimeout(mapLoadTimer);
         }
+        setMapMessage('Showing the built-in Sierra Leone geographic map.');
       });
     }).catch(() => {
       if (live) {
+        window.clearTimeout(mapLoadTimer);
         setMapState('error');
-        setMapMessage('The map could not be started. Check the connection and try again.');
+        setMapMessage('Showing the built-in Sierra Leone geographic map.');
       }
     });
 
     return () => {
       live = false;
+      window.clearTimeout(mapLoadTimer);
       routeRequest.current?.abort();
       vehicleMarker.current?.remove();
       vehicleMarker.current = null;
@@ -379,16 +436,16 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         <span className="mm-sierra-map-chip">Illustrative · not live tracking</span>
       </div>
       <div className="mm-sierra-map-canvas" aria-label="Geographic map of Sierra Leone with selectable towns and an illustrative road route">
-        <div ref={host} className={'mm-sierra-map-host ' + heightClassName} />
         {mapState !== 'ready' && (
-          <div className="mm-sierra-map-state" role={mapState === 'error' ? 'alert' : 'status'}>
-            <span className="mm-sierra-map-state-icon">{mapState === 'loading' ? 'Loading map' : 'Map unavailable'}</span>
-            <span>{mapMessage || (mapState === 'loading' ? 'Loading the Sierra Leone boundary and town locations…' : 'Refresh the page to try the map again.')}</span>
+          <div className="mm-sierra-map-fallback-wrap">
+            <StaticSierraLeoneMap origin={origin} destination={selectedPlace} vehicle={preset.vehicle} playing={playing} reducedMotion={reducedMotion}/>
+            <span className="mm-sierra-map-fallback-badge" role="status">Geographic preview · {mapMessage ? 'local map' : 'road vehicle in motion'}</span>
           </div>
         )}
+        <div ref={host} className={'mm-sierra-map-host ' + heightClassName} style={{display:mapState==='ready'?'block':'none'}} />
         {mapState === 'ready' && routeState !== 'ready' && (
           <div className="mm-sierra-route-state" role="status">
-            {routeState === 'loading' ? 'Finding the real road route…' : routeMessage}
+            {routeState === 'loading' ? 'Preparing road route…' : routeMessage}
           </div>
         )}
         <div className="mm-sierra-map-north" aria-hidden="true">N ↑</div>

@@ -62,7 +62,6 @@ import {
   Globe,
   ShieldAlert,
   Home,
-  Car,
   Wallet,
   Navigation,
   ShoppingBag,
@@ -78,7 +77,6 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
-  Plus,
 } from 'lucide-react';
 
 
@@ -223,10 +221,12 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   // Restore the same portal tab and booking after a passcode lock, reload or app resume.
   const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
+    const driverHome: PortalSection = activeCustomerRole === 'driver' ? 'ride' : 'home';
     try {
       const saved = sessionStorage.getItem(`matmove:portal-section:v1:${sectionOwner}`) as PortalSection | null;
-      return saved && savedSections.includes(saved) ? saved : 'home';
-    } catch { return 'home'; }
+      if (!saved || !savedSections.includes(saved)) return driverHome;
+      return activeCustomerRole === 'driver' && saved === 'home' ? 'ride' : saved;
+    } catch { return driverHome; }
   });
   const [resumeTripId, setResumeTripId] = useState<string | null>(() => {
     try { return localStorage.getItem(`matmove:active-booking:v1:${sectionOwner}`); }
@@ -437,7 +437,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
           )}
           <Suspense fallback={null}><MatMoveHelp key={`help:${profile.id}:${role}`} userId={profile.id} context={{role}} onNavigate={openHelpDestination}/></Suspense>
         </div>
-        <button type="button" aria-label="Open your account" title="Account" aria-current={activeSection==='account'?'page':undefined} onClick={()=>setActiveSection('account')} className="flex min-h-11 min-w-0 max-w-[min(48vw,240px)] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-700 hover:bg-slate-50"><Suspense fallback={<UserCircle size={20}/>}><AccountIdentity key={`account-identity:${profile.id}`} userId={profile.id} fallbackName={profile.full_name || profile.email || 'MatMove account'}/></Suspense></button>
+        <button type="button" aria-label="Open your profile" title="Profile" aria-current={activeSection==='account'?'page':undefined} onClick={()=>setActiveSection('account')} className="flex min-h-11 min-w-0 max-w-[min(48vw,240px)] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-700 hover:bg-slate-50"><Suspense fallback={<UserCircle size={20}/>}><AccountIdentity key={`account-identity:${profile.id}`} userId={profile.id} fallbackName={profile.full_name || profile.email || 'MatMove account'}/></Suspense></button>
       </div>
     </header>
   );
@@ -1054,7 +1054,7 @@ function AccountSection({
           : 'Total Spent';
 
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className={showAllRiderOrders ? "fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "max-w-4xl mx-auto px-4 sm:px-6 py-8"}>
         <button
           type="button"
           aria-label="Back to Profile"
@@ -1162,12 +1162,15 @@ function AccountSection({
     profile.role === 'rider'
   ) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className={showAllRiderOrders ? "fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "max-w-4xl mx-auto px-4 sm:px-6 py-8"}>
         <button
           type="button"
-          aria-label="Back to Profile"
-          title="Profile"
-          onClick={() => { setViewingCartOrders(false); setShowAllRiderOrders(false); }}
+          aria-label={showAllRiderOrders ? "Back to recent orders" : "Back to Profile"}
+          title={showAllRiderOrders ? "Recent orders" : "Profile"}
+          onClick={() => {
+            if(showAllRiderOrders){setShowAllRiderOrders(false);setRiderOrderFromDate('');setRiderOrderToDate('');setRiderOrderSearch('');setRiderOrderSearchDraft('');setOrderFilter('all');}
+            else setViewingCartOrders(false);
+          }}
           className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
         >
           <ArrowLeft size={19}/>
@@ -1529,29 +1532,26 @@ function AccountSection({
 }
 
 function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole }) {
+  const first = role === 'driver'
+    ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
+    : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
   const tabs = [
-    { id: 'home', section: 'home', label: 'Home', icon: Home },
-    { id: 'services', section: 'services', label: 'Services', icon: Plus },
-    { id: 'wallet', section: 'wallet', label: 'Wallet', icon: Wallet },
-    { id: 'rides', section: 'ride', label: 'Rides', icon: role === 'driver' ? Navigation : Car },
-    { id: 'profile', section: 'account', label: 'Profile', icon: UserCircle },
+    first,
+    { id: 'trips', section: 'trips' as PortalSection, label: 'Trip', icon: Clock },
+    { id: 'services', section: 'services' as PortalSection, label: 'Services', icon: ShoppingBag },
+    { id: 'wallet', section: 'wallet' as PortalSection, label: 'Wallet', icon: Wallet },
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
-    : activeSection === 'account' ? 'profile'
+    : activeSection === 'trips' || activeSection === 'delivery' ? 'trips'
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
-    : (activeSection === 'ride' || activeSection === 'delivery' || activeSection === 'trips') ? 'rides' : 'home';
-  const activeIndex = Math.max(0, tabs.findIndex(item => item.id === activeId));
-  const ActiveIcon = tabs[activeIndex].icon;
-  const indicatorPosition = (activeIndex + 0.5) * 20;
+    : role === 'driver' ? 'ride' : 'home';
   return <nav className="mm-portal-nav" aria-label="Main navigation">
     <div className="mm-portal-nav-inner">
-      <span className="mm-portal-nav-notch" style={{ left: indicatorPosition + '%' }} aria-hidden="true" />
-      <span className="mm-portal-nav-indicator" style={{ left: indicatorPosition + '%' }} aria-hidden="true"><ActiveIcon size={22} strokeWidth={2.35}/></span>
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;
         return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
-          <span className="mm-portal-nav-icon"><Icon size={item.id === 'services' ? 22 : 20} strokeWidth={item.id === 'services' ? 2.7 : 2}/></span>
+          <span className="mm-portal-nav-icon"><Icon size={20} strokeWidth={active ? 2.45 : 2}/></span>
           <span className="mm-portal-nav-label">{item.label}</span>
         </button>;
       })}
@@ -1598,7 +1598,30 @@ function OnboardingGuard({ children, needsRole = true }: { children: React.React
   return <>{children}</>;
 }
 
+function MatMoveStartupSplash() {
+  return (
+    <main className="mm-startup-splash" role="status" aria-label="Starting MatMove">
+      <div className="mm-startup-orb mm-startup-orb-one" aria-hidden="true"/>
+      <div className="mm-startup-orb mm-startup-orb-two" aria-hidden="true"/>
+      <div className="mm-startup-card">
+        <div className="mm-startup-logo-frame">
+          <img src="/logo.jpg" alt="MatMove" className="mm-startup-logo"/>
+        </div>
+        <p className="mm-startup-wordmark">MATMOVE</p>
+        <p className="mm-startup-caption">Your everyday, connected</p>
+        <div className="mm-startup-progress" aria-hidden="true"><span/></div>
+      </div>
+    </main>
+  );
+}
+
 export default function App() {
+  const [showStartupSplash, setShowStartupSplash] = useState(true);
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowStartupSplash(false), 2000);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
+  if (showStartupSplash) return <MatMoveStartupSplash/>;
   return (
     <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing the MatMove app…"/>}>
     <Routes>
