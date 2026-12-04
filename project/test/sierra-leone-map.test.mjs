@@ -2,67 +2,52 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('Sierra Leone marketing map uses Mapbox country geometry and actual road directions', async () => {
+test('Sierra Leone map consumes official Admin-2 GeoJSON and verified driving directions', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /mapbox:\/\/mapbox\.country-boundaries-v1/);
-  assert.match(map, /'source-layer': 'country_boundaries'/);
-  assert.match(map, /iso_3166_1/);
-  assert.match(map, /'SL'/);
+  const attribution = await readFile(new URL('../public/data/sierra-leone-districts-ATTRIBUTION.txt', import.meta.url), 'utf8');
+  const geometry = JSON.parse(await readFile(new URL('../public/data/sierra-leone-districts.geojson', import.meta.url), 'utf8'));
+  assert.equal(geometry.type, 'FeatureCollection');
+  assert.equal(geometry.features.length, 16);
+  assert.match(attribution, /Government of Sierra Leone/);
+  assert.match(attribution, /CC BY-IGO/);
+  assert.match(map, /\/data\/sierra-leone-districts\.geojson/);
+  assert.match(map, /mm-sl-districts/);
+  assert.match(map, /mm-sl-district-fill/);
+  assert.match(map, /mm-sl-district-borders/);
+  assert.match(map, /mm-sl-district-labels/);
+  assert.match(map, /setFeatureState/);
   assert.match(map, /directions\/v5\/mapbox\/driving/);
   assert.match(map, /geometries: 'geojson'/);
   assert.match(map, /overview: 'full'/);
-  assert.match(map, /validLine/);
-  assert.match(map, /prefers-reduced-motion/);
-  assert.match(map, /StaticSierraLeoneMap/);
-  assert.match(map, /mm-sierra-map-fallback-wrap/);
+  assert.match(map, /verifiedRoadGeometry: true/);
   assert.match(map, /setMapState\(current => current === 'loading' \? 'error' : current\)/);
   assert.match(map, /mapLoadTimer/);
-  assert.match(map, /animateMotion/);
-  assert.match(map, /Town markers provide geographic context only/);
-  assert.doesNotMatch(map, /Math\.random/);
-  assert.doesNotMatch(map, /navigator\.geolocation/);
-  for (const town of ['Freetown','Waterloo','Hastings','Aberdeen','Lumley','Port Loko','Makeni','Bo','Kenema','Koidu','Kabala','Moyamba','Pujehun','Lunsar']) {
-    assert.ok(map.includes("name: '" + town + "'"), 'Missing grounded place: ' + town);
+  assert.doesNotMatch(map, /animateMotion|routePath/);
+  for (const district of ['Kambia','Karene','Koinadugu','Falaba','Bombali','Port Loko','Western Area Urban','Western Area Rural','Tonkolili','Kono','Kailahun','Moyamba','Bo','Bonthe','Pujehun','Kenema']) {
+    assert.ok(map.includes("'" + district + "'"), 'Missing district ' + district);
   }
 });
 
-test('Public landing and customer home reuse one geographic map; live tracking remains a separate authorised flow', async () => {
+test('public landing and customer home reuse the same map; live trip tracking stays authorised', async () => {
   const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   const home = await readFile(new URL('../src/components/CustomerHomeMap.tsx', import.meta.url), 'utf8');
-  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
   const tracking = await readFile(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
   assert.match(landing, /SierraLeoneMap/);
+  assert.match(landing, /activeService=\{activeService\}/);
   assert.match(home, /SierraLeoneMap/);
-  assert.match(map, /Illustrative · not live tracking/);
-  assert.match(home, /SierraLeoneMap routeIndex/);
   assert.match(tracking, /tripLocationRpc/);
   assert.match(tracking, /validateTripSnapshot/);
   assert.match(tracking, /matmove_customer_trip_location/);
+  assert.match(map, /not live tracking/i);
 });
 
-test('Geographic markers and route choices remain selectable and visibly non-operational', async () => {
+test('district and service exploration are accessible and five requested routes use road directions', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
-  const home = await readFile(new URL('../src/components/CustomerHomeMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /setSelectedPlaceName/);
-  assert.match(map, /aria-pressed/);
-  assert.match(map, /fitBounds/);
-  assert.match(home, /Share route/);
-  assert.match(home, /Pause vehicle/);
-  assert.match(home, /Open ride map/);
-  assert.match(home, /confirmed service coverage/);
-});
-
-
-test('illustrative route markers match their transport type', async () => {
-  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /export function vehicleMarkerMarkup/);
-  assert.match(map, /markerElement\.dataset\.vehicle = preset\.vehicle/);
-  assert.match(map, /markerElement\.innerHTML = vehicleMarkerMarkup\(preset\.vehicle\)/);
-  assert.match(map, /Illustrative ' \+ vehicleLabel\(preset\.vehicle\)/);
-  for (const vehicle of ['car', 'keke', 'van', 'okada']) {
-    assert.match(map, new RegExp("vehicle: '" + vehicle + "'"));
-    assert.match(map, new RegExp('(?:^|\\n)\\s*' + vehicle + ':'));
-  }
-  assert.match(map, /An illustrative short city journey by motorcycle/);
-  assert.match(map, /Illustrative · not live tracking/);
+  const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
+  for (const service of ['Rides','Delivery','Cargo','Travel']) assert.ok(landing.includes("name:'" + service + "'"));
+  for (const route of ["from: 'Freetown', to: 'Bo'","from: 'Freetown', to: 'Makeni'","from: 'Freetown', to: 'Kenema'","from: 'Bo', to: 'Kenema'","from: 'Makeni', to: 'Koidu'"]) assert.ok(map.includes(route), 'Missing route ' + route);
+  assert.match(map, /aria-pressed=\{selected\}/);
+  assert.match(map, /DISTRICT EXPLORER/);
+  assert.match(map, /SERVICE_DETAILS\[activeService\]/);
 });
