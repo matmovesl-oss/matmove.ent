@@ -22,7 +22,7 @@ const DISTRICTS = [
   'Kailahun','Moyamba','Bo','Bonthe','Pujehun','Kenema'
 ];
 
-function zipEntry(buffer, wantedName) {
+export function zipEntry(buffer, wantedName) {
   let eocd = -1;
   const lowerBound = Math.max(0, buffer.length - 65557);
   for (let i = buffer.length - 22; i >= lowerBound; i--) {
