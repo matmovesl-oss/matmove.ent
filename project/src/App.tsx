@@ -1054,7 +1054,7 @@ function AccountSection({
           : 'Total Spent';
 
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className={showAllRiderOrders ? "fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "max-w-4xl mx-auto px-4 sm:px-6 py-8"}>
         <button
           type="button"
           aria-label="Back to Profile"
@@ -1165,9 +1165,12 @@ function AccountSection({
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <button
           type="button"
-          aria-label="Back to Profile"
-          title="Profile"
-          onClick={() => { setViewingCartOrders(false); setShowAllRiderOrders(false); }}
+          aria-label={showAllRiderOrders ? "Back to recent orders" : "Back to Profile"}
+          title={showAllRiderOrders ? "Recent orders" : "Profile"}
+          onClick={() => {
+            if(showAllRiderOrders){setShowAllRiderOrders(false);setRiderOrderFromDate('');setRiderOrderToDate('');setRiderOrderSearch('');setRiderOrderSearchDraft('');setOrderFilter('all');}
+            else setViewingCartOrders(false);
+          }}
           className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
         >
           <ArrowLeft size={19}/>
