@@ -7,13 +7,21 @@ import {assertAllowed,authorize} from '../server/wallet-security.js';
 import {normalizeCustomerPhone,resolveCustomerRole,customerCapabilities} from '../shared/customer-access.js';
 const rider='11111111-1111-4111-8111-111111111111',driver='22222222-2222-4222-8222-222222222222',merchant='33333333-3333-4333-8333-333333333333',admin='44444444-4444-4444-8444-444444444444',adminWithoutProfile='55555555-5555-4555-8555-555555555555';
 const sql=()=>readFile(new URL('../docs/CUSTOMER_ONBOARDING_SETUP.sql',import.meta.url),'utf8');
+const roleFoundation=()=>readFile(new URL('../supabase/migrations/20261204104543_matmove_multi_role_kyc_foundation_v1.sql',import.meta.url),'utf8');
+const privateIdentityLockdown=()=>readFile(new URL('../supabase/migrations/20261204104611_matmove_verified_identity_rls_lockdown_v1.sql',import.meta.url),'utf8');
 async function fixture(){
  const pg=new PGlite();
- await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;
+ await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema extensions;create schema vault;
+ create table vault.secrets(name text primary key);
+ create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
+ insert into vault.secrets values('matmove_kyc_nin_encryption_key');
+ insert into vault.decrypted_secrets values('matmove_kyc_nin_encryption_key','test-only-kyc-encryption-key-not-for-production-123456789');
+ create function extensions.pgp_sym_encrypt(text,text,text) returns bytea language sql immutable as 'select convert_to(''test-encrypted:''||$1,''UTF8'')';
+ create function extensions.hmac(bytea,bytea,text) returns bytea language sql immutable as 'select decode(md5(encode($1,''hex'')||encode($2,''hex'')),''hex'')';
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
  create type user_role as enum('rider','driver','merchant','admin','corporate');
- create type kyc_status as enum('draft','submitted','under_review','approved','rejected');
+ create type kyc_status as enum('not_started','draft','submitted','under_review','approved','rejected','resubmission_required');
  create table profiles(id uuid primary key references auth.users(id),first_name text,last_name text,phone text unique,email text unique,date_of_birth date,nationality text,country text default 'Sierra Leone',residential_address text,city text,kyc_status text default 'pending',created_at timestamptz default now(),updated_at timestamptz default now(),full_name text,phone_number text,address text,role text check(role in ('rider','driver','merchant','admin','corporate')),vehicle_type text,plate_number text,driver_license_no text,business_name text,business_type text,tax_id text,id_card_url text,selfie_url text,license_doc_url text,business_doc_url text,operating_region text,id_card_back_url text,passcode text,is_wallet_frozen boolean not null default false);
  create table user_roles(profile_id uuid references profiles(id),role user_role,created_at timestamptz default now(),primary key(profile_id,role));
  create table kyc_submissions(id uuid primary key default gen_random_uuid(),profile_id uuid references profiles(id),target_role user_role,status kyc_status default 'draft',rejection_reason text,submitted_at timestamptz,reviewed_at timestamptz,reviewer_id uuid,created_at timestamptz default now());
@@ -55,6 +63,8 @@ async function fixture(){
  `);
  await assert.rejects(()=>pg.query("update profiles set role='rider' where id=$1",[rider]),/Profile role changes require authorized administration/);
  const migration=await sql();await pg.exec(migration);await pg.exec(migration);
+ const multiRoleMigration=await roleFoundation();await pg.exec(multiRoleMigration);await pg.exec(multiRoleMigration);
+ const privateIdentityMigration=await privateIdentityLockdown();await pg.exec(privateIdentityMigration);await pg.exec(privateIdentityMigration);
  const session=async id=>pg.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
  const rpc=async(name,args=[])=>{const r=await pg.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) as data`,args.map(v=>Array.isArray(v)||v&&typeof v==='object'?JSON.stringify(v):v));return r.rows[0].data;};
  const files=async(id,types)=>{const docs=[];for(const type of types){const path=`${id}/${type}.jpg`;await pg.query("insert into storage.objects values('kyc-documents',$1,$2) on conflict do nothing",[path,JSON.stringify({size:1234,mimetype:'image/jpeg'})]);docs.push({document_type:type,storage_path:path,file_name:type+'.jpg',file_size_bytes:1});}return docs;};
@@ -65,22 +75,26 @@ const details=(phone='+23276000001')=>({firstName:'Test',lastName:'Member',dateO
 
 test('actual schema supports account setup without KYC, preserves Auth email, synchronizes roles and provisions empty wallets',()=>withDb(async f=>{
  await f.session(rider);const s=await f.rpc('matmove_save_customer_account',['rider','76 000 001']);
- assert.deepEqual(s.roles,['rider']);assert.equal(s.user.email,'rider@example.com');assert.equal(s.user.phone,'+23276000001');assert.equal(s.kycStatus,'not_started');
+ assert.deepEqual(s.roles,['rider']);assert.equal(s.activeRole,'rider');assert.equal(s.roleStatuses.rider,'not_started');assert.equal(s.user.email,'rider@example.com');assert.equal(s.user.phone,'+23276000001');assert.equal(s.kycStatus,'not_started');
  const p=(await f.pg.query('select * from profiles where id=$1',[rider])).rows[0];assert.equal(p.role,'rider');assert.equal(customerCapabilities(p).load,true);assert.throws(()=>assertAllowed(p,[],'payout'),/Verify your identity/);assert.throws(()=>assertAllowed(p,[],'transfer'),/Verify your identity/);
  assert.equal((await f.pg.query('select * from wallets where user_id=$1',[rider])).rows.length,2);
  assert.equal((await f.pg.query('select * from kyc_submissions')).rows.length,0);
  await f.rpc('matmove_save_customer_account',['rider','+23276000001']);assert.equal((await f.pg.query('select * from wallets where user_id=$1',[rider])).rows.length,2);
 }));
 
-test('role selection cannot create admin access, switch an assigned role, or convert an administrative profile',()=>withDb(async f=>{
- await f.session(rider);await assert.rejects(()=>f.rpc('matmove_save_customer_account',['admin','+23276000001']),/Choose rider/);await assert.rejects(()=>f.rpc('matmove_save_customer_account',['driver','+23276000001']),/already assigned/);
+test('role selection rejects administrative access and adds a secondary role without replacing the active role',()=>withDb(async f=>{
+ await f.session(rider);await assert.rejects(()=>f.rpc('matmove_save_customer_account',['admin','+23276000001']),/Choose rider/);
+ const added=await f.rpc('matmove_save_customer_account',['driver','+23276000001']);assert.deepEqual(added.roles,['rider','driver']);assert.equal(added.activeRole,'rider');
+ assert.equal((await f.pg.query('select role from profiles where id=$1',[rider])).rows[0].role,'rider');
  await f.session(admin);await assert.rejects(()=>f.rpc('matmove_save_customer_account',['rider','+23276000004']),/active Admin account cannot create a Customer account/);
  await f.pg.exec(`set role anon`);await assert.rejects(()=>f.rpc('matmove_save_customer_account',['rider','+23276000001']),/permission denied/);
 }));
 
 test('rider completion checks owned real uploads, uses storage size and approves once without duplicate documents',()=>withDb(async f=>{
  await f.session(rider);const docs=await f.files(rider,['identity_front','identity_back','selfie']);
- const result=await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);assert.equal(result.kyc_status,'approved');
+ const result=await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);assert.equal(result.kyc_status,'submitted');
+ await f.session(admin);await f.rpc('matmove_admin_record_verified_identity',[rider,result.kyc_submission_id,'SL-NIN-TEST-00123']);const review=await f.rpc('matmove_review_customer_kyc',[rider,result.kyc_submission_id,0,'approved','']);assert.equal(review.status,'approved');
+ await f.session(rider);
  const p=(await f.pg.query('select * from profiles where id=$1',[rider])).rows[0];assert.equal(p.kyc_status,'approved');assert.equal(p.id_card_url,`${rider}/identity_front.jpg`);assert.equal(p.id_card_back_url,`${rider}/identity_back.jpg`);assert.equal(p.selfie_url,`${rider}/selfie.jpg`);assert.doesNotThrow(()=>assertAllowed(p,[],'transfer'));
  assert.deepEqual((await f.pg.query('select distinct file_size_bytes from kyc_documents')).rows,[{file_size_bytes:1234}]);
  await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);assert.equal((await f.pg.query('select * from kyc_documents')).rows.length,3);
@@ -95,12 +109,73 @@ test('missing, cross-user or incomplete uploads cannot approve a rider and failu
 }));
 
 test('drivers and merchants may finish onboarding but all wallet movement remains pending Admin approval',()=>withDb(async f=>{
- for(const [id,role,phone,types] of [[driver,'driver','+23276000002',['drivers_license_front','selfie']],[merchant,'merchant','+23276000003',['business_document','selfie']]]){
+ for(const [id,role,phone,types] of [[driver,'driver','+23276000002',['identity_front','identity_back','drivers_license_front','selfie']],[merchant,'merchant','+23276000003',['identity_front','identity_back','business_document','selfie']]]){
   await f.session(id);const docs=await f.files(id,types);const result=await f.rpc('matmove_submit_customer_kyc',[role,details(phone),docs]);assert.equal(result.kyc_status,'submitted');
   const p=(await f.pg.query('select * from profiles where id=$1',[id])).rows[0];assert.equal(customerCapabilities(p).dashboard,true);assert.doesNotThrow(()=>assertAllowed(p,[],'read'));
   for(const action of ['load','create','payout','transfer'])assert.throws(()=>assertAllowed(p,[],action),/Approval pending/);
   await f.pg.query("update profiles set kyc_status='approved' where id=$1",[id]);p.kyc_status='approved';assert.doesNotThrow(()=>assertAllowed(p,[],'load'));
  }
+}));
+
+test('one MatMove identity keeps independent Rider and Driver KYC approvals and switches safely',()=>withDb(async f=>{
+ await f.session(rider);
+ const account=await f.rpc('matmove_save_customer_account',['rider','+23276000001']);
+ assert.equal(account.activeRole,'rider');
+ const riderDocs=await f.files(rider,['identity_front','identity_back','selfie']);
+ const riderSubmission=await f.rpc('matmove_submit_customer_kyc',['rider',details(),riderDocs]);
+ assert.equal(riderSubmission.kyc_status,'submitted');
+
+ await f.session(admin);
+ await f.rpc('matmove_admin_record_verified_identity',[rider,riderSubmission.kyc_submission_id,'SL-NIN-TEST-00123']);
+ const riderReview=await f.rpc('matmove_review_customer_kyc',[rider,riderSubmission.kyc_submission_id,0,'approved','']);
+ assert.equal(riderReview.status,'approved');
+
+ await f.session(rider);
+ const driverRole=await f.rpc('matmove_save_customer_account',['driver','+23276000001']);
+ assert.deepEqual(driverRole.roles,['rider','driver']);
+ assert.equal(driverRole.activeRole,'rider');
+ const driverDocs=await f.files(rider,['identity_front','identity_back','drivers_license_front','selfie']);
+ const driverSubmission=await f.rpc('matmove_submit_customer_kyc',['driver',details(),driverDocs]);
+ assert.equal(driverSubmission.kyc_status,'submitted');
+ const afterDriverSubmit=await f.rpc('matmove_customer_me');
+ assert.equal(afterDriverSubmit.activeRole,'rider');
+ assert.equal(afterDriverSubmit.roleStatuses.rider,'approved');
+ assert.equal(afterDriverSubmit.roleStatuses.driver,'submitted');
+ assert.equal((await f.pg.query('select kyc_status from profiles where id=$1',[rider])).rows[0].kyc_status,'approved');
+
+ await f.session(admin);
+ await f.rpc('matmove_admin_record_verified_identity',[rider,driverSubmission.kyc_submission_id,'SL-NIN-TEST-00123']);
+ const driverReview=await f.rpc('matmove_review_customer_kyc',[rider,driverSubmission.kyc_submission_id,0,'approved','']);
+ assert.equal(driverReview.status,'approved');
+ await f.session(rider);
+ const activated=await f.rpc('matmove_set_active_customer_role',['driver']);
+ assert.equal(activated.activeRole,'driver');
+ assert.deepEqual(activated.roles,['driver','rider']);
+ assert.equal(activated.roleStatuses.rider,'approved');
+ assert.equal(activated.roleStatuses.driver,'approved');
+ const profile=(await f.pg.query('select role,kyc_status from profiles where id=$1',[rider])).rows[0];
+ assert.deepEqual(profile,{role:'driver',kyc_status:'approved'});
+ assert.equal((await f.pg.query('select count(*)::int as n from user_roles where profile_id=$1',[rider])).rows[0].n,2);
+}));
+
+
+test('KYC cannot be approved before an Admin verifies National ID; the value is encrypted and unique to one MatMove identity',()=>withDb(async f=>{
+ await f.session(rider);
+ const docs=await f.files(rider,['identity_front','identity_back','selfie']);
+ const submission=await f.rpc('matmove_submit_customer_kyc',['rider',details(),docs]);
+ await f.session(admin);
+ await assert.rejects(()=>f.rpc('matmove_review_customer_kyc',[rider,submission.kyc_submission_id,0,'approved','']),/Admin must verify and record the National ID/);
+ const receipt=await f.rpc('matmove_admin_record_verified_identity',[rider,submission.kyc_submission_id,' SL-NIN-UNIQUE-998877 ']);
+ assert.equal(receipt.success,true);assert.equal(receipt.maskedNationalId,'••••8877');
+ const stored=(await f.pg.query('select national_id_ciphertext,national_id_last_four,source_submission_id from private.matmove_verified_identities where profile_id=$1',[rider])).rows[0];
+ assert.equal(stored.national_id_last_four,'8877');assert.equal(stored.source_submission_id,submission.kyc_submission_id);
+ assert.notEqual(Buffer.from(stored.national_id_ciphertext).toString('utf8'),'SL-NIN-UNIQUE-998877');
+ await f.session(driver);
+ await f.rpc('matmove_save_customer_account',['rider','+23276000002']);
+ const driverDocs=await f.files(driver,['identity_front','identity_back','selfie']);
+ const other=await f.rpc('matmove_submit_customer_kyc',['rider',details('+23276000002'),driverDocs]);
+ await f.session(admin);
+ await assert.rejects(()=>f.rpc('matmove_admin_record_verified_identity',[driver,other.kyc_submission_id,'SL-NIN-UNIQUE-998877']),/already linked to another MatMove identity/);
 }));
 
 test('browser writes cannot forge verification, customer roles or approval receipts',()=>withDb(async f=>{
@@ -136,7 +211,7 @@ test('wallet API reads trusted customer membership and blocks unverified transfe
 
 
 test('existing Admin approval flow preserves document links and synchronizes the reviewed business submission',()=>withDb(async f=>{
- await f.session(driver);const docs=await f.files(driver,['drivers_license_front','selfie']);
+ await f.session(driver);const docs=await f.files(driver,['identity_front','identity_back','drivers_license_front','selfie']);
  const result=await f.rpc('matmove_submit_customer_kyc',['driver',details('+23276000002'),docs]);
  assert.equal((await f.pg.query('select license_doc_url from profiles where id=$1',[driver])).rows[0].license_doc_url,`${driver}/drivers_license_front.jpg`);
  await f.session(admin);await f.pg.exec('set role authenticated');
@@ -151,7 +226,7 @@ test('existing Admin approval flow preserves document links and synchronizes the
 }));
 
 test('deactivated or unassigned staff cannot approve KYC, and a skipped KYC record cannot be approved from the old screen',()=>withDb(async f=>{
- await f.session(driver);await f.rpc('matmove_submit_customer_kyc',['driver',details('+23276000002'),await f.files(driver,['drivers_license_front','selfie'])]);
+ await f.session(driver);await f.rpc('matmove_submit_customer_kyc',['driver',details('+23276000002'),await f.files(driver,['identity_front','identity_back','drivers_license_front','selfie'])]);
  await f.session(admin);await f.pg.query("update test_staff_assignments set permissions='[]' where id=$1",[admin]);await f.pg.exec('set role authenticated');
  await assert.rejects(()=>f.pg.query("update profiles set kyc_status='approved' where id=$1",[driver]),/assigned KYC reviewer/);
  await f.pg.exec('reset role');await f.pg.query("update test_staff_assignments set permissions=$1::jsonb,is_active=false where id=$2",[JSON.stringify(["kyc"]),admin]);await f.pg.exec('set role authenticated');
@@ -163,8 +238,9 @@ test('deactivated or unassigned staff cannot approve KYC, and a skipped KYC reco
 
 test('legacy role trigger accepts secured onboarding with a real browser role and blocks direct changes, even for a legacy admin row',()=>withDb(async f=>{
  await f.session(driver);await f.pg.exec('set role authenticated');
- const result=await f.rpc('matmove_save_customer_account',['driver','+23276000002']);assert.deepEqual(result.roles,['driver']);
- await assert.rejects(()=>f.rpc('matmove_save_customer_account',['merchant','+23276000002']),/already assigned/);
+ const result=await f.rpc('matmove_save_customer_account',['driver','+23276000002']);assert.deepEqual(result.roles,['driver']);assert.equal(result.activeRole,'driver');
+ const added=await f.rpc('matmove_save_customer_account',['merchant','+23276000002']);assert.deepEqual(added.roles,['driver','merchant']);assert.equal(added.activeRole,'driver');
+ await f.rpc('matmove_save_customer_account',['merchant','+23276000002']);
  await assert.rejects(()=>f.pg.query("update profiles set role='admin' where id=$1",[driver]),/authorized server/);
  await f.session(admin);
  await assert.rejects(()=>f.pg.query("update profiles set role='merchant' where id=$1",[driver]),/authorized server/);
@@ -193,4 +269,36 @@ test('customer account setup ignores blank and malformed legacy phone values whi
  await f.session(driver);
  await assert.rejects(()=>f.rpc('matmove_save_customer_account',['driver','077 000 009']),/already registered/);
  await assert.rejects(()=>f.rpc('matmove_save_customer_account',['driver','+232 467 998']),/valid phone number/);
+}));
+
+
+test('role-scoped KYC drafts and review audit are RLS-isolated with no direct client grants',()=>withDb(async f=>{
+ const rows=(await f.pg.query(`
+  select n.nspname as schema_name,c.relname,c.relrowsecurity,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'select') as anon_select,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'insert') as anon_insert,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'update') as anon_update,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'delete') as anon_delete,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'select') as authenticated_select,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'insert') as authenticated_insert,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'update') as authenticated_update,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'delete') as authenticated_delete,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'select') as service_role_select,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'insert') as service_role_insert,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'update') as service_role_update,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'delete') as service_role_delete
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where (n.nspname='public' and c.relname in ('matmove_kyc_drafts','matmove_kyc_review_events'))
+     or (n.nspname='private' and c.relname='matmove_verified_identities')
+  order by n.nspname,c.relname
+ `)).rows;
+ assert.equal(rows.length,3);
+ for(const row of rows){
+  assert.equal(row.relrowsecurity,true,row.relname+' must have row-level security enabled');
+  for(const role of ['anon','authenticated','service_role']){
+   for(const privilege of ['select','insert','update','delete']){
+    assert.equal(row[role+'_'+privilege],false,row.relname+' must not grant direct '+privilege.toUpperCase()+' to '+role);
+   }
+  }
+ }
 }));

@@ -16,6 +16,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   saveAccount: (role: UserRole, phone: string) => Promise<AuthSession>;
   setRoles: (roles: UserRole[]) => Promise<void>;
+  setActiveRole: (role: UserRole) => Promise<AuthSession>;
   completeKyc: (status: KycStatus) => Promise<void>;
   submitKycForReview: () => Promise<void>;
   resubmitKycForReview: () => Promise<void>;
@@ -23,7 +24,9 @@ interface AuthContextValue {
 }
 const AuthContext = createContext<AuthContextValue | null>(null);
 export function customerPath(session: AuthSession): string {
-  return session.roles.length === 1 && session.user.phone ? `/customer/${session.roles[0]}` : '/select-role';
+  const active = session.activeRole && session.roles.includes(session.activeRole)
+    ? session.activeRole : session.roles.length === 1 ? session.roles[0] : null;
+  return active && session.user.phone ? `/customer/${active}` : '/select-role';
 }
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -79,17 +82,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = await auth.saveCustomerAccount(role, phone); setSession(current); return current;
   };
   const setRoles = async (roles: UserRole[]) => {
-    if (!session || roles.length !== 1) throw new Error('Choose one customer account type.');
-    await saveAccount(roles[0], session.user.phone);
+    if (!session || !roles.length) throw new Error('Choose at least one customer account type.');
+    for (const role of roles) await saveAccount(role, session.user.phone);
+  };
+  const setActiveRole = async (role: UserRole): Promise<AuthSession> => {
+    if (!session?.user.id || !session.roles.includes(role)) throw new Error('This role is not linked to your MatMove account.');
+    const {error} = await supabase.rpc('matmove_set_active_customer_role', {p_role: role});
+    if (error) throw new Error(error.message);
+    const current = await refreshSession();
+    if (!current || current.activeRole !== role) throw new Error('Role switch was not confirmed. Please refresh your account.');
+    return current;
   };
   const completeKyc = async (_status: KycStatus) => { await refreshSession(); };
   const submitKycForReview = async () => { navigate('/onboarding/review'); };
   const resubmitKycForReview = async () => {
-    if (!session?.roles[0]) { navigate('/select-role'); return; }
-    sessionStorage.setItem('ob_role', session.roles[0]); navigate('/onboarding/personal');
+    const target = session?.activeRole || session?.roles[0];
+    if (!target) { navigate('/select-role'); return; }
+    sessionStorage.setItem('ob_role', target); navigate('/onboarding/personal');
   };
   return <AuthContext.Provider value={{ session, loading, authError, refreshSession, signUp, signIn, signInWithPasskey, signOut,
-    saveAccount, setRoles, completeKyc, submitKycForReview, resubmitKycForReview, resetPassword: auth.resetPassword }}>{children}</AuthContext.Provider>;
+    saveAccount, setRoles, setActiveRole, completeKyc, submitKycForReview, resubmitKycForReview, resetPassword: auth.resetPassword }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const value = useContext(AuthContext);

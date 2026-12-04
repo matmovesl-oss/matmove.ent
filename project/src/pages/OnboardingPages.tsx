@@ -38,7 +38,8 @@ export function KycWorkspace({children}: {children: ReactNode}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [ready, setReady] = useState(false);
-  const [locked, setLocked] = useState(session?.kycStatus === 'approved');
+  const [locked, setLocked] = useState(false);
+  const [roleKycStatus, setRoleKycStatus] = useState<string>('not_started');
   const [error, setError] = useState('');
   const [saveStatus, setSaveStatus] = useState('Loading saved progress…');
   const [reload, setReload] = useState(0);
@@ -46,9 +47,12 @@ export function KycWorkspace({children}: {children: ReactNode}) {
   const version = useRef(0), savedDigest = useRef(''), paused = useRef(false), finished = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null), mounted = useRef(true), saveFailed = useRef(false);
   const step = useRef('personal');
-  const userId = session?.user.id || '', role = session?.roles[0] || '';
+  const storedTargetRole = sessionStorage.getItem('ob_role');
+  const role = (storedTargetRole === 'rider' || storedTargetRole === 'driver' || storedTargetRole === 'merchant')
+    ? storedTargetRole : session?.activeRole || session?.roles[0] || '';
+  const userId = session?.user.id || '';
   step.current = location.pathname.split('/').pop() || 'personal';
-  const portal = `/customer/${role}`;
+  const portal = '/customer/' + (session?.activeRole || session?.roles[0] || role);
 
   useEffect(() => {
     mounted.current = true;
@@ -59,17 +63,24 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     let active = true;
     setReady(false); setError(''); paused.current = true; finished.current = false; saveFailed.current = false;
     void (async () => {
-      const result = await supabase.rpc('matmove_customer_kyc_draft');
+      const result = await supabase.rpc('matmove_customer_kyc_draft', {p_role: role});
       if (result.error) throw new Error(result.error.message);
       if (!active) return;
       const record = result.data;
       if (!record || record.role !== role) throw new Error('The saved verification account could not be confirmed.');
+      setRoleKycStatus(record.status || 'not_started');
       setLocked(record.locked === true);
       version.current = Number(record.version);
       if (!Number.isSafeInteger(version.current) || version.current < 0) throw new Error('The saved draft version is invalid.');
+      const priorLocalRole = sessionStorage.getItem('ob_local_role');
+      if (priorLocalRole !== role) {
+        KYC_DRAFT_KEYS.forEach(key => sessionStorage.removeItem(key));
+        sessionStorage.removeItem('ob_local_updated_at');
+        sessionStorage.setItem('ob_local_role', role);
+      }
       const localTime = Number(sessionStorage.getItem('ob_local_updated_at') || 0);
       const serverTime = Date.parse(record.updatedAt || '') || 0;
-      const hasLocal = KYC_DRAFT_KEYS.some(key => sessionStorage.getItem(key));
+      const hasLocal = priorLocalRole === role && KYC_DRAFT_KEYS.some(key => sessionStorage.getItem(key));
       const restore = reload > 0 || (!hasLocal && record.payload) || (serverTime > 0 && serverTime >= localTime);
       if (!record.locked && restore) {
         for (const key of KYC_DRAFT_KEYS) {
@@ -99,7 +110,7 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     if (digest === savedDigest.current) return;
     const work = (async () => {
       if (mounted.current) setSaveStatus('Saving progress…');
-      const result = await supabase.rpc('matmove_save_kyc_draft', {p_expected: version.current, p_step: step.current, p_payload: payload});
+      const result = await supabase.rpc('matmove_save_kyc_draft', {p_expected: version.current, p_step: step.current, p_payload: payload, p_role: role});
       if (result.error) throw new Error(result.error.message);
       const next = Number(result.data?.version);
       if (!Number.isSafeInteger(next) || next !== version.current + 1) throw new Error('Draft saving was not confirmed. Reload your saved draft.');
@@ -123,8 +134,10 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     if (!ready || locked) return;
     const timer = window.setInterval(() => { void persist().catch(() => {}); }, 1200);
     const statusTimer = window.setInterval(() => {
-      void supabase.from('profiles').select('kyc_status').eq('id', userId).single().then(({data}) => {
-        if (mounted.current && data?.kyc_status === 'approved') { paused.current = true; setLocked(true); void refreshSession().catch(() => {}); }
+      void supabase.from('kyc_submissions').select('status').eq('profile_id', userId).eq('target_role', role).order('created_at', {ascending:false}).limit(1).maybeSingle().then(({data}) => {
+        if (!mounted.current || !data?.status) return;
+        setRoleKycStatus(data.status);
+        if (['approved','submitted','under_review'].includes(data.status)) { paused.current = true; setLocked(true); void refreshSession().catch(() => {}); }
       });
     }, 10000);
     return () => { window.clearInterval(timer); window.clearInterval(statusTimer); };
@@ -136,7 +149,11 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     try { paused.current = true; await persist(true); navigate(portal); }
     catch { /* Keep the form open and show the save error. */ }
   };
-  if (locked) return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">Verified identity — locked</h1><p>Your identity is approved. Contact MatMove support or an administrator for changes.</p><button className="primary-button" onClick={() => navigate(portal)}>Access dashboard</button></div>;
+  if (locked) {
+    const approved = roleKycStatus === 'approved';
+    const awaiting = roleKycStatus === 'submitted' || roleKycStatus === 'under_review';
+    return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">{approved ? 'Role verification approved' : 'Role verification submitted'}</h1><p>{approved ? 'Your ' + role + ' verification is approved. You can return to MatMove.' : awaiting ? 'Your ' + role + ' application is awaiting MatMove Admin review. You will receive an update when a decision is recorded.' : 'This role verification is locked. Contact MatMove support for assistance.'}</p><button className="primary-button" onClick={() => navigate(portal)}>{approved ? 'Return to MatMove' : 'Return to current dashboard'}</button></div>;
+  }
   return <KycDraftContext.Provider value={{beforeSubmit, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
     <div className="sticky top-0 z-40 border-b bg-white p-3 shadow-sm"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-slate-600">{saveStatus}</p>
@@ -217,8 +234,8 @@ function customerAccountErrorMessage(error: unknown): string {
 
 export function RoleSelectionPage() {
   const navigate = useNavigate();
-  const { session, saveAccount, loading } = useAuth();
-  const [selected, setSelected] = useState<UserRole | null>(session?.roles[0] || null);
+  const { session, saveAccount, setActiveRole, loading } = useAuth();
+  const [selected, setSelected] = useState<UserRole | null>(session?.activeRole || session?.roles[0] || null);
   const [phone, setPhone] = useState(session?.user.phone || '');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -228,14 +245,26 @@ export function RoleSelectionPage() {
     ? 'Enter a valid Sierra Leone mobile number, for example +232 76 000 000.'
     : '';
   const proceeding=useRef(false),accountNow=useRef(session?.user.id),alive=useRef(true);accountNow.current=session?.user.id;
+  const selectedStatus = selected
+    ? session?.roleStatuses?.[selected] || (session?.activeRole === selected ? session.kycStatus : 'not_started')
+    : 'not_started';
+  const alreadyLinked = !!selected && !!session?.roles.includes(selected);
+  const awaitingReview = selectedStatus === 'pending' || selectedStatus === 'submitted' || selectedStatus === 'under_review';
+  const roleApproved = selectedStatus === 'approved';
+  const phoneLocked = !!session?.user.phone;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  useEffect(()=>{proceeding.current=false;setBusy(false);setSelected(session?.roles[0]||null);setPhone(session?.user.phone||'');setPhoneTouched(false);setError('');},[session?.user.id]);
-  useEffect(() => {
-    if (session?.roles[0]) setSelected(session.roles[0]);
-    if (session?.user.phone) setPhone(session.user.phone);
-  }, [session]);
-  const proceed = async (skip: boolean) => {
+  useEffect(()=>{
+    proceeding.current=false;setBusy(false);
+    setSelected(session?.activeRole || session?.roles[0] || null);
+    setPhone(session?.user.phone||'');setPhoneTouched(false);setError('');
+  },[session?.user.id]);
+  useEffect(()=>{
+    if(session?.user.phone)setPhone(session.user.phone);
+  },[session?.user.phone]);
+
+  const proceed = async (skipKyc: boolean) => {
     if (!selected || busy || proceeding.current || !session?.user.id) return;
+    if (skipKyc && selected !== 'rider') return;
     let normalizedPhone: string;
     try {
       normalizedPhone = normalizeCustomerPhone(phone);
@@ -244,47 +273,92 @@ export function RoleSelectionPage() {
       setError('Enter a valid Sierra Leone mobile number, for example +232 76 000 000.');
       return;
     }
-    const actor=session.user.id;proceeding.current=true;
-    setBusy(true); setError('');
+
+    const actor=session.user.id;proceeding.current=true;setBusy(true);setError('');
     try {
+      if (alreadyLinked) {
+        if (awaitingReview) {
+          const active = session.activeRole || session.roles[0] || selected;
+          navigate('/customer/' + active, {replace:true});
+          return;
+        }
+        if (roleApproved || (skipKyc && selected === 'rider')) {
+          const current = await setActiveRole(selected);
+          if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
+          navigate('/customer/' + selected, {replace:true});
+          return;
+        }
+        sessionStorage.setItem('ob_role', selected);
+        navigate('/onboarding/personal?resume=1');
+        return;
+      }
+
       const current = await saveAccount(selected, normalizedPhone);
       if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
-      navigate(skip ? `/customer/${current.roles[0]}` : '/onboarding/personal');
-    } catch (error: unknown) { if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error)); }
-    finally { if(alive.current&&accountNow.current===actor){proceeding.current=false;setBusy(false);} }
+      sessionStorage.setItem('ob_role', selected);
+
+      if (skipKyc && selected === 'rider') {
+        const activated = await setActiveRole('rider');
+        if(!alive.current||accountNow.current!==actor||activated.user.id!==actor)return;
+        navigate('/customer/rider', {replace:true});
+      } else {
+        navigate('/onboarding/personal');
+      }
+    } catch (error: unknown) {
+      if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error));
+    } finally {
+      if(alive.current&&accountNow.current===actor){proceeding.current=false;setBusy(false);}
+    }
   };
+
+  const statusText = (role: UserRole) => {
+    const status = session?.roleStatuses?.[role] || (session?.activeRole===role ? session.kycStatus : 'not_started');
+    if (status === 'approved') return 'KYC approved';
+    if (status === 'pending' || status === 'submitted' || status === 'under_review') return 'Awaiting Admin review';
+    if (status === 'rejected' || status === 'resubmission_required') return 'Action required';
+    return session?.roles.includes(role) ? 'Verification not completed' : 'Not added to account';
+  };
+
+  const actionLabel = !selected ? 'Choose a role' : awaitingReview
+    ? 'Return to MatMove'
+    : roleApproved ? 'Switch to ' + roleLabels[selected]
+    : alreadyLinked ? 'Continue ' + roleLabels[selected] + ' verification'
+    : 'Apply for ' + roleLabels[selected];
+
   return <OnboardingShell step={2}><div className="ob-page animate-in">
-    <h2 className="ob-title">How will you use MatMove?</h2>
-    <p className="ob-subtitle">Save your phone number and account type. You can verify your identity now or later.</p>
+    <h2 className="ob-title">{session?.roles.length ? 'Manage your MatMove roles' : 'How will you use MatMove?'}</h2>
+    <p className="ob-subtitle">One MatMove identity can have Rider, Driver and Merchant access. Each role is reviewed separately; switching into Driver or Merchant services requires approval for that role.</p>
     <div className="role-choice-grid">{([
       { key: 'rider', Icon: CarFront, illustration: '/matmove-car.svg' },
       { key: 'driver', Icon: Truck, illustration: '/matmove-bike.svg' },
       { key: 'merchant', Icon: Store, illustration: null }
     ] as const).map(({ key, Icon, illustration }) => <button key={key} type="button"
-      className={`role-choice-card ${selected === key ? 'selected' : ''}`}
-      disabled={busy || (!!session?.roles.length && session.roles[0] !== key)} onClick={() => setSelected(key)}>
+      className={'role-choice-card ' + (selected === key ? 'selected' : '')}
+      disabled={busy || loading} onClick={() => setSelected(key)}>
       <span className="flex h-14 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50">{illustration?<img src={illustration} alt="" className="h-12 w-14 object-contain"/>:<Icon size={26} strokeWidth={1.8}/>}</span>
       <strong>{roleLabels[key]}</strong><span>{roleDescriptions[key]}</span>
+      <span className="text-xs font-semibold text-slate-500">{statusText(key)}</span>
       {selected === key && <Check size={16}/>}</button>)}</div>
-    <label className="field mt-6"><span>Phone number</span><input
-      type="tel"
-      inputMode="tel"
-      autoComplete="tel"
-      maxLength={24}
-      aria-invalid={!!phoneValidationMessage}
-      aria-describedby="customer-phone-help"
-      className={`input-field ${phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : ''}`}
-      value={phone}
-      onChange={e => { setPhone(e.target.value); setError(''); }}
+    {!phoneLocked && <label className="field mt-6"><span>Phone number</span><input
+      type="tel" inputMode="tel" autoComplete="tel" maxLength={24}
+      aria-invalid={!!phoneValidationMessage} aria-describedby="customer-phone-help"
+      className={'input-field ' + (phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '')}
+      value={phone} onChange={e => { setPhone(e.target.value); setError(''); }}
       onBlur={() => { setPhoneTouched(true); setPhone(current => formatSierraLeonePhone(current)); }}
       placeholder="+232 76 000 000"
-    /></label>
-    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">Use your Sierra Leone mobile number, for example +232 76 000 000. Spaces are optional.</p>
+    /></label>}
+    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your Sierra Leone mobile number, for example +232 76 000 000. Spaces are optional.'}</p>
     {phoneValidationMessage && <p role="alert" className="mt-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{phoneValidationMessage}</p>}
-    <p className="mt-4 text-sm text-slate-600">Riders can load their wallet before verification. Transfers and withdrawals require completed verification. Driver and merchant wallets require approval.</p>
+    <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
-    <div className="ob-actions"><button type="button" className="primary-button" disabled={!selected || !phone.trim() || !phoneIsValid || busy || loading} onClick={() => void proceed(false)}>{busy ? 'Saving…' : 'Verify identity now'}<ArrowRight size={17}/></button>
-    <button type="button" className="back-button" disabled={!selected || !phone.trim() || !phoneIsValid || busy || loading} onClick={() => void proceed(true)}>Skip KYC for now</button></div>
+    <div className="ob-actions">
+      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
+        {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
+      </button>
+      {selected === 'rider' && !awaitingReview && !roleApproved && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
+        Continue to Rider services without completing KYC
+      </button>}
+    </div>
   </div></OnboardingShell>;
 }
 
@@ -505,30 +579,17 @@ export function IdentityPage() {
   const updateMerchant = (field: string, value: string) =>
     setMerchant({ ...merchant, [field]: value });
 
-  const idTypes =
-    role === 'driver'
-      ? ["Driver's License"]
-      : role === 'merchant'
-        ? ['National ID', 'Passport', 'Business Registration']
-        : ['National ID', 'Passport'];
-
-  const currentIdType =
-    identity.idType && idTypes.includes(identity.idType)
-      ? identity.idType
-      : idTypes[0];
+  // National ID is the identity document for every Sierra Leone role.
+  // Driver's licence and business-registration documents are additional role documents.
+  const idTypes = ['National ID'];
+  const currentIdType = 'National ID';
 
   const isDigitalMerchant =
     role === 'merchant' &&
     merchant.infrastructure === 'Digital / Online Only';
 
-  const hideStandardIdFields =
-    (role === 'driver' && currentIdType === "Driver's License") ||
-    (role === 'merchant' && currentIdType === 'Business Registration');
-
   useEffect(() => {
-    if (identity.idType !== currentIdType) {
-      updateId('idType', currentIdType);
-    }
+    if (identity.idType !== currentIdType) updateId('idType', currentIdType);
   }, [identity.idType, currentIdType]);
 
   return (
@@ -557,24 +618,8 @@ export function IdentityPage() {
             </div>
           </Field>
 
-          {!hideStandardIdFields && (
+          {(
             <>
-              <Field label="ID number">
-                <input
-                  className="ob-input"
-                  value={identity.idNumber ?? ''}
-                  onChange={(e) => updateId('idNumber', e.target.value)}
-                />
-              </Field>
-
-              <Field label="ID expiry date">
-                <input
-                  className="ob-input"
-                  type="date"
-                  value={identity.idExpiryDate ?? ''}
-                  onChange={(e) => updateId('idExpiryDate', e.target.value)}
-                />
-              </Field>
             </>
           )}
 
@@ -694,62 +739,17 @@ export function DocumentsPage() {
       Partial<MerchantInfo> & { infrastructure?: string }
     >('ob_merchant', {});
 
-  let displayDocs: {
-    id: string;
-    label: string;
-    required: boolean;
-  }[] = [];
-
-  if (role === 'driver') {
-    displayDocs = [
-      {
-        id: 'license_doc',
-        label: "Driver's License",
-        required: true
-      }
-    ];
-  } else if (role === 'merchant') {
-    if (merchant.infrastructure === 'Digital / Online Only') {
-      displayDocs = [
-        {
-          id: 'id_front',
-          label: 'Identity Card (Front)',
-          required: true
-        },
-        {
-          id: 'id_back',
-          label: 'Identity Card (Back)',
-          required: true
-        }
-      ];
-    } else {
-      displayDocs = [
-        {
-          id: 'business_doc',
-          label: 'Business Registration Document',
-          required: true
-        },
-        {
-          id: 'business_doc_2',
-          label: 'Additional Document (Optional)',
-          required: false
-        }
-      ];
-    }
-  } else {
-    displayDocs = [
-      {
-        id: 'id_front',
-        label: 'National ID (Front)',
-        required: true
-      },
-      {
-        id: 'id_back',
-        label: 'National ID (Back)',
-        required: true
-      }
-    ];
-  }
+  const displayDocs: { id: string; label: string; required: boolean }[] = [
+    { id: 'id_front', label: 'National ID (Front)', required: true },
+    { id: 'id_back', label: 'National ID (Back)', required: true },
+    ...(role === 'driver' ? [
+      { id: 'license_doc', label: "Driver's License (Front)", required: true }
+    ] : []),
+    ...(role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? [
+      { id: 'business_doc', label: 'Business Registration Document', required: true },
+      { id: 'business_doc_2', label: 'Additional Business Document (Optional)', required: false }
+    ] : [])
+  ];
 
   const [docs, setDocs] =
     useOnboardingState<Record<string, any>>('ob_docs', {});
@@ -1070,14 +1070,16 @@ export function ReviewPage() {
 
   const handleFinalSubmit = async () => {
     if (isSubmitting || loading) return;
-    if (session?.kycStatus === 'approved') { setSubmitError('Your verified identity is locked. Contact MatMove support for changes.'); return; }
+    const roleStatus = session?.roleStatuses?.[role] || (session?.activeRole === role ? session.kycStatus : 'not_started');
+    if (roleStatus === 'approved') { setSubmitError('Your ' + role + ' verification is already approved. Contact MatMove support for changes.'); return; }
+    if (roleStatus === 'submitted' || roleStatus === 'under_review') { setSubmitError('Your ' + role + ' application is already awaiting Admin review.'); return; }
     if (!session) { navigate('/login'); return; }
     if (!displayPhone) { setSubmitError('Please complete your phone number in Personal information.'); return; }
     setIsSubmitting(true); setSubmitError('');
     try {
       await draft.beforeSubmit();
       const userId = session.user.id;
-      const required = role === 'driver' ? ['license_doc'] : role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? ['business_doc'] : ['id_front', 'id_back'];
+      const required = ['id_front', 'id_back', ...(role === 'driver' ? ['license_doc'] : []), ...(role === 'merchant' && merchant.infrastructure !== 'Digital / Online Only' ? ['business_doc'] : [])];
       for (const key of required) await verifyKycDocument(docs[key], userId);
       await verifyKycDocument(selfieData, userId);
       const canonicalType: Record<string,string> = { id_front:'identity_front', id_back:'identity_back', license_doc:'drivers_license_front', business_doc:'business_document', business_doc_2:'business_document' };
@@ -1088,9 +1090,13 @@ export function ReviewPage() {
       }));
       const result = await supabase.rpc('matmove_submit_customer_kyc', {
         p_role: role,
-        p_details: { ...info, phone: displayPhone, vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
-          driverLicenseNumber: driver.licenseNumber || identity.idNumber || '', businessName: merchant.businessName || '',
-          businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '' },
+        p_details: { ...info, phone: displayPhone, idType: identity.idType || 'National ID', idIssuingCountry: identity.idIssuingCountry || 'Sierra Leone',
+          idExpiryDate: identity.idExpiryDate || '', vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
+          operatingRegion: vehicle.region, driverLicenseNumber: driver.licenseNumber || '',
+          driverLicenseClass: driver.licenseClass || '', businessName: merchant.businessName || '',
+          businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '',
+          businessAddress: merchant.businessAddress || '', authRepName: merchant.authRepName || '',
+          authRepPhone: merchant.authRepPhone || '' },
         p_documents: documents
       });
       if (result.error || result.data?.success !== true) throw new Error(result.error?.message || 'Verification submission was not confirmed. Retry without creating another account.');
@@ -1269,14 +1275,12 @@ export function ReviewPage() {
 export function SubmittedPage() {
   const { session } = useAuth();
   const navigate = useNavigate();
-  const role = session?.roles[0] || getActiveRole();
-
-  const portalPath =
-    role === 'driver'
-      ? '/customer/driver'
-      : role === 'merchant'
-        ? '/customer/merchant'
-        : '/customer/rider';
+  const role = getActiveRole();
+  const status = session?.roleStatuses?.[role] || (session?.activeRole === role ? session.kycStatus : 'submitted');
+  const activeRole = session?.activeRole || session?.roles[0] || role;
+  const awaiting = status === 'pending' || status === 'submitted' || status === 'under_review';
+  const approved = status === 'approved';
+  const portalPath = '/customer/' + activeRole;
 
   return (
     <OnboardingShell step={7}>
@@ -1286,23 +1290,24 @@ export function SubmittedPage() {
         </div>
 
         <h2 className="text-3xl font-bold mb-3">
-          Welcome to MatMove!
+          {approved ? 'Role verified' : 'Application received'}
         </h2>
 
         <p className="text-slate-500 mb-10">
-          Your verification details have been saved. You can now access your dashboard.
-          {role !== 'rider' &&
-            " Approval pending: your wallet features unlock after your documents are approved."}
+          {approved
+            ? 'Your ' + role + ' verification is approved.'
+            : awaiting
+              ? 'Your ' + role + ' application has been submitted for manual MatMove Admin review. We will update your account when a decision is recorded.'
+              : 'Your verification information has been saved. You can check the status from your MatMove account.'}
+          {!approved && ' You can continue using services already approved on your account.'}
         </p>
 
         <button
           type="button"
           className="primary-button w-full py-4"
-          onClick={() => {
-            navigate(portalPath, { replace: true });
-          }}
+          onClick={() => navigate(portalPath, { replace: true })}
         >
-          Access dashboard
+          Return to MatMove
         </button>
       </div>
     </OnboardingShell>
