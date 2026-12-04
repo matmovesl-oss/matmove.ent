@@ -110,7 +110,7 @@ function StaticSierraLeoneMap({origin,destination,vehicle,playing,reducedMotion}
       </g>;
     })}
     {playing&&!reducedMotion
-      ? <g className="mm-sl-fallback-vehicle"><circle r="11" fill="#087c61" stroke="#fff" strokeWidth="3"/><path d="M-6 2 -4 -4H4L7 2V5H-6Z" fill="#fff"/><animateMotion dur="18s" repeatCount="indefinite" rotate="auto" path={routePath}/></g>
+      ? <g className="mm-sl-fallback-vehicle" data-vehicle={vehicle}><circle r="11" fill="#087c61" stroke="#fff" strokeWidth="3"/><path d="M-6 2 -4 -4H4L7 2V5H-6Z" fill="#fff"/><animateMotion dur="18s" repeatCount="indefinite" rotate="auto" path={routePath}/></g>
       : <g transform={`translate(${from.x} ${from.y})`}><circle r="11" fill="#087c61" stroke="#fff" strokeWidth="3"/><path d="M-6 2 -4 -4H4L7 2V5H-6Z" fill="#fff"/></g>}
     <g transform="translate(405 34)"><path d="M0 20 10 0 20 20 10 15Z" fill="#174735"/><text x="10" y="34" textAnchor="middle" fontSize="10" fontWeight="900" fill="#174735">N</text></g>
     <text x="20" y="74" fontSize="10" fontWeight="750" fill="#176a58">SIERRA LEONE · TOWN ROUTE PREVIEW</text>
@@ -277,11 +277,11 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       created.on('error', (event) => {
         if (!live) return;
         const message = String(event.error?.message || '').toLowerCase();
+        setMapState(current => current === 'loading' ? 'error' : current);
         if (message.includes('token') || message.includes('unauthorized') || message.includes('style') || message.includes('forbidden')) {
           window.clearTimeout(mapLoadTimer);
-          setMapState('error');
-          setMapMessage('Showing the built-in Sierra Leone map while the live map service is unavailable.');
         }
+        setMapMessage('Showing the built-in Sierra Leone geographic map.');
       });
     }).catch(() => {
       if (live) {
