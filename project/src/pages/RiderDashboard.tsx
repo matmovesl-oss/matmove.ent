@@ -1027,7 +1027,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   );
 }
 
-function RiderShop({ profile, onBack }: { profile: RiderProfile; onBack?: () => void }) {
+function RiderShop({ profile }: { profile: RiderProfile }) {
   const [products, setProducts] = useState<RiderProduct[]>([]);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
