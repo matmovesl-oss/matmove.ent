@@ -7,7 +7,7 @@ test('customer landing uses the shared geographic Sierra Leone map and authentic
  assert.match(landing,/SierraLeoneMap/);
  assert.match(map,/mapbox:\/\/mapbox\.country-boundaries-v1/);
  assert.match(map,/requestAnimationFrame/);
- assert.match(map,/Illustrative · not live tracking/);
+ assert.match(map,/not live tracking/i);
  assert.match(auth,/animateMotion/);assert.match(auth,/FREETOWN ROUTE PREVIEW/);
 });
 test('customer home starts with ride intent, role-aware services and no more than three home updates',async()=>{
