@@ -437,7 +437,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
           )}
           <Suspense fallback={null}><MatMoveHelp key={`help:${profile.id}:${role}`} userId={profile.id} context={{role}} onNavigate={openHelpDestination}/></Suspense>
         </div>
-        <button type="button" aria-label="Open your account" title="Account" aria-current={activeSection==='account'?'page':undefined} onClick={()=>setActiveSection('account')} className="flex min-h-11 min-w-0 max-w-[min(48vw,240px)] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-700 hover:bg-slate-50"><Suspense fallback={<UserCircle size={20}/>}><AccountIdentity key={`account-identity:${profile.id}`} userId={profile.id} fallbackName={profile.full_name || profile.email || 'MatMove account'}/></Suspense></button>
+        <button type="button" aria-label="Open your profile" title="Profile" aria-current={activeSection==='account'?'page':undefined} onClick={()=>setActiveSection('account')} className="flex min-h-11 min-w-0 max-w-[min(48vw,240px)] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-700 hover:bg-slate-50"><Suspense fallback={<UserCircle size={20}/>}><AccountIdentity key={`account-identity:${profile.id}`} userId={profile.id} fallbackName={profile.full_name || profile.email || 'MatMove account'}/></Suspense></button>
       </div>
     </header>
   );
@@ -1529,29 +1529,26 @@ function AccountSection({
 }
 
 function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole }) {
+  const first = role === 'driver'
+    ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
+    : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
   const tabs = [
-    { id: 'home', section: 'home', label: 'Home', icon: Home },
-    { id: 'services', section: 'services', label: 'Services', icon: Plus },
-    { id: 'wallet', section: 'wallet', label: 'Wallet', icon: Wallet },
-    { id: 'rides', section: 'ride', label: 'Rides', icon: role === 'driver' ? Navigation : Car },
-    { id: 'profile', section: 'account', label: 'Profile', icon: UserCircle },
+    first,
+    { id: 'trips', section: 'trips' as PortalSection, label: 'Trips', icon: Clock },
+    { id: 'services', section: 'services' as PortalSection, label: 'Services', icon: ShoppingBag },
+    { id: 'wallet', section: 'wallet' as PortalSection, label: 'Wallet', icon: Wallet },
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
-    : activeSection === 'account' ? 'profile'
-    : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
-    : (activeSection === 'ride' || activeSection === 'delivery' || activeSection === 'trips') ? 'rides' : 'home';
-  const activeIndex = Math.max(0, tabs.findIndex(item => item.id === activeId));
-  const ActiveIcon = tabs[activeIndex].icon;
-  const indicatorPosition = (activeIndex + 0.5) * 20;
+    : activeSection === 'trips' ? 'trips'
+    : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' || activeSection === 'delivery' ? 'services'
+    : role === 'driver' ? 'ride' : 'home';
   return <nav className="mm-portal-nav" aria-label="Main navigation">
     <div className="mm-portal-nav-inner">
-      <span className="mm-portal-nav-notch" style={{ left: indicatorPosition + '%' }} aria-hidden="true" />
-      <span className="mm-portal-nav-indicator" style={{ left: indicatorPosition + '%' }} aria-hidden="true"><ActiveIcon size={22} strokeWidth={2.35}/></span>
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;
         return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
-          <span className="mm-portal-nav-icon"><Icon size={item.id === 'services' ? 22 : 20} strokeWidth={item.id === 'services' ? 2.7 : 2}/></span>
+          <span className="mm-portal-nav-icon"><Icon size={20} strokeWidth={active ? 2.45 : 2}/></span>
           <span className="mm-portal-nav-label">{item.label}</span>
         </button>;
       })}
@@ -1598,7 +1595,30 @@ function OnboardingGuard({ children, needsRole = true }: { children: React.React
   return <>{children}</>;
 }
 
+function MatMoveStartupSplash() {
+  return (
+    <main className="mm-startup-splash" role="status" aria-label="Starting MatMove">
+      <div className="mm-startup-orb mm-startup-orb-one" aria-hidden="true"/>
+      <div className="mm-startup-orb mm-startup-orb-two" aria-hidden="true"/>
+      <div className="mm-startup-card">
+        <div className="mm-startup-logo-frame">
+          <img src="/logo.png" alt="MatMove" className="mm-startup-logo"/>
+        </div>
+        <p className="mm-startup-wordmark">MATMOVE</p>
+        <p className="mm-startup-caption">Your everyday, connected</p>
+        <div className="mm-startup-progress" aria-hidden="true"><span/></div>
+      </div>
+    </main>
+  );
+}
+
 export default function App() {
+  const [showStartupSplash, setShowStartupSplash] = useState(true);
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowStartupSplash(false), 2000);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
+  if (showStartupSplash) return <MatMoveStartupSplash/>;
   return (
     <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing the MatMove app…"/>}>
     <Routes>
