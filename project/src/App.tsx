@@ -62,7 +62,6 @@ import {
   Globe,
   ShieldAlert,
   Home,
-  Car,
   Wallet,
   Navigation,
   ShoppingBag,
@@ -78,7 +77,6 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
-  Plus,
 } from 'lucide-react';
 
 
