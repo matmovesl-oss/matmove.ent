@@ -7,7 +7,8 @@ import {assertAllowed,authorize} from '../server/wallet-security.js';
 import {normalizeCustomerPhone,resolveCustomerRole,customerCapabilities} from '../shared/customer-access.js';
 const rider='11111111-1111-4111-8111-111111111111',driver='22222222-2222-4222-8222-222222222222',merchant='33333333-3333-4333-8333-333333333333',admin='44444444-4444-4444-8444-444444444444',adminWithoutProfile='55555555-5555-4555-8555-555555555555';
 const sql=()=>readFile(new URL('../docs/CUSTOMER_ONBOARDING_SETUP.sql',import.meta.url),'utf8');
-const roleFoundation=()=>readFile(new URL('../supabase/migrations/20261201100000_matmove_multi_role_kyc_foundation_v1.sql',import.meta.url),'utf8');
+const roleFoundation=()=>readFile(new URL('../supabase/migrations/20261204104543_matmove_multi_role_kyc_foundation_v1.sql',import.meta.url),'utf8');
+const privateIdentityLockdown=()=>readFile(new URL('../supabase/migrations/20261204104611_matmove_verified_identity_rls_lockdown_v1.sql',import.meta.url),'utf8');
 async function fixture(){
  const pg=new PGlite();
  await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema extensions;create schema vault;
@@ -63,6 +64,7 @@ async function fixture(){
  await assert.rejects(()=>pg.query("update profiles set role='rider' where id=$1",[rider]),/Profile role changes require authorized administration/);
  const migration=await sql();await pg.exec(migration);await pg.exec(migration);
  const multiRoleMigration=await roleFoundation();await pg.exec(multiRoleMigration);await pg.exec(multiRoleMigration);
+ const privateIdentityMigration=await privateIdentityLockdown();await pg.exec(privateIdentityMigration);await pg.exec(privateIdentityMigration);
  const session=async id=>pg.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
  const rpc=async(name,args=[])=>{const r=await pg.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) as data`,args.map(v=>Array.isArray(v)||v&&typeof v==='object'?JSON.stringify(v):v));return r.rows[0].data;};
  const files=async(id,types)=>{const docs=[];for(const type of types){const path=`${id}/${type}.jpg`;await pg.query("insert into storage.objects values('kyc-documents',$1,$2) on conflict do nothing",[path,JSON.stringify({size:1234,mimetype:'image/jpeg'})]);docs.push({document_type:type,storage_path:path,file_name:type+'.jpg',file_size_bytes:1});}return docs;};
@@ -272,25 +274,25 @@ test('customer account setup ignores blank and malformed legacy phone values whi
 
 test('role-scoped KYC drafts and review audit are RLS-isolated with no direct client grants',()=>withDb(async f=>{
  const rows=(await f.pg.query(`
-  select c.relname, c.relrowsecurity,
-   has_table_privilege('anon', format('public.%I',c.relname), 'select') as anon_select,
-   has_table_privilege('anon', format('public.%I',c.relname), 'insert') as anon_insert,
-   has_table_privilege('anon', format('public.%I',c.relname), 'update') as anon_update,
-   has_table_privilege('anon', format('public.%I',c.relname), 'delete') as anon_delete,
-   has_table_privilege('authenticated', format('public.%I',c.relname), 'select') as authenticated_select,
-   has_table_privilege('authenticated', format('public.%I',c.relname), 'insert') as authenticated_insert,
-   has_table_privilege('authenticated', format('public.%I',c.relname), 'update') as authenticated_update,
-   has_table_privilege('authenticated', format('public.%I',c.relname), 'delete') as authenticated_delete,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'select') as service_role_select,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'insert') as service_role_insert,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'update') as service_role_update,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'delete') as service_role_delete
+  select n.nspname as schema_name,c.relname,c.relrowsecurity,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'select') as anon_select,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'insert') as anon_insert,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'update') as anon_update,
+   has_table_privilege('anon', format('%I.%I',n.nspname,c.relname), 'delete') as anon_delete,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'select') as authenticated_select,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'insert') as authenticated_insert,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'update') as authenticated_update,
+   has_table_privilege('authenticated', format('%I.%I',n.nspname,c.relname), 'delete') as authenticated_delete,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'select') as service_role_select,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'insert') as service_role_insert,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'update') as service_role_update,
+   has_table_privilege('service_role', format('%I.%I',n.nspname,c.relname), 'delete') as service_role_delete
   from pg_class c join pg_namespace n on n.oid=c.relnamespace
-  where n.nspname='public'
-   and c.relname in ('matmove_kyc_drafts','matmove_kyc_review_events')
-  order by c.relname
+  where (n.nspname='public' and c.relname in ('matmove_kyc_drafts','matmove_kyc_review_events'))
+     or (n.nspname='private' and c.relname='matmove_verified_identities')
+  order by n.nspname,c.relname
  `)).rows;
- assert.equal(rows.length,2);
+ assert.equal(rows.length,3);
  for(const row of rows){
   assert.equal(row.relrowsecurity,true,row.relname+' must have row-level security enabled');
   for(const role of ['anon','authenticated','service_role']){
