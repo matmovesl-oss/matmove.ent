@@ -2,28 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use the same five fixed bottom destinations', async () => {
+test('all customer roles use four fixed bottom destinations with a role-specific first tab', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
-  for (const entry of ["id: 'home'", "id: 'services'", "id: 'wallet'", "id: 'rides'", "id: 'profile'"]) {
+  assert.match(nav, /role === 'driver'/);
+  assert.match(nav, /id: 'ride'/);
+  assert.match(nav, /label: 'Ride'/);
+  assert.match(nav, /id: 'home'/);
+  assert.match(nav, /label: 'Home'/);
+  for (const entry of ["id: 'trips'", "id: 'services'", "id: 'wallet'"]) {
     assert.ok(nav.includes(entry), 'missing tab: ' + entry);
   }
+  assert.match(nav, /section: 'trips'/);
   assert.match(nav, /section: 'services'/);
-  assert.match(nav, /icon: Plus/);
-  assert.match(nav, /indicatorPosition = \(activeIndex \+ 0\.5\) \* 20/);
-  assert.match(nav, /section: 'ride'/);
   assert.match(nav, /section: 'wallet'/);
-  assert.match(nav, /section: 'account'/);
-  assert.match(nav, /mm-portal-nav-indicator/);
-  assert.match(nav, /mm-portal-nav-notch/);
+  assert.match(nav, /section: 'ride'/);
+  assert.match(nav, /section: 'home'/);
+  assert.doesNotMatch(nav, /id: 'profile'|mm-portal-nav-indicator|mm-portal-nav-notch/);
+  assert.match(app, /title="Profile"/);
+  assert.match(app, /aria-label="Open your profile"/);
   assert.match(app, /<PortalNavigation/);
   const css = await readFile('src/index.css', 'utf8');
-  assert.match(css, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.mm-portal-nav\s*\{[^}]*position:fixed/);
+  assert.match(css, /backdrop-filter: blur\(28px\) saturate\(185%\)/);
+  assert.match(css, /--mm-glass-ease/);
   assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
+});
+
+test('MatMove startup splash holds for two seconds and uses the contained brand mark', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const css = await readFile('src/index.css', 'utf8');
+  assert.match(app, /function MatMoveStartupSplash/);
+  assert.match(app, /src="\/logo\.jpg"/);
+  assert.match(app, /setTimeout\(\(\) => setShowStartupSplash\(false\), 2000\)/);
+  assert.match(app, /if \(showStartupSplash\) return <MatMoveStartupSplash\/>/);
+  assert.match(css, /\.mm-startup-logo-frame/);
+  assert.match(css, /@keyframes mm-startup-logo-float/);
 });
 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
