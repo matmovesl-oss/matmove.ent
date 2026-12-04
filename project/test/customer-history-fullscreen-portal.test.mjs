@@ -7,6 +7,8 @@ test('full Trips history is rendered in a document-level portal with a left-side
  assert.match(source,/import \{ createPortal \} from 'react-dom'/);
  assert.match(source,/createPortal\(historySection,document\.body\)/);
  assert.match(source,/mm-history-fullscreen fixed inset-0 z-\[10000\]/);
+ const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');
+ assert.match(css,/\.mm-history-fullscreen\s*\{[^}]*z-index:2147483000 !important/s);
  assert.match(source,/aria-label="Back to recent trips"/);
  assert.match(source,/RefreshCw/);
  assert.ok(source.includes('return showAllTrips ? createPortal(historySection,document.body) : historySection;'));
