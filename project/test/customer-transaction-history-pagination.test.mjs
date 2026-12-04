@@ -11,7 +11,7 @@ test('customer transaction View All is in the section header and supports pagina
   read('../api/get-live-wallet.js'),
   read('../server/live-wallet.js')
  ]);
- const header=history.indexOf('<div className="mb-4 flex flex-wrap items-center justify-between gap-3">');
+ const header=history.indexOf('<div className="mb-4 flex flex-wrap items-start justify-between gap-3">');
  const dateFilter=history.indexOf('<HistoryDateFilter');
  const viewAll=history.indexOf('View All');
  assert.ok(header>=0&&viewAll>header&&viewAll<dateFilter);

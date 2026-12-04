@@ -100,7 +100,7 @@ test('all three roles receive compact service navigation without starting paymen
  const dir=await mkdtemp(join(process.cwd(),'.portal-home-test-'));
  try{
   const out=join(dir,'home.mjs');
-  await build({entryPoints:['src/components/PortalHome.tsx'],tsconfig:'tsconfig.app.json',outfile:out,platform:'node',format:'esm',bundle:true,jsx:'automatic',external:['react','react/*','react-dom/*','lucide-react'],plugins:[{name:'home-mock',setup(b){
+  await build({entryPoints:['src/components/PortalHome.tsx'],tsconfig:'tsconfig.app.json',outfile:out,platform:'node',format:'esm',bundle:true,jsx:'automatic',external:['react','react/*','react-dom','react-dom/*','lucide-react'],plugins:[{name:'home-mock',setup(b){
    b.onResolve({filter:/^@\/lib\/(supabase|apiFetch)$/},args=>({path:args.path,namespace:'mock'}));
    b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const supabase={};export function walletFetch(){throw new Error("No payment or wallet calls during render");}'}));
   }}]});

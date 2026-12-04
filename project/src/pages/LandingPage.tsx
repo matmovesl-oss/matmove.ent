@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
 
 const journeys=[
- {from:'Freetown',via:'Western Area',to:'Waterloo',label:'CITY JOURNEY',detail:'Explore a road journey between Freetown and Waterloo.'},
- {from:'Bo',via:'Southern Province',to:'Kenema',label:'SOUTH & EAST',detail:'Explore the road connection between Bo and Kenema.'},
- {from:'Makeni',via:'North West',to:'Port Loko',label:'NORTH WEST',detail:'Explore the road connection between Makeni and Port Loko.'}
+ {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
+ {from:'Freetown',via:'North',to:'Makeni',label:'FREETOWN → MAKENI',detail:'Follow the northern road connection to Makeni.'},
+ {from:'Freetown',via:'Eastern Province',to:'Kenema',label:'FREETOWN → KENEMA',detail:'Explore the road journey east to Kenema.'},
+ {from:'Bo',via:'Eastern Province',to:'Kenema',label:'BO → KENEMA',detail:'Explore the regional road link between Bo and Kenema.'},
+ {from:'Makeni',via:'Kono District',to:'Koidu',label:'MAKENI → KONO',detail:'Follow the road toward Kono District and Koidu.'}
 ];
 
 const ANDROID_RELEASE_BUCKET = 'matmove-app-releases';
@@ -49,6 +51,7 @@ const services=[
 export function LandingPage(){
  const navigate=useNavigate();
  const [journey,setJourney]=useState(0);
+ const [activeService,setActiveService]=useState<'Rides'|'Delivery'|'Cargo'|'Travel'>('Rides');
  const [selectedCompetitionId,setSelectedCompetitionId]=useState<string|null>(null);
  const [sportsCompetitions,setSportsCompetitions]=useState<PublicCompetition[]>([]);
  const [androidDownloadUrl,setAndroidDownloadUrl]=useState('');
@@ -117,7 +120,7 @@ export function LandingPage(){
  },[]);
  const item=journeys[journey];
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
- return <main className="mm-landing-motion min-h-screen overflow-hidden bg-[#f5f8f7] font-sans text-slate-950">
+ return <main className="mm-landing-motion mm-geospatial-landing min-h-screen overflow-hidden bg-[#090f16] font-sans text-white">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 mx-auto max-w-7xl px-5 py-4 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#1554a0] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#10427f]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
@@ -145,32 +148,60 @@ export function LandingPage(){
    </div>
   </section>}
 
-  <section className="mm-landing-hero-section mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[.92fr_1.08fr] lg:gap-14 lg:pb-24 lg:pt-14">
-   <div className="mm-landing-hero-copy relative z-10">
-    <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-xs font-bold uppercase tracking-[.16em] text-emerald-800"><Sparkles size={15}/> Movement made easy in Sierra Leone</p>
-    <h1 className="mm-landing-reveal mm-landing-reveal-2 font-display max-w-2xl text-5xl font-black leading-[1.02] tracking-[-.055em] text-slate-950 sm:text-6xl lg:text-7xl">Your world moves. <span className="text-[#168163]">MatMove moves with you.</span></h1>
-    <p className="mm-landing-reveal mm-landing-reveal-3 mt-6 max-w-xl text-lg leading-8 text-slate-600">One connected place for rides, earning, food, deliveries, rentals and travel. Built around the way Sierra Leone moves.</p>
-    <div className="mm-landing-reveal mm-landing-reveal-4 mt-8 flex flex-wrap gap-3"><button onClick={()=>navigate('/signup')} className="inline-flex min-h-14 items-center gap-3 rounded-2xl bg-[#1554a0] px-7 text-base font-bold text-white shadow-xl shadow-blue-900/20 transition hover:-translate-y-0.5 hover:bg-[#10427f]">Create your account <ArrowRight size={19}/></button><button onClick={()=>navigate('/login')} className="min-h-14 rounded-2xl border border-slate-300 bg-white px-7 font-bold text-slate-800 hover:border-slate-400">I already have an account</button></div>
-    <div className="mm-landing-reveal mm-landing-reveal-5 mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-slate-500"><span>Ride across town</span><span>Earn on your schedule</span><span>Support local business</span></div>
+  <section className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-9 px-5 pb-12 pt-8 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10 lg:pb-16 lg:pt-12">
+   <div className="mm-geo-hero-copy relative z-10">
+    <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#f5b84b]"><span className="h-1.5 w-1.5 rounded-full bg-[#f5b84b] shadow-[0_0_12px_#f5b84b]"/>Movement Made Easy.</p>
+    <h1 className="mm-landing-reveal mm-landing-reveal-2 max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#f4b64a]">Everything Made Easy.</span></h1>
+    <p className="mm-landing-reveal mm-landing-reveal-3 mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">Your trusted platform for transportation, delivery, logistics and travel services.</p>
+    <div className="mm-landing-reveal mm-landing-reveal-4 mt-8 flex flex-wrap gap-3">
+      <button type="button" onClick={()=>navigate('/signup')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#f4b64a] px-6 text-sm font-black text-[#17130d] shadow-[0_10px_32px_rgba(244,182,74,.16)] transition hover:-translate-y-0.5 hover:bg-[#ffd078]">Get Started <ArrowUpRight size={18}/></button>
+      <button type="button" onClick={()=>document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth',block:'start'})} className="inline-flex min-h-12 items-center gap-3 rounded-xl border border-white/20 bg-white/[.04] px-6 text-sm font-bold text-white transition hover:border-[#f4b64a]/70 hover:bg-white/[.08]">Explore Sierra Leone <MapPin size={17} className="text-[#f4b64a]"/></button>
+    </div>
+    <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-[.12em] text-slate-400"><span>People</span><span className="text-[#f4b64a]">·</span><span>Business</span><span className="text-[#f4b64a]">·</span><span>Movement</span></div>
    </div>
-
-   <div className="relative min-w-0">
-    <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-emerald-200/80 via-sky-100 to-blue-100 blur-2xl"/>
-    <section className="relative overflow-hidden rounded-[2.25rem] border border-white/70 bg-white p-3 text-slate-900 shadow-[0_28px_90px_rgba(10,34,56,.18)] sm:p-4" aria-label="Geographic MatMove routes across Sierra Leone">
-    <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-3 pt-1">
-     <div><span className="text-[10px] font-black tracking-[.17em] text-emerald-700">MOVEMENT MADE EASY</span><p className="mt-1 text-sm font-bold text-slate-800">Connecting places across Sierra Leone</p></div>
-     <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[9px] font-extrabold tracking-wide text-emerald-800">ROAD ROUTE PREVIEW · NOT LIVE</span>
+   <div id="district-explorer" className="mm-geo-map-panel relative min-w-0 scroll-mt-6">
+    <div className="mm-geo-map-topline flex flex-wrap items-end justify-between gap-3 px-1 pb-3">
+      <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-[#f4b64a]">Explore the country</p><h2 className="mt-1 text-lg font-extrabold text-white sm:text-xl">One map. Sixteen districts. More ways to move.</h2></div>
+      <span className="rounded-full border border-white/15 bg-white/[.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-slate-300">Official district geography</span>
     </div>
-    <SierraLeoneMap routeIndex={journey} playing heightClassName="h-[270px] sm:h-[370px]" />
-    <div className="mt-3 flex items-center justify-between gap-3 px-1">
-     <div className="min-w-0"><p className="text-sm font-extrabold text-slate-900">{item.from} <span className="text-emerald-700">→</span> {item.to}</p><p className="mt-1 text-xs leading-5 text-slate-500">{item.detail}</p></div>
-     <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next route" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><ChevronRight size={19}/></button></div>
+    <div className="mm-geo-service-select mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Choose a MatMove service to explore">
+      {([
+        {name:'Rides' as const,icon:Car,desc:'Passenger journeys'},
+        {name:'Delivery' as const,icon:Truck,desc:'Local deliveries'},
+        {name:'Cargo' as const,icon:Package,desc:'Goods movement'},
+        {name:'Travel' as const,icon:Plane,desc:'Long-distance trips'}
+      ]).map(service=>{const Icon=service.icon;const active=activeService===service.name;return <button key={service.name} type="button" aria-pressed={active} onClick={()=>setActiveService(service.name)} className={active?'mm-geo-service-card is-active':'mm-geo-service-card'}><span className="flex items-center gap-2"><Icon size={17}/><strong>{service.name}</strong></span><small>{service.desc}</small></button>;})}
     </div>
-    <div className="mt-3 flex gap-2 px-1">{journeys.map((j,i)=><button key={j.from} type="button" aria-label={'Show '+j.from+' route'} aria-current={i===journey?'true':undefined} onClick={()=>setJourney(i)} className={i===journey?'h-1.5 flex-1 rounded-full bg-emerald-600':'h-1.5 flex-1 rounded-full bg-slate-200'}/>)}</div>
-   </section>
+    <div className="mm-geo-map-shell rounded-[1.5rem] border border-white/15 bg-[#101923] p-2.5 shadow-[0_30px_90px_rgba(0,0,0,.36)] sm:p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2 text-[10px] font-bold text-slate-300"><span className="h-2 w-2 rounded-full bg-[#f4b64a] shadow-[0_0_10px_#f4b64a]"/>{activeService} exploration</div>
+        <span className="text-[9px] font-semibold uppercase tracking-[.12em] text-slate-500">Select a district or town</span>
+      </div>
+      <SierraLeoneMap routeIndex={journey} activeService={activeService} playing heightClassName="h-[300px] sm:h-[430px] lg:h-[460px]"/>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#f4b64a]">{item.label}</p><p className="mt-1 truncate text-sm font-extrabold text-white">{item.from} <span className="text-[#f4b64a]">→</span> {item.to}</p><p className="mt-1 text-[10px] leading-5 text-slate-400">{item.detail}</p></div>
+        <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#f4b64a]/60 hover:text-[#f4b64a]"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#f4b64a]/60 hover:text-[#f4b64a]"><ChevronRight size={19}/></button></div>
+      </div>
+      <div className="mt-3 flex gap-2 px-1">{journeys.map((route,i)=><button key={route.label} type="button" aria-label={'Show route '+route.label} aria-current={i===journey?'true':undefined} onClick={()=>setJourney(i)} className={i===journey?'h-1.5 flex-1 rounded-full bg-[#f4b64a]':'h-1.5 flex-1 rounded-full bg-white/15 hover:bg-white/35'}/>)}</div>
+    </div>
+    <p className="mt-2 text-[9px] leading-5 text-slate-500">Route animation uses returned driving-road geometry where available. It is not a live vehicle tracker and does not indicate current driver availability.</p>
    </div>
   </section>
 
+  <section className="mm-geo-how mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-20">
+    <div className="mb-7 max-w-2xl"><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#f4b64a]">How MatMove works</p><h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">Plan. Connect. Move.</h2><p className="mt-3 text-sm leading-6 text-slate-400">A clear, connected way to arrange journeys and services across Sierra Leone.</p></div>
+    <div className="grid gap-3 md:grid-cols-3">{[{n:'01',title:'Choose your service',copy:'Select a ride, delivery, cargo or travel service.'},{n:'02',title:'Set your locations',copy:'Choose your pickup, destination or delivery details.'},{n:'03',title:'Confirm and move',copy:'Review the details, confirm your request and follow its progress in MatMove.'}].map(step=><article key={step.n} className="mm-geo-step"><span>{step.n}</span><h3>{step.title}</h3><p>{step.copy}</p></article>)}</div>
+  </section>
+
+  <section className="mm-geo-destinations mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-18">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#f4b64a]">Popular destinations</p><h2 className="mt-2 text-2xl font-black text-white sm:text-3xl">Explore the places that connect us.</h2></div><button type="button" onClick={()=>document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth'})} className="text-xs font-bold text-[#f4b64a] hover:text-white">Open district explorer <ArrowUpRight size={14} className="inline"/></button></div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{[{name:'Freetown',to:'Bo',route:0},{name:'Makeni',to:'Koidu',route:4},{name:'Bo',to:'Kenema',route:3},{name:'Freetown',to:'Makeni',route:1},{name:'Freetown',to:'Kenema',route:2}].map(d=><button type="button" key={d.name+d.to} onClick={()=>{setJourney(d.route);document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth'});}} className="mm-geo-destination"><span>{d.name}</span><ArrowRight size={15}/><strong>{d.to}</strong></button>)}</div>
+  </section>
+
+  <section className="mm-geo-join mx-auto grid max-w-7xl gap-3 px-5 py-10 sm:px-8 md:grid-cols-2">
+    <article className="mm-geo-join-card"><Users size={24}/><p className="mt-4 text-[10px] font-black uppercase tracking-[.18em]">Drive with MatMove</p><h2>Turn your time on the road into opportunity.</h2><p>Apply to join the driver network and receive eligible trip requests.</p><button type="button" onClick={()=>navigate('/signup')} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f4b64a] px-4 text-sm font-extrabold text-[#15100a]">Become a Driver <ArrowUpRight size={16}/></button></article>
+    <article className="mm-geo-join-card"><Store size={24}/><p className="mt-4 text-[10px] font-black uppercase tracking-[.18em]">Merchant partners</p><h2>Bring your business into the MatMove network.</h2><p>Set up a merchant account to manage products, orders and customer requests.</p><button type="button" onClick={()=>navigate('/signup')} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/[.05] px-4 text-sm font-extrabold text-white">Become a Merchant <ArrowUpRight size={16}/></button></article>
+  </section>
   <section id="install-matmove" aria-labelledby="install-matmove-title" className="mm-landing-reveal mm-landing-reveal-2 mx-auto max-w-7xl px-5 pb-8 pt-2 sm:px-8 sm:pb-12">
    <div className="mb-5 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">Get MatMove on your phone</p><h2 id="install-matmove-title" className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Install MatMove in a few simple steps.</h2><p className="mt-2 text-sm leading-6 text-slate-600">Choose your phone and follow the instructions below.</p></div>
    <div className="grid gap-4 lg:grid-cols-2">
@@ -208,7 +239,7 @@ export function LandingPage(){
     <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#eaf4f1] p-6"><div><h3 className="text-xl font-black">Ready to move with MatMove?</h3><p className="mt-1 text-sm text-slate-600">Create your account and choose the services that fit you.</p></div><button onClick={()=>navigate('/signup')} className="min-h-12 rounded-xl bg-[#1554a0] px-5 font-bold text-white">Get started <ArrowRight className="ml-1 inline" size={17}/></button></div>
    </div>
   </section>
-  <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-xs text-slate-500 sm:px-8"><span>© {new Date().getFullYear()} MatMove · Sierra Leone</span><span>Moving people, businesses and communities forward.</span></footer>
+  <footer className="mm-geo-footer"><div><img src="/logo.jpg" alt="MatMove" className="h-9 w-auto object-contain"/><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-[#f4b64a]">Movement Made Easy.</p></div><div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-400"><a href="#district-explorer">Explore Sierra Leone</a><a href="#install-matmove">Download MatMove</a><button type="button" onClick={()=>navigate('/login')}>Sign in</button><button type="button" onClick={()=>navigate('/signup')}>Join MatMove</button></div><p className="w-full border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} MatMove · Sierra Leone · Movement Made Easy.</p></footer>
   <GalaRegistration open={!!selectedCompetitionId} competitionId={selectedCompetitionId} onClose={()=>setSelectedCompetitionId(null)}/>
  </main>;
 }

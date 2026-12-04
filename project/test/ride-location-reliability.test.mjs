@@ -33,7 +33,9 @@ test('ride page back returns Home while map back reopens pickup and destination'
   assert.match(merchant, /hasSelectedRoute=\{Boolean\(pickupCoords && destinationCoords\)\}/);
   assert.match(rider, /onBackToSelection=\{\(\) => \{ setRouteEditing\(true\); setViewMode\('new'\); setBookingSheetExpanded\(true\); \}\}/);
   assert.match(merchant, /onBackToSelection=\{\(\) => setRouteEditing\(false\)\}/);
-  assert.match(picker, /aria-label=\{hasSelectedRoute&&onBackToSelection\?"Back to pickup and destination":"Back to Home"\}/);
+  assert.match(picker,/mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection/);
+  assert.match(picker,/aria-label="Back to plan your ride"/);
+  assert.doesNotMatch(picker,/Back to Home|Back to pickup and destination/);
   for (const source of [rider, merchant]) {
     assert.match(source, /document\.documentElement\.style\.overflow = 'hidden'/);
     assert.match(source, /document\.body\.style\.overflow = 'hidden'/);

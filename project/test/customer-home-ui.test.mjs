@@ -7,7 +7,7 @@ test('customer landing uses the shared geographic Sierra Leone map and authentic
  assert.match(landing,/SierraLeoneMap/);
  assert.match(map,/mapbox:\/\/mapbox\.country-boundaries-v1/);
  assert.match(map,/requestAnimationFrame/);
- assert.match(map,/Illustrative · not live tracking/);
+ assert.match(map,/not live tracking/i);
  assert.match(auth,/animateMotion/);assert.match(auth,/FREETOWN ROUTE PREVIEW/);
 });
 test('customer home starts with ride intent, role-aware services and no more than three home updates',async()=>{
@@ -59,8 +59,8 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  assert.match(picker,/gestureHandling: 'greedy'/,'map should accept one-finger pan gestures');
  assert.doesNotMatch(picker,/mapFirst\?"fixed inset-0/,'map must not be fixed over the full viewport');
  assert.doesNotMatch(picker,/fixed inset-x-0 bottom-\[calc\(64px/,'location form must not be a fixed overlay');
- assert.match(picker,/Back to pickup and destination/,'map back control must reopen pickup and destination after route selection');
- assert.match(picker,/Back to Home/,'map fallback must retain the Home action before a route is selected');
+ assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
+ assert.doesNotMatch(picker,/Back to Home/,'map-only Back must remain hidden while pickup and destination are being planned');
  assert.match(picker,/hasSelectedRoute&&onBackToSelection/,'map back must distinguish a selected route from a fresh map');
  assert.match(picker,/Change locations/,'location edit action must remain available');
  assert.match(ride,/bookingReady=\{Boolean\(pickupCoords && destinationCoords && !routeEditing\)\}/,'ride readiness must collapse location editing after route selection');
