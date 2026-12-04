@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
 import { isWithinDateRange } from '../../shared/activity-date-range.js';
@@ -353,10 +354,13 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     return t.status==='completed';
   };
   const methodLabel=(t:any)=>t.payment_method==='cash'||t.paymentInfo?.method==='cash'?'Cash':t.payment_method==='wallet'||t.paymentInfo?.method==='wallet'?'MatMove Wallet':'Digital payment';
-  return <section aria-label={showAllTrips ? "All trips" : "Recent trips"} className={showAllTrips ? "fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "mx-auto w-full max-w-3xl space-y-3 px-3 py-4 pb-24 sm:px-5 sm:py-6"}>
-    <header className="flex items-center justify-between gap-3">
-      <div className="min-w-0">{showAllTrips?<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">All trips</h1>:<h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Trips</h1>}<p className="mt-1 text-sm text-slate-500">{showAllTrips?'Complete trip history from your account.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
-      <div className="flex shrink-0 items-center gap-2">{showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} aria-label="Back to recent trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"><ArrowLeft size={15}/>Back to trips</button>}{!showAllTrips&&tripCounts[tripView]>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button></div>
+  const historySection = <section aria-label={showAllTrips ? "All trips" : "Recent trips"} className={showAllTrips ? "mm-history-fullscreen fixed inset-0 z-[10000] overflow-y-auto bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "mx-auto w-full max-w-3xl space-y-3 px-3 py-4 pb-24 sm:px-5 sm:py-6"}>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start gap-3">
+        {showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} aria-label="Back to recent trips" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"><ArrowLeft size={15}/>Back</button>}
+        <div className="min-w-0"><h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{showAllTrips?'All trips':'Trips'}</h1><p className="mt-1 text-sm text-slate-500">{showAllTrips?'Complete trip history from your account.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">{!showAllTrips&&tripCounts[tripView]>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}<button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><RefreshCw size={15}/><span className="hidden sm:inline">Refresh</span></button></div>
     </header>
     {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={allTrips.length} totalCount={allTripsTotal} noun="trips"/>}
     {showAllTrips&&allTripsError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{allTripsError}<button type="button" onClick={()=>void loadAllTrips(0,false)} className="ml-2 min-h-11 font-bold underline">Retry full trip history</button></p>}
@@ -402,4 +406,11 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       </>}
     </dialog>
   </section>;
+  useEffect(()=>{
+    if(!showAllTrips)return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    return()=>{document.body.style.overflow=previous;};
+  },[showAllTrips]);
+  return showAllTrips ? createPortal(historySection,document.body) : historySection;
 }
