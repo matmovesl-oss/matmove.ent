@@ -4,6 +4,7 @@ export type UserRole =
   | 'merchant';
 
 export type KycStatus =
+  | 'pending'
   | 'not_started'
   | 'draft'
   | 'submitted'
@@ -91,7 +92,13 @@ export interface AuthUser {
 
 export interface AuthSession {
   user: AuthUser;
+  /** Every role requested or assigned to this MatMove identity. */
   roles: UserRole[];
+  /** The dashboard mode currently selected in profiles.role. */
+  activeRole?: UserRole | null;
+  /** Latest verification state for each role, independent of activeRole. */
+  roleStatuses?: Partial<Record<UserRole, KycStatus>>;
+  /** KYC status for the active dashboard mode (legacy compatibility). */
   kycStatus: KycStatus;
 }
 
