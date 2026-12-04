@@ -268,3 +268,28 @@ test('customer account setup ignores blank and malformed legacy phone values whi
  await assert.rejects(()=>f.rpc('matmove_save_customer_account',['driver','077 000 009']),/already registered/);
  await assert.rejects(()=>f.rpc('matmove_save_customer_account',['driver','+232 467 998']),/valid phone number/);
 }));
+
+
+test('role-scoped KYC drafts and review audit are RLS-isolated with no direct client grants',()=>withDb(async f=>{
+ const rows=(await f.pg.query(`
+  select c.relname, c.relrowsecurity,
+   has_table_privilege('anon', format('public.%I',c.relname), 'select') as anon_select,
+   has_table_privilege('authenticated', format('public.%I',c.relname), 'select') as authenticated_select,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'select') as service_role_select,
+   has_table_privilege('authenticated', format('public.%I',c.relname), 'insert') as authenticated_insert,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'insert') as service_role_insert
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public'
+   and c.relname in ('matmove_kyc_drafts','matmove_kyc_review_events')
+  order by c.relname
+ `)).rows;
+ assert.equal(rows.length,2);
+ for(const row of rows){
+  assert.equal(row.relrowsecurity,true,row.relname+' must have row-level security enabled');
+  assert.equal(row.anon_select,false,row.relname+' must not be readable by anon');
+  assert.equal(row.authenticated_select,false,row.relname+' must not be readable directly by customers/admins');
+  assert.equal(row.service_role_select,false,row.relname+' must not be readable directly by service_role');
+  assert.equal(row.authenticated_insert,false,row.relname+' must not be directly writable by authenticated');
+  assert.equal(row.service_role_insert,false,row.relname+' must not be directly writable by service_role');
+ }
+}));
