@@ -20,7 +20,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
-  X, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
+  X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
   Check, Clock, Loader2
 } from 'lucide-react';
 
@@ -70,7 +70,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function RiderDashboard(props: RiderDashboardProps) {
   if (props.activeSection === 'shop') {
-    return <RiderShop profile={props.profile} />;
+    return <RiderShop profile={props.profile} onBack={props.onBack} />;
   }
 
   if (props.activeSection === 'trips') {
@@ -1027,10 +1027,11 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   );
 }
 
-function RiderShop({ profile }: { profile: RiderProfile }) {
+function RiderShop({ profile, onBack }: { profile: RiderProfile; onBack?: () => void }) {
   const [products, setProducts] = useState<RiderProduct[]>([]);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
+  const [productDetailOpen, setProductDetailOpen] = useState(false);
   const [orderQty, setOrderQty] = useState(1);
   const checkoutDialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -1061,6 +1062,12 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     void fetchShopProducts();
   }, [fetchShopProducts]);
 
+  const openProductDetails = (product: RiderProduct) => {
+    setSelectedProduct(product);
+    setOrderQty(1);
+    setProductDetailOpen(true);
+  };
+
   const handleAddToCart = async (product: RiderProduct) => {
     if (cartWriteLock.current || !catalogCheckoutAllowed(product)) return;
     cartWriteLock.current = true; setCartBusy(true);
@@ -1082,7 +1089,8 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="relative mx-auto max-w-5xl">
+      <div className={productDetailOpen ? 'hidden' : 'space-y-6 p-6'}>
       <div className="flex items-center gap-3 mb-6">
         <ShoppingCart className="text-blue-600" size={28} />
         <h1 className="text-3xl font-bold text-slate-900">Shop Marketplace</h1>
@@ -1096,10 +1104,10 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {products.map(p => (
             <div key={p.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
-              <ProductGallery product={p} />
+              <ProductGallery product={p} onOpen={() => openProductDetails(p)} />
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h4 className="font-bold text-base text-slate-900">{p.name}</h4>
+                  <button type="button" onClick={() => openProductDetails(p)} className="text-left font-bold text-base text-slate-900 underline-offset-4 hover:underline">{p.name}</button>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
                 </div>
                 <div className="mt-4 pt-3 border-t">
@@ -1114,7 +1122,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                     </button>
                     <button
                       disabled={!catalogCheckoutAllowed(p)}
-                      onClick={() => { setSelectedProduct(p); setOrderQty(1); setOrderModalOpen(true); }}
+                      onClick={() => openProductDetails(p)}
                       className="bg-blue-600 text-white text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
                     >
                       <ArrowRight size={14} /> Order
@@ -1127,6 +1135,40 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         </div>
       )}
 
+      </div>
+      {productDetailOpen && selectedProduct && (
+        <main className="mm-shop-detail mx-auto max-w-3xl px-4 pb-4 pt-2 sm:px-6" aria-label={`Product details for ${selectedProduct.name}`}>
+          <header className="mb-4 flex items-center gap-3">
+            <button type="button" onClick={() => setProductDetailOpen(false)} aria-label="Back to all products" title="Back to all products" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white bg-[#edf4f2] text-slate-700 shadow-[5px_5px_12px_rgba(22,56,72,.09),-5px_-5px_12px_rgba(255,255,255,.95)]">
+              <ArrowLeft size={19}/>
+            </button>
+            <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-700">MatMove Marketplace</p><p className="truncate text-sm font-bold text-slate-700">Product details</p></div>
+          </header>
+          <div className="mm-shop-detail-gallery">
+            <ProductGallery product={selectedProduct} size="detail"/>
+          </div>
+          <section className="mt-5 rounded-[1.7rem] border border-white bg-gradient-to-br from-[#f7fbfa] to-[#eaf1f0] p-5 shadow-[8px_8px_20px_rgba(37,68,83,.075),-7px_-7px_18px_rgba(255,255,255,.92)]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.14em] text-emerald-700">Product</p><h1 className="mt-1 break-words text-2xl font-black tracking-tight text-slate-950">{selectedProduct.name}</h1></div>
+              <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedProduct.is_available === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800'}`}>{selectedProduct.is_available === false ? 'Sold out' : 'Available'}</span>
+            </div>
+            <p className="mt-3 text-2xl font-black text-emerald-800">{catalogMoney(selectedProduct.price, selectedProduct.currency ?? 'SLE')}</p>
+            <div className="my-4 h-px bg-slate-200/80"/>
+            <h2 className="text-sm font-extrabold text-slate-900">About this product</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{selectedProduct.description?.trim() || 'The merchant has not added a product description yet.'}</p>
+            <p className="mt-4 text-xs leading-5 text-slate-500">Product photos are supplied by the merchant. Availability and wallet checkout are checked again when you place your order.</p>
+          </section>
+          {cartNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{cartNotice}</p>}
+          <div className="mm-shop-detail-actions mt-4 grid grid-cols-2 gap-2">
+            <button type="button" disabled={cartBusy || !catalogCheckoutAllowed(selectedProduct)} onClick={() => void handleAddToCart(selectedProduct)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white bg-[#edf4f2] px-3 text-sm font-bold text-slate-800 shadow-[5px_5px_12px_rgba(22,56,72,.07),-5px_-5px_12px_rgba(255,255,255,.92)] disabled:opacity-45">
+              <ShoppingCart size={17}/>{cartBusy ? 'Adding…' : 'Add to cart'}
+            </button>
+            <button type="button" disabled={!catalogCheckoutAllowed(selectedProduct)} onClick={() => { setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-sky-700 px-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/15 disabled:opacity-45">
+              <ArrowRight size={17}/>Order now
+            </button>
+          </div>
+        </main>
+      )}
       <dialog ref={checkoutDialog} onClose={() => setOrderModalOpen(false)} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
         <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
         {selectedProduct && (
