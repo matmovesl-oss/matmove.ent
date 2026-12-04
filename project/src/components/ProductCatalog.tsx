@@ -20,9 +20,18 @@ export function catalogPhotos(p:any):string[]{
  const legacy=safeUrl(p?.image_url);return legacy?[legacy]:[];
 }
 function legacyPath(p:any,userId:string){try{const marker='__matmove_image__',base=publicUrl(marker),u=new URL(p.image_url),b=new URL(base);const prefix=b.pathname.slice(0,-marker.length);if(u.origin!==b.origin||!u.pathname.startsWith(prefix))return null;const path=decodeURIComponent(u.pathname.slice(prefix.length));return ownPath(path,userId)?path:null;}catch{return null;}}
-export function ProductGallery({product}:{product:any}){
+export function ProductGallery({product,onOpen,size='card'}:{product:any;onOpen?:()=>void;size?:'card'|'detail'}){
  const urls=catalogPhotos(product),[index,setIndex]=useState(0);useEffect(()=>setIndex(0),[product?.id,urls.join('|')]);
- return <div className="bg-slate-100"><div className="flex h-44 items-center justify-center overflow-hidden">{urls.length?<img src={urls[index]||urls[0]} alt={`${product.name} — photo ${Math.min(index+1,urls.length)}`} loading="lazy" onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src='/image-unavailable.svg';}} className="h-full w-full object-cover"/>:<p className="text-sm text-slate-500">No product photo</p>}</div>{urls.length>1&&<div className="flex gap-2 p-2" aria-label={`${product.name} photos`}>{urls.map((url,i)=><button type="button" key={url} aria-label={`Photo ${i+1} of ${product.name}`} aria-pressed={index===i} onClick={()=>setIndex(i)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${index===i?'border-orange-600':'border-white'}`}><img src={url} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src='/image-unavailable.svg';}} className="h-full w-full object-cover"/></button>)}</div>}</div>;
+ const imageClass=size==='detail'?'h-[min(44dvh,420px)]':'h-44';
+ const image=urls.length
+  ? <img src={urls[index]||urls[0]} alt={`${product.name} — photo ${Math.min(index+1,urls.length)}`} loading="lazy" onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src='/image-unavailable.svg';}} className="h-full w-full object-cover"/>
+  : <p className="text-sm font-medium text-slate-500">No product photo available</p>;
+ return <div className="overflow-hidden bg-slate-100">
+  {onOpen
+   ? <button type="button" onClick={onOpen} aria-label={`View ${product.name} details and photos`} className={`flex w-full ${imageClass} items-center justify-center overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600`}>{image}</button>
+   : <div className={`flex ${imageClass} items-center justify-center overflow-hidden`}>{image}</div>}
+  {urls.length>1&&<div className="flex gap-2 overflow-x-auto p-2" aria-label={`${product.name} photos`}>{urls.map((url,i)=><button type="button" key={url} aria-label={`Photo ${i+1} of ${product.name}`} aria-pressed={index===i} onClick={()=>setIndex(i)} className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 ${index===i?'border-emerald-600':'border-white'}`}><img src={url} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src='/image-unavailable.svg';}} className="h-full w-full object-cover"/></button>)}</div>}
+ </div>;
 }
 async function bounded<T>(work:PromiseLike<T>):Promise<T>{let timer=0;try{return await Promise.race([Promise.resolve(work),new Promise<never>((_,reject)=>{timer=window.setTimeout(()=>reject(Error('Request timed out. Check the saved product before retrying.')),20000);})]);}finally{window.clearTimeout(timer);}}
 async function sameUser(id:string){const r=await bounded(supabase.auth.getSession());if(r.error||r.data.session?.user.id!==id||!r.data.session.access_token)throw Error('Your sign-in changed. Reopen Business.');return r.data.session;}
