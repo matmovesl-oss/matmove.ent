@@ -31,8 +31,15 @@ test('customer date-filter and navigation UI expose required time segments and p
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
   for(const label of ['Today','Yesterday','This Week','Last Week','Last 7 Days','Last 30 Days','This Month','Last Month','Custom Date Range','All Time']) assert.ok(filter.includes(label), 'Missing date range option '+label);
-  for(const label of ['Home','Rides','Wallet','Profile']) assert.ok(app.includes("label: '"+label+"'"));
-  assert.match(app,/mm-portal-nav-indicator/);
+  const navStart = app.indexOf('function PortalNavigation');
+  const navEnd = app.indexOf('function CustomerPortal', navStart);
+  assert.ok(navStart >= 0 && navEnd > navStart);
+  const nav = app.slice(navStart, navEnd);
+  for(const label of ['Home','Ride','Trip','Services','Wallet']) assert.ok(nav.includes("label: '"+label+"'"), 'Missing navigation label '+label);
+  assert.doesNotMatch(nav,/label: 'Profile'/);
+  assert.match(app,/aria-label="Open your profile"/);
+  assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css,/backdrop-filter: blur\(28px\) saturate\(185%\)/);
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.match(css,/env\(safe-area-inset-bottom/);
 });
