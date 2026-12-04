@@ -171,7 +171,7 @@ export function LandingPage(){
    </div>
   </section>
 
-  <section id="install-matmove" className="mm-landing-reveal mm-landing-reveal-2" aria-labelledby="install-matmove-title" className="mx-auto max-w-7xl px-5 pb-8 pt-2 sm:px-8 sm:pb-12">
+  <section id="install-matmove" aria-labelledby="install-matmove-title" className="mm-landing-reveal mm-landing-reveal-2 mx-auto max-w-7xl px-5 pb-8 pt-2 sm:px-8 sm:pb-12">
    <div className="mb-5 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">Get MatMove on your phone</p><h2 id="install-matmove-title" className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Install MatMove in a few simple steps.</h2><p className="mt-2 text-sm leading-6 text-slate-600">Choose your phone and follow the instructions below.</p></div>
    <div className="grid gap-4 lg:grid-cols-2">
     <article className="rounded-[1.7rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
