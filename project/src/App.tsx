@@ -78,6 +78,7 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
+  Plus,
 } from 'lucide-react';
 
 
@@ -446,7 +447,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   ) {
     return (
       <>{guide}
-      <div className="portal-shell min-h-screen bg-slate-50 pb-28">
+      <div className="portal-shell min-h-screen bg-slate-50 pb-32">
         {accountHeader}
         <OfflineStatus />
         {logoutError && <p role="alert" className="mx-auto mt-3 max-w-6xl rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{logoutError}</p>}
@@ -476,7 +477,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
 
   return (
     <>{guide}
-    <div className="portal-shell relative min-h-screen bg-slate-50 pb-24 [&_.mm-home-heading>button]:hidden">
+    <div className="portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden">
       {accountHeader}
         <OfflineStatus />
       <div className="mx-auto max-w-6xl px-4"><KycStatusNotice profile={profile} onVerify={() => { sessionStorage.setItem('ob_role', role); navigate('/onboarding/personal?resume=1'); }}/></div>
@@ -1528,16 +1529,18 @@ function AccountSection({
 function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole }) {
   const tabs = [
     { id: 'home', section: 'home', label: 'Home', icon: Home },
-    { id: 'rides', section: 'ride', label: 'Rides', icon: role === 'driver' ? Navigation : Car },
+    { id: 'services', section: 'services', label: 'Services', icon: Plus },
     { id: 'wallet', section: 'wallet', label: 'Wallet', icon: Wallet },
+    { id: 'rides', section: 'ride', label: 'Rides', icon: role === 'driver' ? Navigation : Car },
     { id: 'profile', section: 'account', label: 'Profile', icon: UserCircle },
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
     : activeSection === 'account' ? 'profile'
+    : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : (activeSection === 'ride' || activeSection === 'delivery' || activeSection === 'trips') ? 'rides' : 'home';
   const activeIndex = Math.max(0, tabs.findIndex(item => item.id === activeId));
   const ActiveIcon = tabs[activeIndex].icon;
-  const indicatorPosition = (activeIndex + 0.5) * 25;
+  const indicatorPosition = (activeIndex + 0.5) * 20;
   return <nav className="mm-portal-nav" aria-label="Main navigation">
     <div className="mm-portal-nav-inner">
       <span className="mm-portal-nav-notch" style={{ left: indicatorPosition + '%' }} aria-hidden="true" />
@@ -1546,7 +1549,7 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
         const Icon = item.icon;
         const active = activeId === item.id;
         return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
-          <span className="mm-portal-nav-icon"><Icon size={20}/></span>
+          <span className="mm-portal-nav-icon"><Icon size={item.id === 'services' ? 22 : 20} strokeWidth={item.id === 'services' ? 2.7 : 2}/></span>
           <span className="mm-portal-nav-label">{item.label}</span>
         </button>;
       })}
