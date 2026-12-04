@@ -149,7 +149,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   margin: 0 auto;
 }
 /* MatMove Home v1: scoped portal sizing; browser accessibility zoom remains available. */
-.portal-shell { min-width: 0; overflow-wrap: anywhere; padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+.portal-shell { min-width: 0; overflow-wrap: anywhere; padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
 .portal-shell *, .portal-shell *::before, .portal-shell *::after { box-sizing: border-box; }
 .portal-shell button, .portal-shell input, .portal-shell select, .portal-shell textarea { font: inherit; }
 .portal-shell button { cursor: pointer; }
@@ -222,13 +222,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .mm-card-reference>span { flex:1;min-width:0; }
 .mm-payment-status { display:flex;align-items:center;gap:8px;color:#176d40;font-size:13px;margin:15px 0; }
 .mm-portal-nav {
-  position:fixed; left:0; right:0; bottom:calc(9px + env(safe-area-inset-bottom,0px));
+  position:fixed !important; left:0; right:0; bottom:calc(9px + env(safe-area-inset-bottom,0px));
   z-index:40; display:flex; justify-content:center; padding:0 14px;
   background:transparent; border:0; pointer-events:none;
 }
 .mm-portal-nav-inner {
-  position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
-  width:min(100%,520px); min-height:72px; margin:auto; padding:8px 8px 6px;
+  position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+  width:min(100%,560px); min-height:72px; margin:auto; padding:8px 8px 6px;
   overflow:visible; isolation:isolate; pointer-events:auto;
   border:1px solid rgba(219,231,233,.94); border-radius:25px;
   background:rgba(255,255,255,.94); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
@@ -260,7 +260,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .mm-portal-nav button[aria-current=page] { color:#087658; background:transparent; }
 .mm-portal-nav button[aria-current=page] .mm-portal-nav-icon { opacity:0; transform:translateY(-3px); }
 .mm-portal-nav button[aria-current=page] .mm-portal-nav-label { transform:translateY(1px); }
-@media(min-width:900px) { .mm-portal-nav { bottom:22px; } .mm-portal-nav-inner { width:min(100%,480px); } }
+@media(min-width:900px) { .mm-portal-nav { bottom:22px; } .mm-portal-nav-inner { width:min(100%,520px); } }
 @media(max-width:380px) { .mm-portal-nav { padding-inline:9px; } .mm-portal-nav-inner { min-height:68px; padding-inline:4px; } .mm-portal-nav-label { font-size:9px; } }
 @media(prefers-reduced-motion:reduce) { .mm-portal-nav-notch,.mm-portal-nav-indicator,.mm-portal-nav button,.mm-portal-nav-icon { transition:none !important; } }
 @media(max-width:640px) {

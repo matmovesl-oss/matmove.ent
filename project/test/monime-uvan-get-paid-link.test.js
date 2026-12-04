@@ -70,32 +70,22 @@ test('USD wallet does not show the SLE mobile-money Get Paid URL', async () => {
   assert.equal(result.usdWallet.monime_payment_url, undefined);
 });
 
-test('Wallet Cards keeps provider identifiers off the card and opens a role-branded Get paid panel', async () => {
+test('Wallet Cards use MatMove branding and Get Paid exposes private role-specific SLE/USD receiving details', async () => {
   const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
-
-  assert.doesNotMatch(source, /Get paid|setGetPaidOpen/);
-  assert.match(panel, /sleWallet, usdWallet, role, onClose/);
+  assert.match(source, /<img src="\/logo\.jpg" alt="MatMove"/);
   assert.doesNotMatch(source, /Monime UVAN|monime_uvan|pay\.monime\.io|Account ID:/);
-  assert.doesNotMatch(source, /wallet\?\.monime_payment_url/);
-  assert.match(panel, /MatMove Rider Get Paid/);
-  assert.match(panel, /MatMove Driver Get Paid/);
-  assert.match(panel, /MatMove Merchant Get Paid/);
+  assert.match(panel, /roleTitle/);
+  assert.match(panel, /currency: 'SLE'/);
+  assert.match(panel, /currency: 'USD'/);
   assert.match(panel, /role="dialog"/);
-  assert.match(panel, /MoneyMe financial accounts/);
-  assert.match(panel, /sleAccountId/);
-  assert.match(panel, /usdAccountId/);
+  assert.match(panel, /Only share the receiving details—not your MatMove sign-in or passcode/);
   assert.match(panel, /Copy account ID/);
   assert.match(panel, /Share/);
   assert.match(panel, /Copy link/);
-  assert.match(panel, /Share details/);
-  assert.ok(panel.includes('sleWallet?.monime_uvan'));
-  assert.ok(panel.includes('https://pay.monime.io/'));
-  assert.match(panel, /MatMove Get Paid/);
-  assert.match(panel, /Copy UVAN/);
-  assert.match(panel, /Share payment link/);
-  assert.doesNotMatch(panel, /Open Monime/);
-  assert.match(panel, /direct Monime Get Paid link is ready above/);
+  assert.match(panel, /Share link/);
+  assert.match(panel, /https:\/\/pay\.monime\.io/);
+  assert.doesNotMatch(panel, /MatMove Rider Get Paid|MatMove Driver Get Paid|MatMove Merchant Get Paid|Copy UVAN|Share payment link|receive_link_manage/);
 });
 
 test('Get Paid link is delivered through the existing wallet API; the twelve-route limit remains unchanged', async () => {
@@ -120,13 +110,14 @@ test('Activity date filtering is inclusive and handles one-sided ranges', () => 
   assert.equal(isWithinDateRange('not-a-date'), true);
 });
 
-test('MatMove Get Paid UVAN panel keeps only the three useful actions and uses MatMove branding', async () => {
+test('Get Paid keeps the direct Monime checkout link and minimal receiving actions in-app', async () => {
   const source = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /MatMove Get Paid/);
-  assert.match(source, /Copy UVAN/);
+  assert.match(source, /Get paid/);
+  assert.match(source, /https:\/\/pay\.monime\.io/);
+  assert.match(source, /Open link/);
   assert.match(source, /Copy link/);
-  assert.match(source, /Share payment link/);
-  assert.doesNotMatch(source, /Open Monime/);
+  assert.match(source, /Share link/);
+  assert.doesNotMatch(source, /MatMove-branded|personal MatMove payment page|Copy UVAN|Share payment link|receive_link_manage/);
 });
 
 test('account navigation renders the saved account identity photo instead of a permanent static icon', async () => {

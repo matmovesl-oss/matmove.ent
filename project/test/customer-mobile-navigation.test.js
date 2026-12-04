@@ -2,22 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use the same four compact bottom destinations', async () => {
+test('all customer roles use the same five fixed bottom destinations', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
-  for (const entry of ["id: 'home'", "id: 'rides'", "id: 'wallet'", "id: 'profile'"]) {
+  for (const entry of ["id: 'home'", "id: 'services'", "id: 'wallet'", "id: 'rides'", "id: 'profile'"]) {
     assert.ok(nav.includes(entry), 'missing tab: ' + entry);
   }
+  assert.match(nav, /section: 'services'/);
+  assert.match(nav, /icon: Plus/);
+  assert.match(nav, /indicatorPosition = \(activeIndex \+ 0\.5\) \* 20/);
   assert.match(nav, /section: 'ride'/);
   assert.match(nav, /section: 'wallet'/);
   assert.match(nav, /section: 'account'/);
   assert.match(nav, /mm-portal-nav-indicator/);
   assert.match(nav, /mm-portal-nav-notch/);
-  assert.equal(nav.includes("id: 'services'"), false);
-  assert.equal(nav.includes("id: 'trips'"), false);
+  assert.match(app, /<PortalNavigation/);
+  const css = await readFile('src/index.css', 'utf8');
+  assert.match(css, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.mm-portal-nav\s*\{[^}]*position:fixed/);
+  assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
 });
 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
@@ -134,14 +140,16 @@ test('Account Services entry is compact and the Services directory uses separate
 });
 
 
-test('Get Paid opens the secure payment URL and gives a one-second copy confirmation', async () => {
+test('Get Paid keeps receiving details private in-app and uses the direct provider link only', async () => {
   const panel = await readFile('src/components/ReceiveMoneyPanel.tsx', 'utf8');
-  assert.match(panel, /href=\{link\.publicUrl\} target="_blank" rel="noopener noreferrer"/);
-  assert.match(panel, /aria-label="Open your personal MatMove payment page in a new tab"/);
+  assert.match(panel, /currency: 'SLE' as const/);
+  assert.match(panel, /currency: 'USD' as const/);
+  assert.match(panel, /receiving account/);
+  assert.match(panel, /Only share the receiving details—not your MatMove sign-in or passcode/);
+  assert.match(panel, /https:\/\/pay\.monime\.io/);
   assert.match(panel, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(panel, /setTimeout\(\(\) => setCopiedLabel\(''\), 1000\)/);
-  assert.match(panel, /role="status" aria-live="polite"/);
-  assert.match(panel, /copiedLabel === 'Payment link' \? 'Copied ✓' : 'Copy link'/);
+  assert.doesNotMatch(panel, /MatMove-branded|personal MatMove payment page|Create my pay link|receive_link_manage/);
 });
 
 test('customer header keeps the bell beside Quick guide on Home and Account only', async () => {

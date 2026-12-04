@@ -49,9 +49,10 @@ test('passcode keypad appends digits locally and only verifies after submission'
   assert.match(keypad, /customerPasscode\(id,creating\?'create':changing\?'change':'verify'/);
 });
 
-test('wallet cards use a wallet symbol instead of the M-only artwork', async () => {
+test('wallet cards use the actual MatMove brand logo instead of a generic wallet icon', async () => {
   const wallets = await readFile('src/components/WalletCards.tsx', 'utf8');
-  assert.match(wallets, /<Wallet className="text-emerald-700" size=\{27\}\/>/);
+  assert.match(wallets, /<img src="\/logo\.jpg" alt="MatMove"/);
+  assert.doesNotMatch(wallets, /<Wallet className=/);
   assert.doesNotMatch(wallets, /wallet-icon\.png/);
 });
 
