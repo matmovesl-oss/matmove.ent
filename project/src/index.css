@@ -1667,7 +1667,15 @@ button:not(:disabled):active { transform: scale(.985); }
 }
 .mm-geospatial-landing .mm-landing-reveal-2 { animation-delay:180ms; }
 .mm-geospatial-landing .mm-landing-hero-copy h1 { color:#fff; }
-.mm-history-fullscreen { overscroll-behavior:contain; isolation:isolate; }
+.mm-history-fullscreen {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:2147483000 !important;
+  isolation:isolate;
+  overscroll-behavior:contain;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
 @media (min-width:640px) {
   .mm-sierra-district-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }

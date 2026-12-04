@@ -78,7 +78,8 @@ test('ride booking uses the full map-first location picker for rider and merchan
   assert.ok(picker.includes('hasSelectedRoute&&onBackToSelection'));
   assert.ok(rider.includes('onBackToSelection={() => { setRouteEditing(true); setViewMode(\'new\'); setBookingSheetExpanded(true); }}'));
   assert.ok(merchant.includes('onBackToSelection={() => setRouteEditing(false)}'));
-  assert.ok(picker.includes("Change locations"));
+  assert.ok(picker.includes("Route selected"));
+  assert.ok(!picker.includes("Change locations"));
   assert.ok(rider.includes('layout="map-first"'));
   assert.ok(merchant.includes('layout="map-first"'));
   assert.ok(rider.includes('max-h-[min(66dvh,700px)]'));

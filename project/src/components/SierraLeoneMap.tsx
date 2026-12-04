@@ -109,7 +109,7 @@ function districtPath(feature:DistrictFeature,bounds:ReturnType<typeof districtB
     return (i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2);
   }).join(' ')+' Z').join(' ');
 }
-function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onSelectDistrict,hoveredDistrict,onHoverDistrict}:{districts:DistrictFeature[];origin:Place;destination:Place;selectedDistrict:string;onSelectDistrict:(name:string)=>void;hoveredDistrict:string|null;onHoverDistrict:(name:string|null)=>void}) {
+function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onSelectDistrict,hoveredDistrict,onHoverDistrict,zoom}:{districts:DistrictFeature[];origin:Place;destination:Place;selectedDistrict:string;onSelectDistrict:(name:string)=>void;hoveredDistrict:string|null;onHoverDistrict:(name:string|null)=>void;zoom:number}) {
   const bounds=useMemo(()=>districts.length?districtBounds(districts):null,[districts]);
   if(!bounds)return <div className="mm-sierra-map-empty" role="status">Loading the official Sierra Leone district boundaries…</div>;
   const towns=[origin,destination,...places.filter(place=>['Freetown','Bo','Makeni','Kenema','Koidu','Waterloo'].includes(place.name))];
@@ -117,6 +117,7 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
     <defs><filter id="mm-sl-district-shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#020617" floodOpacity=".48"/></filter></defs>
     <rect width="440" height="470" rx="14" fill="#101821"/>
     <text x="20" y="23" fontSize="9" fontWeight="800" letterSpacing="2" fill="#94a3b8">SIERRA LEONE · 16 ADMINISTRATIVE DISTRICTS</text>
+    <g transform={`translate(${220*(1-zoom)} ${235*(1-zoom)}) scale(${zoom})`}>
     <g filter="url(#mm-sl-district-shadow)">
       {districts.map(feature=>{
         const name=feature.properties.district_name,selected=name===selectedDistrict,hovered=name===hoveredDistrict;
@@ -124,6 +125,7 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
       })}
     </g>
     {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#f59e0b':isOrigin?'#e2e8f0':'#eab308'} stroke="#0b1118" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#f8fafc" paintOrder="stroke" stroke="#101821" strokeWidth="2">{place.name}</text></g>;})}
+    </g>
     <text x="20" y="450" fontSize="8" fill="#9aa8b5">Source: Government of Sierra Leone / OCHA COD-AB SLE v02 · CC BY-IGO</text>
   </svg>;
 }
@@ -150,6 +152,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
   const [districtError,setDistrictError]=useState('');
   const [selectedDistrict,setSelectedDistrict]=useState('Western Area Urban');
   const [hoveredDistrict,setHoveredDistrict]=useState<string|null>(null);
+  const [fallbackZoom,setFallbackZoom]=useState(1);
   const hoveredDistrictRef=useRef<string|null>(null);
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [routeState, setRouteState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -218,6 +221,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       });
       instance = created;
       map.current = created;
+      created.addControl(new sdk.NavigationControl({showCompass:false}), 'top-right');
 
       created.on('load', () => {
         if (!live) return;
@@ -247,7 +251,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
             paint: {
               'fill-color': ['case',
                 ['==',['get','district_name'],selectedDistrict], '#f59e0b',
-                ['boolean',['feature-state','hover'],false], '#d97706',
+                ['==',['get','district_name'],hoveredDistrict||''], '#d97706',
                 '#22313d'
               ],
               'fill-opacity': .82,
@@ -515,7 +519,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         'case', ['==', ['get', 'name'], selectedPlaceName], serviceColor, '#e2e8f0',
       ]);
     }
-    if(instance.getLayer('mm-sl-district-fill'))instance.setPaintProperty('mm-sl-district-fill','fill-color',['case',['==',['get','district_name'],selectedDistrict],'#f59e0b',['boolean',['feature-state','hover'],false],'#d97706','#22313d']);
+    if(instance.getLayer('mm-sl-district-fill'))instance.setPaintProperty('mm-sl-district-fill','fill-color',['case',['==',['get','district_name'],selectedDistrict],'#f59e0b',['==',['get','district_name'],hoveredDistrict||''],'#d97706','#22313d']);
   }, [selectedPlaceName, selectedDistrict, activeService, mapState]);
 
   const displayVehicle = vehicleLabel(preset.vehicle);
@@ -534,7 +538,8 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       <div className="mm-sierra-map-canvas mm-sierra-map-dark-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
         {mapState !== 'ready' && (
           <div className="mm-sierra-map-fallback-wrap mm-sierra-map-fallback-dark">
-            <StaticSierraLeoneMap districts={districts} origin={origin} destination={selectedPlace} selectedDistrict={selectedDistrict} onSelectDistrict={setSelectedDistrict} hoveredDistrict={hoveredDistrict} onHoverDistrict={setHoveredDistrict}/>
+            <StaticSierraLeoneMap districts={districts} origin={origin} destination={selectedPlace} selectedDistrict={selectedDistrict} onSelectDistrict={setSelectedDistrict} hoveredDistrict={hoveredDistrict} onHoverDistrict={setHoveredDistrict} zoom={fallbackZoom}/>
+            <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur"><button type="button" aria-label="Zoom in on Sierra Leone map" onClick={()=>setFallbackZoom(value=>Math.min(2.4,Number((value+.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10">+</button><span className="h-px bg-white/15"/><button type="button" aria-label="Zoom out on Sierra Leone map" disabled={fallbackZoom<=1} onClick={()=>setFallbackZoom(value=>Math.max(1,Number((value-.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10 disabled:opacity-35">−</button><span className="h-px bg-white/15"/><button type="button" aria-label="Reset Sierra Leone map zoom" onClick={()=>setFallbackZoom(1)} className="grid h-10 w-10 place-items-center text-[10px] font-bold text-white hover:bg-white/10">Fit</button></div>
             {!districts.length&&<span className="mm-sierra-map-fallback-badge" role="status">{districtError||'Loading official district boundaries…'}</span>}
           </div>
         )}
@@ -546,15 +551,18 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       </div>
       <div className="mm-sierra-map-explore">
         <div className="mm-sierra-map-explore-header">
-          <div><p className="mm-sierra-map-kicker">DISTRICT EXPLORER</p><p className="mm-sierra-map-title">{activeDistrict?.properties.district_name||selectedDistrict}</p><p className="mm-sierra-map-copy">{activeDistrict?.properties.province_name ? activeDistrict.properties.province_name+' Province · ' : ''}Explore the district and MatMove service categories.</p></div>
+          <div><p className="mm-sierra-map-kicker">DISTRICT EXPLORER · SELECTED AREA</p><p className="mm-sierra-map-title">{activeDistrict?.properties.district_name||selectedDistrict}</p><p className="mm-sierra-map-copy">{activeDistrict?.properties.province_name ? activeDistrict.properties.province_name+' Province · ' : ''}Explore transport and logistics services for this district.</p></div>
           <span className="mm-sierra-map-chip">16 districts</span>
         </div>
         <div className="mm-sierra-district-grid" aria-label="Select one of Sierra Leone's 16 districts">
           {DISTRICT_NAMES.map(name=><button type="button" key={name} aria-pressed={selectedDistrict===name} onMouseEnter={()=>setHoveredDistrict(name)} onMouseLeave={()=>setHoveredDistrict(null)} onClick={()=>setSelectedDistrict(name)} className={selectedDistrict===name?'is-active':''}>{name}</button>)}
         </div>
-        <div className="mm-sierra-map-service-row">
-          <span>Services to explore</span><strong>{activeService}</strong>
-          <small>{SERVICE_DETAILS[activeService]}. Coverage and provider availability are confirmed when booking.</small>
+        <div className="mm-sierra-map-service-row" aria-live="polite">
+          <span>Services in {selectedDistrict}</span><strong>{activeService}</strong>
+          <small>{SERVICE_DETAILS[activeService]}. Select another service above to update this district view. Coverage and provider availability are confirmed when booking.</small>
+          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="MatMove service categories">
+            {(['Rides','Delivery','Cargo','Travel'] as MatMoveMapService[]).map(service=><span key={service} className={service===activeService?'rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-extrabold text-slate-950':'rounded-full border border-white/15 bg-white/[.05] px-2.5 py-1 text-[10px] font-bold text-slate-300'}>{service}</span>)}
+          </div>
         </div>
         <div className="mm-sierra-map-place-list" aria-label="Select a destination in Sierra Leone">
           {places.map(place=>(
