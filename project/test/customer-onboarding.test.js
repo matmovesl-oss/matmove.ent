@@ -274,10 +274,17 @@ test('role-scoped KYC drafts and review audit are RLS-isolated with no direct cl
  const rows=(await f.pg.query(`
   select c.relname, c.relrowsecurity,
    has_table_privilege('anon', format('public.%I',c.relname), 'select') as anon_select,
+   has_table_privilege('anon', format('public.%I',c.relname), 'insert') as anon_insert,
+   has_table_privilege('anon', format('public.%I',c.relname), 'update') as anon_update,
+   has_table_privilege('anon', format('public.%I',c.relname), 'delete') as anon_delete,
    has_table_privilege('authenticated', format('public.%I',c.relname), 'select') as authenticated_select,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'select') as service_role_select,
    has_table_privilege('authenticated', format('public.%I',c.relname), 'insert') as authenticated_insert,
-   has_table_privilege('service_role', format('public.%I',c.relname), 'insert') as service_role_insert
+   has_table_privilege('authenticated', format('public.%I',c.relname), 'update') as authenticated_update,
+   has_table_privilege('authenticated', format('public.%I',c.relname), 'delete') as authenticated_delete,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'select') as service_role_select,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'insert') as service_role_insert,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'update') as service_role_update,
+   has_table_privilege('service_role', format('public.%I',c.relname), 'delete') as service_role_delete
   from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='public'
    and c.relname in ('matmove_kyc_drafts','matmove_kyc_review_events')
@@ -286,10 +293,10 @@ test('role-scoped KYC drafts and review audit are RLS-isolated with no direct cl
  assert.equal(rows.length,2);
  for(const row of rows){
   assert.equal(row.relrowsecurity,true,row.relname+' must have row-level security enabled');
-  assert.equal(row.anon_select,false,row.relname+' must not be readable by anon');
-  assert.equal(row.authenticated_select,false,row.relname+' must not be readable directly by customers/admins');
-  assert.equal(row.service_role_select,false,row.relname+' must not be readable directly by service_role');
-  assert.equal(row.authenticated_insert,false,row.relname+' must not be directly writable by authenticated');
-  assert.equal(row.service_role_insert,false,row.relname+' must not be directly writable by service_role');
+  for(const role of ['anon','authenticated','service_role']){
+   for(const privilege of ['select','insert','update','delete']){
+    assert.equal(row[role+'_'+privilege],false,row.relname+' must not grant direct '+privilege.toUpperCase()+' to '+role);
+   }
+  }
  }
 }));
