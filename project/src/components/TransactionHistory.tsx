@@ -4,6 +4,7 @@ import { shareTransactionReceiptPdf } from '@/lib/pdfReceipt';
 import { isWithinDateRange } from '../../shared/activity-date-range.js';
 import {
   Share2,
+  ArrowLeft,
   ArrowDownLeft,
   ArrowUpRight,
 } from 'lucide-react';
@@ -75,12 +76,12 @@ export default function TransactionHistory({
   const displayedRows = recent && !dateFilterActive ? dateRows.slice(0, 5) : dateRows;
 
   return (
-    <section className="rounded-3xl border bg-white p-5">
+    <section aria-label={showAllTransactions ? "All transactions" : "Recent transactions"} className={showAllTransactions ? "fixed inset-0 z-[500] overflow-y-auto rounded-none border-0 bg-[#f1f6f4] px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] sm:px-6" : "rounded-3xl border bg-white p-5"}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-lg font-bold">{showAllTransactions?'All transactions':'Transactions'}</h3><p className="mt-1 text-xs text-slate-500">{showAllTransactions?'Filter your complete, paginated ledger history by date.':'Your five most recent ledger entries.'}</p></div>
         <div className="flex items-center gap-2">
           {!showAllTransactions&&(rows.length>0||hasMore)&&<button type="button" onClick={()=>setShowAllTransactions(true)} className="min-h-10 rounded-xl border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800">View All <span className="ml-1 text-sky-600">{rows.length}{hasMore?'+':''}</span></button>}
-          {showAllTransactions&&<button type="button" onClick={()=>{setShowAllTransactions(false);setDateFrom('');setDateTo('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Back to wallet</button>}
+          {showAllTransactions&&<button type="button" aria-label="Back to wallet" onClick={()=>{setShowAllTransactions(false);setDateFrom('');setDateTo('');}} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"><ArrowLeft size={15}/>Back to wallet</button>}
         </div>
       </div>
 
