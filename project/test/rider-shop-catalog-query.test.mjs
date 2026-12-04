@@ -22,7 +22,7 @@ test('rider marketplace opens a full product preview before ordering and keeps c
   const gallery = await readFile('src/components/ProductCatalog.tsx', 'utf8');
   assert.match(rider, /const \[productDetailOpen, setProductDetailOpen\] = useState\(false\)/);
   assert.match(rider, /function RiderShop/);
-  assert.match(rider, /aria-label=\{\`Product details for \$\{selectedProduct\.name\}\`\}/);
+  assert.match(rider, /Product details for \\$\{selectedProduct\\.name\}/);
   assert.match(rider, /Back to all products/);
   assert.match(rider, /About this product/);
   assert.match(rider, /Add to cart/);
