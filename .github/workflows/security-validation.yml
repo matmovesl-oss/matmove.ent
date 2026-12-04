@@ -28,6 +28,8 @@ jobs:
           cache: npm
           cache-dependency-path: project/package-lock.json
       - run: npm ci
+      - name: Audit dependencies (fail on moderate or higher)
+        run: npm audit --audit-level=moderate
       - name: Run release regression tests
         run: npm run test:release
       - name: Run focused security tests
