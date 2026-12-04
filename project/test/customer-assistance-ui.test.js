@@ -87,7 +87,7 @@ test('header integration places one notification bell beside Quick guide on Home
  const app=await readFile('src/App.tsx','utf8');
  for(const name of ['MatMoveHelp','NotificationBell','AccountProfile','PortalGuide'])assert.ok(app.includes(name));
  assert.match(app,/const AccountIdentity = lazy\(/);
- assert.match(app,/aria-label="Open your account"/);
+ assert.match(app,/aria-label="Open your profile"/);
  assert.match(app,/customerHelpSection\(destination,role\)/);
  const accountStart=app.indexOf('function AccountSection('),accountEnd=app.indexOf('function PortalNavigation',accountStart);
  const account=app.slice(accountStart,accountEnd);
