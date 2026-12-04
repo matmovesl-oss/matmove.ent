@@ -113,7 +113,7 @@ test('biometric controls stay on the Account hub while profile editing opens sep
 
 test('Trips uses compact cards and only exposes full receipts after verified payment settlement', async () => {
   const trips = await readFile('src/components/TripHistory.tsx', 'utf8');
-  assert.match(trips, /showAllTrips\\?\x27All trips\x27:\x27Trips\x27/);
+  assert.ok(trips.includes("{showAllTrips?'All trips':'Trips'}"));
   assert.match(trips, /View full receipt/);
   assert.match(trips, /info\.status!=='settled'/);
   assert.match(trips, /driverConfirmed && customerConfirmed/);
