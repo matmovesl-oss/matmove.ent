@@ -16,6 +16,7 @@ import HistoryDateFilter from '@/components/HistoryDateFilter';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { RideLocationPicker, TripLocations } from '@/components/RideLocationPicker';
 import { WalletTopUp } from '@/components/WalletTopUp';
@@ -655,6 +656,12 @@ function MerchantInventory({ profile }: any) {
   const [ordersHasMore,setOrdersHasMore]=useState(false);
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'completed' | 'cancelled'>('all');
   const [showAllOrders,setShowAllOrders]=useState(false);
+  useEffect(()=>{
+    if(!showAllOrders)return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    return()=>{document.body.style.overflow=previous;};
+  },[showAllOrders]);
   const [orderDateFrom,setOrderDateFrom]=useState('');
   const [orderDateTo,setOrderDateTo]=useState('');
   const [orderSearchDraft,setOrderSearchDraft]=useState('');
@@ -783,8 +790,8 @@ function MerchantInventory({ profile }: any) {
 
   const displayedOrders=showAllOrders?orders:orders.slice(0,5);
 
-  return (
-    <div className={showAllOrders ? "mm-merchant-workspace fixed inset-0 z-[500] overflow-y-auto bg-[#f1f6f4] p-4 pb-[calc(24px+env(safe-area-inset-bottom))] sm:p-6" : "mm-merchant-workspace mx-auto max-w-5xl space-y-6 p-4 sm:p-6"}>
+  const merchantOrdersWorkspace = (
+    <div className={showAllOrders ? "mm-merchant-workspace mm-history-fullscreen fixed inset-0 z-[10000] overflow-y-auto bg-[#f1f6f4] p-4 pb-[calc(24px+env(safe-area-inset-bottom))] sm:p-6" : "mm-merchant-workspace mx-auto max-w-5xl space-y-6 p-4 sm:p-6"}>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
         <h1 className="text-3xl font-bold">Inventory & Orders</h1>
         <div className="flex rounded-xl bg-slate-100 p-1">
@@ -835,6 +842,7 @@ function MerchantInventory({ profile }: any) {
       )}
     </div>
   );
+  return showAllOrders ? createPortal(merchantOrdersWorkspace,document.body) : merchantOrdersWorkspace;
 }
 
 function MerchantTrips({ profile, onResume }: any) {
