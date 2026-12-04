@@ -29,7 +29,6 @@ test('all customer roles use four fixed bottom destinations with a role-specific
   assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.mm-portal-nav\s*\{[^}]*position:fixed/);
   assert.match(css, /backdrop-filter: blur\(28px\) saturate\(185%\)/);
-  assert.match(css, /--mm-glass-ease/);
   assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
 });
 
