@@ -1537,7 +1537,7 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
     : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
   const tabs = [
     first,
-    { id: 'trips', section: 'trips' as PortalSection, label: 'Trips', icon: Clock },
+    { id: 'trips', section: 'trips' as PortalSection, label: 'Trip', icon: Clock },
     { id: 'services', section: 'services' as PortalSection, label: 'Services', icon: ShoppingBag },
     { id: 'wallet', section: 'wallet' as PortalSection, label: 'Wallet', icon: Wallet },
   ] as const;
