@@ -61,6 +61,9 @@ test('customer announcements and public homepage updates use dedicated glass sur
 test('customer app uses a polished glass sync screen instead of a bare loading spinner', () => {
   assert.match(app, /Syncing your MatMove experience/);
   assert.match(app, /backdrop-blur-2xl/);
+  assert.match(app, /mm-sync-morph/);
+  assert.doesNotMatch(app, /motion-safe:animate-spin/);
+  assert.match(css, /@keyframes mm-glass-morph/);
   assert.match(app, /Securely reconnecting your account/);
   assert.match(app, /Syncing your account and onboarding progress/);
   assert.doesNotMatch(app, /w-10 h-10 border-4 border-blue-600 border-t-transparent/);
