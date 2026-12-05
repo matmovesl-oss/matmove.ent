@@ -30,12 +30,13 @@ export default function CustomerHome({profile,onNavigate}:Props){
  const services=driver?driverServices:merchant?merchantServices:customerServices;
  const openRide=()=>onNavigate('ride');
  return <main className="mm-portal-morph mm-home-carousel mx-auto h-[calc(100dvh-136px)] max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div className="mm-home-slides">
+  <section className="mm-home-slide mm-home-overview">
   <header className="flex items-center justify-between gap-3">
    <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':merchant?'Business space':'Your MatMove'}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-500">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
    <button type="button" onClick={()=>onNavigate('account')} aria-label="Open account and wallet" className="mm-glass-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-slate-700 shadow-sm"><Wallet size={21}/></button>
   </header>
+  <p className="mm-home-swipe-hint text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Swipe left to explore updates and services <span aria-hidden="true">→</span></p>
 
-  <section className="mm-home-slide mm-home-overview">
   <section className="mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9">
    <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[38px] border-emerald-400/10"/>
    <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-20 h-72 w-72 rounded-full border-[2px] border-dashed border-white/20"/>
