@@ -23,6 +23,7 @@ const places: Place[] = [
   { name: 'Lunsar', region: 'North West', coordinates: [-12.535, 8.684] },
 ];
 
+// The public landing-page showcase intentionally uses a car marker for every regional route.
 export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
   { label: 'FREETOWN → BO', from: 'Freetown', to: 'Bo', vehicle: 'car', detail: 'A long-distance road route from the Western Area to Bo' },
   { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'car', detail: 'A northern road connection to Bombali District' },
