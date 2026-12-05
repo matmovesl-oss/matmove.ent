@@ -70,22 +70,20 @@ test('USD wallet does not show the SLE mobile-money Get Paid URL', async () => {
   assert.equal(result.usdWallet.monime_payment_url, undefined);
 });
 
-test('Wallet Cards use MatMove branding and Get Paid exposes private role-specific SLE/USD receiving details', async () => {
-  const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure payment link', async () => {
+  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /<img src="\/logo\.jpg" alt="MatMove"/);
-  assert.doesNotMatch(source, /Monime UVAN|monime_uvan|pay\.monime\.io|Account ID:/);
-  assert.match(panel, /roleTitle/);
-  assert.match(panel, /currency: 'SLE'/);
-  assert.match(panel, /currency: 'USD'/);
+  assert.match(cards, /<img src="\\/logo\\.jpg" alt="MatMove"/);
+  assert.match(cards, /Wallet ID/);
   assert.match(panel, /role="dialog"/);
-  assert.match(panel, /Only share the receiving details—not your MatMove sign-in or passcode/);
-  assert.match(panel, /Copy account ID/);
-  assert.match(panel, /Share/);
+  assert.match(panel, /Your MatMove payment link/);
+  assert.match(panel, /Share your payment link with the person who is paying you/);
   assert.match(panel, /Copy link/);
   assert.match(panel, /Share link/);
-  assert.match(panel, /https:\/\/pay\.monime\.io/);
-  assert.doesNotMatch(panel, /MatMove Rider Get Paid|MatMove Driver Get Paid|MatMove Merchant Get Paid|Copy UVAN|Share payment link|receive_link_manage/);
+  assert.match(panel, /Open link/);
+  assert.match(panel, /https:\\/\\/pay\\.monime\\.io/);
+  assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
+  assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID|currency: 'USD'|currency: 'SLE'/);
 });
 
 test('Get Paid link is delivered through the existing wallet API; the twelve-route limit remains unchanged', async () => {
@@ -229,7 +227,7 @@ test('date-filtered transactions show every matching record rather than the five
   assert.match(source, /recent && !dateFilterActive \? dateRows\.slice\(0, 5\) : dateRows/);
 });
 
-test('Get Paid is available beside wallet actions for Rider, Driver and Merchant and receives both FAC IDs', async () => {
+test('Get Paid is available beside wallet actions while SLE and USD IDs stay in Wallet Cards', async () => {
  const pages = await Promise.all([
   readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
@@ -237,30 +235,21 @@ test('Get Paid is available beside wallet actions for Rider, Driver and Merchant
  ]);
  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
  const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
+ const portal = await readFile(new URL('../src/components/PortalHome.tsx', import.meta.url), 'utf8');
  for (const page of pages) {
   assert.ok(page.includes('Wallet Actions'));
   assert.ok(page.includes('Get Paid'));
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
-  assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet}'));
+  assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
  }
  assert.ok(cards.includes('Wallet ID'));
- assert.ok(panel.includes('sleWallet?.monime_account_id'));
- assert.ok(panel.includes('usdWallet?.monime_account_id'));
- assert.ok(panel.includes('account.id'));
- assert.ok(panel.includes('navigator.clipboard.writeText'));
+ assert.ok(cards.includes('usdWallet?.monime_account_id'));
+ assert.ok(cards.includes('sleWallet?.monime_account_id'));
+ assert.doesNotMatch(panel, /monime_account_id|usdWallet|account ID/);
+ assert.match(panel, /Copy link/);
+ assert.match(panel, /Share link/);
+ assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} onClose=/);
 });
-
-
-test('Wallet Cards exposes the verified MoneyMe FAC ID behind a Wallet ID action, not a pending label', async () => {
-  const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
-  assert.match(source, /IdCard/);
-  assert.match(source, /Wallet ID/);
-  assert.match(source, /MoneyMe financial account/);
-  assert.match(source, /selectedAccount\.id/);
-  assert.match(source, /wallet setup pending/i);
-  assert.match(source, /fac-/i);
-});
-
 
 test('Wallet ID and Get Paid copy actions show accessible success feedback', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
