@@ -20,7 +20,7 @@ test('public landing uses the requested hero copy, premium sections and four int
  assert.match(source,/Swipe to explore MatMove/);
  assert.match(source,/Previous slide/);
  assert.match(source,/Next slide/);
- assert.match(source,/text-\\[#16364b\\]/);
+ assert.ok(source.includes('text-[#16364b]'));
 });
 
 test('public landing preserves existing live service and account entry features without advertising an unconfigured rental catalogue',async()=>{
