@@ -73,7 +73,7 @@ test('USD wallet does not show the SLE mobile-money Get Paid URL', async () => {
 test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure payment link', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
-  assert.match(cards, /<img src="\\/logo\\.jpg" alt="MatMove"/);
+  assert.ok(cards.includes('<img src="/logo.jpg" alt="MatMove"'));
   assert.match(cards, /Wallet ID/);
   assert.match(panel, /role="dialog"/);
   assert.match(panel, /Your MatMove payment link/);
@@ -81,7 +81,7 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   assert.match(panel, /Copy link/);
   assert.match(panel, /Share link/);
   assert.match(panel, /Open link/);
-  assert.match(panel, /https:\\/\\/pay\\.monime\\.io/);
+  assert.ok(panel.includes('https://pay.monime.io/'));
   assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
   assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID|currency: 'USD'|currency: 'SLE'/);
 });
