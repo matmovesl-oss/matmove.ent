@@ -197,3 +197,40 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(ride,/setServiceType\(initialServiceType \|\| 'ride'\)/);
  assert.match(ride,/serviceType === 'delivery'/,'The existing delivery form should render in Delivery mode');
 });
+
+
+test('merchant home makes passenger rides a first-class action without hiding shop and business tools',async()=>{
+ const home=await read('../src/components/CustomerHome.tsx');
+ const app=await read('../src/App.tsx');
+ const merchant=home.slice(home.indexOf('const merchantServices=['),home.indexOf('export default function CustomerHome'));
+ assert.match(merchant,/label:'Ride'/);
+ assert.match(merchant,/label:'My shop'/);
+ assert.match(merchant,/label:'Explore businesses'/);
+ assert.match(home,/merchant\?'Request a ride'/);
+ assert.match(home,/onClick=\{openRide\}/);
+ assert.match(home,/item\.label==='Ride'\?'ride'/);
+ assert.match(app,/role === 'merchant'/);
+});
+
+test('MatMove public landing uses green, sky blue and white and lets each national route animation complete',async()=>{
+ const [landing,map,styles]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/components/SierraLeoneMap.tsx'),read('../src/index.css')]);
+ assert.match(landing,/30000/);
+ assert.match(landing,/#0f9f75/);
+ assert.match(landing,/#58bce9/);
+ assert.match(map,/mapbox:\/\/styles\/mapbox\/light-v11/);
+ assert.match(map,/Bo → Kenema|BO → KENEMA/);
+ assert.match(styles,/MatMove public landing refresh: green, sky blue and white brand system/);
+});
+
+test('driver dispatch monitoring remains mounted off the radar screen and alerts the driver from Home or other sections',async()=>{
+ const [app,driver]=await Promise.all([read('../src/App.tsx'),read('../src/pages/DriverDashboard.tsx')]);
+ assert.match(app,/role === 'driver' && \(/);
+ assert.match(app,/isWorkspaceVisible=\{activeSection === 'ride' \|\| activeSection === 'wallet'\}/);
+ assert.match(app,/onOpenRequests=\{\(\) => setActiveSection\('ride'\)\}/);
+ assert.match(driver,/const pendingDispatchRequests=activeRequests\.filter/);
+ assert.match(driver,/New ride request/);
+ assert.match(driver,/View requests/);
+ assert.match(driver,/if \(!isWorkspaceVisible\) return requestAlert/);
+ assert.doesNotMatch(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading/);
+ assert.match(driver,/\}, \[isOnline, profile\?\.id, requestsRetry\]\)/);
+});
