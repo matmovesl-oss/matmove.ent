@@ -6,7 +6,7 @@ const read=()=>readFile(new URL('../src/pages/LandingPage.tsx',import.meta.url),
 test('public landing uses the requested hero copy, premium sections and four interactive service categories',async()=>{
  const source=await read();
  assert.match(source,/MOVEMENT MADE EASY\./);
- assert.match(source,/Move Across Sierra Leone\. <span className="text-\[#f4b64a\]">Everything Made Easy\./);
+ assert.match(source,/Move Across Sierra Leone\. <span className="text-\[#0f9f75\]">Everything Made Easy\./);
  assert.match(source,/Your trusted platform for transportation, delivery, logistics and travel services/);
  for(const name of ['Rides','Delivery','Cargo','Travel']) assert.ok(source.includes("name:'"+name+"'"));
  for(const action of ['Get Started','Explore Sierra Leone','Become a Driver','Become a Merchant']) assert.ok(source.includes(action));
@@ -16,6 +16,11 @@ test('public landing uses the requested hero copy, premium sections and four int
  assert.match(source,/GalaRegistration/);
  assert.match(source,/FREETOWN → BO/);
  assert.match(source,/MAKENI → KONO/);
+ assert.match(source,/mm-landing-slides/);
+ assert.match(source,/Swipe to explore MatMove/);
+ assert.match(source,/Previous slide/);
+ assert.match(source,/Next slide/);
+ assert.match(source,/text-\\[#16364b\\]/);
 });
 
 test('public landing preserves existing live service and account entry features without advertising an unconfigured rental catalogue',async()=>{
