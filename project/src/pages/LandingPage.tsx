@@ -120,12 +120,13 @@ export function LandingPage(){
  },[]);
  const item=journeys[journey];
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
- return <main className="mm-landing-motion mm-geospatial-landing min-h-screen overflow-hidden bg-[#f4fbf8] font-sans text-white">
-  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 mx-auto max-w-7xl px-5 py-4 sm:px-8">
+ return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
+  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
+  <div className="mm-landing-slides" aria-label="Explore MatMove features">
   {sportsCompetitions.length>0&&<section aria-labelledby="matmove-live-competitions-title" className="mx-auto max-w-7xl px-5 pb-3 sm:px-8">
    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
     <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">Published by MatMove Sports</p><h2 id="matmove-live-competitions-title" className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Current competitions</h2></div>
@@ -240,6 +241,12 @@ export function LandingPage(){
    </div>
   </section>
   <footer className="mm-geo-footer"><div><img src="/logo.jpg" alt="MatMove" className="h-9 w-auto object-contain"/><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-[#0f9f75]">Movement Made Easy.</p></div><div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-400"><a href="#district-explorer">Explore Sierra Leone</a><a href="#install-matmove">Download MatMove</a><button type="button" onClick={()=>navigate('/login')}>Sign in</button><button type="button" onClick={()=>navigate('/signup')}>Join MatMove</button></div><p className="w-full border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} MatMove · Sierra Leone · Movement Made Easy.</p></footer>
+  </div>
+  <div className="mm-landing-slide-controls" aria-label="Landing page slide controls">
+   <button type="button" aria-label="Previous slide" onClick={()=>document.querySelector(".mm-landing-slides")?.scrollBy({left:-window.innerWidth,behavior:"smooth"})}><ChevronLeft size={18}/></button>
+   <span>Swipe to explore MatMove</span>
+   <button type="button" aria-label="Next slide" onClick={()=>document.querySelector(".mm-landing-slides")?.scrollBy({left:window.innerWidth,behavior:"smooth"})}><ChevronRight size={18}/></button>
+  </div>
   <GalaRegistration open={!!selectedCompetitionId} competitionId={selectedCompetitionId} onClose={()=>setSelectedCompetitionId(null)}/>
  </main>;
 }
