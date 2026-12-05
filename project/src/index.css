@@ -1912,3 +1912,48 @@ button:not(:disabled):active { transform: scale(.985); }
   .mm-geospatial-landing .mm-landing-slides { scroll-behavior:auto !important; }
   .mm-geospatial-landing .mm-landing-slide-controls button { transition:none !important; }
 }
+
+
+/* MatMove Home: swipe-first dashboard panels, with the app navigation kept separate. */
+.mm-home-carousel { min-height:0 !important; }
+.mm-home-slides { display:flex; width:100%; height:100%; gap:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-behavior:smooth; overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
+.mm-home-slides::-webkit-scrollbar { display:none; }
+.mm-home-slide { box-sizing:border-box; flex:0 0 100%; width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; scroll-snap-align:start; scroll-snap-stop:always; display:flex; flex-direction:column; justify-content:center; gap:.9rem; padding:.35rem .1rem .75rem; }
+.mm-home-overview header { flex:0 0 auto; }
+.mm-home-overview .mm-glass-hero { flex:1 1 auto; min-height:0; padding:clamp(1rem,3vh,2rem) !important; display:flex; align-items:center; }
+.mm-home-overview .mm-glass-hero h2 { font-size:clamp(1.45rem,4vw,2.4rem) !important; line-height:1.08 !important; margin-top:.8rem !important; }
+.mm-home-overview .mm-glass-hero p { margin-top:.6rem !important; }
+.mm-home-overview .mm-glass-hero .relative.max-w-xl { max-width:34rem; }
+.mm-home-feed { justify-content:center; }
+.mm-home-feed > section { width:100%; max-height:100%; overflow:hidden; }
+.mm-home-feed .mm-glass-announcements { max-height:100%; overflow:hidden; }
+.mm-home-feed .mm-glass-announcement-card { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); max-height:12rem; }
+.mm-home-feed .mm-glass-announcement-card > div:first-child { min-height:0; height:100%; border:0; }
+.mm-home-feed .mm-glass-announcement-card > div:first-child svg { height:100%; max-height:12rem; }
+.mm-home-feed .mm-glass-announcement-card > div:last-child { min-width:0; overflow:hidden; padding:.8rem; }
+.mm-home-feed .mm-glass-announcement-card > div:last-child p { overflow:hidden; }
+.mm-home-services > div:first-child { flex:0 0 auto; }
+.mm-home-service-grid { min-height:0; }
+.mm-home-service-grid > button { min-height:0 !important; height:clamp(7rem,19vh,10rem); padding:clamp(.6rem,1.5vh,1rem) !important; }
+.mm-home-service-grid > button > span:first-child { height:2.8rem; width:3.2rem; margin-bottom:.45rem; }
+.mm-home-service-grid > button img { height:2.5rem; width:2.8rem; }
+.mm-home-tools { align-content:center; }
+.mm-home-tools > button { min-height:5.5rem !important; }
+@media (max-width:420px) {
+  .mm-home-carousel { padding-inline:.7rem !important; }
+  .mm-home-slide { gap:.65rem; }
+  .mm-home-overview .mm-glass-hero { border-radius:1.45rem !important; }
+  .mm-home-overview .mm-glass-hero h2 { font-size:1.55rem !important; }
+  .mm-home-feed .mm-glass-announcement-card { grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); max-height:10rem; }
+  .mm-home-feed .mm-glass-announcement-card > div:first-child svg { max-height:10rem; }
+}
+@media (prefers-reduced-motion:reduce) { .mm-home-slides { scroll-behavior:auto !important; } }
+
+/* MatMove glass morph loading mark — no generic spinner. */
+.mm-sync-morph { position:relative; display:grid; place-items:center; width:5.2rem; height:5.2rem; margin:auto; border:1px solid rgba(255,255,255,.95); border-radius:1.65rem; background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(224,246,242,.72)); box-shadow:0 14px 38px rgba(16,90,100,.13),inset 0 1px 0 #fff; backdrop-filter:blur(18px); animation:mm-glass-morph 3.2s ease-in-out infinite; }
+.mm-sync-morph img { width:3.4rem; height:3.4rem; object-fit:contain; border-radius:.8rem; }
+.mm-sync-morph::before,.mm-sync-morph::after { content:""; position:absolute; inset:-.42rem; border:1px solid rgba(15,159,117,.28); border-radius:1.9rem; animation:mm-sync-orbit 2.8s ease-in-out infinite; }
+.mm-sync-morph::after { inset:-.78rem; border-color:rgba(88,188,233,.24); animation-delay:-1.4s; }
+@keyframes mm-glass-morph { 0%,100% { border-radius:1.65rem; transform:rotate(-3deg) scale(.96); } 50% { border-radius:50%; transform:rotate(3deg) scale(1.04); } }
+@keyframes mm-sync-orbit { 0%,100% { transform:scale(.92) rotate(0deg); opacity:.35; } 50% { transform:scale(1.06) rotate(18deg); opacity:.9; } }
+@media (prefers-reduced-motion:reduce) { .mm-sync-morph,.mm-sync-morph::before,.mm-sync-morph::after { animation:none !important; } }
