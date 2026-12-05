@@ -1368,7 +1368,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
         <PayoutPanel userId={profile?.id} allowed={canSend && hasSleAccount} onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
 
-      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role={profile?.role === 'driver' || profile?.role === 'merchant' ? profile.role : 'rider'} onClose={() => setIsGetPaidOpen(false)} />}
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} role={profile?.role === 'driver' || profile?.role === 'merchant' ? profile.role : 'rider'} onClose={() => setIsGetPaidOpen(false)} />}
       {isTransferModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full relative shadow-2xl">
