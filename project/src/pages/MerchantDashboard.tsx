@@ -613,7 +613,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
           onClose={() => setIsPayoutModalOpen(false)} onBalanceChange={fetchLiveBalance} />
       )}
 
-      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} usdWallet={usdWallet} role="merchant" onClose={() => setIsGetPaidOpen(false)} />}
+      {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} onClose={() => setIsGetPaidOpen(false)} />}
 
       {isTransferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-900/60 p-2 backdrop-blur-sm">
