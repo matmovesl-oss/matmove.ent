@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, ExternalLink, Link2, Share2, ShieldCheck, X } from 'lucide-react';
 
-export default function ReceiveMoneyPanel({ sleWallet, role, onClose }: {
+export default function ReceiveMoneyPanel({ sleWallet, onClose }: {
   sleWallet: any;
-  role: 'rider' | 'driver' | 'merchant';
   onClose: () => void;
 }) {
   const [copiedLabel, setCopiedLabel] = useState('');
