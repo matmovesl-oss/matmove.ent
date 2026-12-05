@@ -466,6 +466,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
           />
         </div>
 
+        {role === 'driver' && <Suspense fallback={null}><DriverDashboard profile={profile} wallet={wallet} activeSection="home" isWorkspaceVisible={false} onOpenRequests={() => setActiveSection('ride')} onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}} /></Suspense>}
         <PortalNavigation
           activeSection={activeSection}
           onNavigate={setActiveSection}
@@ -505,11 +506,13 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
             />
           )}
 
-          {activeSection !== 'home' && activeSection !== 'services' && role === 'driver' && (
+          {role === 'driver' && (
             <DriverDashboard
               profile={profile}
               wallet={wallet}
               activeSection={activeSection === 'ride' ? 'home' : activeSection}
+              isWorkspaceVisible={activeSection === 'ride' || activeSection === 'wallet'}
+              onOpenRequests={() => setActiveSection('ride')}
               resumeTripId={resumeTripId}
               onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}}
             />

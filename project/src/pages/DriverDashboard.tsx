@@ -32,14 +32,15 @@ import {
 } from 'lucide-react';
 
 export function DriverDashboard(props: any) {
-  if (props.activeSection === 'trips') {
-    return <DriverTrips profile={props.profile} onResume={props.onResumeTrip} />;
-  }
-
-  return <DriverMain key={props.profile.id} {...props} />;
+  const radarSection = props.activeSection === 'trips' ? 'home' : props.activeSection;
+  const workspaceVisible = props.isWorkspaceVisible !== false && props.activeSection !== 'trips';
+  return <>
+    <DriverMain key={props.profile.id} {...props} activeSection={radarSection} isWorkspaceVisible={workspaceVisible}/>
+    {props.activeSection === 'trips' && <DriverTrips profile={props.profile} onResume={props.onResumeTrip}/>}
+  </>;
 }
 
-function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
+function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceVisible = true, onOpenRequests }: any) {
   const [sleWallet, setSleWallet] = useState<any>(wallet);
   const [rideNotice, setRideNotice] = useState('');
   const [cashSuccessOpen, setCashSuccessOpen] = useState(false);
@@ -347,6 +348,15 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
   };
 
   const activeTrackedTrip=activeRequests.find(r=>r.id===resumeTripId&&r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status))||activeRequests.find(r=>r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status));
+  const pendingDispatchRequests=activeRequests.filter(item=>!item.driver_id&&['pending','pending_admin'].includes(item.status));
+  const requestAlertVisible=pendingDispatchRequests.length>0&&(!isWorkspaceVisible||activeSection!=='home');
+  const alertedRequestIds=useRef(new Set<string>());
+  useEffect(()=>{
+    const fresh=pendingDispatchRequests.filter(item=>!alertedRequestIds.current.has(item.id));
+    fresh.forEach(item=>alertedRequestIds.current.add(item.id));
+    if(fresh.length&&requestAlertVisible&&typeof navigator!=='undefined')navigator.vibrate?.([180,90,180]);
+  },[pendingDispatchRequests,isWorkspaceVisible,activeSection,requestAlertVisible]);
+  const requestAlert=requestAlertVisible?<section role="alert" aria-live="assertive" className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[95] mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-emerald-300 bg-white/95 p-4 text-slate-900 shadow-[0_18px_55px_rgba(15,55,75,.22)] backdrop-blur-xl"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Car size={22}/></span><span className="min-w-0 flex-1"><strong className="block text-sm font-black">New ride request{pendingDispatchRequests.length===1?'':'s'} nearby</strong><small className="mt-0.5 block text-xs text-slate-600">You are online. Open Driver Radar to review and accept an eligible request.</small></span><button type="button" onClick={()=>onOpenRequests?.()} className="min-h-11 shrink-0 rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white">View requests</button></section>:null;
   useEffect(() => {
     if (activeSection !== 'home' || activeTrackedTrip || !mapContainer.current) return;
     let disposed = false;
@@ -368,7 +378,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
   }, [activeSection, mapRetry, activeTrackedTrip?.id]);
 
   useEffect(() => {
-    if (activeSection !== 'home') { setRequestsLoading(false); setRequestsError(''); return; }
+    if (!profile?.id) return;
     let disposed = false, busy = false, queued = false, loadedSuccessfully = false;
     if (requestsLoadedOwner.current !== profile.id) setRequestsLoading(true);
     setRequestsError('');
@@ -429,7 +439,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
       window.removeEventListener('pageshow',refreshOnResume);
       window.removeEventListener('online',refreshOnResume);
     };
-  }, [isOnline, activeSection, profile?.id, requestsRetry]);
+  }, [isOnline, profile?.id, requestsRetry]);
 
   const handleAcceptBooking = async (booking: any) => {
     if (!canTransact || tripMutex.current || !Number.isFinite(Number(booking.fare_amount)) || Number(booking.fare_amount)<=0 || (booking.driver_id && booking.driver_id !== profile.id)) return;
@@ -574,6 +584,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
     } catch (err: any) { setTransferError(err.message || 'Transfer could not be submitted.'); } finally { setIsProcessingTransfer(false); }
   };
 
+  if (!isWorkspaceVisible) return requestAlert;
+
   const walletCards = <WalletCardsView sleWallet={sleWallet} usdWallet={usdWallet}
       role="driver"
     refresh={fetchLiveBalance} refreshing={isRefreshing} createUsd={handleCreateUsdWallet} creatingUsd={isCreatingUsd} />;
@@ -583,6 +595,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId }: any) {
 
   return (
     <div className="flex-1 bg-slate-50 min-h-screen flex flex-col">
+      {requestAlert}
       <CashMonimeSuccess open={cashSuccessOpen} onClose={() => setCashSuccessOpen(false)} />
       {(rideNotice || walletNotice) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice && <p>{rideNotice}</p>}{walletNotice && <p>{walletNotice}</p>}</div>}
       <header className={`mm-role-header bg-white border-b border-slate-200 px-3 py-2 flex justify-between items-center gap-2 sticky top-0 z-20 shadow-sm sm:px-6 sm:py-4 ${activeSection === 'wallet' ? 'hidden' : ''}`}>

@@ -23,12 +23,13 @@ const places: Place[] = [
   { name: 'Lunsar', region: 'North West', coordinates: [-12.535, 8.684] },
 ];
 
+// The public landing-page showcase intentionally uses a car marker for every regional route.
 export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
   { label: 'FREETOWN → BO', from: 'Freetown', to: 'Bo', vehicle: 'car', detail: 'A long-distance road route from the Western Area to Bo' },
-  { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'van', detail: 'A northern road connection to Bombali District' },
+  { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'car', detail: 'A northern road connection to Bombali District' },
   { label: 'FREETOWN → KENEMA', from: 'Freetown', to: 'Kenema', vehicle: 'car', detail: 'An eastern road journey to Kenema District' },
-  { label: 'BO → KENEMA', from: 'Bo', to: 'Kenema', vehicle: 'keke', detail: 'A regional road route between Bo and Kenema' },
-  { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'van', detail: 'A road route from Makeni toward Kono District and Koidu' },
+  { label: 'BO → KENEMA', from: 'Bo', to: 'Kenema', vehicle: 'car', detail: 'A regional road route between Bo and Kenema' },
+  { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'car', detail: 'A road route from Makeni toward Kono District and Koidu' },
 ];
 
 const vehicleGlyphs: Record<RoutePreset['vehicle'], string> = {
@@ -115,16 +116,16 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
   const towns=[origin,destination,...places.filter(place=>['Freetown','Bo','Makeni','Kenema','Koidu','Waterloo'].includes(place.name))];
   return <svg viewBox="0 0 440 470" role="img" aria-label="Official Sierra Leone administrative district boundaries" className="mm-sierra-fallback-svg">
     <defs><filter id="mm-sl-district-shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#020617" floodOpacity=".48"/></filter></defs>
-    <rect width="440" height="470" rx="14" fill="#101821"/>
-    <text x="20" y="23" fontSize="9" fontWeight="800" letterSpacing="2" fill="#94a3b8">SIERRA LEONE · 16 ADMINISTRATIVE DISTRICTS</text>
+    <rect width="440" height="470" rx="14" fill="#f1faf7"/>
+    <text x="20" y="23" fontSize="9" fontWeight="800" letterSpacing="2" fill="#527184">SIERRA LEONE · 16 ADMINISTRATIVE DISTRICTS</text>
     <g transform={`translate(${220*(1-zoom)} ${235*(1-zoom)}) scale(${zoom})`}>
     <g filter="url(#mm-sl-district-shadow)">
       {districts.map(feature=>{
         const name=feature.properties.district_name,selected=name===selectedDistrict,hovered=name===hoveredDistrict;
-        return <path key={feature.id} d={districtPath(feature,bounds)} fill={selected?'#f59e0b':hovered?'#fbbf24':'#253442'} fillOpacity={selected ? 0.92 : hovered ? 0.82 : 0.88} stroke={selected?'#fff1bd':hovered?'#fde68a':'#a9b5c1'} strokeWidth={selected?2.1:1.15} strokeLinejoin="round" tabIndex={0} role="button" aria-label={name+' district'} aria-pressed={selected} onMouseEnter={()=>onHoverDistrict(name)} onMouseLeave={()=>onHoverDistrict(null)} onFocus={()=>onHoverDistrict(name)} onBlur={()=>onHoverDistrict(null)} onClick={()=>onSelectDistrict(name)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelectDistrict(name);}}}><title>{name} District</title></path>;
+        return <path key={feature.id} d={districtPath(feature,bounds)} fill={selected?'#0f9f75':hovered?'#9bdcf4':'#d9f1e8'} fillOpacity={selected ? 0.92 : hovered ? 0.82 : 0.88} stroke={selected?'#ffffff':hovered?'#58bce9':'#83b5a5'} strokeWidth={selected?2.1:1.15} strokeLinejoin="round" tabIndex={0} role="button" aria-label={name+' district'} aria-pressed={selected} onMouseEnter={()=>onHoverDistrict(name)} onMouseLeave={()=>onHoverDistrict(null)} onFocus={()=>onHoverDistrict(name)} onBlur={()=>onHoverDistrict(null)} onClick={()=>onSelectDistrict(name)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelectDistrict(name);}}}><title>{name} District</title></path>;
       })}
     </g>
-    {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#f59e0b':isOrigin?'#e2e8f0':'#eab308'} stroke="#0b1118" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#f8fafc" paintOrder="stroke" stroke="#101821" strokeWidth="2">{place.name}</text></g>;})}
+    {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#0f9f75':isOrigin?'#58bce9':'#72bfa5'} stroke="#ffffff" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#163b50" paintOrder="stroke" stroke="#ffffff" strokeWidth="2">{place.name}</text></g>;})}
     </g>
     <text x="20" y="450" fontSize="8" fill="#9aa8b5">Source: Government of Sierra Leone / OCHA COD-AB SLE v02 · CC BY-IGO</text>
   </svg>;
@@ -207,7 +208,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       sdk.accessToken = token;
       const created = new sdk.Map({
         container: host.current,
-        style: 'mapbox://styles/mapbox/dark-v11',
+        style: 'mapbox://styles/mapbox/light-v11',
         center: [-11.8, 8.45],
         zoom: 5.1,
         minZoom: 4.6,
@@ -268,7 +269,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
             type: 'symbol',
             source: 'mm-sl-districts',
             layout: { 'text-field':['get','district_name'], 'text-font':['Open Sans Semibold','Arial Unicode MS Regular'], 'text-size':['interpolate',['linear'],['zoom'],4,8,7,11], 'text-allow-overlap':false },
-            paint: { 'text-color':'#f8fafc', 'text-halo-color':'#0b1721', 'text-halo-width':1.3 },
+            paint: { 'text-color':'#163b50', 'text-halo-color':'#ffffff', 'text-halo-width':1.3 },
           });
           created.on('mousemove','mm-sl-district-fill',event=>{
             const name=event.features?.[0]?.properties?.district_name;
