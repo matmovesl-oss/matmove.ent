@@ -219,7 +219,8 @@ test('MatMove public landing uses green, sky blue and white and lets each nation
  assert.match(landing,/#58bce9/);
  assert.match(map,/mapbox:\/\/styles\/mapbox\/light-v11/);
  assert.match(map,/Bo → Kenema|BO → KENEMA/);
- assert.equal((map.match(/vehicle: 'car'/g)||[]).length,5,'All five animated national showcase routes should use a car marker.');
+ const routePresets=map.slice(map.indexOf('export const SIERRA_LEONE_ROUTE_PRESETS'),map.indexOf('const vehicleGlyphs'));
+ assert.equal((routePresets.match(/vehicle: 'car'/g)||[]).length,5,'All five animated national showcase routes should use a car marker.');
  assert.match(styles,/MatMove public landing refresh: green, sky blue and white brand system/);
 });
 
