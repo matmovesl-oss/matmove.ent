@@ -33,3 +33,12 @@ test('merchant complete order history escapes the merchant dashboard stacking co
  assert.match(source,/createPortal\(merchantOrdersWorkspace,document\.body\)/);
  assert.match(source,/mm-history-fullscreen fixed inset-0 z-\[10000\]/);
 });
+
+test('transaction receipt opens in a document-level portal above the all-transactions screen',async()=>{
+ const modal=await readFile(new URL('../src/components/TransactionModal.tsx',import.meta.url),'utf8');
+ assert.match(modal,/import \{ createPortal \} from 'react-dom'/);
+ assert.match(modal,/createPortal\([\s\S]*document\.body\)/);
+ assert.match(modal,/z-\[2147483001\]/);
+ assert.match(modal,/Share PDF receipt/);
+ assert.match(modal,/Close details/);
+});

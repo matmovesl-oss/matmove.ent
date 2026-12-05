@@ -548,9 +548,7 @@ function CustomerWorkspaceLoading({label='Preparing your MatMove workspace…',f
     <section role="status" aria-live="polite" aria-label="Syncing MatMove" className={fullScreen ? "relative grid min-h-[100dvh] place-items-center overflow-hidden bg-[linear-gradient(145deg,#f3faf8_0%,#edf6fc_55%,#f8fbff_100%)] px-5 py-10" : "mx-auto max-w-6xl px-4 py-8"}>
       {fullScreen && <><div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-emerald-200/55 blur-3xl"/><div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-sky-200/60 blur-3xl"/></>}
       <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-white/90 bg-white/65 p-7 text-center shadow-[0_24px_75px_rgba(16,50,83,.13)] backdrop-blur-2xl sm:p-9">
-        <div className="mx-auto grid h-16 w-16 place-items-center rounded-[1.35rem] border border-white bg-gradient-to-br from-emerald-50 to-sky-100 shadow-[0_10px_28px_rgba(16,90,100,.12)]">
-          <span className="h-8 w-8 motion-safe:animate-spin rounded-full border-[3px] border-emerald-700/20 border-t-emerald-700 border-r-sky-600"/>
-        </div>
+        <div className="mm-sync-morph" aria-hidden="true"><img src="/logo.jpg" alt=""/></div>
         <p className="mt-6 text-[10px] font-black uppercase tracking-[.22em] text-emerald-800">MatMove · Your everyday, connected</p>
         <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#102d49] sm:text-2xl">Syncing your MatMove experience</h2>
         <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-slate-600">{label}</p>

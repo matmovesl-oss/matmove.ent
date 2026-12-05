@@ -1829,3 +1829,134 @@ button:not(:disabled):active { transform: scale(.985); }
   .mm-geospatial-landing *::before,
   .mm-geospatial-landing *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* MatMove landing: full-screen, horizontal feature slides with readable contrast. */
+.mm-geospatial-landing { height:100dvh !important; min-height:0 !important; overflow:hidden !important; color:#16364b !important; }
+.mm-geospatial-landing .mm-landing-header { position:absolute !important; inset:0 0 auto !important; width:100% !important; max-width:none !important; min-height:4.5rem !important; padding-inline:clamp(1rem,4vw,3.5rem) !important; }
+.mm-geospatial-landing .mm-landing-slides {
+  display:flex !important; flex:1 1 auto; width:100%; height:calc(100dvh - 4.5rem); margin-top:4.5rem;
+  overflow-x:auto !important; overflow-y:hidden !important; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y;
+}
+.mm-geospatial-landing .mm-landing-slides::-webkit-scrollbar { display:none; }
+.mm-geospatial-landing .mm-landing-slides > section,
+.mm-geospatial-landing .mm-landing-slides > footer {
+  box-sizing:border-box; flex:0 0 100%; width:100%; max-width:none; height:100%; min-height:0; max-height:100%;
+  margin:0 !important; padding:clamp(.8rem,2.5vh,1.6rem) clamp(1rem,3.5vw,3rem) !important;
+  overflow:hidden !important; scroll-snap-align:start; scroll-snap-stop:always;
+}
+.mm-geospatial-landing .mm-landing-slides > section > div { width:100%; max-width:100%; }
+.mm-geospatial-landing .mm-geo-hero { display:grid !important; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); align-items:center; gap:clamp(.8rem,2vw,2rem); }
+.mm-geospatial-landing .mm-geo-hero-copy h1 { color:#16364b !important; font-size:clamp(2rem,4.2vw,4.2rem) !important; line-height:1.02 !important; }
+.mm-geospatial-landing .mm-geo-hero-copy > p:not(:first-child) { color:#526c7e !important; }
+.mm-geospatial-landing .mm-geo-hero-copy button { color:#ffffff !important; }
+.mm-geospatial-landing .mm-geo-map-shell { max-height:calc(100dvh - 9rem); }
+.mm-geospatial-landing .mm-geo-how,
+.mm-geospatial-landing .mm-geo-destinations,
+.mm-geospatial-landing .mm-geo-join,
+.mm-geospatial-landing #install-matmove,
+.mm-geospatial-landing .mm-landing-slides > section:last-of-type { justify-content:center; }
+.mm-geospatial-landing .mm-geo-how > div,
+.mm-geospatial-landing .mm-geo-destinations > div,
+.mm-geospatial-landing .mm-geo-join { max-width:1100px !important; margin-inline:auto !important; }
+.mm-geospatial-landing .mm-geo-how h2,
+.mm-geospatial-landing .mm-geo-destinations h2,
+.mm-geospatial-landing #install-matmove h2,
+.mm-geospatial-landing .mm-landing-slides > section:last-of-type h2 { color:#16364b !important; }
+.mm-geospatial-landing .mm-geo-how p,
+.mm-geospatial-landing .mm-geo-destinations p,
+.mm-geospatial-landing #install-matmove p,
+.mm-geospatial-landing #install-matmove li { color:#526c7e !important; }
+.mm-geospatial-landing .mm-geo-join-card { min-width:0; }
+.mm-geospatial-landing #install-matmove { padding-block:clamp(.5rem,2vh,1.2rem) !important; }
+.mm-geospatial-landing #install-matmove > div:first-child { margin-bottom:.6rem !important; }
+.mm-geospatial-landing #install-matmove article { padding:clamp(.7rem,1.6vh,1.2rem) !important; }
+.mm-geospatial-landing #install-matmove ol { margin-top:.6rem !important; }
+.mm-geospatial-landing .mm-landing-slides > footer { display:flex; flex-direction:column; justify-content:center; gap:2rem; background:#f7fcfa; }
+.mm-geospatial-landing .mm-landing-slide-controls {
+  position:fixed; z-index:60; left:50%; bottom:max(.75rem,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  display:flex; align-items:center; gap:.75rem; padding:.4rem .55rem; border:1px solid rgba(180,216,207,.85);
+  border-radius:999px; background:rgba(255,255,255,.92); color:#31576a; box-shadow:0 8px 28px rgba(20,70,90,.12); backdrop-filter:blur(16px);
+  font-size:11px; font-weight:800; white-space:nowrap;
+}
+.mm-geospatial-landing .mm-landing-slide-controls button { display:grid; place-items:center; width:2.2rem; height:2.2rem; border-radius:999px; color:#087b5a; background:#eaf8f3; }
+.mm-geospatial-landing .mm-landing-slide-controls button:hover { background:#d7f1e7; }
+@media (max-width:760px) {
+  .mm-geospatial-landing .mm-landing-slides > section,
+  .mm-geospatial-landing .mm-landing-slides > footer { padding: .75rem 1rem 3.7rem !important; }
+  .mm-geospatial-landing .mm-geo-hero { grid-template-columns:minmax(0,1fr); gap:.65rem; align-content:center; }
+  .mm-geospatial-landing .mm-geo-hero-copy { min-width:0; }
+  .mm-geospatial-landing .mm-geo-hero-copy h1 { font-size:clamp(1.8rem,8vw,2.7rem) !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy > p:not(:first-child) { margin-top:.7rem !important; font-size:.82rem !important; line-height:1.4 !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy .mm-landing-reveal { margin-top:.65rem !important; }
+  .mm-geospatial-landing .mm-geo-map-shell { max-height:42vh; min-height:0; }
+  .mm-geospatial-landing .mm-geo-how > div:first-child,
+  .mm-geospatial-landing .mm-geo-destinations > div:first-child { margin-bottom:.65rem !important; }
+  .mm-geospatial-landing .mm-geo-how h2,
+  .mm-geospatial-landing .mm-geo-destinations h2,
+  .mm-geospatial-landing #install-matmove h2 { font-size:1.35rem !important; line-height:1.15 !important; }
+  .mm-geospatial-landing .mm-geo-how .grid,
+  .mm-geospatial-landing .mm-geo-destinations .grid { gap:.5rem !important; }
+  .mm-geospatial-landing .mm-geo-step,
+  .mm-geospatial-landing .mm-geo-destination { padding:.7rem !important; }
+  .mm-geospatial-landing .mm-geo-join { gap:.6rem !important; }
+  .mm-geospatial-landing .mm-geo-join-card { padding:1rem !important; }
+  .mm-geospatial-landing .mm-geo-join-card h2 { font-size:1.1rem !important; }
+  .mm-geospatial-landing #install-matmove .grid { gap:.6rem !important; }
+  .mm-geospatial-landing #install-matmove article { padding:.75rem !important; }
+  .mm-geospatial-landing #install-matmove .grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .mm-geospatial-landing #install-matmove article ol { display:block !important; margin-top:.4rem !important; font-size:9px !important; line-height:1.25 !important; }
+  .mm-geospatial-landing #install-matmove article ol li { gap:.35rem !important; margin-top:.35rem !important; }
+  .mm-geospatial-landing .mm-landing-slide-controls { bottom:max(.6rem,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-geospatial-landing .mm-landing-slides { scroll-behavior:auto !important; }
+  .mm-geospatial-landing .mm-landing-slide-controls button { transition:none !important; }
+}
+
+
+/* MatMove Home: swipe-first dashboard panels, with the app navigation kept separate. */
+.mm-home-carousel { min-height:0 !important; }
+.mm-home-slides { display:flex; width:100%; height:100%; gap:0; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scroll-behavior:smooth; overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
+.mm-home-slides::-webkit-scrollbar { display:none; }
+.mm-home-slide { box-sizing:border-box; flex:0 0 100%; width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; scroll-snap-align:start; scroll-snap-stop:always; display:flex; flex-direction:column; justify-content:center; gap:.9rem; padding:.35rem .1rem .75rem; }
+.mm-home-overview header { flex:0 0 auto; }
+.mm-home-swipe-hint { flex:0 0 auto; margin-top:-.35rem; }
+.mm-home-overview .mm-glass-hero { flex:1 1 auto; min-height:0; padding:clamp(1rem,3vh,2rem) !important; display:flex; align-items:center; }
+.mm-home-overview .mm-glass-hero h2 { font-size:clamp(1.45rem,4vw,2.4rem) !important; line-height:1.08 !important; margin-top:.8rem !important; }
+.mm-home-overview .mm-glass-hero p { margin-top:.6rem !important; }
+.mm-home-overview .mm-glass-hero .relative.max-w-xl { max-width:34rem; }
+.mm-home-feed { justify-content:center; }
+.mm-home-feed > section { width:100%; max-height:100%; overflow:hidden; }
+.mm-home-feed .mm-glass-announcements { max-height:100%; overflow:hidden; }
+.mm-home-feed .mm-glass-announcement-card { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); max-height:12rem; }
+.mm-home-feed .mm-glass-announcement-card > div:first-child { min-height:0; height:100%; border:0; }
+.mm-home-feed .mm-glass-announcement-card > div:first-child svg { height:100%; max-height:12rem; }
+.mm-home-feed .mm-glass-announcement-card > div:last-child { min-width:0; overflow:hidden; padding:.8rem; }
+.mm-home-feed .mm-glass-announcement-card > div:last-child p { overflow:hidden; }
+.mm-home-services > div:first-child { flex:0 0 auto; }
+.mm-home-service-grid { min-height:0; }
+.mm-home-service-grid > button { min-height:0 !important; height:clamp(7rem,19vh,10rem); padding:clamp(.6rem,1.5vh,1rem) !important; }
+.mm-home-service-grid > button > span:first-child { height:2.8rem; width:3.2rem; margin-bottom:.45rem; }
+.mm-home-service-grid > button img { height:2.5rem; width:2.8rem; }
+.mm-home-tools { align-content:center; }
+.mm-home-tools > button { min-height:5.5rem !important; }
+@media (max-width:420px) {
+  .mm-home-carousel { padding-inline:.7rem !important; }
+  .mm-home-slide { gap:.65rem; }
+  .mm-home-overview .mm-glass-hero { border-radius:1.45rem !important; }
+  .mm-home-overview .mm-glass-hero h2 { font-size:1.55rem !important; }
+  .mm-home-feed .mm-glass-announcement-card { grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); max-height:10rem; }
+  .mm-home-feed .mm-glass-announcement-card > div:first-child svg { max-height:10rem; }
+}
+@media (prefers-reduced-motion:reduce) { .mm-home-slides { scroll-behavior:auto !important; } }
+
+/* MatMove glass morph loading mark — no generic spinner. */
+.mm-sync-morph { position:relative; display:grid; place-items:center; width:5.2rem; height:5.2rem; margin:auto; border:1px solid rgba(255,255,255,.95); border-radius:1.65rem; background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(224,246,242,.72)); box-shadow:0 14px 38px rgba(16,90,100,.13),inset 0 1px 0 #fff; backdrop-filter:blur(18px); animation:mm-glass-morph 3.2s ease-in-out infinite; }
+.mm-sync-morph img { width:3.4rem; height:3.4rem; object-fit:contain; border-radius:.8rem; }
+.mm-sync-morph::before,.mm-sync-morph::after { content:""; position:absolute; inset:-.42rem; border:1px solid rgba(15,159,117,.28); border-radius:1.9rem; animation:mm-sync-orbit 2.8s ease-in-out infinite; }
+.mm-sync-morph::after { inset:-.78rem; border-color:rgba(88,188,233,.24); animation-delay:-1.4s; }
+@keyframes mm-glass-morph { 0%,100% { border-radius:1.65rem; transform:rotate(-3deg) scale(.96); } 50% { border-radius:50%; transform:rotate(3deg) scale(1.04); } }
+@keyframes mm-sync-orbit { 0%,100% { transform:scale(.92) rotate(0deg); opacity:.35; } 50% { transform:scale(1.06) rotate(18deg); opacity:.9; } }
+@media (prefers-reduced-motion:reduce) { .mm-sync-morph,.mm-sync-morph::before,.mm-sync-morph::after { animation:none !important; } }

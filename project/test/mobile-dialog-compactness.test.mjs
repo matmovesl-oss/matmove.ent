@@ -16,7 +16,7 @@ test('receipt and payout dialogs keep close controls compact at narrow mobile wi
   assert.match(receipt, /h-10 w-10 shrink-0 items-center justify-center/);
   assert.match(receipt, /max-h-\[calc\(100dvh-1rem\)\].*overscroll-contain/);
   assert.match(topup, /h-10 w-10 shrink-0 items-center justify-center/);
-  assert.ok(getPaid.includes('max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain'));
+  assert.ok(getPaid.includes('max-h-[calc(100dvh-6rem-env(safe-area-inset-bottom))] w-full max-w-lg overflow-y-auto overscroll-contain'));
   assert.match(getPaid, /event.target === event.currentTarget/);
   assert.match(getPaid, /event.key === 'Escape'/);
   assert.match(getPaid, /document.body.style.overflow = 'hidden'/);

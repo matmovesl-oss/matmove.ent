@@ -163,10 +163,12 @@ test('Account Services entry is compact and the Services directory uses separate
 
 test('Get Paid keeps receiving details private in-app and uses the direct provider link only', async () => {
   const panel = await readFile('src/components/ReceiveMoneyPanel.tsx', 'utf8');
-  assert.match(panel, /currency: 'SLE' as const/);
-  assert.match(panel, /currency: 'USD' as const/);
-  assert.match(panel, /receiving account/);
-  assert.match(panel, /Only share the receiving details—not your MatMove sign-in or passcode/);
+  assert.match(panel, /Your MatMove payment link/);
+  assert.match(panel, /SLE payment link/);
+  assert.match(panel, /Copy link/);
+  assert.match(panel, /Share link/);
+  assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
+  assert.doesNotMatch(panel, /monime_account_id|usdWallet|receiving account|Copy account ID/);
   assert.match(panel, /https:\/\/pay\.monime\.io/);
   assert.match(panel, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(panel, /setTimeout\(\(\) => setCopiedLabel\(''\), 1000\)/);

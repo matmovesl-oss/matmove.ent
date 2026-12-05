@@ -236,3 +236,17 @@ test('driver dispatch monitoring remains mounted off the radar screen and alerts
  assert.doesNotMatch(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading/);
  assert.match(driver,/\}, \[isOnline, profile\?\.id, requestsRetry\]\)/);
 });
+
+test('customer Home is a compact horizontal swipe dashboard with role-aware slides',async()=>{
+ const home=await read('../src/components/CustomerHome.tsx');
+ const css=await read('../src/index.css');
+ assert.match(home,/mm-home-slides/);
+ assert.match(home,/mm-home-overview/);
+ assert.match(home,/mm-home-feed/);
+ assert.match(home,/mm-home-services/);
+ assert.match(home,/mm-home-tools/);
+ assert.match(css,/\.mm-home-slides[\s\S]*scroll-snap-type:x mandatory/);
+ assert.match(css,/overflow-x:auto; overflow-y:hidden/);
+ assert.match(home,/merchantServices/);
+ assert.match(home,/CustomerHomePosts userId=\{profile\.id\}/);
+});
