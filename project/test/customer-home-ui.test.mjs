@@ -218,7 +218,7 @@ test('MatMove public landing uses green, sky blue and white and lets each nation
  assert.match(landing,/#0f9f75/);
  assert.match(landing,/#58bce9/);
  assert.match(map,/mapbox:\/\/styles\/mapbox\/light-v11/);
- assert.match(map,/Bo → Kenema|BO → KENEMA/);
+ assert.match(map,/Bo → Kenema|BO → KENEMA/);\n assert.equal((map.match(/vehicle: 'car'/g)||[]).length,5,'All five animated national showcase routes should use a car marker.');
  assert.match(styles,/MatMove public landing refresh: green, sky blue and white brand system/);
 });
 

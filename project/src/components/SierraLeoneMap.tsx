@@ -25,10 +25,10 @@ const places: Place[] = [
 
 export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
   { label: 'FREETOWN → BO', from: 'Freetown', to: 'Bo', vehicle: 'car', detail: 'A long-distance road route from the Western Area to Bo' },
-  { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'van', detail: 'A northern road connection to Bombali District' },
+  { label: 'FREETOWN → MAKENI', from: 'Freetown', to: 'Makeni', vehicle: 'car', detail: 'A northern road connection to Bombali District' },
   { label: 'FREETOWN → KENEMA', from: 'Freetown', to: 'Kenema', vehicle: 'car', detail: 'An eastern road journey to Kenema District' },
-  { label: 'BO → KENEMA', from: 'Bo', to: 'Kenema', vehicle: 'keke', detail: 'A regional road route between Bo and Kenema' },
-  { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'van', detail: 'A road route from Makeni toward Kono District and Koidu' },
+  { label: 'BO → KENEMA', from: 'Bo', to: 'Kenema', vehicle: 'car', detail: 'A regional road route between Bo and Kenema' },
+  { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'car', detail: 'A road route from Makeni toward Kono District and Koidu' },
 ];
 
 const vehicleGlyphs: Record<RoutePreset['vehicle'], string> = {
