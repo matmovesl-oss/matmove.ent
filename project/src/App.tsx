@@ -510,7 +510,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
             <DriverDashboard
               profile={profile}
               wallet={wallet}
-              activeSection={activeSection === 'ride' || activeSection === 'home' || activeSection === 'services' ? 'home' : activeSection}
+              activeSection={activeSection === 'ride' ? 'home' : activeSection}
               isWorkspaceVisible={activeSection === 'ride' || activeSection === 'wallet'}
               onOpenRequests={() => setActiveSection('ride')}
               resumeTripId={resumeTripId}
