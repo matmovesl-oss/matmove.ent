@@ -90,11 +90,13 @@ test('Trips is the only customer location for unfinished requests and reopens th
  assert.match(hook,/const data = exact \|\| withCash\.find/);
  assert.match(hook,/readSavedActiveBooking\(userId\)/);
 });
-test('Driver keeps assigned unfinished rides recoverable while offline but hides unassigned radar requests',async()=>{
+test('Driver keeps assigned rides recoverable offline and monitors eligible unassigned requests across workspace sections',async()=>{
  const driver=await read('../src/pages/DriverDashboard.tsx');
- assert.match(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading\(false\); setRequestsError\(''\); return; \}/);
+ assert.match(driver,/if \(!profile\?\.id\) return;/);
  assert.match(driver,/item\.driver_id===profile\.id\|\|\(isOnline&&!item\.driver_id/);
- assert.doesNotMatch(driver,/if \(!isOnline \|\| activeSection !== 'home'\) \{ setActiveRequests\(\[\]\)/);
+ assert.match(driver,/const pendingDispatchRequests=activeRequests\.filter/);
+ assert.match(driver,/requestAlertVisible=pendingDispatchRequests\.length>0/);
+ assert.doesNotMatch(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading\(false\); setRequestsError\(''\); return; \}/);
 });
 
 test('Rider uses the Merchant one-sheet sequence: location selection first, vehicle/fare panel second',async()=>{
