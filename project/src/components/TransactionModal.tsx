@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { shareTransactionReceiptPdf } from '@/lib/pdfReceipt';
 import {
   X,
@@ -111,8 +112,8 @@ export function TransactionModal({
 
   const reference = tx.id || tx.reference;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-2 backdrop-blur-sm sm:p-4" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return createPortal((
+    <div className="fixed inset-0 z-[2147483001] flex items-center justify-center bg-slate-900/60 p-2 backdrop-blur-sm sm:p-4" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         role="dialog"
         aria-modal="true"
@@ -247,5 +248,5 @@ export function TransactionModal({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
