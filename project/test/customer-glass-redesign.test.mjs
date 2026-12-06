@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+const wallet = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
 const home = await readFile(new URL('../src/components/CustomerHome.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const merchant = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
@@ -74,4 +75,23 @@ test('merchant workspace roots participate in the shared glass system', () => {
   assert.match(merchant, /mm-merchant-workspace/);
   assert.match(css, /\.portal-shell \.mm-merchant-workspace/);
   assert.match(css, /--mm-glass-depth-hover/);
+});
+
+
+test('wallet balances use a responsive touch carousel with snap navigation and an animated active pagination dot',()=>{
+  assert.match(wallet,/mm-wallet-rail/);
+  assert.match(wallet,/aria-roledescription="carousel"/);
+  assert.match(wallet,/scrollTo\(\{left: el\.clientWidth \* next/);
+  assert.match(wallet,/requestAnimationFrame/);
+  assert.match(wallet,/mm-wallet-pagination/);
+  assert.match(wallet,/mm-wallet-dot/);
+  assert.match(css,/\.mm-wallet-rail[\s\S]*scroll-snap-type:x mandatory/);
+  assert.match(css,/\.mm-wallet-dot\.is-active[\s\S]*width:23px/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.match(wallet,/monime_account_id/);
+  assert.match(wallet,/createUsd\(\)/);
+  assert.match(wallet,/sleWallet/);
+  assert.match(wallet,/usdWallet/);
+  assert.doesNotMatch(wallet,/Choose wallet/);
+  assert.doesNotMatch(wallet,/border border-slate-200/);
 });
