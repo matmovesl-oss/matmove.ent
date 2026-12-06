@@ -1960,3 +1960,84 @@ button:not(:disabled):active { transform: scale(.985); }
 @keyframes mm-glass-morph { 0%,100% { border-radius:1.65rem; transform:rotate(-3deg) scale(.96); } 50% { border-radius:50%; transform:rotate(3deg) scale(1.04); } }
 @keyframes mm-sync-orbit { 0%,100% { transform:scale(.92) rotate(0deg); opacity:.35; } 50% { transform:scale(1.06) rotate(18deg); opacity:.9; } }
 @media (prefers-reduced-motion:reduce) { .mm-sync-morph,.mm-sync-morph::before,.mm-sync-morph::after { animation:none !important; } }
+
+
+/* MatMove landing and Home usability corrections: visible wordmark, unclipped map, clear swipe navigation. */
+.mm-geospatial-landing .mm-landing-logo { width:clamp(112px,15vw,148px) !important; height:46px !important; max-width:none !important; object-fit:contain !important; object-position:left center !important; }
+.mm-geospatial-landing .mm-landing-brand { flex:0 0 auto !important; min-width:112px !important; }
+.mm-geospatial-landing .mm-landing-slides > section .text-white { color:#16364b !important; }
+.mm-geospatial-landing .mm-landing-slides > section button.text-white,
+.mm-geospatial-landing .mm-landing-slides > section button .text-white { color:#ffffff !important; }
+.mm-geospatial-landing .mm-landing-slides > section .text-slate-300,
+.mm-geospatial-landing .mm-landing-slides > section .text-slate-400 { color:#526c7e !important; }
+.mm-geospatial-landing .mm-geo-map-shell { max-height:none !important; }
+.mm-geospatial-landing .mm-sierra-map-canvas { height:390px; min-height:0 !important; overflow:hidden; }
+.mm-geospatial-landing .mm-sierra-map-host { height:100% !important; min-height:0 !important; }
+.mm-geospatial-landing .mm-sierra-map-fallback-wrap { height:100%; min-height:0 !important; }
+.mm-geospatial-landing .mm-sierra-fallback-svg { height:100%; min-height:0 !important; max-height:none !important; }
+.mm-geospatial-landing .mm-geo-service-select { display:flex !important; flex-wrap:nowrap !important; gap:.5rem !important; overflow-x:auto; padding:2px 1px 5px; scrollbar-width:none; }
+.mm-geospatial-landing .mm-geo-service-select::-webkit-scrollbar { display:none; }
+.mm-geospatial-landing .mm-geo-service-select .mm-geo-service-card { flex:0 0 8.5rem; min-height:58px; padding:8px 10px; }
+.mm-geospatial-landing .mm-landing-slide-controls { gap:.55rem; }
+.mm-geospatial-landing .mm-landing-slide-controls > span { font-size:10px; }
+.mm-geospatial-landing .mm-landing-slide-controls button:disabled { opacity:.35; cursor:not-allowed; }
+.mm-geospatial-landing .mm-landing-slide-controls .mm-landing-slide-dots button { width:6px !important; height:6px !important; min-width:6px; padding:0 !important; border-radius:999px; background:#bfd8d1 !important; transition:width 220ms ease,background 220ms ease; }
+.mm-geospatial-landing .mm-landing-slide-controls .mm-landing-slide-dots button.is-active { width:18px !important; background:#0f9f75 !important; }
+.mm-landing-slide-dots { display:flex; align-items:center; justify-content:center; gap:4px; max-width:min(34vw,180px); overflow:hidden; }
+.mm-landing-slide-count { color:#31576a; font-variant-numeric:tabular-nums; }
+@media (max-width:760px) {
+  .mm-geospatial-landing .mm-landing-logo { width:clamp(108px,31vw,132px) !important; height:42px !important; }
+  .mm-geospatial-landing .mm-landing-brand { min-width:108px !important; }
+  .mm-geospatial-landing .mm-sierra-map-canvas { height:230px; }
+  .mm-geospatial-landing .mm-geo-map-topline h2 { font-size:14px !important; line-height:1.25 !important; }
+  .mm-geospatial-landing .mm-geo-map-topline > span { font-size:8px !important; }
+  .mm-geospatial-landing .mm-geo-map-shell { padding:7px !important; }
+  .mm-geospatial-landing .mm-geo-map-shell > .mb-2 { margin-bottom:4px !important; }
+  .mm-geospatial-landing .mm-geo-map-shell > .mt-3 { margin-top:6px !important; padding:7px !important; }
+  .mm-geospatial-landing .mm-geo-map-shell > .mt-3 p { font-size:9px !important; line-height:1.25 !important; }
+  .mm-geospatial-landing .mm-geo-map-panel { min-height:0; }
+  .mm-geospatial-landing .mm-geo-hero { gap:.45rem !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy h1 { font-size:clamp(1.7rem,7.2vw,2.35rem) !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy > p:not(:first-child) { margin-top:.45rem !important; font-size:.78rem !important; line-height:1.35 !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy .mm-landing-reveal { margin-top:.5rem !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy .mm-landing-reveal-4 { margin-top:.5rem !important; }
+  .mm-geospatial-landing .mm-geo-hero-copy button { min-height:38px !important; padding-inline:12px !important; font-size:11px !important; }
+  .mm-geospatial-landing .mm-landing-slide-controls { gap:.35rem; padding:.3rem .4rem; }
+  .mm-geospatial-landing .mm-landing-slide-controls button { width:1.9rem; height:1.9rem; }
+  .mm-geospatial-landing .mm-landing-slide-controls .mm-landing-slide-dots button { width:5px !important; height:5px !important; min-width:5px; }
+  .mm-geospatial-landing .mm-landing-slide-controls .mm-landing-slide-dots button.is-active { width:15px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-landing-slide-dots button { transition:none !important; }
+}
+
+/* The map vehicle is a visible MatMove vehicle illustration, not a tiny location dot. */
+.mm-sl-route-vehicle { width:78px !important; height:54px !important; display:flex !important; align-items:center; justify-content:center; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.mm-sl-route-vehicle-core { display:flex !important; align-items:center; justify-content:center; width:100% !important; height:100% !important; color:inherit; }
+.mm-sl-route-vehicle-core img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 5px 5px rgba(10,40,50,.35)); }
+.mm-sl-route-vehicle[data-vehicle="okada"] { width:66px !important; height:56px !important; }
+.mm-sl-fallback-vehicle { filter:drop-shadow(0 4px 4px rgba(9,50,48,.35)); }
+
+/* Home dashboard: persistent, role-neutral swipe affordance and animated panel entry. */
+.mm-home-carousel { position:relative; }
+.mm-home-slides { height:calc(100% - 2.65rem); }
+.mm-home-slide.is-active { animation:mm-home-panel-enter 420ms cubic-bezier(.18,.78,.22,1) both; }
+.mm-home-swipe-hint { border-color:#cdeee2 !important; background:rgba(255,255,255,.94) !important; color:#087b5a !important; box-shadow:0 6px 18px rgba(16,90,78,.08); }
+.mm-home-swipe-arrow { animation:mm-home-swipe-nudge 1.6s ease-in-out infinite; }
+.mm-home-pagination { position:absolute; z-index:20; left:50%; bottom:.15rem; display:flex; align-items:center; gap:.65rem; transform:translateX(-50%); border:1px solid rgba(203,225,220,.95); border-radius:999px; padding:.3rem .45rem; color:#466273; background:rgba(255,255,255,.94); box-shadow:0 8px 24px rgba(22,65,78,.1); backdrop-filter:blur(16px); font-size:10px; font-weight:800; }
+.mm-home-pagination > button { display:grid; width:1.9rem; height:1.9rem; place-items:center; border-radius:999px; color:#087b5a; background:#eaf8f3; }
+.mm-home-pagination > button:disabled { opacity:.3; cursor:not-allowed; }
+.mm-home-pagination-dots { display:flex; align-items:center; gap:5px; }
+.mm-home-pagination-dots button { width:6px; height:6px; padding:0; border-radius:999px; background:#c8d9d7; transition:width 220ms ease,background 220ms ease; }
+.mm-home-pagination-dots button.is-active { width:17px; background:#0f9f75; }
+@keyframes mm-home-panel-enter { from { opacity:.76; transform:translate3d(14px,0,0) scale(.995); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@keyframes mm-home-swipe-nudge { 0%,100% { transform:translateX(0); opacity:.7; } 50% { transform:translateX(4px); opacity:1; } }
+@media (max-width:420px) {
+  .mm-home-pagination { gap:.45rem; bottom:.05rem; }
+  .mm-home-pagination > button { width:1.75rem; height:1.75rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-home-slide.is-active,.mm-home-swipe-arrow { animation:none !important; }
+  .mm-home-pagination-dots button { transition:none !important; }
+}
+.mm-trip-receipt-scroll-cue { scroll-margin-top:1rem; }
