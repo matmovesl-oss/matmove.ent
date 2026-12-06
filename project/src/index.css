@@ -2580,3 +2580,34 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion:reduce) {
   .mm-wallet-dot::before,.mm-home-pagination-dots button::before {transition:none !important;}
 }
+
+ 
+/* Wallet page selectors are compact visually but retain a comfortable 32px hit target on every device. */
+.mm-wallet-dot {
+  position:relative;
+  display:grid;
+  width:32px;
+  height:32px;
+  min-width:32px;
+  place-items:center;
+  padding:0;
+  background:transparent;
+  border:0;
+}
+.mm-wallet-dot::before {
+  content:"";
+  display:block;
+  width:7px;
+  height:7px;
+  border-radius:999px;
+  background:rgba(91,125,139,.34);
+  transition:width 240ms ease,background-color 240ms ease,box-shadow 240ms ease;
+}
+.mm-wallet-dot.is-active::before {
+  width:23px;
+  background:#0f9f75;
+  box-shadow:0 0 0 3px rgba(15,159,117,.1),0 0 12px rgba(15,159,117,.28);
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-wallet-dot::before {transition:none !important;}
+}
