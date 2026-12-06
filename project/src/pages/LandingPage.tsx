@@ -60,9 +60,10 @@ export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
  const [journey,setJourney]=useState(0);
- const vehicleTrackRef=useRef<HTMLDivElement>(null);
- const landingContentRef=useRef<HTMLDivElement>(null);
+ const slidesRef=useRef<HTMLDivElement>(null);
+ const [activeSlide,setActiveSlide]=useState(0);
  const [activeVehicle,setActiveVehicle]=useState(0);
+ const selectedVehicle=vehicleShowcase[activeVehicle];
  const [activeService,setActiveService]=useState<'Rides'|'Delivery'|'Cargo'|'Travel'>('Rides');
  const [selectedCompetitionId,setSelectedCompetitionId]=useState<string|null>(null);
  const [sportsCompetitions,setSportsCompetitions]=useState<PublicCompetition[]>([]);
@@ -140,30 +141,34 @@ export function LandingPage(){
   }catch{/* The existing booking form still opens with its normal default. */}
   navigate(session ? `${customerPath(session)}?section=ride` : '/login?next=ride');
  };
+ const openShop=()=>navigate(session ? customerPath(session) : '/login');
+ const slidesCount=7;
  useEffect(()=>{
-  const track=vehicleTrackRef.current;
+  const track=slidesRef.current;
   if(!track)return;
   let frame=0;
   const updateActive=()=>{
    if(frame)cancelAnimationFrame(frame);
    frame=requestAnimationFrame(()=>{
-    const next=Math.max(0,Math.min(vehicleShowcase.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
-    setActiveVehicle(current=>current===next?current:next);
+    const next=Math.max(0,Math.min(slidesCount-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+    setActiveSlide(current=>current===next?current:next);
     frame=0;
    });
   };
   track.addEventListener('scroll',updateActive,{passive:true});
-  return()=>{track.removeEventListener('scroll',updateActive);if(frame)cancelAnimationFrame(frame);};
+  window.addEventListener('resize',updateActive);
+  return()=>{track.removeEventListener('scroll',updateActive);window.removeEventListener('resize',updateActive);if(frame)cancelAnimationFrame(frame);};
  },[]);
- const goToVehicle=(index:number)=>{
-  const track=vehicleTrackRef.current;
+ const goToSlide=(index:number)=>{
+  const track=slidesRef.current;
   if(!track)return;
-  const next=Math.max(0,Math.min(vehicleShowcase.length-1,index));
+  const next=Math.max(0,Math.min(slidesCount-1,index));
   track.scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  setActiveVehicle(next);
+  setActiveSlide(next);
  };
+ const goToVehicle=(index:number)=>setActiveVehicle(Math.max(0,Math.min(vehicleShowcase.length-1,index)));
  useEffect(()=>{
-  const root=landingContentRef.current;
+  const root=slidesRef.current;
   if(!root)return;
   const targets=Array.from(root.querySelectorAll<HTMLElement>('[data-mm-reveal]'));
   const revealAll=()=>targets.forEach(element=>element.classList.add('is-visible'));
@@ -178,162 +183,126 @@ export function LandingPage(){
      observer.unobserve(entry.target);
     }
    });
-  },{threshold:0.12,rootMargin:'0px 0px -7% 0px'});
+  },{root,threshold:0.12});
   targets.forEach(element=>observer.observe(element));
   return()=>observer.disconnect();
  },[]);
- return <main className="mm-landing-motion mm-geospatial-landing relative min-h-[100dvh] overflow-x-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
-  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 sticky inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
+
+ return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
+  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
-  <div ref={landingContentRef} className="mm-landing-content" aria-label="Explore MatMove features">
-  {sportsCompetitions.length>0&&<section aria-labelledby="matmove-live-competitions-title" className="mx-auto max-w-7xl px-5 pb-3 sm:px-8">
-   <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-    <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">Published by MatMove Sports</p><h2 id="matmove-live-competitions-title" className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Current competitions</h2></div>
-    <span className="text-xs font-semibold text-slate-500">{sportsCompetitions.length} active {sportsCompetitions.length===1?'competition':'competitions'}</span>
-   </div>
-   <div className="grid gap-3 lg:grid-cols-2">
-    {sportsCompetitions.map((competition)=>(
-     <article key={competition.id} className="flex min-w-0 flex-col justify-between gap-5 overflow-hidden rounded-[1.7rem] border border-emerald-200/80 bg-[linear-gradient(115deg,#0d8c69_0%,#1479a7_58%,#087b5a_100%)] p-5 text-white shadow-[0_16px_42px_rgba(13,47,57,.14)] sm:flex-row sm:items-center sm:p-6">
-      <div className="flex min-w-0 items-start gap-3">
-       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200"><Trophy size={23}/></span>
-       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-black uppercase tracking-[.17em] text-emerald-200">{competition.game_name}</span><span className={'rounded-full px-2.5 py-1 text-[10px] font-extrabold '+(competition.status==='in_progress'?'bg-sky-200 text-sky-950':competition.registration_open?'bg-emerald-300 text-emerald-950':'bg-amber-200 text-amber-950')}>{competition.status==='in_progress'?'In progress':competition.registration_open?'Registration open':competition.registration_opens_at&&new Date(competition.registration_opens_at).getTime()>Date.now()?'Coming soon':'Registration closed'}</span></div>
-        <h3 className="mt-1 break-words text-lg font-black tracking-tight sm:text-xl">{competition.name}</h3>
-        <p className="mt-1 text-xs leading-5 text-slate-200">{competition.status==='in_progress'?'Follow the competition while matches are underway.':competition.registration_open?'Applications are open. Review the requirements and apply to take part.':competition.registration_opens_at&&new Date(competition.registration_opens_at).getTime()>Date.now()?'Registration has not opened yet. Check the opening date before applying.':'Registration is closed for this competition.'}</p>
+  <div ref={slidesRef} className="mm-landing-slides" role="region" aria-label="Explore seven MatMove landing slides" tabIndex={0}
+   onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToSlide(activeSlide+(event.key==='ArrowRight'?1:-1));}}}>
+
+   <section className="mm-landing-slide mm-landing-slide-map" aria-labelledby="mm-landing-welcome-title">
+    <div className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-7 px-5 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10">
+     <div className="mm-geo-hero-copy relative z-10">
+      <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
+      <h1 id="mm-landing-welcome-title" className="max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-[#16364b] sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#0f9f75]">Everything Made Easy.</span></h1>
+      <p className="mt-5 max-w-xl text-base leading-7 text-[#526c7e] sm:text-lg">Your trusted platform for transportation, delivery, logistics and travel services.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+       <button type="button" onClick={()=>openVehicleBooking('car')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-white shadow-[0_10px_32px_rgba(15,159,117,.18)] transition hover:-translate-y-0.5 hover:bg-[#087b5a]">Book a Ride <ArrowUpRight size={18}/></button>
+       <button type="button" onClick={()=>goToSlide(1)} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-6 text-sm font-bold text-[#176184] shadow-[0_8px_24px_rgba(24,86,110,.08)] transition hover:bg-[#eaf8f3]">Explore vehicles <ChevronRight size={17} className="text-[#1599c8]"/></button>
+      </div>
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#6a8393]"><span>People</span><span className="text-[#0f9f75]">·</span><span>Business</span><span className="text-[#0f9f75]">·</span><span>Movement</span></div>
+     </div>
+     <div id="district-explorer" className="mm-geo-map-panel relative min-w-0">
+      <div className="mm-geo-map-topline flex flex-wrap items-end justify-between gap-3 px-1 pb-2">
+       <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-[#0f9f75]">Explore the country</p><h2 className="mt-1 text-lg font-extrabold text-[#16364b] sm:text-xl">One map. Sixteen districts. More ways to move.</h2></div>
+       <span className="rounded-full border border-white bg-white px-3 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#617d8f]">Official district geography</span>
+      </div>
+      <div className="mm-geo-service-select mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Choose a MatMove service to explore">
+       {([{name:'Rides' as const,icon:Car,desc:'Passenger journeys'},{name:'Delivery' as const,icon:Truck,desc:'Local deliveries'},{name:'Cargo' as const,icon:Package,desc:'Goods movement'},{name:'Travel' as const,icon:Plane,desc:'Long-distance trips'}]).map(service=>{const Icon=service.icon;const active=activeService===service.name;return <button key={service.name} type="button" aria-pressed={active} onClick={()=>setActiveService(service.name)} className={active?'mm-geo-service-card is-active':'mm-geo-service-card'}><span className="flex items-center gap-2"><Icon size={17}/><strong>{service.name}</strong></span><small>{service.desc}</small></button>;})}
+      </div>
+      <div className="mm-geo-map-shell rounded-[1.5rem] border border-white bg-white p-2.5 shadow-[0_30px_70px_rgba(30,85,98,.12)] sm:p-3">
+       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1"><div className="flex items-center gap-2 text-[10px] font-bold text-[#526c7e]"><span className="h-2 w-2 rounded-full bg-[#0f9f75]"/>{activeService} exploration</div><span className="text-[9px] font-semibold uppercase tracking-[.12em] text-[#7b929f]">Select a district or town</span></div>
+       <SierraLeoneMap routeIndex={journey} activeService={activeService} playing compact heightClassName="h-[260px] sm:h-[340px] lg:h-[390px]"/>
+       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white bg-[#f4faf8] px-3 py-2">
+        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#0f9f75]">{item.label}</p><p className="truncate text-sm font-extrabold text-[#24465b]">{item.from} <span className="text-[#0f9f75]">→</span> {item.to}</p><p className="text-[10px] leading-4 text-[#617d8f]">{item.detail}</p></div>
+        <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white bg-white text-[#087b5a]"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white bg-white text-[#087b5a]"><ChevronRight size={19}/></button></div>
        </div>
       </div>
-      <button type="button" onClick={()=>setSelectedCompetitionId(competition.id)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0f9f75] px-4 font-extrabold text-[#ffffff] shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-[#48e17f]">{competition.status==='in_progress'?'View competition':competition.registration_open?'Apply now':'Competition details'} <ArrowRight size={16}/></button>
+      <p className="mt-1 text-[9px] leading-4 text-[#718a99]">Route animation is a visual preview, not live driver tracking.</p>
+     </div>
+    </div>
+   </section>
+
+   <section className="mm-landing-slide mm-landing-slide-rides" aria-labelledby="mm-landing-rides-title">
+    <div className="mm-vehicle-showcase">
+     <div className="mm-vehicle-showcase-heading">
+      <div><p className="mm-vehicle-kicker">Rides across Sierra Leone</p><h2 id="mm-landing-rides-title">Choose your ride.</h2><p>Explore Keke, Bike and Car. Select a vehicle to start the existing MatMove ride request.</p></div>
+      <div className="mm-vehicle-scene-controls"><span className="mm-vehicle-scene-count">{String(activeVehicle+1).padStart(2,'0')} <span>/ 03</span></span><button type="button" aria-label="Previous vehicle" disabled={activeVehicle===0} onClick={()=>goToVehicle(activeVehicle-1)}><ChevronLeft size={18}/></button><button type="button" aria-label="Next vehicle" disabled={activeVehicle>=2} onClick={()=>goToVehicle(activeVehicle+1)}><ChevronRight size={18}/></button></div>
+     </div>
+     <div className="mm-vehicle-choice-tabs" role="group" aria-label="Choose a ride vehicle">{vehicleShowcase.slice(0,3).map((vehicle,index)=><button key={vehicle.key} type="button" aria-pressed={activeVehicle===index} onClick={()=>goToVehicle(index)} className={activeVehicle===index?'is-active':''}>{vehicle.label}</button>)}</div>
+     <article className={'mm-vehicle-scene mm-vehicle-scene-' + selectedVehicle.scene}>
+      <div className="mm-vehicle-scene-copy"><p className="mm-vehicle-scene-category">{selectedVehicle.category}</p><h3>{selectedVehicle.headline}</h3><p className="mm-vehicle-scene-description">{selectedVehicle.detail}</p><div className="mm-vehicle-service-note"><span className="mm-vehicle-note-mark"/><span>Connected to the existing MatMove booking experience</span></div><button type="button" onClick={()=>openVehicleBooking(selectedVehicle.key)} className="mm-vehicle-book-button">Book {selectedVehicle.label}<ArrowUpRight size={18}/></button></div>
+      <div className="mm-vehicle-environment" aria-hidden="true"><div className="mm-vehicle-horizon"><span/><span/><span/><span/><span/></div><div className="mm-vehicle-orbit mm-vehicle-orbit-one"/><div className="mm-vehicle-orbit mm-vehicle-orbit-two"/><div className="mm-vehicle-road"><span className="mm-vehicle-road-markings"/></div><img src={selectedVehicle.src} alt="" className={'mm-vehicle-artwork mm-vehicle-artwork-' + selectedVehicle.key}/><span className="mm-vehicle-environment-label">MATMOVE · MOVEMENT MADE EASY</span></div>
      </article>
-    ))}
-   </div>
-  </section>}
+     <p className="mm-vehicle-swipe-cue">Select a vehicle or use the arrows, then open its MatMove booking flow.</p>
+    </div>
+   </section>
 
-  <section className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-9 px-5 pb-12 pt-8 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10 lg:pb-16 lg:pt-12">
-   <div className="mm-geo-hero-copy relative z-10">
-    <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
-    <h1 className="mm-landing-reveal mm-landing-reveal-2 max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#0f9f75]">Everything Made Easy.</span></h1>
-    <p className="mm-landing-reveal mm-landing-reveal-3 mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">Your trusted platform for transportation, delivery, logistics and travel services.</p>
-    <div className="mm-landing-reveal mm-landing-reveal-4 mt-8 flex flex-wrap gap-3">
-      <button type="button" onClick={()=>openVehicleBooking('car')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-white shadow-[0_10px_32px_rgba(15,159,117,.18)] transition hover:-translate-y-0.5 hover:bg-[#58bce9]">Book a Ride <ArrowUpRight size={18}/></button>
-      <button type="button" onClick={()=>document.getElementById('vehicle-experience')?.scrollIntoView({behavior:'smooth',block:'start'})} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-6 text-sm font-bold text-[#176184] shadow-[0_8px_24px_rgba(24,86,110,.08)] transition hover:bg-[#eaf8f3]">Explore vehicles <ChevronRight size={17} className="text-[#1599c8]"/></button>
-    </div>
-    <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-[.12em] text-slate-400"><span>People</span><span className="text-[#0f9f75]">·</span><span>Business</span><span className="text-[#0f9f75]">·</span><span>Movement</span></div>
-   </div>
-   <div id="district-explorer" className="mm-geo-map-panel relative min-w-0 scroll-mt-6">
-    <div className="mm-geo-map-topline flex flex-wrap items-end justify-between gap-3 px-1 pb-3">
-      <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-[#0f9f75]">Explore the country</p><h2 className="mt-1 text-lg font-extrabold text-white sm:text-xl">One map. Sixteen districts. More ways to move.</h2></div>
-      <span className="rounded-full border border-white/15 bg-white/[.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-slate-300">Official district geography</span>
-    </div>
-    <div className="mm-geo-service-select mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Choose a MatMove service to explore">
-      {([
-        {name:'Rides' as const,icon:Car,desc:'Passenger journeys'},
-        {name:'Delivery' as const,icon:Truck,desc:'Local deliveries'},
-        {name:'Cargo' as const,icon:Package,desc:'Goods movement'},
-        {name:'Travel' as const,icon:Plane,desc:'Long-distance trips'}
-      ]).map(service=>{const Icon=service.icon;const active=activeService===service.name;return <button key={service.name} type="button" aria-pressed={active} onClick={()=>setActiveService(service.name)} className={active?'mm-geo-service-card is-active':'mm-geo-service-card'}><span className="flex items-center gap-2"><Icon size={17}/><strong>{service.name}</strong></span><small>{service.desc}</small></button>;})}
-    </div>
-    <div className="mm-geo-map-shell rounded-[1.5rem] border border-white/15 bg-[#101923] p-2.5 shadow-[0_30px_90px_rgba(0,0,0,.36)] sm:p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 text-[10px] font-bold text-slate-300"><span className="h-2 w-2 rounded-full bg-[#0f9f75] shadow-[0_0_10px_#0f9f75]"/>{activeService} exploration</div>
-        <span className="text-[9px] font-semibold uppercase tracking-[.12em] text-slate-500">Select a district or town</span>
-      </div>
-      <SierraLeoneMap routeIndex={journey} activeService={activeService} playing compact heightClassName="h-[260px] sm:h-[340px] lg:h-[390px]"/>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3">
-        <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#0f9f75]">{item.label}</p><p className="mt-1 truncate text-sm font-extrabold text-white">{item.from} <span className="text-[#0f9f75]">→</span> {item.to}</p><p className="mt-1 text-[10px] leading-5 text-slate-400">{item.detail}</p></div>
-        <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#0f9f75]/60 hover:text-[#0f9f75]"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#0f9f75]/60 hover:text-[#0f9f75]"><ChevronRight size={19}/></button></div>
-      </div>
-    </div>
-    <p className="mt-2 text-[9px] leading-5 text-slate-500">Route animation uses returned driving-road geometry where available. It is not a live vehicle tracker and does not indicate current driver availability.</p>
-   </div>
-  </section>
-
-  <section id="vehicle-experience" data-mm-reveal className="mm-vehicle-showcase" aria-labelledby="mm-vehicle-showcase-title">
-   <div className="mm-vehicle-showcase-heading">
-    <div><p className="mm-vehicle-kicker">Explore MatMove mobility</p><h2 id="mm-vehicle-showcase-title">Four ways to move. One connected platform.</h2><p>Swipe through each vehicle scene and open the matching MatMove request flow.</p></div>
-    <div className="mm-vehicle-scene-controls">
-     <span aria-live="polite" className="mm-vehicle-scene-count">{String(activeVehicle+1).padStart(2,'0')} <span>/ 04</span></span>
-     <button type="button" aria-label="Previous vehicle scene" disabled={activeVehicle===0} onClick={()=>goToVehicle(activeVehicle-1)}><ChevronLeft size={18}/></button>
-     <button type="button" aria-label="Next vehicle scene" disabled={activeVehicle===vehicleShowcase.length-1} onClick={()=>goToVehicle(activeVehicle+1)}><ChevronRight size={18}/></button>
-    </div>
-   </div>
-   <div ref={vehicleTrackRef} className="mm-vehicle-scenes" role="region" aria-roledescription="carousel" aria-label="Swipe between Keke, Bike, Car and Van" tabIndex={0}
-    onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToVehicle(activeVehicle+(event.key==='ArrowRight'?1:-1));}}}>
-    {vehicleShowcase.map(vehicle=><article key={vehicle.key} data-mm-reveal className={`mm-vehicle-scene mm-vehicle-scene-${vehicle.scene}`}>
-     <div className="mm-vehicle-scene-copy">
-      <p className="mm-vehicle-scene-category">{vehicle.category}</p>
-      <h3>{vehicle.headline}</h3>
-      <p className="mm-vehicle-scene-description">{vehicle.detail}</p>
-      <div className="mm-vehicle-service-note"><span className="mm-vehicle-note-mark"/><span>Connected to the existing MatMove booking experience</span></div>
-      <button type="button" onClick={()=>openVehicleBooking(vehicle.key)} className="mm-vehicle-book-button">Book {vehicle.label}<ArrowUpRight size={18}/></button>
+   <section className="mm-landing-slide mm-landing-slide-delivery" aria-labelledby="mm-landing-delivery-title">
+    <div className="mm-feature-slide-wrap">
+     <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Delivery & Cargo</p><h2 id="mm-landing-delivery-title">Move more than people.</h2><p>Use MatMove’s existing Van and Delivery request to move goods, parcels and cargo across town.</p></div>
+     <div className="mm-delivery-feature">
+      <div className="mm-delivery-copy"><p className="mm-vehicle-scene-category">Goods movement</p><h3>One request for your next delivery.</h3><p>Choose pickup and destination, review your delivery details, and follow the request in MatMove.</p><ul><li>Local delivery and parcels</li><li>Van trips for larger goods</li><li>Pickup and destination routing</li></ul><button type="button" onClick={()=>openVehicleBooking('van')} className="mm-vehicle-book-button">Open Delivery <ArrowUpRight size={18}/></button></div>
+      <div className="mm-delivery-art"><img src="/matmove-van.svg" alt="MatMove delivery van"/></div>
      </div>
-     <div className="mm-vehicle-environment" aria-hidden="true">
-      <div className="mm-vehicle-horizon"><span/><span/><span/><span/><span/></div>
-      <div className="mm-vehicle-orbit mm-vehicle-orbit-one"/><div className="mm-vehicle-orbit mm-vehicle-orbit-two"/>
-      <div className="mm-vehicle-road"><span className="mm-vehicle-road-markings"/></div>
-      <img src={vehicle.src} alt="" className={`mm-vehicle-artwork mm-vehicle-artwork-${vehicle.key}`}/>
-      <span className="mm-vehicle-environment-label">MATMOVE · MOVEMENT MADE EASY</span>
+     <div className="mm-how-steps"><div><span>01</span><b>Choose Delivery</b><small>Select the service in MatMove.</small></div><div><span>02</span><b>Set locations</b><small>Add pickup and drop-off details.</small></div><div><span>03</span><b>Confirm request</b><small>Review the trip before confirming.</small></div></div>
+    </div>
+   </section>
+
+   <section className="mm-landing-slide mm-landing-slide-shop" aria-labelledby="mm-landing-shop-title">
+    <div className="mm-feature-slide-wrap">
+     <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Shop & Businesses</p><h2 id="mm-landing-shop-title">Local products. Direct connections.</h2><p>Discover products from MatMove merchants, place orders and contact the seller directly from each listing on WhatsApp.</p></div>
+     <div className="mm-shop-business-grid">
+      <article className="mm-shop-business-card"><div className="mm-shop-business-art"><Store size={54}/><span>MATMOVE MARKETPLACE</span></div><p className="mm-vehicle-scene-category">Shop local</p><h3>Discover products listed by local merchants.</h3><p>Browse product photos and prices, add products to your cart, order and chat with the merchant on WhatsApp.</p><button type="button" onClick={openShop} className="mm-vehicle-book-button">Explore Shop <ArrowUpRight size={18}/></button></article>
+      <article className="mm-shop-business-card"><div className="mm-shop-business-art mm-shop-business-art-blue"><Package size={54}/><span>BUSINESS TOOLS</span></div><p className="mm-vehicle-scene-category">Merchant partners</p><h3>Bring your business to MatMove.</h3><p>List products, manage orders and set the WhatsApp number customers use to contact your business.</p><button type="button" onClick={()=>navigate('/signup')} className="mm-shop-secondary-button">Become a Merchant <ArrowUpRight size={18}/></button></article>
      </div>
-    </article>)}
-   </div>
-   <p className="mm-vehicle-swipe-cue">Swipe left or right to explore every vehicle. Use the arrows to move between scenes.</p>
-  </section>
+    </div>
+   </section>
 
-  <section data-mm-reveal className="mm-geo-how mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-20">
-    <div className="mb-7 max-w-2xl"><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#0f9f75]">How MatMove works</p><h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">Plan. Connect. Move.</h2><p className="mt-3 text-sm leading-6 text-slate-400">A clear, connected way to arrange journeys and services across Sierra Leone.</p></div>
-    <div className="grid gap-3 md:grid-cols-3">{[{n:'01',title:'Choose your service',copy:'Select a ride, delivery, cargo or travel service.'},{n:'02',title:'Set your locations',copy:'Choose your pickup, destination or delivery details.'},{n:'03',title:'Confirm and move',copy:'Review the details, confirm your request and follow its progress in MatMove.'}].map(step=><article key={step.n} className="mm-geo-step"><span>{step.n}</span><h3>{step.title}</h3><p>{step.copy}</p></article>)}</div>
-  </section>
+   <section className="mm-landing-slide mm-landing-slide-wallet" aria-labelledby="mm-landing-wallet-title">
+    <div className="mm-feature-slide-wrap">
+     <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">MatMove Wallet</p><h2 id="mm-landing-wallet-title">One account. Two currencies.</h2><p>Keep track of your money with MatMove SLE and USD wallets. Your balance, transfers and payment details stay inside your signed-in account.</p></div>
+     <div className="mm-wallet-presentation"><article className="mm-wallet-presentation-card mm-wallet-presentation-sle"><div className="mm-wallet-presentation-brand"><img src="/logo.jpg" alt="MatMove"/>MATMOVE</div><p>Leone wallet</p><strong>SLE</strong><span>Local payments and transfers</span></article><article className="mm-wallet-presentation-card mm-wallet-presentation-usd"><div className="mm-wallet-presentation-brand"><img src="/logo.jpg" alt="MatMove"/>MATMOVE</div><p>US dollar wallet</p><strong>USD</strong><span>International currency support</span></article></div>
+     <div className="mm-wallet-presentation-note"><ShieldCheck size={21}/><p>Balances and Wallet IDs are only shown after you sign in. MatMove protects wallet actions through its existing verified payment services.</p></div>
+     <button type="button" onClick={()=>navigate('/login')} className="mm-vehicle-book-button">Sign in to your Wallet <ArrowUpRight size={18}/></button>
+    </div>
+   </section>
 
-  <section data-mm-reveal className="mm-geo-destinations mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-18">
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#0f9f75]">Popular destinations</p><h2 className="mt-2 text-2xl font-black text-white sm:text-3xl">Explore the places that connect us.</h2></div><button type="button" onClick={()=>document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth'})} className="text-xs font-bold text-[#0f9f75] hover:text-white">Open district explorer <ArrowUpRight size={14} className="inline"/></button></div>
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{[{name:'Freetown',to:'Bo',route:0},{name:'Makeni',to:'Koidu',route:4},{name:'Bo',to:'Kenema',route:3},{name:'Freetown',to:'Makeni',route:1},{name:'Freetown',to:'Kenema',route:2}].map(d=><button type="button" key={d.name+d.to} onClick={()=>{setJourney(d.route);document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth'});}} className="mm-geo-destination"><span>{d.name}</span><ArrowRight size={15}/><strong>{d.to}</strong></button>)}</div>
-  </section>
+   <section className="mm-landing-slide mm-landing-slide-discover" aria-labelledby="mm-landing-discover-title">
+    <div className="mm-feature-slide-wrap mm-discover-slide">
+     <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Explore more with MatMove</p><h2 id="mm-landing-discover-title">Travel, events and local updates.</h2><p>From Freetown–Accra travel to MatMove events and concierge services, discover more ways to connect.</p></div>
+     <div className="mm-discover-services">{services.filter(service=>['Travel to Ghana','Events','Concierge'].includes(service.name)).map(service=>{const Icon=service.icon;return <article key={service.name}><span><Icon size={22}/></span><h3>{service.name}</h3><p>{service.detail}</p></article>;})}</div>
+     {sportsCompetitions.length>0&&<div className="mm-live-competitions"><div><p className="mm-vehicle-kicker">Published by MatMove Sports</p><h3>Current competitions</h3></div><div className="mm-live-competition-list">{sportsCompetitions.slice(0,2).map(competition=><article key={competition.id}><div><b>{competition.name}</b><small>{competition.game_name} · {competition.registration_open?'Registration open':competition.status==='in_progress'?'In progress':'Details available'}</small></div><button type="button" onClick={()=>setSelectedCompetitionId(competition.id)}>{competition.registration_open?'Apply':'View'}</button></article>)}</div></div>}
+     <div className="mm-public-updates-slide"><PublicHomepagePosts/></div>
+     <div className="mm-feature-slide-footer"><span>Explore Sierra Leone</span><span>·</span><span>Connect with local services</span><span>·</span><span>Move with MatMove</span></div>
+    </div>
+   </section>
 
-  <section data-mm-reveal className="mm-geo-join mx-auto grid max-w-7xl gap-3 px-5 py-10 sm:px-8 md:grid-cols-2">
-    <article className="mm-geo-join-card"><Users size={24}/><p className="mt-4 text-[10px] font-black uppercase tracking-[.18em]">Drive with MatMove</p><h2>Turn your time on the road into opportunity.</h2><p>Apply to join the driver network and receive eligible trip requests.</p><button type="button" onClick={()=>navigate('/signup')} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0f9f75] px-4 text-sm font-extrabold text-[#ffffff]">Become a Driver <ArrowUpRight size={16}/></button></article>
-    <article className="mm-geo-join-card"><Store size={24}/><p className="mt-4 text-[10px] font-black uppercase tracking-[.18em]">Merchant partners</p><h2>Bring your business into the MatMove network.</h2><p>Set up a merchant account to manage products, orders and customer requests.</p><button type="button" onClick={()=>navigate('/signup')} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/[.05] px-4 text-sm font-extrabold text-white">Become a Merchant <ArrowUpRight size={16}/></button></article>
-  </section>
-  <section id="install-matmove" data-mm-reveal aria-labelledby="install-matmove-title" className="mm-landing-reveal mm-landing-reveal-2 mx-auto max-w-7xl px-5 pb-8 pt-2 sm:px-8 sm:pb-12">
-   <div className="mb-5 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">Get MatMove on your phone</p><h2 id="install-matmove-title" className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Install MatMove in a few simple steps.</h2><p className="mt-2 text-sm leading-6 text-slate-600">Choose your phone and follow the instructions below.</p></div>
-   <div className="grid gap-4 lg:grid-cols-2">
-    <article className="rounded-[1.7rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-     <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800"><Smartphone size={23}/></span><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-700">Android</p><h3 className="text-lg font-black text-slate-950">Download and install</h3></div></div>
-     <p className="mt-4 text-sm leading-6 text-slate-600">Download the official MatMove APK directly from MatMove, then follow the installation prompts on your phone.</p>
-     {androidDownloadUrl ? <a href={androidDownloadUrl} download="MatMove.apk" className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0f9f75] px-4 font-bold text-white transition hover:bg-[#087b5a]"><Download size={18}/> Install MatMove for Android</a> : <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{androidReleaseState==='checking' ? 'Checking the official MatMove APK…' : androidReleaseState==='error' ? 'The Android release could not be checked. Please try again shortly.' : 'The Android installer is being prepared. Please check back shortly.'}</div>}
-     <ol className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-black text-emerald-800">1</span><span>Tap <b>Install MatMove for Android</b> and wait for MatMove.apk to finish downloading.</span></li>
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-black text-emerald-800">2</span><span>Open the downloaded file. If Android asks, allow your browser or Files app to install this app, then return to the installer.</span></li>
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-black text-emerald-800">3</span><span>Tap <b>Install</b>. When installation finishes, tap <b>Open</b> to start using MatMove.</span></li>
-     </ol>
-     <div className="mt-5 flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-emerald-700"/><p className="text-xs leading-5 text-slate-600">Android may show a notice because this app is being installed directly rather than through Google Play. This is expected for an official APK. Only continue when the file came from MatMove’s official download link. Keep Play Protect enabled and stop if your phone says the app is harmful or blocks the installation.</p></div>
-    </article>
-    <article className="rounded-[1.7rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-     <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-800"><Smartphone size={23}/></span><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-sky-700">iPhone</p><h3 className="text-lg font-black text-slate-950">Add MatMove to your Home Screen</h3></div></div>
-     <p className="mt-4 text-sm leading-6 text-slate-600">Open MatMove in Safari or Chrome, then add it to your Home Screen so you can launch it from its own icon.</p>
-     <ol className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-black text-sky-800">1</span><span>Open <b>Safari</b> or <b>Chrome</b> on your iPhone and visit <a href="https://matmove.space" className="font-bold text-[#0f9f75] underline underline-offset-2">matmove.space</a>.</span></li>
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-black text-sky-800">2</span><span>Tap the browser’s <b>Share</b> button.</span></li>
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-black text-sky-800">3</span><span>Choose <b>Add to Home Screen</b> from the share options.</span></li>
-      <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-black text-sky-800">4</span><span>Tap <b>Add</b>. The MatMove icon will appear on your Home Screen; tap it whenever you want to open MatMove.</span></li>
-     </ol>
-     <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-3.5 text-xs leading-5 text-sky-900">This adds MatMove to your Home Screen for quick access. It does not require an App Store download.</div>
-    </article>
-   </div>
-  </section>
+   <section className="mm-landing-slide mm-landing-slide-join" aria-labelledby="mm-landing-join-title">
+    <div className="mm-feature-slide-wrap mm-join-slide">
+     <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Join MatMove</p><h2 id="mm-landing-join-title">Your next move starts here.</h2><p>Create your MatMove account, then choose the services you need.</p></div>
+     <div className="mm-join-actions"><button type="button" onClick={()=>navigate('/signup')} className="mm-vehicle-book-button">Create Account <ArrowUpRight size={18}/></button><button type="button" onClick={()=>navigate('/login')} className="mm-shop-secondary-button">Already a member? Sign in</button></div>
+     <div id="install-matmove" className="mm-install-cards">
+      <article className="mm-install-card"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>ANDROID</small><h3>Install MatMove</h3></div></div><p>Download the official MatMove APK directly to your phone, open it, then follow Android's installation prompt.</p>{androidDownloadUrl?<a href={androidDownloadUrl} download="MatMove.apk" className="mm-install-link"><Download size={16}/>Download APK</a>:<p role="status" className="mm-install-wait">{androidReleaseState==='checking'?'Checking official Android release…':androidReleaseState==='error'?'Android release is temporarily unavailable.':'Android installer is being prepared.'}</p>}<small>Only install the APK from MatMove’s official download link. Keep Play Protect enabled.</small></article>
+      <article className="mm-install-card mm-install-card-ios"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>IPHONE / IPAD</small><h3>Add to Home Screen</h3></div></div><p>Open <a href="https://matmove.space">matmove.space</a> in Safari or Chrome.</p><ol><li>Tap the Share button.</li><li>Choose Add to Home Screen.</li><li>Tap Add to finish.</li></ol><small>This creates a MatMove icon without an App Store download.</small></article>
+     </div>
+     <footer className="mm-landing-footer"><img src="/logo.jpg" alt="MatMove"/><span>Movement Made Easy · Sierra Leone</span><span>© {new Date().getFullYear()} MatMove</span></footer>
+    </div>
+   </section>
+  </div>
 
-  <PublicHomepagePosts/>
-
-
-  <section data-mm-reveal className="mm-landing-reveal mm-landing-reveal-2 border-y border-slate-200 bg-white py-16 sm:py-20">
-   <div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="mb-9 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">One platform, many ways to move</p><h2 className="font-display mt-3 text-3xl font-black tracking-tight sm:text-4xl">More than a ride. A whole city connected.</h2><p className="mt-3 leading-7 text-slate-500">Start with what you need today. Your MatMove account brings your services and activity together.</p></div>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{services.map((service,i)=>{const Icon=service.icon;return <div key={service.name} className="group rounded-3xl border border-slate-200 bg-[#fbfdfc] p-5 transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg"><div className="flex h-16 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-sky-50">{service.illustration?<img src={service.illustration} alt="" className="h-14 w-[4.5rem] object-contain drop-shadow-sm"/>:<Icon size={25} strokeWidth={1.9} className="text-emerald-800"/>}</div><h3 className="mt-4 text-lg font-extrabold">{service.name}</h3><p className="mt-1 text-sm text-slate-500">{service.detail}</p></div>})}</div>
-    <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#eaf4f1] p-6"><div><h3 className="text-xl font-black">Ready to move with MatMove?</h3><p className="mt-1 text-sm text-slate-600">Create your account and choose the services that fit you.</p></div><button onClick={()=>navigate('/signup')} className="min-h-12 rounded-xl bg-[#0f9f75] px-5 font-bold text-white">Get started <ArrowRight className="ml-1 inline" size={17}/></button></div>
-   </div>
-  </section>
-  <footer data-mm-reveal className="mm-geo-footer"><div><img src="/logo.jpg" alt="MatMove" className="h-9 w-auto object-contain"/><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-[#0f9f75]">Movement Made Easy.</p></div><div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-400"><a href="#district-explorer">Explore Sierra Leone</a><a href="#install-matmove">Download MatMove</a><button type="button" onClick={()=>navigate('/login')}>Sign in</button><button type="button" onClick={()=>navigate('/signup')}>Join MatMove</button></div><p className="w-full border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} MatMove · Sierra Leone · Movement Made Easy.</p></footer>
+  <div className="mm-landing-slide-controls" role="group" aria-label="Landing slide navigation">
+   <button type="button" aria-label="Previous slide" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={18}/></button>
+   <div className="mm-landing-slide-dots">{Array.from({length:slidesCount},(_,index)=><button key={index} type="button" aria-label={'Go to slide ' + (index+1)} aria-current={activeSlide===index?'step':undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?'is-active':''}/>)}</div>
+   <span className="mm-landing-slide-count">{activeSlide+1} / {slidesCount}</span>
+   <button type="button" aria-label="Next slide" disabled={activeSlide===slidesCount-1} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={18}/></button>
   </div>
   <GalaRegistration open={!!selectedCompetitionId} competitionId={selectedCompetitionId} onClose={()=>setSelectedCompetitionId(null)}/>
  </main>;
-}
