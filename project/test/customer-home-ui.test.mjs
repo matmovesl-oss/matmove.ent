@@ -286,6 +286,7 @@ test('public landing uses four independent snap scenes, existing service assets 
  assert.match(landing,/vehicle\.src/);
  assert.match(landing,/openVehicleBooking\(vehicle\.key\)/);
  assert.doesNotMatch(landing,/mm-landing-slide-controls|mm-landing-slide-dots/);
+ assert.doesNotMatch(landing,/Show route '\+route\.label/);
  assert.match(css,/\.mm-vehicle-scenes[\s\S]*scroll-snap-type:x mandatory/);
  assert.match(css,/mm-vehicle-road-motion/);
  assert.match(landing,/new IntersectionObserver/);
