@@ -1,6 +1,6 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthSession, UserRole, KycStatus } from '@/types';
 import * as auth from '@/services/authService';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState('');
   const revision = useRef(0);
   const navigate = useNavigate();
+  const location = useLocation();
+  const postAuthDestination = (current: AuthSession) => new URLSearchParams(location.search).get('next') === 'ride'
+    ? `${customerPath(current)}?section=ride`
+    : customerPath(current);
   const refreshSession = useCallback(async () => {
     const version = ++revision.current;
     try {
@@ -63,11 +67,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, phone: string, password: string) => {
     const current = await auth.signUp(email, phone, password);
     setSession(current);
-    if (current) navigate(customerPath(current));
+    if (current) navigate(postAuthDestination(current));
     return !!current;
   };
   const signIn = async (email: string, password: string) => {
-    const current = await auth.signIn(email, password); setSession(current); navigate(customerPath(current));
+    const current = await auth.signIn(email, password); setSession(current); navigate(postAuthDestination(current));
   };
   const signInWithPasskey = async () => {
     const { error } = await supabase.auth.signInWithPasskey();
@@ -75,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = await auth.getCustomerSession();
     if (!current) throw new Error('Passkey authentication was not confirmed. Use your existing sign-in method.');
     setSession(current);
-    navigate(customerPath(current));
+    navigate(postAuthDestination(current));
   };
   const signOut = async () => { await auth.signOut(); revision.current++; setSession(null); navigate('/'); };
   const saveAccount = async (role: UserRole, phone: string) => {
