@@ -1134,7 +1134,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                 </div>
                 <div className="mt-4 pt-3">
                   <span className="text-lg font-black text-[#087b5a] block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
-                  <div className={chatUrl ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
+                  <div className={`mm-shop-card-actions grid ${chatUrl ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
                     <button
                       disabled={cartBusy || !catalogCheckoutAllowed(p)}
                       onClick={() => handleAddToCart(p)}
