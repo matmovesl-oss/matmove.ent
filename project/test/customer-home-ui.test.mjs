@@ -193,7 +193,7 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(app,/activeSection === 'trips' \|\| activeSection === 'delivery' \? 'trips'/,'Trip navigation should remain selected for Delivery requests');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
- assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : 'ride'\}/);
+ assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : undefined\}/);
  assert.match(ride,/initialRideService = initialServiceType \|\| \(requestedVehicleType === 'van' \? 'delivery' : 'ride'\)/);
  assert.match(ride,/setServiceType\(initialRideService\)/);
  assert.match(ride,/serviceType === 'delivery'/,'The existing delivery form should render in Delivery mode');
@@ -271,7 +271,7 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(home,/Choose a vehicle to book/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
  assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
- assert.match(home,/onNavigate\('ride'\)/);
+ assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
  assert.match(css,/mm-home-vehicle-image/);
  assert.match(css,/mm-home-vehicle-arrive/);
 });
