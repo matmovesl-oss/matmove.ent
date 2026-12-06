@@ -116,9 +116,20 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [destinationCoords, setDestinationCoords] = useState<[number, number] | null>(null);
 
   const [viewMode, setViewMode] = useState<'active' | 'new'>(resumeTripId ? 'active' : 'new');
-  const [serviceType, setServiceType] = useState<'ride' | 'delivery' | 'scheduled'>(initialServiceType || 'ride');
-  useEffect(() => { setServiceType(initialServiceType || 'ride'); }, [initialServiceType]);
-  const [vehicleType, setVehicleType] = useState<'keke' | 'bike' | 'car' | 'van'>('car');
+  const [requestedVehicleType] = useState<'keke' | 'bike' | 'car' | 'van' | null>(() => {
+    try {
+      const requested = sessionStorage.getItem('matmove:requested-vehicle-type');
+      if (requested === 'keke' || requested === 'bike' || requested === 'car' || requested === 'van') {
+        sessionStorage.removeItem('matmove:requested-vehicle-type');
+        return requested;
+      }
+    } catch { /* The ride form still opens with its default vehicle when storage is unavailable. */ }
+    return null;
+  });
+  const initialRideService = initialServiceType || (requestedVehicleType === 'van' ? 'delivery' : 'ride');
+  const [serviceType, setServiceType] = useState<'ride' | 'delivery' | 'scheduled'>(initialRideService);
+  useEffect(() => { setServiceType(initialRideService); }, [initialRideService]);
+  const [vehicleType, setVehicleType] = useState<'keke' | 'bike' | 'car' | 'van'>(requestedVehicleType || 'car');
   const [offerAmount, setOfferAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'digital' | 'cash'>('digital');
   const [cashEnabled, setCashEnabled] = useState(false);
