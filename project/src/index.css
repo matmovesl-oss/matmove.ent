@@ -2405,3 +2405,178 @@ button:not(:disabled):active { transform: scale(.985); }
     transition:none !important;
   }
 }
+
+ 
+/* Device-wide responsive layer: small phones, touch tablets, laptops and short landscape screens. */
+html,body,#root {width:100%;min-width:320px;min-height:100%;max-width:100%;}
+body {overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-x:none;}
+#root {overflow-x:clip;}
+img,svg,video,canvas {max-width:100%;}
+button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus-visible {outline-offset:3px;}
+.portal-shell,.portal-shell main,.portal-shell section,.portal-shell article,.mm-landing-content,.mm-vehicle-showcase,.mm-wallet-carousel {min-width:0;}
+
+/* iOS devices with a display cut-out: keep the sticky brand and fixed navigation inside safe areas. */
+.mm-geospatial-landing .mm-landing-header {
+  padding-top:calc(.75rem + env(safe-area-inset-top,0px)) !important;
+  padding-left:max(1rem,env(safe-area-inset-left,0px)) !important;
+  padding-right:max(1rem,env(safe-area-inset-right,0px)) !important;
+  min-height:calc(4.5rem + env(safe-area-inset-top,0px)) !important;
+}
+.mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {
+  min-height:calc(100svh - 4.5rem - env(safe-area-inset-top,0px)) !important;
+}
+.mm-geospatial-landing .mm-landing-content > footer {
+  padding-left:max(1rem,env(safe-area-inset-left,0px)) !important;
+  padding-right:max(1rem,env(safe-area-inset-right,0px)) !important;
+  padding-bottom:calc(2.4rem + env(safe-area-inset-bottom,0px)) !important;
+}
+.portal-shell .mm-portal-nav {
+  left:max(0px,env(safe-area-inset-left,0px)) !important;
+  right:max(0px,env(safe-area-inset-right,0px)) !important;
+  bottom:env(safe-area-inset-bottom,0px) !important;
+  padding-bottom:max(7px,env(safe-area-inset-bottom,0px)) !important;
+}
+.mm-shop-detail-actions {
+  bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important;
+  margin-bottom:0;
+}
+.mm-shop-detail {scroll-margin-top:calc(4.5rem + env(safe-area-inset-top,0px));}
+.mm-shop-detail main,.mm-shop-detail section {min-width:0;}
+
+/* Tablet portrait and compact notebook widths: let vehicle art breathe above the copy. */
+@media (min-width:641px) and (max-width:920px) {
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {
+    min-height:0 !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:1.4rem !important;
+  }
+  .mm-geospatial-landing .mm-geo-hero-copy {max-width:760px;width:100%;margin-inline:auto;}
+  .mm-geospatial-landing .mm-geo-map-panel {width:100%;max-width:900px;margin-inline:auto;}
+  .mm-geospatial-landing .mm-sierra-map-canvas {height:clamp(280px,42vw,390px) !important;}
+  .mm-vehicle-scene {
+    grid-template-columns:minmax(0,1fr) !important;
+    min-height:0 !important;
+    gap:1.25rem !important;
+  }
+  .mm-vehicle-scene-copy {max-width:48rem;}
+  .mm-vehicle-environment {height:clamp(280px,36vw,360px);min-height:280px;}
+  .mm-home-overview .mm-glass-hero {gap:.85rem;}
+  .mm-home-vehicle-art {min-height:112px;}
+  .mm-wallet-panel {min-height:205px;}
+}
+
+/* Phones: protect readable text and usable controls down to 320 CSS pixels. */
+@media (max-width:640px) {
+  .mm-geospatial-landing .mm-landing-header {gap:.45rem !important;min-height:calc(4.1rem + env(safe-area-inset-top,0px)) !important;}
+  .mm-geospatial-landing .mm-landing-brand {gap:.35rem !important;}
+  .mm-geospatial-landing .mm-landing-logo {width:clamp(98px,29vw,122px) !important;height:40px !important;}
+  .mm-geospatial-landing .mm-landing-actions {gap:.2rem !important;}
+  .mm-geospatial-landing .mm-landing-actions button {min-height:40px;padding-inline:.65rem !important;font-size:11px !important;}
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {padding:1.25rem max(1rem,env(safe-area-inset-left,0px)) 1.6rem !important;}
+  .mm-geospatial-landing .mm-sierra-map-canvas {height:clamp(230px,68vw,290px) !important;}
+  .mm-vehicle-showcase {padding-left:max(1rem,env(safe-area-inset-left,0px));padding-right:max(1rem,env(safe-area-inset-right,0px));}
+  .mm-vehicle-scene {min-width:100%;width:100%;padding:1rem;gap:.9rem;}
+  .mm-vehicle-scene-copy h3 {max-width:22ch;font-size:clamp(1.55rem,7.2vw,2.35rem);}
+  .mm-vehicle-scene-description {font-size:12px;line-height:1.55;}
+  .mm-vehicle-environment {height:clamp(195px,58vw,250px);min-height:195px;}
+  .mm-vehicle-scene-controls button {width:44px;height:44px;}
+  .mm-home-carousel {padding-left:max(.75rem,env(safe-area-inset-left,0px)) !important;padding-right:max(.75rem,env(safe-area-inset-right,0px)) !important;}
+  .mm-home-overview .mm-glass-hero {padding:1rem !important;border-radius:1.45rem !important;}
+  .mm-home-overview .mm-glass-hero h2 {font-size:clamp(1.35rem,6.5vw,1.8rem) !important;}
+  .mm-home-overview .mm-glass-hero .mm-home-vehicle-options button {min-height:36px;}
+  .mm-home-services .mm-home-service-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
+  .mm-home-services .mm-home-service-grid > button {min-height:118px;padding:.75rem;}
+  .mm-home-services .mm-home-service-grid > button > span:first-child {width:3rem;height:3rem;margin-bottom:.55rem;}
+  .mm-home-services .mm-home-service-grid > button > span:first-child img {width:2.8rem;height:2.8rem;}
+  .mm-wallet-carousel {max-width:100%;}
+  .mm-wallet-arrow {width:44px;height:44px;}
+  .mm-wallet-panel {min-height:190px;padding:1rem;}
+  .mm-wallet-pagination {gap:.2rem;}
+  .mm-wallet-dot {width:32px;height:32px;min-width:32px;display:grid;place-items:center;background:transparent;}
+  .mm-wallet-dot::before {content:"";display:block;width:7px;height:7px;border-radius:999px;background:rgba(91,125,139,.34);transition:width 240ms ease,background-color 240ms ease,box-shadow 240ms ease;}
+  .mm-wallet-dot.is-active::before {width:22px;background:#0f9f75;box-shadow:0 0 0 3px rgba(15,159,117,.1),0 0 12px rgba(15,159,117,.28);}
+  .mm-shop-product-card {width:100%;min-width:0;}
+  .mm-shop-product-card .p-5 {padding:1rem;}
+  .mm-shop-card-actions {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:.5rem;}
+  .mm-shop-card-actions > :nth-child(3) {grid-column:1 / -1;}
+  .mm-shop-product-action {min-height:44px;font-size:11px;padding-inline:.5rem;}
+  .mm-shop-detail-actions {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:.5rem;padding:.6rem !important;}
+  .mm-shop-detail-actions > :nth-child(3) {grid-column:1 / -1;}
+  .mm-shop-detail-actions > button,.mm-shop-detail-actions > a {min-height:44px;font-size:11px;padding-inline:.45rem;}
+  .mm-shop-detail-actions > a {white-space:normal;}
+  .mm-shop-detail {padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px)) !important;}
+  .portal-shell .mm-portal-nav-inner {max-width:min(100%,520px);padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));}
+}
+@media (max-width:380px) {
+  .mm-geospatial-landing .mm-landing-logo {width:96px !important;}
+  .mm-geospatial-landing .mm-landing-header {padding-inline:.65rem !important;}
+  .mm-geospatial-landing .mm-landing-actions button {padding-inline:.48rem !important;font-size:10px !important;}
+  .mm-vehicle-showcase-heading h2 {font-size:1.45rem;}
+  .mm-vehicle-scene {padding:.85rem;}
+  .mm-home-overview header h1 {font-size:1.3rem !important;}
+  .mm-home-overview .mm-glass-hero {padding:.85rem !important;}
+  .mm-shop-product-card .p-5 {padding:.8rem;}
+  .mm-shop-card-actions {gap:.35rem;}
+  .mm-shop-product-action {font-size:10px;padding-inline:.25rem;}
+  .mm-wallet-carousel-heading p.text-sm {font-size:10px;}
+}
+
+/* Landscape phones and short-height windows: allow vertical recovery rather than clipping dashboard content. */
+@media (orientation:landscape) and (max-height:620px) {
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {
+    min-height:0 !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    padding-top:1.25rem !important;
+    padding-bottom:1.5rem !important;
+  }
+  .mm-geospatial-landing .mm-sierra-map-canvas {height:clamp(190px,48vh,280px) !important;}
+  .mm-vehicle-showcase {padding-top:1.5rem;padding-bottom:1.5rem;}
+  .mm-vehicle-scene {grid-template-columns:minmax(0,1fr);min-height:0;padding:1rem;gap:.8rem;}
+  .mm-vehicle-scene-copy h3 {font-size:clamp(1.45rem,4.5vw,2rem);}
+  .mm-vehicle-environment {height:210px;min-height:210px;}
+  .mm-home-carousel {
+    height:auto !important;
+    min-height:calc(100svh - 126px);
+    max-height:none !important;
+    overflow:visible !important;
+    padding-bottom:.75rem !important;
+  }
+  .mm-home-slides {
+    height:auto !important;
+    min-height:0 !important;
+    overflow-y:visible !important;
+    align-items:stretch;
+  }
+  .mm-home-slide {
+    height:auto !important;
+    min-height:calc(100svh - 160px);
+    max-height:none !important;
+    overflow:visible !important;
+    justify-content:flex-start !important;
+    padding-bottom:1rem !important;
+  }
+  .mm-home-overview .mm-glass-hero {flex:1 0 auto;min-height:0;}
+  .mm-home-feed,.mm-home-services,.mm-home-tools {padding-top:1rem;}
+  .mm-home-pagination {position:relative;left:auto;bottom:auto;transform:none;width:max-content;max-width:100%;margin:.6rem auto 0;}
+  .portal-shell .mm-portal-nav {position:fixed;}
+  .mm-shop-detail-actions {position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));}
+}
+@media (max-height:520px) and (orientation:landscape) and (min-width:641px) {
+  .mm-geospatial-landing .mm-geo-hero-copy h1 {font-size:clamp(1.6rem,4.1vw,2.5rem) !important;}
+  .mm-geospatial-landing .mm-geo-hero-copy > p:not(:first-child) {margin-top:.6rem !important;font-size:.85rem !important;line-height:1.45 !important;}
+  .mm-geospatial-landing .mm-geo-hero-copy .mm-landing-reveal {margin-top:.7rem !important;}
+}
+
+/* Fine pointer desktops keep the same sizing while touch devices receive full-size hit areas. */
+@media (hover:none) and (pointer:coarse) {
+  .mm-vehicle-scene-controls button,.mm-wallet-arrow {min-width:44px;min-height:44px;}
+  .mm-home-pagination > button {width:44px;height:44px;}
+  .mm-home-pagination-dots button {width:30px;height:30px;display:grid;place-items:center;background:transparent;}
+  .mm-home-pagination-dots button::before {content:"";display:block;width:7px;height:7px;border-radius:50%;background:#c8d9d7;}
+  .mm-home-pagination-dots button.is-active::before {width:17px;background:#0f9f75;}
+  .mm-shop-product-action,.mm-shop-detail-actions > button,.mm-shop-detail-actions > a {min-height:44px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-wallet-dot::before,.mm-home-pagination-dots button::before {transition:none !important;}
+}
