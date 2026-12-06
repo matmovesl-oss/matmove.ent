@@ -3004,3 +3004,21 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   .mm-landing-slides {height:calc(100vh - 4.5rem);margin-top:4.5rem;}
   @media (orientation:landscape) and (max-height:620px) {.mm-landing-slides {height:calc(100vh - 4rem);margin-top:4rem;}}
 }
+
+ 
+/* Popular Sierra Leone routes remain available without moving the landing page vertically. */
+.mm-landing-popular-routes {display:flex;align-items:center;justify-content:space-between;gap:.8rem;max-width:1180px;margin-inline:auto;}
+.mm-landing-popular-routes > div:first-child {flex:0 0 auto;}
+.mm-landing-popular-routes > div:first-child p {color:#0f9f75;font-size:8px;font-weight:950;letter-spacing:.16em;text-transform:uppercase;}
+.mm-landing-popular-routes > div:first-child h3 {margin-top:.15rem;color:#16364b;font-size:13px;font-weight:900;}
+.mm-landing-route-chips {display:flex;flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;gap:.35rem;}
+.mm-landing-route-chips button {display:inline-flex;min-height:34px;align-items:center;gap:.3rem;border:1px solid #fff;border-radius:999px;padding:.4rem .7rem;background:#fff;color:#456879;font-size:9px;font-weight:850;box-shadow:0 5px 14px rgba(20,76,88,.055);}
+.mm-landing-route-chips button:hover {color:#087b5a;background:#eaf8f3;}
+@media (max-width:760px) {
+  .mm-landing-popular-routes {align-items:flex-start;flex-direction:column;gap:.35rem;}
+  .mm-landing-route-chips {justify-content:flex-start;gap:.25rem;}
+  .mm-landing-route-chips button {min-height:30px;padding:.3rem .5rem;font-size:8px;}
+}
+@media (max-width:380px) {
+  .mm-landing-route-chips button {font-size:7px;padding-inline:.4rem;}
+}
