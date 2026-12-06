@@ -2385,3 +2385,23 @@ button:not(:disabled):active { transform: scale(.985); }
   background:linear-gradient(145deg,#ffffff,#eaf8f3) !important;
   box-shadow:0 8px 22px rgba(15,159,117,.1),0 0 0 1px rgba(255,255,255,.98) !important;
 }
+
+/* Scroll-triggered reveals are lightweight and always fall back to visible content. */
+.mm-geospatial-landing [data-mm-reveal] {
+  opacity:0;
+  transform:translate3d(0,20px,0);
+  transition:opacity 560ms cubic-bezier(.2,.75,.2,1),transform 560ms cubic-bezier(.2,.75,.2,1);
+}
+.mm-geospatial-landing [data-mm-reveal].is-visible {
+  opacity:1;
+  transform:translate3d(0,0,0);
+}
+.mm-geospatial-landing .mm-vehicle-scene[data-mm-reveal] {transition-delay:35ms;}
+@media (prefers-reduced-motion:reduce) {
+  .mm-geospatial-landing [data-mm-reveal],
+  .mm-geospatial-landing [data-mm-reveal].is-visible {
+    opacity:1 !important;
+    transform:none !important;
+    transition:none !important;
+  }
+}
