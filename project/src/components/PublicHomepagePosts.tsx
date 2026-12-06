@@ -98,7 +98,7 @@ export default function PublicHomepagePosts() {
   if (!loading && posts.length === 0) return null;
 
   return (
-    <section aria-labelledby="matmove-public-updates-title" className="mm-glass-public-updates border-y border-slate-200 bg-white py-12 sm:py-16">
+    <section data-mm-reveal aria-labelledby="matmove-public-updates-title" className="mm-glass-public-updates border-y border-slate-200 bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-7 flex items-end justify-between gap-4">
           <div className="min-w-0">
