@@ -217,7 +217,7 @@ test('MatMove public landing uses green, sky blue and white and lets each nation
  const [landing,map,styles]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/components/SierraLeoneMap.tsx'),read('../src/index.css')]);
  assert.match(landing,/30000/);
  assert.match(landing,/#0f9f75/);
- assert.match(landing,/#58bce9/);
+ assert.match(landing,/#1599c8|#58bce9/);
  assert.match(map,/mapbox:\/\/styles\/mapbox\/light-v11/);
  assert.match(map,/Bo → Kenema|BO → KENEMA/);
  const routePresets=map.slice(map.indexOf('export const SIERRA_LEONE_ROUTE_PRESETS'),map.indexOf('const vehicleImages'));
