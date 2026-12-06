@@ -9,17 +9,21 @@ test('public landing uses the requested hero copy, premium sections and four int
  assert.match(source,/Move Across Sierra Leone\. <span className="text-\[#0f9f75\]">Everything Made Easy\./);
  assert.match(source,/Your trusted platform for transportation, delivery, logistics and travel services/);
  for(const name of ['Rides','Delivery','Cargo','Travel']) assert.ok(source.includes("name:'"+name+"'"));
- for(const action of ['Get Started','Explore Sierra Leone','Become a Driver','Become a Merchant']) assert.ok(source.includes(action));
+ for(const action of ['Book a Ride','Explore vehicles','Become a Driver','Become a Merchant']) assert.ok(source.includes(action));
  for(const section of ['How MatMove works','Popular destinations','district-explorer','install-matmove']) assert.ok(source.includes(section));
  assert.match(source,/navigate\('\/signup'\)/);
+ assert.match(source,/navigate\(session \?/);
  assert.match(source,/PublicHomepagePosts/);
  assert.match(source,/GalaRegistration/);
  assert.match(source,/FREETOWN → BO/);
  assert.match(source,/MAKENI → KONO/);
- assert.match(source,/mm-landing-slides/);
- assert.match(source,/Swipe to explore MatMove/);
- assert.match(source,/Previous slide/);
- assert.match(source,/Next slide/);
+ assert.match(source,/mm-vehicle-scenes/);
+ assert.match(source,/vehicleShowcase/);
+ for(const key of ["key:'keke'","key:'bike'","key:'car'","key:'van'"]) assert.ok(source.includes(key));
+ assert.match(source,/Previous vehicle scene/);
+ assert.match(source,/Next vehicle scene/);
+ assert.match(source,/openVehicleBooking\(vehicle\.key\)/);
+ assert.doesNotMatch(source,/mm-landing-slide-controls|mm-landing-slide-dots/);
  assert.ok(source.includes('text-[#16364b]'));
 });
 
