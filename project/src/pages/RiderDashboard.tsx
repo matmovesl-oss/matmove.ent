@@ -21,7 +21,7 @@ import { supabase } from '@/lib/supabase';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
-  Check, Clock, Loader2
+  Check, Clock, Loader2, MessageCircle
 } from 'lucide-react';
 
 type RiderProfile = {
@@ -46,7 +46,7 @@ type WalletRecord = {
 type RiderPricingRate = { min: number; perKm: number };
 type RiderProduct = {
   id: string; name: string; price: number | string;
-  currency?: string | null; description?: string | null; deleted_at?: string | null;
+  currency?: string | null; description?: string | null; whatsapp_number?: string | null; deleted_at?: string | null;
   [key: string]: unknown;
 };
 type RiderDashboardProps = {
@@ -59,6 +59,14 @@ const DEFAULT_RIDER_PRICING: Record<string, RiderPricingRate> = {
   bike: { min: 15, perKm: 3 }, keke: { min: 20, perKm: 5 },
   car: { min: 30, perKm: 8 }, van: { min: 50, perKm: 15 }
 };
+function productWhatsAppUrl(product: RiderProduct): string {
+  const phone = String(product?.whatsapp_number || '').replace(/[^0-9]/g, '');
+  if (!/^[1-9][0-9]{6,14}$/.test(phone)) return '';
+  const productName = String(product?.name || 'this product').trim().slice(0, 120);
+  const message = `Hello, I'm interested in ${productName}. Is it still available?`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
 function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim();
   if (typeof error === 'object' && error !== null && 'message' in error) {
@@ -82,7 +90,7 @@ export function RiderDashboard(props: RiderDashboardProps) {
     key={props.profile?.id || 'rider-main'}
     {...props}
     activeSection={deliveryIntent ? 'home' : props.activeSection}
-    initialServiceType={deliveryIntent ? 'delivery' : 'ride'}
+    initialServiceType={deliveryIntent ? 'delivery' : undefined}
   />;
 }
 
@@ -108,9 +116,21 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [destinationCoords, setDestinationCoords] = useState<[number, number] | null>(null);
 
   const [viewMode, setViewMode] = useState<'active' | 'new'>(resumeTripId ? 'active' : 'new');
-  const [serviceType, setServiceType] = useState<'ride' | 'delivery' | 'scheduled'>(initialServiceType || 'ride');
-  useEffect(() => { setServiceType(initialServiceType || 'ride'); }, [initialServiceType]);
-  const [vehicleType, setVehicleType] = useState<'keke' | 'bike' | 'car' | 'van'>('car');
+  const [requestedVehicleType] = useState<'keke' | 'bike' | 'car' | 'van' | null>(() => {
+    try {
+      const requested = sessionStorage.getItem('matmove:requested-vehicle-type') || localStorage.getItem('matmove:requested-vehicle-type');
+      if (requested === 'keke' || requested === 'bike' || requested === 'car' || requested === 'van') {
+        sessionStorage.removeItem('matmove:requested-vehicle-type');
+        localStorage.removeItem('matmove:requested-vehicle-type');
+        return requested;
+      }
+    } catch { /* The ride form still opens with its default vehicle when storage is unavailable. */ }
+    return null;
+  });
+  const initialRideService = initialServiceType || (requestedVehicleType === 'van' ? 'delivery' : 'ride');
+  const [serviceType, setServiceType] = useState<'ride' | 'delivery' | 'scheduled'>(initialRideService);
+  useEffect(() => { setServiceType(initialRideService); }, [initialRideService]);
+  const [vehicleType, setVehicleType] = useState<'keke' | 'bike' | 'car' | 'van'>(requestedVehicleType || 'car');
   const [offerAmount, setOfferAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'digital' | 'cash'>('digital');
   const [cashEnabled, setCashEnabled] = useState(false);
@@ -1102,36 +1122,40 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         <div className="p-4 bg-red-50 text-red-800 text-sm rounded-xl">{productsError}</div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map(p => (
-            <div key={p.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-sm">
+          {products.map(p => {
+            const chatUrl = productWhatsAppUrl(p);
+            return (
+            <div key={p.id} className="mm-shop-product-card overflow-hidden flex flex-col">
               <ProductGallery product={p} onOpen={() => openProductDetails(p)} />
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
                   <button type="button" onClick={() => openProductDetails(p)} className="text-left font-bold text-base text-slate-900 underline-offset-4 hover:underline">{p.name}</button>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t">
-                  <span className="text-lg font-black text-blue-600 block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
-                  <div className="grid grid-cols-2 gap-2">
+                <div className="mt-4 pt-3">
+                  <span className="text-lg font-black text-[#087b5a] block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
+                  <div className={`mm-shop-card-actions grid ${chatUrl ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
                     <button
                       disabled={cartBusy || !catalogCheckoutAllowed(p)}
                       onClick={() => handleAddToCart(p)}
-                      className="bg-slate-100 text-slate-700 text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
+                      className="mm-shop-product-action bg-white text-slate-700 text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"
                     >
                       <ShoppingCart size={14} /> Add to Cart
                     </button>
                     <button
                       disabled={!catalogCheckoutAllowed(p)}
                       onClick={() => openProductDetails(p)}
-                      className="bg-blue-600 text-white text-xs font-bold py-2.5 rounded-lg flex items-center justify-center gap-1.5"
+                      className="mm-shop-product-action mm-shop-order-action text-white text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"
                     >
                       <ArrowRight size={14} /> Order
                     </button>
+                    {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label={`Chat with the merchant about ${p.name} on WhatsApp`} className="mm-shop-product-action mm-shop-whatsapp-action text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1"><MessageCircle size={14}/>WhatsApp</a>}
                   </div>
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -1159,13 +1183,14 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
             <p className="mt-4 text-xs leading-5 text-slate-500">Product photos are supplied by the merchant. Availability and wallet checkout are checked again when you place your order.</p>
           </section>
           {cartNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{cartNotice}</p>}
-          <div className="mm-shop-detail-actions mt-4 grid grid-cols-2 gap-2">
+          <div className={`mm-shop-detail-actions mt-4 grid gap-2 ${productWhatsAppUrl(selectedProduct) ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <button type="button" disabled={cartBusy || !catalogCheckoutAllowed(selectedProduct)} onClick={() => void handleAddToCart(selectedProduct)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white bg-[#edf4f2] px-3 text-sm font-bold text-slate-800 shadow-[5px_5px_12px_rgba(22,56,72,.07),-5px_-5px_12px_rgba(255,255,255,.92)] disabled:opacity-45">
               <ShoppingCart size={17}/>{cartBusy ? 'Adding…' : 'Add to cart'}
             </button>
-            <button type="button" disabled={!catalogCheckoutAllowed(selectedProduct)} onClick={() => { setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-sky-700 px-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/15 disabled:opacity-45">
+            <button type="button" disabled={!catalogCheckoutAllowed(selectedProduct)} onClick={() => { setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-sky-700 px-3 text-xs font-bold text-white shadow-lg shadow-emerald-900/15 disabled:opacity-45">
               <ArrowRight size={17}/>Order now
             </button>
+            {productWhatsAppUrl(selectedProduct) && <a href={productWhatsAppUrl(selectedProduct)} target="_blank" rel="noopener noreferrer" aria-label={`Chat with the merchant about ${selectedProduct.name} on WhatsApp`} className="mm-shop-whatsapp-action flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-xs font-bold"><MessageCircle size={17}/>Chat</a>}
           </div>
         </main>
       )}

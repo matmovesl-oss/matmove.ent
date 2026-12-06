@@ -191,6 +191,7 @@ function OfflineStatus(){
 
 function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   const navigate = useNavigate();
+  const location = useLocation();
   const {session:portalSession}=useAuth();
   const sectionOwner=portalSession?.user.id||'';
   const sessionUser=portalSession?.user;
@@ -223,6 +224,8 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
     const driverHome: PortalSection = activeCustomerRole === 'driver' ? 'ride' : 'home';
+    const requested = new URLSearchParams(location.search).get('section') as PortalSection | null;
+    if (requested && savedSections.includes(requested)) return requested;
     try {
       const saved = sessionStorage.getItem(`matmove:portal-section:v1:${sectionOwner}`) as PortalSection | null;
       if (!saved || !savedSections.includes(saved)) return driverHome;
@@ -233,6 +236,13 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
     try { return localStorage.getItem(`matmove:active-booking:v1:${sectionOwner}`); }
     catch { return null; }
   });
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('section')) return;
+    params.delete('section');
+    const nextSearch = params.toString();
+    navigate({pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : '', hash: location.hash}, {replace:true});
+  }, [location.pathname, location.search, location.hash, navigate]);
   const rememberTrip = (bookingId: string | null) => {
     try {
       const key = `matmove:active-booking:v1:${sectionOwner}`;

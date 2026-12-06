@@ -63,8 +63,19 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const [pickupCoords, setPickupCoords] = useState<[number, number] | null>(null);
   const [destinationCoords, setDestinationCoords] = useState<[number, number] | null>(null);
 
-  const [serviceType,setServiceType] = useState<ServiceType>('ride');
-  const [vehicleType, setVehicleType] = useState<VehicleType>('car');
+  const [requestedVehicleType] = useState<VehicleType | null>(() => {
+    try {
+      const requested = sessionStorage.getItem('matmove:requested-vehicle-type') || localStorage.getItem('matmove:requested-vehicle-type');
+      if (requested === 'keke' || requested === 'bike' || requested === 'car' || requested === 'van') {
+        sessionStorage.removeItem('matmove:requested-vehicle-type');
+        localStorage.removeItem('matmove:requested-vehicle-type');
+        return requested;
+      }
+    } catch { /* Merchant ride booking remains available with its default vehicle. */ }
+    return null;
+  });
+  const [serviceType,setServiceType] = useState<ServiceType>(requestedVehicleType === 'van' ? 'delivery' : 'ride');
+  const [vehicleType, setVehicleType] = useState<VehicleType>(requestedVehicleType || 'car');
   const [offerAmount, setOfferAmount] = useState('');
   const [tripDistanceKm, setTripDistanceKm] = useState<number | null>(null);
   const [scheduledTime, setScheduledTime] = useState('');

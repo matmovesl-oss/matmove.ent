@@ -23,7 +23,13 @@ const merchantServices=[
  {label:'Earnings',detail:'View your business wallet',icon:Wallet,illustration:null,accent:'bg-blue-50 text-blue-700'},
  {label:'Explore businesses',detail:'Discover other MatMove merchants',icon:Store,illustration:null,accent:'bg-violet-50 text-violet-700'},
  {label:'Promote business',detail:'Reach more MatMove customers',icon:Sparkles,illustration:null,accent:'bg-violet-50 text-violet-700'},
-];
+]; 
+const homeVehicleScenes=[
+ {key:'keke',label:'Keke',detail:'A convenient choice for city journeys.',src:'/matmove-keke.svg'},
+ {key:'bike',label:'Bike',detail:'A quick option for solo journeys.',src:'/matmove-bike.svg'},
+ {key:'car',label:'Car',detail:'Comfortable passenger journeys.',src:'/matmove-car.svg'},
+ {key:'van',label:'Van',detail:'Explore delivery and goods movement.',src:'/matmove-van.svg'},
+] as const;
 
 export default function CustomerHome({profile,onNavigate}:Props){
  const role=String(profile?.role||'rider'),driver=role==='driver',merchant=role==='merchant';
@@ -31,7 +37,13 @@ export default function CustomerHome({profile,onNavigate}:Props){
  const services=driver?driverServices:merchant?merchantServices:customerServices;
  const slideTrackRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
+ const [activeVehicle,setActiveVehicle]=useState(0);
+ const selectedVehicle=homeVehicleScenes[activeVehicle];
  const openRide=()=>onNavigate('ride');
+ const bookVehicle=(vehicle:'keke'|'bike'|'car'|'van')=>{
+  try{sessionStorage.setItem('matmove:requested-vehicle-type',vehicle);}catch{/* Ride booking remains available without session storage. */}
+  onNavigate(merchant ? 'ride' : vehicle==='van' ? 'delivery' : 'ride');
+ };
  useEffect(()=>{
   const track=slideTrackRef.current;
   if(!track)return;
@@ -54,7 +66,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
   </header>
   <div className="mm-home-swipe-hint inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/90 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-emerald-800 shadow-sm"><span>Swipe or tap to explore</span><ChevronRight size={15} className="mm-home-swipe-arrow"/><span className="text-slate-400">More inside</span></div>
 
-  <section className="mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9">
+  <section className={`mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9 ${driver ? "mm-home-driver-hero" : ""}`}>
    <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[38px] border-emerald-400/10"/>
    <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-20 h-72 w-72 rounded-full border-[2px] border-dashed border-white/20"/>
    <div className="relative max-w-xl">
@@ -63,7 +75,14 @@ export default function CustomerHome({profile,onNavigate}:Props){
     <p className="mt-3 max-w-md text-sm leading-6 text-slate-300">{driver?'Go online when you are ready and connect with nearby customers.':merchant?'Request a ride whenever you need one, then switch back to your shop and orders.':'Rides, food, parcels and rentals — the everyday services you need in one place.'}</p>
     <div className="mt-6 flex flex-wrap gap-2"><button type="button" onClick={openRide} className="inline-flex min-h-12 items-center gap-3 rounded-2xl bg-white px-5 py-3 font-bold text-slate-950 transition hover:bg-sky-50">{driver?'Open driver radar':merchant?'Request a ride':'Where to?'} <ArrowRight size={18}/></button>{merchant&&<button type="button" onClick={()=>onNavigate('inventory')} className="inline-flex min-h-12 items-center gap-3 rounded-2xl border border-white/25 bg-white/10 px-5 py-3 font-bold text-white transition hover:bg-white/20">Manage my business <Store size={17}/></button>}</div>
    </div>
-   <div aria-hidden="true" className="absolute bottom-7 right-8 hidden items-center justify-center rounded-3xl border border-white/15 bg-white/10 p-5 text-emerald-100 sm:flex"><img src="/matmove-car.svg" alt="" className="h-20 w-28 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,.28)]"/></div>
+   {!driver && <div className="mm-home-vehicle-showcase">
+    <div className="mm-home-vehicle-art" aria-live="polite"><img key={selectedVehicle.key} src={selectedVehicle.src} alt={`MatMove ${selectedVehicle.label}`} className="mm-home-vehicle-image"/></div>
+    <div className="mm-home-vehicle-options" role="group" aria-label="Choose a vehicle to book">
+     {homeVehicleScenes.map((vehicle,index)=><button key={vehicle.key} type="button" aria-pressed={activeVehicle===index} onClick={()=>setActiveVehicle(index)} className={activeVehicle===index?'is-active':''}>{vehicle.label}</button>)}
+    </div>
+    <p className="mm-home-vehicle-description">{selectedVehicle.detail}</p>
+    <button type="button" onClick={()=>bookVehicle(selectedVehicle.key)} className="mm-home-vehicle-book">Book {selectedVehicle.label} <ArrowRight size={15}/></button>
+   </div>}
   </section>
   </section>
 

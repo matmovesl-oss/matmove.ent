@@ -1,8 +1,8 @@
 
 import {normalizeReferralCode,prepareReferralSignup} from '@/services/referralSignup';
 
-import { useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import { CarFront, ArrowRight, Mail, Lock, Phone, Eye, EyeOff, ShieldCheck, Zap, Fingerprint } from 'lucide-react';
 import { AuthShell, AuthFormCard, AuthBackButton } from '@/components/AuthShell';
 import { useAuth, customerPath } from '@/context/AuthContext';
@@ -14,6 +14,7 @@ export function LoginPage() {
   const { signIn, signInWithPasskey, loading, authError } = useAuth();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -77,7 +78,7 @@ export function LoginPage() {
             {loading || busy ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
-        <p className="mt-6 text-center text-slate-600 text-sm">Don't have an account? <button className="font-semibold text-[#184f9a] hover:underline" onClick={() => navigate('/signup')}>Create one</button></p>
+        <p className="mt-6 text-center text-slate-600 text-sm">Don't have an account? <button className="font-semibold text-[#184f9a] hover:underline" onClick={() => navigate(new URLSearchParams(location.search).get('next') === 'ride' ? '/signup?next=ride' : '/signup')}>Create one</button></p>
       </AuthFormCard>
     </AuthShell>
   );
@@ -208,6 +209,14 @@ export function AuthCallbackPage() {
   const { refreshSession } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const navigateAfterCustomerAuth = useCallback((current: Parameters<typeof customerPath>[0]) => {
+    let requestedRide = false;
+    try {
+      requestedRide = localStorage.getItem('matmove:post-auth-section') === 'ride';
+      if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
+    } catch { /* Normal account routing remains available when storage is disabled. */ }
+    navigate(requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current), {replace:true});
+  }, [navigate]);
 
   useEffect(() => {
     let mounted = true;
@@ -258,10 +267,10 @@ export function AuthCallbackPage() {
     void refreshSession().then(current => {
       if (!mounted) return;
       if (!current) throw new Error('Sign-in was not confirmed. Please return to sign in.');
-      navigate(customerPath(current), { replace: true });
+      navigateAfterCustomerAuth(current);
     }).catch(err => { if (mounted) setError(err?.message || 'Sign-in was not confirmed.'); });
     return () => { mounted = false; };
-  }, [refreshSession, navigate]);
+  }, [refreshSession, navigate, navigateAfterCustomerAuth]);
 
   return <AuthShell><AuthFormCard title={error ? 'Sign-in needs attention' : 'Completing sign-in'} subtitle="Your existing MatMove account and wallet stay linked.">
     {error ? <><p role="alert">{error}</p><button className="primary-button mt-4" onClick={() => navigate('/login', {replace:true})}>Return to sign in</button><button className="mt-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700" onClick={() => navigate('/signup', {replace:true})}>Resend confirmation from sign-up</button></> : <p role="status">Please wait…</p>}

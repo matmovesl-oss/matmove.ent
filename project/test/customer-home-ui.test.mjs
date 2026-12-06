@@ -193,8 +193,9 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(app,/activeSection === 'trips' \|\| activeSection === 'delivery' \? 'trips'/,'Trip navigation should remain selected for Delivery requests');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
- assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : 'ride'\}/);
- assert.match(ride,/setServiceType\(initialServiceType \|\| 'ride'\)/);
+ assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : undefined\}/);
+ assert.match(ride,/initialRideService = initialServiceType \|\| \(requestedVehicleType === 'van' \? 'delivery' : 'ride'\)/);
+ assert.match(ride,/setServiceType\(initialRideService\)/);
  assert.match(ride,/serviceType === 'delivery'/,'The existing delivery form should render in Delivery mode');
 });
 
@@ -219,7 +220,7 @@ test('MatMove public landing uses green, sky blue and white and lets each nation
  assert.match(landing,/#58bce9/);
  assert.match(map,/mapbox:\/\/styles\/mapbox\/light-v11/);
  assert.match(map,/Bo → Kenema|BO → KENEMA/);
- const routePresets=map.slice(map.indexOf('export const SIERRA_LEONE_ROUTE_PRESETS'),map.indexOf('const vehicleGlyphs'));
+ const routePresets=map.slice(map.indexOf('export const SIERRA_LEONE_ROUTE_PRESETS'),map.indexOf('const vehicleImages'));
  assert.equal((routePresets.match(/vehicle: 'car'/g)||[]).length,5,'All five animated national showcase routes should use a car marker.');
  assert.match(styles,/MatMove public landing refresh: green, sky blue and white brand system/);
 });
@@ -260,4 +261,101 @@ test('Home dashboard makes swipe navigation obvious for every signed-in role',as
  assert.match(home,/aria-label="Home dashboard slides"/);
  assert.match(css,/mm-home-panel-enter/);
  assert.match(css,/mm-home-pagination-dots/);
+});
+
+
+test('customer Home presents four interactive MatMove vehicles and carries the selected option into the existing booking flow',async()=>{
+ const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
+ for(const key of ['keke','bike','car','van']) assert.ok(home.includes(`key:'${key}'`));
+ assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(home,/Choose a vehicle to book/);
+ assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
+ assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
+ assert.match(home,/{!driver && <div className="mm-home-vehicle-showcase">/);
+ assert.match(home,/mm-home-driver-hero/);
+ assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
+ assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
+ assert.match(css,/mm-home-vehicle-image/);
+ assert.match(css,/mm-home-vehicle-arrive/);
+});
+
+test('public landing uses four independent snap scenes, existing service assets and reduced-motion support without vehicle pagination dots',async()=>{
+ const [landing,css]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/index.css')]);
+ for(const key of ["key:'keke'","key:'bike'","key:'car'","key:'van'"]) assert.ok(landing.includes(key));
+ assert.match(landing,/mm-vehicle-scenes/);
+ assert.match(landing,/role="region" aria-roledescription="carousel"/);
+ assert.match(landing,/Previous vehicle scene/);
+ assert.match(landing,/Next vehicle scene/);
+ assert.match(landing,/vehicle\.src/);
+ assert.match(landing,/openVehicleBooking\(vehicle\.key\)/);
+ assert.doesNotMatch(landing,/mm-landing-slide-controls|mm-landing-slide-dots/);
+ assert.doesNotMatch(landing,/Show route '\+route\.label/);
+ assert.match(css,/\.mm-vehicle-scenes[\s\S]*scroll-snap-type:x mandatory/);
+ assert.match(css,/mm-vehicle-road-motion/);
+ assert.match(landing,/new IntersectionObserver/);
+ assert.match(landing,/data-mm-reveal/);
+ assert.match(css,/scroll-triggered reveals are lightweight/i);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('vehicle booking selection survives sign-in and opens the current role workspace at Ride',async()=>{
+ const [auth,app,authPages,rider,merchant]=await Promise.all([
+  read('../src/context/AuthContext.tsx'),read('../src/App.tsx'),read('../src/pages/AuthPages.tsx'),
+  read('../src/pages/RiderDashboard.tsx'),read('../src/pages/MerchantDashboard.tsx')
+ ]);
+ assert.match(auth,/postAuthDestination/);
+ assert.match(auth,/customerPath\(current\)\}\?section=ride/);
+ assert.match(authPages,/signup\?next=ride/);
+ assert.match(app,/get\('section'\) as PortalSection/);
+ assert.match(app,/params\.delete\('section'\)/);
+ assert.match(rider,/matmove:requested-vehicle-type/);
+ assert.match(merchant,/matmove:requested-vehicle-type/);
+ assert.match(rider,/requestedVehicleType === 'van' \? 'delivery' : 'ride'/);
+ assert.match(merchant,/requestedVehicleType === 'van' \? 'delivery' : 'ride'/);
+});
+
+test('shop product tiles and full product details expose secure direct WhatsApp chat without replacing cart or checkout',async()=>{
+ const shop=await read('../src/pages/RiderDashboard.tsx');
+ assert.match(shop,/function productWhatsAppUrl\(product: RiderProduct\)/);
+ assert.match(shop,/product\?\.whatsapp_number/);
+ assert.match(shop,/replace\(\/\[\^0-9\]\/g, ''\)/);
+ assert.match(shop,/https:\/\/wa\.me\//);
+ assert.match(shop,/target="_blank" rel="noopener noreferrer"/);
+ assert.match(shop,/Chat with the merchant about/);
+ assert.match(shop,/handleAddToCart\(p\)/);
+ assert.match(shop,/catalogCheckoutAllowed\(p\)/);
+ assert.match(shop,/productWhatsAppUrl\(selectedProduct\)/);
+});
+
+
+test('MatMove customer layout is responsive across compact phones, tablets, laptops and wide desktop screens',async()=>{
+ const [html,manifest,css,home,landing,shop]=await Promise.all([
+  read('../index.html'),read('../public/manifest.webmanifest'),read('../src/index.css'),read('../src/components/CustomerHome.tsx'),
+  read('../src/pages/LandingPage.tsx'),read('../src/pages/RiderDashboard.tsx')
+ ]);
+ assert.match(html,/name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/,'iOS must render edge-to-edge while respecting its safe areas');
+ const pwa=JSON.parse(manifest);
+ assert.equal(pwa.display,'standalone');
+ assert.equal(pwa.orientation,'any');
+ assert.match(html,/name="theme-color" content="#0f9f75"/);
+ assert.equal(pwa.theme_color,'#0f9f75');
+ assert.match(css,/min-width:320px/,'the layout must support narrow 320px phones without forcing a desktop canvas');
+ assert.match(css,/@media \(min-width:641px\) and \(max-width:920px\)/,'tablet portrait and compact notebook layouts must have their own composition');
+ assert.match(css,/@supports not \(height:100dvh\)/,'older Safari and WebViews must have a stable viewport-unit fallback');
+ assert.match(css,/@media \(max-width:640px\)/,'phone layout must use a dedicated compact breakpoint');
+ assert.match(css,/@media \(max-width:380px\)/,'small phones need an additional narrow-width pass');
+ assert.match(css,/@media \(orientation:landscape\) and \(max-height:620px\)/,'short landscape viewports must reflow instead of clipping');
+ assert.match(css,/\.mm-home-carousel\s*\{[\s\S]*?height:auto !important;[\s\S]*?overflow:visible !important;/,'Home panels must be able to grow vertically on short landscape devices');
+ assert.match(css,/\.mm-home-slide\s*\{[\s\S]*?height:auto !important;[\s\S]*?overflow:visible !important;/,'Home content must remain scrollable rather than hidden on short displays');
+ assert.match(css,/env\(safe-area-inset-top/);
+ assert.match(css,/env\(safe-area-inset-bottom/);
+ assert.match(css,/env\(safe-area-inset-left/);
+ assert.match(css,/@media \(hover:none\) and \(pointer:coarse\)/,'touch-first devices need larger tap targets');
+ assert.match(css,/\.mm-wallet-dot\s*\{[\s\S]*?width:32px;[\s\S]*?height:32px;/,'wallet pagination has a usable touch target while keeping a small visual indicator');
+ assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
+ assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
+ assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
+ assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(landing,/mm-vehicle-scenes/);
+ assert.match(shop,/mm-shop-card-actions/);
 });

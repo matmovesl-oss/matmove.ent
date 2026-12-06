@@ -32,7 +32,8 @@ export default function WalletCards({
   const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
   const [copyFeedback, setCopyFeedback] = useState('');
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  const scrollFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current); }, []);
   async function copyWalletId() {
     if (!selectedAccount) return;
     try {
@@ -49,23 +50,33 @@ export default function WalletCards({
   function move(index: number) {
     const next = Math.max(0, Math.min(1, index));
     const el = rail.current;
-    if (el) el.scrollTo({left: el.clientWidth * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    if (!el) return;
+    setActive(next);
+    el.scrollTo({left: el.clientWidth * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }
+  function updateActiveFromScroll(element: HTMLDivElement) {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = requestAnimationFrame(() => {
+      const next = Math.max(0, Math.min(1, Math.round(element.scrollLeft / Math.max(1, element.clientWidth))));
+      setActive(current => current === next ? current : next);
+      scrollFrame.current = null;
+    });
   }
 
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-slate-600">Your wallets · swipe to change currency</p>
-        <div className="flex gap-2">
-          <button type="button" aria-label="Previous wallet" disabled={active === 0} onClick={() => move(active - 1)} className="rounded-full border p-2 disabled:opacity-40"><ChevronLeft size={18}/></button>
-          <button type="button" aria-label="Next wallet" disabled={active === 1} onClick={() => move(active + 1)} className="rounded-full border p-2 disabled:opacity-40"><ChevronRight size={18}/></button>
+    <section className="mm-wallet-carousel" aria-label={`${role} MatMove wallets`}>
+      <div className="mm-wallet-carousel-heading">
+        <div><p className="mm-wallet-eyebrow">Your money, in one place</p><p className="text-sm font-semibold text-slate-600">Swipe between your SLE and USD wallets</p></div>
+        <div className="mm-wallet-controls">
+          <button type="button" aria-label="Previous wallet" disabled={active === 0} onClick={() => move(active - 1)} className="mm-wallet-arrow"><ChevronLeft size={18}/></button>
+          <button type="button" aria-label="Next wallet" disabled={active === 1} onClick={() => move(active + 1)} className="mm-wallet-arrow"><ChevronRight size={18}/></button>
         </div>
       </div>
-      <div ref={rail} role="region" aria-label="SLE and USD wallets" tabIndex={0}
-        onScroll={e => {const el=e.currentTarget; setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));}}
+      <div ref={rail} role="region" aria-roledescription="carousel" aria-label="SLE and USD wallet cards" tabIndex={0}
+        onScroll={e => updateActiveFromScroll(e.currentTarget)}
         onKeyDown={e => {if(e.target!==e.currentTarget)return; if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(active+(e.key==='ArrowRight'?1:-1));}}}
-        className="flex w-full snap-x snap-mandatory overflow-x-auto rounded-3xl" style={{overscrollBehaviorX:'contain'}}>
+        className="mm-wallet-rail">
         {(['SLE', 'USD'] as const).map(currency => {
           const wallet =
             currency === 'SLE'
@@ -84,16 +95,16 @@ export default function WalletCards({
           const colour =
             currency === 'SLE'
               ? 'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700'
-              : 'bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700';
+              : 'bg-gradient-to-br from-sky-600 via-cyan-600 to-blue-700';
 
           return (
             <article
               key={currency}
               aria-label={`${currency} wallet`}
-              className={`relative w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-3xl p-4 text-white shadow-xl ${colour}`}
+              className={`mm-wallet-panel relative w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-3xl p-4 text-white ${colour}`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/80 bg-white/95 p-2 shadow-[0_4px_12px_rgba(8,40,50,.16)]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/95 p-2 shadow-[0_6px_18px_rgba(8,40,50,.12),0_0_0_1px_rgba(255,255,255,.96)]">
                   <img src="/logo.jpg" alt="MatMove" className="h-7 w-7 object-contain" />
                 </div>
 
@@ -145,7 +156,7 @@ export default function WalletCards({
                 <button
                   type="button"
                   onClick={() => setSelectedAccount({currency, id: String(id)})}
-                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-sm font-bold text-white hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/18 px-3 py-2 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.24)] hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 >
                   <IdCard size={17}/> Wallet ID
                 </button>
@@ -175,9 +186,9 @@ export default function WalletCards({
         </div>
       )}
 
-      <div className="flex justify-center gap-3" aria-label="Choose wallet">
-        {['SLE','USD'].map((currency,index)=><button type="button" key={currency} aria-label={`Show ${currency} wallet`} aria-current={active===index?'true':undefined} onClick={()=>move(index)} className={`rounded-full px-4 py-1 text-xs font-bold ${active===index?'bg-slate-900 text-white':'bg-slate-100 text-slate-600'}`}>{currency}</button>)}
+      <div className="mm-wallet-pagination" role="group" aria-label="Wallet pages">
+        {(['SLE','USD'] as const).map((currency,index)=><button type="button" key={currency} aria-label={`Show ${currency} wallet`} aria-current={active===index?'step':undefined} onClick={()=>move(index)} className={`mm-wallet-dot ${active===index?'is-active':''}`}><span className="sr-only">{currency} wallet</span></button>)}
       </div>
-    </div>
+    </section>
   );
 }
