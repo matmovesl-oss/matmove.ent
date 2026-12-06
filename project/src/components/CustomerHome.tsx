@@ -1,4 +1,5 @@
-import {ArrowRight,Car,MapPin,Wallet,Store,ShoppingBag,Package,Utensils,KeyRound,Navigation,Sparkles} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {ArrowRight,ChevronLeft,ChevronRight,Car,MapPin,Wallet,Store,ShoppingBag,Package,Utensils,KeyRound,Navigation,Sparkles} from 'lucide-react';
 import CustomerHomePosts from '@/components/CustomerHomePosts';
 
 type Props={profile:any;onNavigate:(section:'ride'|'delivery'|'account'|'services'|'trips'|'shop'|'inventory')=>void};
@@ -28,14 +29,30 @@ export default function CustomerHome({profile,onNavigate}:Props){
  const role=String(profile?.role||'rider'),driver=role==='driver',merchant=role==='merchant';
  const name=String(profile?.first_name||profile?.full_name||profile?.business_name||'there').trim().split(/\\s+/)[0];
  const services=driver?driverServices:merchant?merchantServices:customerServices;
+ const slideTrackRef=useRef<HTMLDivElement>(null);
+ const [activeSlide,setActiveSlide]=useState(0);
  const openRide=()=>onNavigate('ride');
- return <main className="mm-portal-morph mm-home-carousel mx-auto h-[calc(100dvh-136px)] max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div className="mm-home-slides">
-  <section className="mm-home-slide mm-home-overview">
+ useEffect(()=>{
+  const track=slideTrackRef.current;
+  if(!track)return;
+  const update=()=>setActiveSlide(Math.max(0,Math.min(3,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))));
+  track.addEventListener('scroll',update,{passive:true});
+  return()=>track.removeEventListener('scroll',update);
+ },[]);
+ const goToSlide=(index:number)=>{
+  const track=slideTrackRef.current;
+  if(!track)return;
+  const next=Math.max(0,Math.min(3,index));
+  track.scrollTo({left:next*track.clientWidth,behavior:'smooth'});
+  setActiveSlide(next);
+ };
+ return <main className="mm-portal-morph mm-home-carousel mx-auto relative h-[calc(100dvh-136px)] max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div ref={slideTrackRef} className="mm-home-slides">
+  <section data-slide-index="0" className={`mm-home-slide mm-home-overview ${activeSlide===0?"is-active":""}`}>
   <header className="flex items-center justify-between gap-3">
    <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':merchant?'Business space':'Your MatMove'}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-500">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
    <button type="button" onClick={()=>onNavigate('account')} aria-label="Open account and wallet" className="mm-glass-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-slate-700 shadow-sm"><Wallet size={21}/></button>
   </header>
-  <p className="mm-home-swipe-hint text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Swipe left to explore updates and services <span aria-hidden="true">→</span></p>
+  <div className="mm-home-swipe-hint inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/90 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-emerald-800 shadow-sm"><span>Swipe or tap to explore</span><ChevronRight size={15} className="mm-home-swipe-arrow"/><span className="text-slate-400">More inside</span></div>
 
   <section className="mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9">
    <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[38px] border-emerald-400/10"/>
@@ -50,18 +67,25 @@ export default function CustomerHome({profile,onNavigate}:Props){
   </section>
   </section>
 
-  <section className="mm-home-slide mm-home-feed"><CustomerHomePosts userId={profile.id}/></section>
+  <section data-slide-index="1" className={`mm-home-slide mm-home-feed ${activeSlide===1?"is-active":""}`}><CustomerHomePosts userId={profile.id}/></section>
 
-  <section className="mm-home-slide mm-home-services" aria-labelledby="quick-services-title">
+  <section data-slide-index="2" className={`mm-home-slide mm-home-services ${activeSlide===2?"is-active":""}`} aria-labelledby="quick-services-title">
    <div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-slate-400">Made for your day</p><h2 id="quick-services-title" className="mt-1 text-xl font-black text-slate-950">Quick access</h2></div><button type="button" onClick={()=>onNavigate('services')} className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-emerald-700">All services <ArrowRight size={16}/></button></div>
    <div className="mm-home-service-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
     {services.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>onNavigate(driver?(item.label==='Driver radar'?'ride':item.label==='My trips'?'trips':item.label==='Earnings'?'account':'services'):merchant?(item.label==='Ride'?'ride':item.label==='My shop'||item.label==='Orders'?'inventory':item.label==='Earnings'?'account':'services'):item.label==='Ride'?'ride':item.label==='Food'?'shop':item.label==='Package'?'delivery':'services')} className="mm-glass-tile group min-h-36 rounded-3xl p-4 text-left transition hover:-translate-y-0.5"><span className={`mb-4 flex h-14 w-16 items-center justify-center rounded-2xl ${item.illustration?"bg-gradient-to-br from-emerald-50 to-sky-50":""} ${item.accent}`}>{item.illustration?<img src={item.illustration} alt="" className="h-12 w-14 object-contain"/>:<Icon size={22} strokeWidth={2}/>}</span><span className="block font-bold text-slate-950">{item.label}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{item.detail}</span></button>})}
    </div>
   </section>
 
-  <section className="mm-home-slide mm-home-tools grid gap-3 sm:grid-cols-2">
+  <section data-slide-index="3" className={`mm-home-slide mm-home-tools grid gap-3 sm:grid-cols-2 ${activeSlide===3?"is-active":""}`}>
    <button type="button" onClick={()=>onNavigate('account')} className="mm-glass-tile flex min-h-24 items-center gap-4 rounded-3xl p-4 text-left transition"><span className="rounded-2xl bg-emerald-50 p-3 text-emerald-700"><Wallet size={22}/></span><span className="min-w-0"><b className="block text-slate-950">My wallet</b><small className="text-slate-500">Balances, top-ups and payments</small></span><ArrowRight className="ml-auto shrink-0 text-slate-400"/></button>
    <button type="button" onClick={openRide} className="mm-glass-tile flex min-h-24 items-center gap-4 rounded-3xl p-4 text-left transition"><span className="rounded-2xl bg-sky-50 p-3 text-sky-700"><MapPin size={22}/></span><span className="min-w-0"><b className="block text-slate-950">Manage places</b><small className="text-slate-500">Home, Work and favourite locations</small></span><ArrowRight className="ml-auto shrink-0 text-slate-400"/></button>
   </section>
- </div></main>;
+ </div>
+  <nav className="mm-home-pagination" aria-label="Home dashboard slides">
+   <button type="button" aria-label="Previous Home panel" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={16}/></button>
+   <div className="mm-home-pagination-dots">{Array.from({length:4},(_,index)=><button key={index} type="button" aria-label={`Go to Home panel ${index+1}`} aria-current={activeSlide===index?"step":undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?"is-active":""}/>)}</div>
+   <span>{activeSlide+1}/4</span>
+   <button type="button" aria-label="Next Home panel" disabled={activeSlide===3} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={16}/></button>
+  </nav>
+ </main>;
 }
