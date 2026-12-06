@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
@@ -51,6 +51,9 @@ const services=[
 export function LandingPage(){
  const navigate=useNavigate();
  const [journey,setJourney]=useState(0);
+ const slidesRef=useRef<HTMLDivElement>(null);
+ const [activeSlide,setActiveSlide]=useState(0);
+ const [slideCount,setSlideCount]=useState(7);
  const [activeService,setActiveService]=useState<'Rides'|'Delivery'|'Cargo'|'Travel'>('Rides');
  const [selectedCompetitionId,setSelectedCompetitionId]=useState<string|null>(null);
  const [sportsCompetitions,setSportsCompetitions]=useState<PublicCompetition[]>([]);
@@ -120,13 +123,32 @@ export function LandingPage(){
  },[]);
  const item=journeys[journey];
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
+ useEffect(()=>{
+  const track=slidesRef.current;
+  if(!track)return;
+  const updateCount=()=>setSlideCount(track.children.length);
+  const updateActive=()=>setActiveSlide(Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))));
+  updateCount();
+  const observer=new MutationObserver(updateCount);
+  observer.observe(track,{childList:true});
+  track.addEventListener('scroll',updateActive,{passive:true});
+  window.addEventListener('resize',updateActive);
+  return()=>{observer.disconnect();track.removeEventListener('scroll',updateActive);window.removeEventListener('resize',updateActive);};
+ },[]);
+ const goToSlide=(index:number)=>{
+  const track=slidesRef.current;
+  if(!track)return;
+  const next=Math.max(0,Math.min(slideCount-1,index));
+  track.scrollTo({left:next*track.clientWidth,behavior:'smooth'});
+  setActiveSlide(next);
+ };
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
-  <div className="mm-landing-slides" aria-label="Explore MatMove features">
+  <div ref={slidesRef} className="mm-landing-slides" aria-label="Explore MatMove features">
   {sportsCompetitions.length>0&&<section aria-labelledby="matmove-live-competitions-title" className="mx-auto max-w-7xl px-5 pb-3 sm:px-8">
    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
     <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">Published by MatMove Sports</p><h2 id="matmove-live-competitions-title" className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Current competitions</h2></div>
@@ -178,7 +200,7 @@ export function LandingPage(){
         <div className="flex items-center gap-2 text-[10px] font-bold text-slate-300"><span className="h-2 w-2 rounded-full bg-[#0f9f75] shadow-[0_0_10px_#0f9f75]"/>{activeService} exploration</div>
         <span className="text-[9px] font-semibold uppercase tracking-[.12em] text-slate-500">Select a district or town</span>
       </div>
-      <SierraLeoneMap routeIndex={journey} activeService={activeService} playing heightClassName="h-[300px] sm:h-[430px] lg:h-[460px]"/>
+      <SierraLeoneMap routeIndex={journey} activeService={activeService} playing compact heightClassName="h-[260px] sm:h-[340px] lg:h-[390px]"/>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3">
         <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#0f9f75]">{item.label}</p><p className="mt-1 truncate text-sm font-extrabold text-white">{item.from} <span className="text-[#0f9f75]">→</span> {item.to}</p><p className="mt-1 text-[10px] leading-5 text-slate-400">{item.detail}</p></div>
         <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#0f9f75]/60 hover:text-[#0f9f75]"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[.04] text-white hover:border-[#0f9f75]/60 hover:text-[#0f9f75]"><ChevronRight size={19}/></button></div>
@@ -243,9 +265,10 @@ export function LandingPage(){
   <footer className="mm-geo-footer"><div><img src="/logo.jpg" alt="MatMove" className="h-9 w-auto object-contain"/><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-[#0f9f75]">Movement Made Easy.</p></div><div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-400"><a href="#district-explorer">Explore Sierra Leone</a><a href="#install-matmove">Download MatMove</a><button type="button" onClick={()=>navigate('/login')}>Sign in</button><button type="button" onClick={()=>navigate('/signup')}>Join MatMove</button></div><p className="w-full border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} MatMove · Sierra Leone · Movement Made Easy.</p></footer>
   </div>
   <div className="mm-landing-slide-controls" aria-label="Landing page slide controls">
-   <button type="button" aria-label="Previous slide" onClick={()=>document.querySelector(".mm-landing-slides")?.scrollBy({left:-window.innerWidth,behavior:"smooth"})}><ChevronLeft size={18}/></button>
-   <span>Swipe to explore MatMove</span>
-   <button type="button" aria-label="Next slide" onClick={()=>document.querySelector(".mm-landing-slides")?.scrollBy({left:window.innerWidth,behavior:"smooth"})}><ChevronRight size={18}/></button>
+   <button type="button" aria-label="Previous slide" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={18}/></button>
+   <div className="mm-landing-slide-dots" role="group" aria-label="Choose a landing page slide">{Array.from({length:slideCount},(_,index)=><button key={index} type="button" aria-label={`Go to slide ${index+1}`} aria-current={activeSlide===index?"step":undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?"is-active":""}/>)}</div>
+   <span className="mm-landing-slide-count">Swipe · {activeSlide+1}/{slideCount}</span>
+   <button type="button" aria-label="Next slide" disabled={activeSlide>=slideCount-1} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={18}/></button>
   </div>
   <GalaRegistration open={!!selectedCompetitionId} competitionId={selectedCompetitionId} onClose={()=>setSelectedCompetitionId(null)}/>
  </main>;
