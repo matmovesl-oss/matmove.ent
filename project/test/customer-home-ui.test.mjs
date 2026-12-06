@@ -279,22 +279,25 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(css,/mm-home-vehicle-arrive/);
 });
 
-test('public landing uses four independent snap scenes, existing service assets and reduced-motion support without vehicle pagination dots',async()=>{
+test('public landing preserves the seven horizontal slide deck, responsive vehicle selection and slide progress controls',async()=>{
  const [landing,css]=await Promise.all([read('../src/pages/LandingPage.tsx'),read('../src/index.css')]);
  for(const key of ["key:'keke'","key:'bike'","key:'car'","key:'van'"]) assert.ok(landing.includes(key));
- assert.match(landing,/mm-vehicle-scenes/);
- assert.match(landing,/role="region" aria-roledescription="carousel"/);
- assert.match(landing,/Previous vehicle scene/);
- assert.match(landing,/Next vehicle scene/);
- assert.match(landing,/vehicle\.src/);
- assert.match(landing,/openVehicleBooking\(vehicle\.key\)/);
- assert.doesNotMatch(landing,/mm-landing-slide-controls|mm-landing-slide-dots/);
- assert.doesNotMatch(landing,/Show route '\+route\.label/);
- assert.match(css,/\.mm-vehicle-scenes[\s\S]*scroll-snap-type:x mandatory/);
+ assert.match(landing,/mm-landing-slides/);
+ assert.match(landing,/aria-roledescription="carousel"/);
+ assert.equal((landing.match(/className="mm-landing-slide mm-landing-slide-/g)||[]).length,7);
+ assert.match(landing,/mm-landing-slide-controls/);
+ assert.match(landing,/mm-landing-slide-dots/);
+ assert.match(landing,/Previous slide/);
+ assert.match(landing,/Next slide/);
+ assert.match(landing,/mm-vehicle-choice-tabs/);
+ assert.match(landing,/selectedVehicle\.src/);
+ assert.match(landing,/openVehicleBooking\(selectedVehicle\.key\)/);
+ assert.match(landing,/mm-landing-popular-routes/);
+ assert.doesNotMatch(landing,/mm-landing-content/);
+ assert.match(css,/\.mm-landing-slides[\s\S]*scroll-snap-type:x mandatory/);
+ assert.match(css,/mm-landing-slide-controls/);
+ assert.match(css,/mm-landing-slide-dots/);
  assert.match(css,/mm-vehicle-road-motion/);
- assert.match(landing,/new IntersectionObserver/);
- assert.match(landing,/data-mm-reveal/);
- assert.match(css,/scroll-triggered reveals are lightweight/i);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
@@ -356,6 +359,7 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
  assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
  assert.match(home,/mm-home-vehicle-showcase/);
- assert.match(landing,/mm-vehicle-scenes/);
+ assert.match(landing,/mm-landing-slides/);
+ assert.match(landing,/mm-landing-slide-controls/);
  assert.match(shop,/mm-shop-card-actions/);
 });
