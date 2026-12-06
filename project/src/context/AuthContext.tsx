@@ -35,9 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const revision = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
-  const postAuthDestination = (current: AuthSession) => new URLSearchParams(location.search).get('next') === 'ride'
-    ? `${customerPath(current)}?section=ride`
-    : customerPath(current);
+  const postAuthDestination = (current: AuthSession) => {
+    let requestedRide = new URLSearchParams(location.search).get('next') === 'ride';
+    try {
+      if (localStorage.getItem('matmove:post-auth-section') === 'ride') requestedRide = true;
+      if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
+    } catch { /* The sign-in query still preserves the selected booking destination. */ }
+    return requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current);
+  };
   const refreshSession = useCallback(async () => {
     const version = ++revision.current;
     try {
