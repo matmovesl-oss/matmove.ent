@@ -42,3 +42,12 @@ test('transaction receipt opens in a document-level portal above the all-transac
  assert.match(modal,/Share PDF receipt/);
  assert.match(modal,/Close details/);
 });
+
+
+test('trip receipt exposes a down-arrow control that scrolls to the complete receipt fields',async()=>{
+ const source=await readFile(new URL('../src/components/TripHistory.tsx',import.meta.url),'utf8');
+ assert.match(source,/ChevronDown/);
+ assert.match(source,/Scroll down to full trip details/);
+ assert.match(source,/receiptDetailsRef/);
+ assert.match(source,/scrollIntoView\\(\\{behavior:'smooth',block:'start'\\}\\)/);
+});
