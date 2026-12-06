@@ -270,6 +270,9 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(home,/mm-home-vehicle-showcase/);
  assert.match(home,/Choose a vehicle to book/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
+ assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
+ assert.match(home,/{!driver && <div className="mm-home-vehicle-showcase">/);
+ assert.match(home,/mm-home-driver-hero/);
  assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
  assert.match(css,/mm-home-vehicle-image/);
