@@ -2347,3 +2347,18 @@ button:not(:disabled):active { transform: scale(.985); }
     min-height:0 !important;
   }
 }
+
+/* Replace remaining public landing ash outlines with a soft white-lit glass edge. */
+.mm-geospatial-landing .mm-landing-content .border-slate-200,
+.mm-geospatial-landing .mm-landing-content .border-slate-100 {
+  border-color:rgba(255,255,255,.98) !important;
+}
+.mm-geospatial-landing .mm-landing-content .group.rounded-3xl {
+  border:1px solid rgba(255,255,255,.98) !important;
+  background:linear-gradient(145deg,#ffffff,#f3faf8) !important;
+  box-shadow:0 16px 40px rgba(21,74,89,.075),0 0 0 1px rgba(255,255,255,.94),inset 0 1px 0 #fff !important;
+}
+.mm-geospatial-landing .mm-landing-content .group.rounded-3xl:hover {
+  border-color:rgba(255,255,255,1) !important;
+  box-shadow:0 20px 46px rgba(15,159,117,.105),0 0 0 1px rgba(255,255,255,.98),inset 0 1px 0 #fff !important;
+}
