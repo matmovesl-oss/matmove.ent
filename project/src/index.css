@@ -2619,3 +2619,12 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   width:100%;
   max-width:none;
 }
+
+ 
+/* Preserve desktop floating navigation spacing after applying iOS safe-area offsets. */
+@media (min-width:900px) {
+  .portal-shell .mm-portal-nav {bottom:22px !important;}
+}
+@media (hover:none) and (pointer:coarse) {
+  .mm-geospatial-landing .mm-landing-actions button {min-height:44px;}
+}
