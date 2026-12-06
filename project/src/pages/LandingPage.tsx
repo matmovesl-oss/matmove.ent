@@ -5,6 +5,7 @@ import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
+import { useAuth, customerPath } from '@/context/AuthContext';
 
 const journeys=[
  {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
@@ -48,12 +49,19 @@ const services=[
  {name:'Merchant partners',detail:'Create a merchant account and manage orders.',icon:Store,illustration:null}
 ];
 
+const vehicleShowcase=[
+ {key:'keke' as const,label:'Keke',category:'City rides',headline:'A familiar way to move around town.',detail:'Explore Keke passenger journeys using MatMove’s existing ride request flow.',src:'/matmove-keke.svg',scene:'keke'},
+ {key:'bike' as const,label:'Bike',category:'Motorbike rides',headline:'Make your next journey a lighter ride.',detail:'Choose Bike in the existing ride request flow and review the trip details before confirming.',src:'/matmove-bike.svg',scene:'bike'},
+ {key:'car' as const,label:'Car',category:'Passenger rides',headline:'A comfortable ride, arranged in MatMove.',detail:'Request a passenger journey and review the route and fare in the existing booking experience.',src:'/matmove-car.svg',scene:'car'},
+ {key:'van' as const,label:'Van',category:'Delivery and logistics',headline:'Move goods with MatMove.',detail:'Open the existing delivery flow to arrange goods movement and review your request.',src:'/matmove-van.svg',scene:'van'}
+];
+
 export function LandingPage(){
  const navigate=useNavigate();
+ const {session}=useAuth();
  const [journey,setJourney]=useState(0);
- const slidesRef=useRef<HTMLDivElement>(null);
- const [activeSlide,setActiveSlide]=useState(0);
- const [slideCount,setSlideCount]=useState(7);
+ const vehicleTrackRef=useRef<HTMLDivElement>(null);
+ const [activeVehicle,setActiveVehicle]=useState(0);
  const [activeService,setActiveService]=useState<'Rides'|'Delivery'|'Cargo'|'Travel'>('Rides');
  const [selectedCompetitionId,setSelectedCompetitionId]=useState<string|null>(null);
  const [sportsCompetitions,setSportsCompetitions]=useState<PublicCompetition[]>([]);
@@ -123,32 +131,39 @@ export function LandingPage(){
  },[]);
  const item=journeys[journey];
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
- useEffect(()=>{
-  const track=slidesRef.current;
-  if(!track)return;
-  const updateCount=()=>setSlideCount(track.children.length);
-  const updateActive=()=>setActiveSlide(Math.max(0,Math.min(track.children.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))));
-  updateCount();
-  const observer=new MutationObserver(updateCount);
-  observer.observe(track,{childList:true});
-  track.addEventListener('scroll',updateActive,{passive:true});
-  window.addEventListener('resize',updateActive);
-  return()=>{observer.disconnect();track.removeEventListener('scroll',updateActive);window.removeEventListener('resize',updateActive);};
- },[]);
- const goToSlide=(index:number)=>{
-  const track=slidesRef.current;
-  if(!track)return;
-  const next=Math.max(0,Math.min(slideCount-1,index));
-  track.scrollTo({left:next*track.clientWidth,behavior:'smooth'});
-  setActiveSlide(next);
+ const openVehicleBooking=(vehicle:'keke'|'bike'|'car'|'van')=>{
+  try{sessionStorage.setItem('matmove:requested-vehicle-type',vehicle);}catch{/* The existing booking form still opens with its normal default. */}
+  navigate(session ? `${customerPath(session)}?section=ride` : '/login?next=ride');
  };
- return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
-  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
+ useEffect(()=>{
+  const track=vehicleTrackRef.current;
+  if(!track)return;
+  let frame=0;
+  const updateActive=()=>{
+   if(frame)cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(()=>{
+    const next=Math.max(0,Math.min(vehicleShowcase.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+    setActiveVehicle(current=>current===next?current:next);
+    frame=0;
+   });
+  };
+  track.addEventListener('scroll',updateActive,{passive:true});
+  return()=>{track.removeEventListener('scroll',updateActive);if(frame)cancelAnimationFrame(frame);};
+ },[]);
+ const goToVehicle=(index:number)=>{
+  const track=vehicleTrackRef.current;
+  if(!track)return;
+  const next=Math.max(0,Math.min(vehicleShowcase.length-1,index));
+  track.scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  setActiveVehicle(next);
+ };
+ return <main className="mm-landing-motion mm-geospatial-landing relative min-h-[100dvh] overflow-x-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
+  <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 sticky inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
-  <div ref={slidesRef} className="mm-landing-slides" aria-label="Explore MatMove features">
+  <div className="mm-landing-content" aria-label="Explore MatMove features">
   {sportsCompetitions.length>0&&<section aria-labelledby="matmove-live-competitions-title" className="mx-auto max-w-7xl px-5 pb-3 sm:px-8">
    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
     <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">Published by MatMove Sports</p><h2 id="matmove-live-competitions-title" className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Current competitions</h2></div>
@@ -177,8 +192,8 @@ export function LandingPage(){
     <h1 className="mm-landing-reveal mm-landing-reveal-2 max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#0f9f75]">Everything Made Easy.</span></h1>
     <p className="mm-landing-reveal mm-landing-reveal-3 mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">Your trusted platform for transportation, delivery, logistics and travel services.</p>
     <div className="mm-landing-reveal mm-landing-reveal-4 mt-8 flex flex-wrap gap-3">
-      <button type="button" onClick={()=>navigate('/signup')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-[#ffffff] shadow-[0_10px_32px_rgba(244,182,74,.16)] transition hover:-translate-y-0.5 hover:bg-[#58bce9]">Get Started <ArrowUpRight size={18}/></button>
-      <button type="button" onClick={()=>document.getElementById('district-explorer')?.scrollIntoView({behavior:'smooth',block:'start'})} className="inline-flex min-h-12 items-center gap-3 rounded-xl border border-white/20 bg-white/[.04] px-6 text-sm font-bold text-white transition hover:border-[#0f9f75]/70 hover:bg-white/[.08]">Explore Sierra Leone <MapPin size={17} className="text-[#0f9f75]"/></button>
+      <button type="button" onClick={()=>openVehicleBooking('car')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-white shadow-[0_10px_32px_rgba(15,159,117,.18)] transition hover:-translate-y-0.5 hover:bg-[#087b5a]">Book a Ride <ArrowUpRight size={18}/></button>
+      <button type="button" onClick={()=>document.getElementById('vehicle-experience')?.scrollIntoView({behavior:'smooth',block:'start'})} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-6 text-sm font-bold text-[#176184] shadow-[0_8px_24px_rgba(24,86,110,.08)] transition hover:bg-[#eaf8f3]">Explore vehicles <ChevronRight size={17} className="text-[#1599c8]"/></button>
     </div>
     <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-[.12em] text-slate-400"><span>People</span><span className="text-[#0f9f75]">·</span><span>Business</span><span className="text-[#0f9f75]">·</span><span>Movement</span></div>
    </div>
@@ -209,6 +224,37 @@ export function LandingPage(){
     </div>
     <p className="mt-2 text-[9px] leading-5 text-slate-500">Route animation uses returned driving-road geometry where available. It is not a live vehicle tracker and does not indicate current driver availability.</p>
    </div>
+  </section>
+
+  <section id="vehicle-experience" className="mm-vehicle-showcase" aria-labelledby="mm-vehicle-showcase-title">
+   <div className="mm-vehicle-showcase-heading">
+    <div><p className="mm-vehicle-kicker">Explore MatMove mobility</p><h2 id="mm-vehicle-showcase-title">Four ways to move. One connected platform.</h2><p>Swipe through each vehicle scene and open the matching MatMove request flow.</p></div>
+    <div className="mm-vehicle-scene-controls">
+     <span aria-live="polite" className="mm-vehicle-scene-count">{String(activeVehicle+1).padStart(2,'0')} <span>/ 04</span></span>
+     <button type="button" aria-label="Previous vehicle scene" disabled={activeVehicle===0} onClick={()=>goToVehicle(activeVehicle-1)}><ChevronLeft size={18}/></button>
+     <button type="button" aria-label="Next vehicle scene" disabled={activeVehicle===vehicleShowcase.length-1} onClick={()=>goToVehicle(activeVehicle+1)}><ChevronRight size={18}/></button>
+    </div>
+   </div>
+   <div ref={vehicleTrackRef} className="mm-vehicle-scenes" role="region" aria-roledescription="carousel" aria-label="Swipe between Keke, Bike, Car and Van" tabIndex={0}
+    onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToVehicle(activeVehicle+(event.key==='ArrowRight'?1:-1));}}}>
+    {vehicleShowcase.map(vehicle=><article key={vehicle.key} className={`mm-vehicle-scene mm-vehicle-scene-${vehicle.scene}`}>
+     <div className="mm-vehicle-scene-copy">
+      <p className="mm-vehicle-scene-category">{vehicle.category}</p>
+      <h3>{vehicle.headline}</h3>
+      <p className="mm-vehicle-scene-description">{vehicle.detail}</p>
+      <div className="mm-vehicle-service-note"><span className="mm-vehicle-note-mark"/><span>Connected to the existing MatMove booking experience</span></div>
+      <button type="button" onClick={()=>openVehicleBooking(vehicle.key)} className="mm-vehicle-book-button">Book {vehicle.label}<ArrowUpRight size={18}/></button>
+     </div>
+     <div className="mm-vehicle-environment" aria-hidden="true">
+      <div className="mm-vehicle-horizon"><span/><span/><span/><span/><span/></div>
+      <div className="mm-vehicle-orbit mm-vehicle-orbit-one"/><div className="mm-vehicle-orbit mm-vehicle-orbit-two"/>
+      <div className="mm-vehicle-road"><span className="mm-vehicle-road-markings"/></div>
+      <img src={vehicle.src} alt="" className={`mm-vehicle-artwork mm-vehicle-artwork-${vehicle.key}`}/>
+      <span className="mm-vehicle-environment-label">MATMOVE · MOVEMENT MADE EASY</span>
+     </div>
+    </article>)}
+   </div>
+   <p className="mm-vehicle-swipe-cue">Swipe left or right to explore every vehicle. Use the arrows to move between scenes.</p>
   </section>
 
   <section className="mm-geo-how mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-20">
@@ -255,7 +301,7 @@ export function LandingPage(){
 
   <PublicHomepagePosts/>
 
-  <section className="mm-landing-reveal mm-landing-reveal-2 mx-auto max-w-7xl px-5 py-12 sm:px-8"><div className="mb-5"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">MatMove fleet</p><h2 className="font-display mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Choose your way to move.</h2><p className="mt-2 text-sm text-slate-500">A ride for every road and every day.</p></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{label:'Keke',src:'/matmove-keke.svg',detail:'Easy city trips'},{label:'Okada',src:'/matmove-bike.svg',detail:'Quick solo trips'},{label:'Taxi / Car',src:'/matmove-car.svg',detail:'Comfortable journeys'},{label:'Van',src:'/matmove-van.svg',detail:'Extra room' }].map(item=><div key={item.label} className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><div className="flex h-28 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-50 via-white to-emerald-50"><img src={item.src} alt={`MatMove ${item.label}`} className="h-24 w-full object-contain"/></div><p className="mt-3 text-sm font-black text-slate-950">{item.label}</p><p className="mt-1 text-xs text-slate-500">{item.detail}</p></div>)}</div></section>
+
   <section className="mm-landing-reveal mm-landing-reveal-2 border-y border-slate-200 bg-white py-16 sm:py-20">
    <div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="mb-9 max-w-2xl"><p className="text-xs font-black uppercase tracking-[.18em] text-emerald-700">One platform, many ways to move</p><h2 className="font-display mt-3 text-3xl font-black tracking-tight sm:text-4xl">More than a ride. A whole city connected.</h2><p className="mt-3 leading-7 text-slate-500">Start with what you need today. Your MatMove account brings your services and activity together.</p></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{services.map((service,i)=>{const Icon=service.icon;return <div key={service.name} className="group rounded-3xl border border-slate-200 bg-[#fbfdfc] p-5 transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg"><div className="flex h-16 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-sky-50">{service.illustration?<img src={service.illustration} alt="" className="h-14 w-[4.5rem] object-contain drop-shadow-sm"/>:<Icon size={25} strokeWidth={1.9} className="text-emerald-800"/>}</div><h3 className="mt-4 text-lg font-extrabold">{service.name}</h3><p className="mt-1 text-sm text-slate-500">{service.detail}</p></div>})}</div>
@@ -263,12 +309,6 @@ export function LandingPage(){
    </div>
   </section>
   <footer className="mm-geo-footer"><div><img src="/logo.jpg" alt="MatMove" className="h-9 w-auto object-contain"/><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-[#0f9f75]">Movement Made Easy.</p></div><div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-400"><a href="#district-explorer">Explore Sierra Leone</a><a href="#install-matmove">Download MatMove</a><button type="button" onClick={()=>navigate('/login')}>Sign in</button><button type="button" onClick={()=>navigate('/signup')}>Join MatMove</button></div><p className="w-full border-t border-white/10 pt-4 text-[10px] text-slate-500">© {new Date().getFullYear()} MatMove · Sierra Leone · Movement Made Easy.</p></footer>
-  </div>
-  <div className="mm-landing-slide-controls" aria-label="Landing page slide controls">
-   <button type="button" aria-label="Previous slide" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={18}/></button>
-   <div className="mm-landing-slide-dots" role="group" aria-label="Choose a landing page slide">{Array.from({length:slideCount},(_,index)=><button key={index} type="button" aria-label={`Go to slide ${index+1}`} aria-current={activeSlide===index?"step":undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?"is-active":""}/>)}</div>
-   <span className="mm-landing-slide-count">Swipe · {activeSlide+1}/{slideCount}</span>
-   <button type="button" aria-label="Next slide" disabled={activeSlide>=slideCount-1} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={18}/></button>
   </div>
   <GalaRegistration open={!!selectedCompetitionId} competitionId={selectedCompetitionId} onClose={()=>setSelectedCompetitionId(null)}/>
  </main>;
