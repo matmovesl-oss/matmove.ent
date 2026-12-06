@@ -2628,3 +2628,17 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (hover:none) and (pointer:coarse) {
   .mm-geospatial-landing .mm-landing-actions button {min-height:44px;}
 }
+
+ 
+/* Legacy Safari / Android WebView fallback where dynamic and small viewport units are unavailable. */
+@supports not (height:100dvh) {
+  .mm-geospatial-landing {min-height:100vh !important;}
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {min-height:calc(100vh - 4.5rem) !important;}
+  .mm-home-carousel {height:calc(100vh - 136px) !important;min-height:0;}
+  .mm-home-slide {min-height:calc(100vh - 160px);}
+  .portal-shell {min-height:100vh;}
+  [role="dialog"] {max-height:calc(100vh - 1rem);}
+}
+@supports not (height:100svh) {
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {min-height:calc(100vh - 4.5rem - env(safe-area-inset-top,0px)) !important;}
+}
