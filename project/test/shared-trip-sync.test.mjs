@@ -24,9 +24,10 @@ test('Driver radar restores assigned rides on foreground and resolves rider cont
  assert.match(driver,/driver_id===profile\.id/);
 });
 
-test('Merchant starts in the Rider-style ride flow with an inline booking panel and vehicle cards',async()=>{
+test('Merchant defaults to the Rider-style ride flow and resumes a selected Van in Delivery mode',async()=>{
  const merchant=await read('../src/pages/MerchantDashboard.tsx');
- assert.match(merchant,/useState<ServiceType>\('ride'\)/);
+ assert.match(merchant,/useState<ServiceType>\(requestedVehicleType === 'van' \? 'delivery' : 'ride'\)/);
+ assert.match(merchant,/useState<VehicleType>\(requestedVehicleType \|\| 'car'\)/);
  assert.match(merchant,/relative z-30 mx-auto w-full max-w-5xl min-w-0/);
  assert.doesNotMatch(merchant,/fixed inset-x-0 bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\]/);
  assert.doesNotMatch(merchant,/Drag or tap to expand or collapse ride booking panel/);
