@@ -257,7 +257,7 @@ test('Home dashboard makes swipe navigation obvious for every signed-in role',as
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
  assert.match(home,/Swipe or tap to explore/);
  assert.match(home,/mm-home-pagination/);
- assert.ok(home.includes("scrollTo({left:next*track.clientWidth,behavior:'smooth'})"));
+ assert.ok(home.includes("scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})"));
  assert.match(home,/aria-label="Home dashboard slides"/);
  assert.match(css,/mm-home-panel-enter/);
  assert.match(css,/mm-home-pagination-dots/);
