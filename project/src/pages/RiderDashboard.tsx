@@ -90,7 +90,7 @@ export function RiderDashboard(props: RiderDashboardProps) {
     key={props.profile?.id || 'rider-main'}
     {...props}
     activeSection={deliveryIntent ? 'home' : props.activeSection}
-    initialServiceType={deliveryIntent ? 'delivery' : 'ride'}
+    initialServiceType={deliveryIntent ? 'delivery' : undefined}
   />;
 }
 
