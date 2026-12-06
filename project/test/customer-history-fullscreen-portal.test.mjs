@@ -49,5 +49,5 @@ test('trip receipt exposes a down-arrow control that scrolls to the complete rec
  assert.match(source,/ChevronDown/);
  assert.match(source,/Scroll down to full trip details/);
  assert.match(source,/receiptDetailsRef/);
- assert.match(source,/scrollIntoView\\(\\{behavior:'smooth',block:'start'\\}\\)/);
+ assert.ok(source.includes("scrollIntoView({behavior:'smooth',block:'start'})"));
 });
