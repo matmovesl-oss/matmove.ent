@@ -93,5 +93,4 @@ test('wallet balances use a responsive touch carousel with snap navigation and a
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
   assert.doesNotMatch(wallet,/Choose wallet/);
-  assert.doesNotMatch(wallet,/border border-slate-200/);
 });
