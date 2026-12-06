@@ -323,3 +323,30 @@ test('shop product tiles and full product details expose secure direct WhatsApp 
  assert.match(shop,/catalogCheckoutAllowed\(p\)/);
  assert.match(shop,/productWhatsAppUrl\(selectedProduct\)/);
 });
+
+
+test('MatMove customer layout is responsive across compact phones, tablets, laptops and wide desktop screens',async()=>{
+ const [html,css,home,landing,shop]=await Promise.all([
+  read('../index.html'),read('../src/index.css'),read('../src/components/CustomerHome.tsx'),
+  read('../src/pages/LandingPage.tsx'),read('../src/pages/RiderDashboard.tsx')
+ ]);
+ assert.match(html,/name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/,'iOS must render edge-to-edge while respecting its safe areas');
+ assert.match(css,/min-width:320px/,'the layout must support narrow 320px phones without forcing a desktop canvas');
+ assert.match(css,/@media \(min-width:641px\) and \(max-width:920px\)/,'tablet portrait and compact notebook layouts must have their own composition');
+ assert.match(css,/@media \(max-width:640px\)/,'phone layout must use a dedicated compact breakpoint');
+ assert.match(css,/@media \(max-width:380px\)/,'small phones need an additional narrow-width pass');
+ assert.match(css,/@media \(orientation:landscape\) and \(max-height:620px\)/,'short landscape viewports must reflow instead of clipping');
+ assert.match(css,/\.mm-home-carousel\s*\{[\s\S]*?height:auto !important;[\s\S]*?overflow:visible !important;/,'Home panels must be able to grow vertically on short landscape devices');
+ assert.match(css,/\.mm-home-slide\s*\{[\s\S]*?height:auto !important;[\s\S]*?overflow:visible !important;/,'Home content must remain scrollable rather than hidden on short displays');
+ assert.match(css,/env\(safe-area-inset-top/);
+ assert.match(css,/env\(safe-area-inset-bottom/);
+ assert.match(css,/env\(safe-area-inset-left/);
+ assert.match(css,/@media \(hover:none\) and \(pointer:coarse\)/,'touch-first devices need larger tap targets');
+ assert.match(css,/\.mm-wallet-dot\s*\{[\s\S]*?width:32px;[\s\S]*?height:32px;/,'wallet pagination has a usable touch target while keeping a small visual indicator');
+ assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
+ assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
+ assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
+ assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(landing,/mm-vehicle-scenes/);
+ assert.match(shop,/mm-shop-card-actions/);
+});
