@@ -21,7 +21,11 @@ test('Sierra Leone map consumes official Admin-2 GeoJSON and verified driving di
   assert.match(map, /verifiedRoadGeometry: true/);
   assert.match(map, /setMapState\(current => current === 'loading' \? 'error' : current\)/);
   assert.match(map, /mapLoadTimer/);
-  assert.doesNotMatch(map, /animateMotion|routePath/);
+  assert.match(map, /animateMotion/);
+  assert.match(map, /routePath/);
+  assert.match(map, /vehicleImages/);
+  assert.ok(map.includes('/matmove-car.svg'));
+  assert.ok(map.includes('compact?: boolean;'));
   for (const district of ['Kambia','Karene','Koinadugu','Falaba','Bombali','Port Loko','Western Area Urban','Western Area Rural','Tonkolili','Kono','Kailahun','Moyamba','Bo','Bonthe','Pujehun','Kenema']) {
     assert.ok(map.includes("'" + district + "'"), 'Missing district ' + district);
   }

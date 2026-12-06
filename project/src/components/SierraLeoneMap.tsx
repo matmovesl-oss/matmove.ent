@@ -32,15 +32,15 @@ export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
   { label: 'MAKENI → KONO', from: 'Makeni', to: 'Koidu', vehicle: 'car', detail: 'A road route from Makeni toward Kono District and Koidu' },
 ];
 
-const vehicleGlyphs: Record<RoutePreset['vehicle'], string> = {
-  car: '<path d="M5 15.5 6.7 9.7A2.5 2.5 0 0 1 9.1 8h5.8a2.5 2.5 0 0 1 2.4 1.7l1.7 5.8v3h-2v-1.3H7v1.3H5zM8.2 14.2h7.6l-1-3.3a.8.8 0 0 0-.8-.6H10a.8.8 0 0 0-.8.6zM7.4 15.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2m9.2 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2"/>',
-  keke: '<path d="M7 5.5h9.5c1.1 0 2 .9 2 2v5.1h-1.7v2.9H7.1v-2.9H5.5V8c0-1.4.7-2.5 1.5-2.5Zm1.1 2.4-.9 3.4h9.5l-1-3.4Z"/><circle cx="6.8" cy="17.1" r="1.6"/><circle cx="17.2" cy="17.1" r="1.6"/>',
-  van: '<path d="M3.5 7.5h10.2v8.8H3.5zM13.7 10h3.4l3.4 3.4v2.9h-6.8zM15.2 11.6v2.2h3.1l-2.1-2.2z"/><circle cx="7" cy="17.2" r="1.6"/><circle cx="17.4" cy="17.2" r="1.6"/>',
-  okada: '<path d="M5 15.8h2l2.1-5.6h4.2l2.3 4.7h2.2l.8 1.2h-3.6l-2.5-4.3h-2.3l-1.8 4.3H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.8" cy="17.1" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17.1" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 10.2 10 7.8h3.7l1.6 2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+const vehicleImages: Record<RoutePreset['vehicle'], string> = {
+  car: '/matmove-car.svg',
+  keke: '/matmove-keke.svg',
+  van: '/matmove-van.svg',
+  okada: '/matmove-bike.svg',
 };
 
 export function vehicleMarkerMarkup(vehicle: RoutePreset['vehicle']): string {
-  return '<span class="mm-sl-route-vehicle-core"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + vehicleGlyphs[vehicle] + '</svg></span>';
+  return '<span class="mm-sl-route-vehicle-core"><img src="' + vehicleImages[vehicle] + '" alt="" /></span>';
 }
 
 function vehicleLabel(vehicle: RoutePreset['vehicle']): string {
@@ -110,10 +110,14 @@ function districtPath(feature:DistrictFeature,bounds:ReturnType<typeof districtB
     return (i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2);
   }).join(' ')+' Z').join(' ');
 }
-function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onSelectDistrict,hoveredDistrict,onHoverDistrict,zoom}:{districts:DistrictFeature[];origin:Place;destination:Place;selectedDistrict:string;onSelectDistrict:(name:string)=>void;hoveredDistrict:string|null;onHoverDistrict:(name:string|null)=>void;zoom:number}) {
+function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onSelectDistrict,hoveredDistrict,onHoverDistrict,zoom,reducedMotion}:{districts:DistrictFeature[];origin:Place;destination:Place;selectedDistrict:string;onSelectDistrict:(name:string)=>void;hoveredDistrict:string|null;onHoverDistrict:(name:string|null)=>void;zoom:number;reducedMotion:boolean}) {
   const bounds=useMemo(()=>districts.length?districtBounds(districts):null,[districts]);
   if(!bounds)return <div className="mm-sierra-map-empty" role="status">Loading the official Sierra Leone district boundaries…</div>;
   const towns=[origin,destination,...places.filter(place=>['Freetown','Bo','Makeni','Kenema','Koidu','Waterloo'].includes(place.name))];
+  const routeStart=projectDistrictPoint(origin.coordinates,bounds);
+  const routeEnd=projectDistrictPoint(destination.coordinates,bounds);
+  const routePath=`M ${routeStart.x} ${routeStart.y} Q ${(routeStart.x+routeEnd.x)/2} ${Math.min(routeStart.y,routeEnd.y)-34} ${routeEnd.x} ${routeEnd.y}`;
+  const routeMidpoint={x:(routeStart.x+routeEnd.x)/2,y:(routeStart.y+routeEnd.y)/2-17};
   return <svg viewBox="0 0 440 470" role="img" aria-label="Official Sierra Leone administrative district boundaries" className="mm-sierra-fallback-svg">
     <defs><filter id="mm-sl-district-shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#020617" floodOpacity=".48"/></filter></defs>
     <rect width="440" height="470" rx="14" fill="#f1faf7"/>
@@ -126,6 +130,10 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
       })}
     </g>
     {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#0f9f75':isOrigin?'#58bce9':'#72bfa5'} stroke="#ffffff" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#163b50" paintOrder="stroke" stroke="#ffffff" strokeWidth="2">{place.name}</text></g>;})}
+    <path d={routePath} fill="none" stroke="#0f9f75" strokeWidth="3" strokeDasharray="7 7" strokeLinecap="round" opacity=".78"/>
+    {reducedMotion
+      ? <image href="/matmove-car.svg" x={routeMidpoint.x-38} y={routeMidpoint.y-24} width="76" height="48" preserveAspectRatio="xMidYMid meet" className="mm-sl-fallback-vehicle" aria-hidden="true"/>
+      : <g className="mm-sl-fallback-vehicle" aria-hidden="true"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={routePath}/><image href="/matmove-car.svg" x="-38" y="-24" width="76" height="48" preserveAspectRatio="xMidYMid meet"/></g>}
     </g>
     <text x="20" y="450" fontSize="8" fill="#9aa8b5">Source: Government of Sierra Leone / OCHA COD-AB SLE v02 · CC BY-IGO</text>
   </svg>;
@@ -134,11 +142,12 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
 export type SierraLeoneMapProps = {
   routeIndex?: number;
   playing?: boolean;
+  compact?: boolean;
   heightClassName?: string;
   activeService?: MatMoveMapService;
 };
 
-export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides' }: SierraLeoneMapProps) {
+export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides' }: SierraLeoneMapProps) {
   const preset = SIERRA_LEONE_ROUTE_PRESETS[Math.max(0, Math.min(SIERRA_LEONE_ROUTE_PRESETS.length - 1, routeIndex))];
   const origin = useMemo(() => findPlace(preset.from), [preset.from]);
   const [selectedPlaceName, setSelectedPlaceName] = useState(preset.to);
@@ -539,7 +548,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
       <div className="mm-sierra-map-canvas mm-sierra-map-dark-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
         {mapState !== 'ready' && (
           <div className="mm-sierra-map-fallback-wrap mm-sierra-map-fallback-dark">
-            <StaticSierraLeoneMap districts={districts} origin={origin} destination={selectedPlace} selectedDistrict={selectedDistrict} onSelectDistrict={setSelectedDistrict} hoveredDistrict={hoveredDistrict} onHoverDistrict={setHoveredDistrict} zoom={fallbackZoom}/>
+            <StaticSierraLeoneMap districts={districts} origin={origin} destination={selectedPlace} selectedDistrict={selectedDistrict} onSelectDistrict={setSelectedDistrict} hoveredDistrict={hoveredDistrict} onHoverDistrict={setHoveredDistrict} zoom={fallbackZoom} reducedMotion={reducedMotion}/>
             <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur"><button type="button" aria-label="Zoom in on Sierra Leone map" onClick={()=>setFallbackZoom(value=>Math.min(2.4,Number((value+.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10">+</button><span className="h-px bg-white/15"/><button type="button" aria-label="Zoom out on Sierra Leone map" disabled={fallbackZoom<=1} onClick={()=>setFallbackZoom(value=>Math.max(1,Number((value-.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10 disabled:opacity-35">−</button><span className="h-px bg-white/15"/><button type="button" aria-label="Reset Sierra Leone map zoom" onClick={()=>setFallbackZoom(1)} className="grid h-10 w-10 place-items-center text-[10px] font-bold text-white hover:bg-white/10">Fit</button></div>
             {!districts.length&&<span className="mm-sierra-map-fallback-badge" role="status">{districtError||'Loading official district boundaries…'}</span>}
           </div>
@@ -550,7 +559,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
         )}
         <div className="mm-sierra-map-north" aria-hidden="true">N ↑</div>
       </div>
-      <div className="mm-sierra-map-explore">
+      {!compact && <div className="mm-sierra-map-explore">
         <div className="mm-sierra-map-explore-header">
           <div><p className="mm-sierra-map-kicker">DISTRICT EXPLORER · SELECTED AREA</p><p className="mm-sierra-map-title">{activeDistrict?.properties.district_name||selectedDistrict}</p><p className="mm-sierra-map-copy">{activeDistrict?.properties.province_name ? activeDistrict.properties.province_name+' Province · ' : ''}Explore transport and logistics services for this district.</p></div>
           <span className="mm-sierra-map-chip">16 districts</span>
@@ -571,7 +580,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, heightClassName
           ))}
         </div>
         <p className="mm-sierra-map-disclaimer">District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO. Route lines are returned by Mapbox Directions driving routing. Moving vehicle is a visual route preview, not live tracking.</p>
-      </div>
+      </div>}
     </div>
   );
 }
