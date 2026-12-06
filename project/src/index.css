@@ -3022,3 +3022,11 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (max-width:380px) {
   .mm-landing-route-chips button {font-size:7px;padding-inline:.4rem;}
 }
+
+ 
+/* On exceptionally short screens, vertical recovery is confined to the active slide; the landing shell itself stays horizontal and fixed-height. */
+@media (orientation:landscape) and (max-height:620px), (max-height:600px) and (max-width:760px) {
+  .mm-landing-slide {overflow-x:hidden !important;overflow-y:auto !important;overscroll-behavior-y:contain;}
+  .mm-landing-slide::-webkit-scrollbar {width:3px;}
+  .mm-landing-slide::-webkit-scrollbar-thumb {border-radius:3px;background:rgba(15,159,117,.25);}
+}
