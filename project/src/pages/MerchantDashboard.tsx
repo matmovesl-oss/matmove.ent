@@ -65,9 +65,10 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
   const [requestedVehicleType] = useState<VehicleType | null>(() => {
     try {
-      const requested = sessionStorage.getItem('matmove:requested-vehicle-type');
+      const requested = sessionStorage.getItem('matmove:requested-vehicle-type') || localStorage.getItem('matmove:requested-vehicle-type');
       if (requested === 'keke' || requested === 'bike' || requested === 'car' || requested === 'van') {
         sessionStorage.removeItem('matmove:requested-vehicle-type');
+        localStorage.removeItem('matmove:requested-vehicle-type');
         return requested;
       }
     } catch { /* Merchant ride booking remains available with its default vehicle. */ }
