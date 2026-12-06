@@ -194,7 +194,8 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
  assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : 'ride'\}/);
- assert.match(ride,/setServiceType\(initialServiceType \|\| 'ride'\)/);
+ assert.match(ride,/initialRideService = initialServiceType \|\| \(requestedVehicleType === 'van' \? 'delivery' : 'ride'\)/);
+ assert.match(ride,/setServiceType\(initialRideService\)/);
  assert.match(ride,/serviceType === 'delivery'/,'The existing delivery form should render in Delivery mode');
 });
 
