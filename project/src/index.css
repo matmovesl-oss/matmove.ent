@@ -2337,3 +2337,13 @@ button:not(:disabled):active { transform: scale(.985); }
   .mm-shop-detail-actions > button,.mm-shop-detail-actions > a {gap:.25rem;font-size:10px;padding-inline:.35rem;}
 }
 @media (prefers-reduced-motion:reduce) {.mm-shop-product-action {transition:none !important;}}
+
+/* Keep the opening map/hero immersive while letting every later section flow vertically. */
+.mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {
+  min-height:calc(100svh - 4.5rem) !important;
+}
+@media (max-width:760px) {
+  .mm-geospatial-landing .mm-landing-content > section.mm-geo-hero {
+    min-height:0 !important;
+  }
+}
