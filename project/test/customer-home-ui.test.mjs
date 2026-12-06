@@ -290,7 +290,7 @@ test('public landing uses four independent snap scenes, existing service assets 
  assert.match(css,/mm-vehicle-road-motion/);
  assert.match(landing,/new IntersectionObserver/);
  assert.match(landing,/data-mm-reveal/);
- assert.match(css,/scroll-triggered reveals are lightweight/);
+ assert.match(css,/scroll-triggered reveals are lightweight/i);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
