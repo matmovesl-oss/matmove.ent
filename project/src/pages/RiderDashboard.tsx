@@ -118,9 +118,10 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [viewMode, setViewMode] = useState<'active' | 'new'>(resumeTripId ? 'active' : 'new');
   const [requestedVehicleType] = useState<'keke' | 'bike' | 'car' | 'van' | null>(() => {
     try {
-      const requested = sessionStorage.getItem('matmove:requested-vehicle-type');
+      const requested = sessionStorage.getItem('matmove:requested-vehicle-type') || localStorage.getItem('matmove:requested-vehicle-type');
       if (requested === 'keke' || requested === 'bike' || requested === 'car' || requested === 'van') {
         sessionStorage.removeItem('matmove:requested-vehicle-type');
+        localStorage.removeItem('matmove:requested-vehicle-type');
         return requested;
       }
     } catch { /* The ride form still opens with its default vehicle when storage is unavailable. */ }
