@@ -329,13 +329,19 @@ test('shop product tiles and full product details expose secure direct WhatsApp 
 
 
 test('MatMove customer layout is responsive across compact phones, tablets, laptops and wide desktop screens',async()=>{
- const [html,css,home,landing,shop]=await Promise.all([
-  read('../index.html'),read('../src/index.css'),read('../src/components/CustomerHome.tsx'),
+ const [html,manifest,css,home,landing,shop]=await Promise.all([
+  read('../index.html'),read('../public/manifest.webmanifest'),read('../src/index.css'),read('../src/components/CustomerHome.tsx'),
   read('../src/pages/LandingPage.tsx'),read('../src/pages/RiderDashboard.tsx')
  ]);
  assert.match(html,/name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/,'iOS must render edge-to-edge while respecting its safe areas');
+ const pwa=JSON.parse(manifest);
+ assert.equal(pwa.display,'standalone');
+ assert.equal(pwa.orientation,'any');
+ assert.match(html,/name="theme-color" content="#0f9f75"/);
+ assert.equal(pwa.theme_color,'#0f9f75');
  assert.match(css,/min-width:320px/,'the layout must support narrow 320px phones without forcing a desktop canvas');
  assert.match(css,/@media \(min-width:641px\) and \(max-width:920px\)/,'tablet portrait and compact notebook layouts must have their own composition');
+ assert.match(css,/@supports not \(height:100dvh\)/,'older Safari and WebViews must have a stable viewport-unit fallback');
  assert.match(css,/@media \(max-width:640px\)/,'phone layout must use a dedicated compact breakpoint');
  assert.match(css,/@media \(max-width:380px\)/,'small phones need an additional narrow-width pass');
  assert.match(css,/@media \(orientation:landscape\) and \(max-height:620px\)/,'short landscape viewports must reflow instead of clipping');
