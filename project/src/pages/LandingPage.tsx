@@ -194,10 +194,10 @@ export function LandingPage(){
    <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
-  <div ref={slidesRef} className="mm-landing-slides" role="region" aria-label="Explore seven MatMove landing slides" tabIndex={0}
+  <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
    onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToSlide(activeSlide+(event.key==='ArrowRight'?1:-1));}}}>
 
-   <section className="mm-landing-slide mm-landing-slide-map" aria-labelledby="mm-landing-welcome-title">
+   <section className="mm-landing-slide mm-landing-slide-map" data-mm-reveal aria-labelledby="mm-landing-welcome-title">
     <div className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-7 px-5 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10">
      <div className="mm-geo-hero-copy relative z-10">
       <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
@@ -230,7 +230,7 @@ export function LandingPage(){
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-rides" aria-labelledby="mm-landing-rides-title">
+   <section className="mm-landing-slide mm-landing-slide-rides" data-mm-reveal aria-labelledby="mm-landing-rides-title">
     <div className="mm-vehicle-showcase">
      <div className="mm-vehicle-showcase-heading">
       <div><p className="mm-vehicle-kicker">Rides across Sierra Leone</p><h2 id="mm-landing-rides-title">Choose your ride.</h2><p>Explore Keke, Bike and Car. Select a vehicle to start the existing MatMove ride request.</p></div>
@@ -245,7 +245,7 @@ export function LandingPage(){
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-delivery" aria-labelledby="mm-landing-delivery-title">
+   <section className="mm-landing-slide mm-landing-slide-delivery" data-mm-reveal aria-labelledby="mm-landing-delivery-title">
     <div className="mm-feature-slide-wrap">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Delivery & Cargo</p><h2 id="mm-landing-delivery-title">Move more than people.</h2><p>Use MatMove’s existing Van and Delivery request to move goods, parcels and cargo across town.</p></div>
      <div className="mm-delivery-feature">
@@ -253,10 +253,11 @@ export function LandingPage(){
       <div className="mm-delivery-art"><img src="/matmove-van.svg" alt="MatMove delivery van"/></div>
      </div>
      <div className="mm-how-steps"><div><span>01</span><b>Choose Delivery</b><small>Select the service in MatMove.</small></div><div><span>02</span><b>Set locations</b><small>Add pickup and drop-off details.</small></div><div><span>03</span><b>Confirm request</b><small>Review the trip before confirming.</small></div></div>
+     <div className="mm-landing-popular-routes"><div><p>How MatMove works</p><h3>Popular destinations</h3></div><div className="mm-landing-route-chips">{[{label:'Freetown → Bo',route:0},{label:'Freetown → Makeni',route:1},{label:'Freetown → Kenema',route:2},{label:'Makeni → Kono',route:4}].map(place=><button key={place.label} type="button" onClick={()=>{setJourney(place.route);setActiveService('Rides');goToSlide(0);}}>{place.label}<ArrowUpRight size={13}/></button>)}</div></div>
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-shop" aria-labelledby="mm-landing-shop-title">
+   <section className="mm-landing-slide mm-landing-slide-shop" data-mm-reveal aria-labelledby="mm-landing-shop-title">
     <div className="mm-feature-slide-wrap">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Shop & Businesses</p><h2 id="mm-landing-shop-title">Local products. Direct connections.</h2><p>Discover products from MatMove merchants, place orders and contact the seller directly from each listing on WhatsApp.</p></div>
      <div className="mm-shop-business-grid">
@@ -266,7 +267,7 @@ export function LandingPage(){
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-wallet" aria-labelledby="mm-landing-wallet-title">
+   <section className="mm-landing-slide mm-landing-slide-wallet" data-mm-reveal aria-labelledby="mm-landing-wallet-title">
     <div className="mm-feature-slide-wrap">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">MatMove Wallet</p><h2 id="mm-landing-wallet-title">One account. Two currencies.</h2><p>Keep track of your money with MatMove SLE and USD wallets. Your balance, transfers and payment details stay inside your signed-in account.</p></div>
      <div className="mm-wallet-presentation"><article className="mm-wallet-presentation-card mm-wallet-presentation-sle"><div className="mm-wallet-presentation-brand"><img src="/logo.jpg" alt="MatMove"/>MATMOVE</div><p>Leone wallet</p><strong>SLE</strong><span>Local payments and transfers</span></article><article className="mm-wallet-presentation-card mm-wallet-presentation-usd"><div className="mm-wallet-presentation-brand"><img src="/logo.jpg" alt="MatMove"/>MATMOVE</div><p>US dollar wallet</p><strong>USD</strong><span>International currency support</span></article></div>
@@ -275,7 +276,7 @@ export function LandingPage(){
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-discover" aria-labelledby="mm-landing-discover-title">
+   <section className="mm-landing-slide mm-landing-slide-discover" data-mm-reveal aria-labelledby="mm-landing-discover-title">
     <div className="mm-feature-slide-wrap mm-discover-slide">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Explore more with MatMove</p><h2 id="mm-landing-discover-title">Travel, events and local updates.</h2><p>From Freetown–Accra travel to MatMove events and concierge services, discover more ways to connect.</p></div>
      <div className="mm-discover-services">{services.filter(service=>['Travel to Ghana','Events','Concierge'].includes(service.name)).map(service=>{const Icon=service.icon;return <article key={service.name}><span><Icon size={22}/></span><h3>{service.name}</h3><p>{service.detail}</p></article>;})}</div>
@@ -285,7 +286,7 @@ export function LandingPage(){
     </div>
    </section>
 
-   <section className="mm-landing-slide mm-landing-slide-join" aria-labelledby="mm-landing-join-title">
+   <section className="mm-landing-slide mm-landing-slide-join" data-mm-reveal aria-labelledby="mm-landing-join-title">
     <div className="mm-feature-slide-wrap mm-join-slide">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Join MatMove</p><h2 id="mm-landing-join-title">Your next move starts here.</h2><p>Create your MatMove account, then choose the services you need.</p></div>
      <div className="mm-join-actions"><button type="button" onClick={()=>navigate('/signup')} className="mm-vehicle-book-button">Create Account <ArrowUpRight size={18}/></button><button type="button" onClick={()=>navigate('/login')} className="mm-shop-secondary-button">Already a member? Sign in</button></div>
