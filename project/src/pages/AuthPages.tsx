@@ -209,6 +209,14 @@ export function AuthCallbackPage() {
   const { refreshSession } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const navigateAfterCustomerAuth = (current: Parameters<typeof customerPath>[0]) => {
+    let requestedRide = false;
+    try {
+      requestedRide = localStorage.getItem('matmove:post-auth-section') === 'ride';
+      if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
+    } catch { /* Normal account routing remains available when storage is disabled. */ }
+    navigate(requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current), {replace:true});
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -259,7 +267,7 @@ export function AuthCallbackPage() {
     void refreshSession().then(current => {
       if (!mounted) return;
       if (!current) throw new Error('Sign-in was not confirmed. Please return to sign in.');
-      navigate(customerPath(current), { replace: true });
+      navigateAfterCustomerAuth(current);
     }).catch(err => { if (mounted) setError(err?.message || 'Sign-in was not confirmed.'); });
     return () => { mounted = false; };
   }, [refreshSession, navigate]);
