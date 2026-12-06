@@ -288,6 +288,9 @@ test('public landing uses four independent snap scenes, existing service assets 
  assert.doesNotMatch(landing,/mm-landing-slide-controls|mm-landing-slide-dots/);
  assert.match(css,/\.mm-vehicle-scenes[\s\S]*scroll-snap-type:x mandatory/);
  assert.match(css,/mm-vehicle-road-motion/);
+ assert.match(landing,/new IntersectionObserver/);
+ assert.match(landing,/data-mm-reveal/);
+ assert.match(css,/scroll-triggered reveals are lightweight/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
