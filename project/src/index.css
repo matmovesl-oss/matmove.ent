@@ -2611,3 +2611,11 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion:reduce) {
   .mm-wallet-dot::before {transition:none !important;}
 }
+
+ 
+/* Driver Home keeps its primary radar message full-width when the customer vehicle picker is hidden. */
+.mm-home-overview .mm-glass-hero.mm-home-driver-hero > .relative.max-w-xl {
+  flex:1 1 100%;
+  width:100%;
+  max-width:none;
+}
