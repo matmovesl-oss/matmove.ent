@@ -262,7 +262,7 @@ export function LandingPage(){
    </div>
    <div ref={vehicleTrackRef} className="mm-vehicle-scenes" role="region" aria-roledescription="carousel" aria-label="Swipe between Keke, Bike, Car and Van" tabIndex={0}
     onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToVehicle(activeVehicle+(event.key==='ArrowRight'?1:-1));}}}>
-    {vehicleShowcase.map(vehicle=><article key={vehicle.key} className={`mm-vehicle-scene mm-vehicle-scene-${vehicle.scene}`}>
+    {vehicleShowcase.map(vehicle=><article key={vehicle.key} data-mm-reveal className={`mm-vehicle-scene mm-vehicle-scene-${vehicle.scene}`}>
      <div className="mm-vehicle-scene-copy">
       <p className="mm-vehicle-scene-category">{vehicle.category}</p>
       <h3>{vehicle.headline}</h3>
