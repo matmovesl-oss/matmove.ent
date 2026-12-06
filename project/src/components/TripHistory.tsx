@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ChevronDown, RefreshCw } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
@@ -112,6 +112,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const allTripsGeneration=useRef(0);
   const [tripView,setTripView]=useState<'active'|'pending'|'history'>(role==='driver'?'active':'pending');
   const dialog = useRef<HTMLDialogElement>(null);
+  const receiptDetailsRef = useRef<HTMLDListElement>(null);
   const owner=useRef(userId);owner.current=userId;
   const mounted=useRef(false),inFlight=useRef(false),queuedRefresh=useRef(false),revision=useRef(0),abort=useRef<AbortController|null>(null);
   const showAllTripsRef=useRef(showAllTrips);showAllTripsRef.current=showAllTrips;
@@ -398,9 +399,9 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     {showAllTrips&&allTripsHasMore&&<button type="button" disabled={allTripsLoading} onClick={()=>void loadAllTrips(allTrips.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{allTripsLoading?'Loading more trips…':'Load 50 more trips'}</button>}
     {showAllTrips&&!allTripsHasMore&&allTrips.length>0&&!allTripsLoading&&<p className="text-center text-xs text-slate-500">All {allTrips.length.toLocaleString()} of {allTripsTotal.toLocaleString()} matching trips have been loaded.</p>}
     <dialog ref={dialog} onClose={()=>{setSelectedId(null);setNotice('');}} className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-0 p-4 shadow-2xl backdrop:bg-slate-950/60 sm:p-6">
-      {selected&&<><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold text-slate-900">{paymentConfirmed(selected)?'Trip receipt':'Request details'}</h2><p className="mt-1 text-xs text-slate-500">Reference {selected.id}</p></div><button type="button" autoFocus onClick={()=>dialog.current?.close()} className="inline-flex h-8 min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-slate-200 px-2 text-xs font-semibold leading-none">Close</button></div>
+      {selected&&<><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold text-slate-900">{paymentConfirmed(selected)?'Trip receipt':'Request details'}</h2><p className="mt-1 text-xs text-slate-500">Reference {selected.id}</p></div><div className="flex shrink-0 items-center gap-2">{paymentConfirmed(selected)&&<button type="button" onClick={()=>receiptDetailsRef.current?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="Scroll down to full trip details" title="Scroll down to full trip details" className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800"><ChevronDown size={17}/><span>Full details</span></button>}<button type="button" autoFocus onClick={()=>dialog.current?.close()} className="inline-flex h-8 min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-slate-200 px-2 text-xs font-semibold leading-none">Close</button></div></div>
         {paymentConfirmed(selected)&&<div className="my-4 rounded-xl bg-emerald-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Payment confirmed</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">SLE {Number(selected.fare_amount||0).toFixed(2)}</p><p className="mt-1 text-xs text-emerald-800">{methodLabel(selected)} · Both parties confirmed</p></div>}
-        <dl className="my-4 space-y-3">{fields.map(([label,value])=><div key={label} className="border-b border-slate-100 pb-2"><dt className="text-xs text-slate-500">{label}</dt><dd className="break-words text-sm font-semibold text-slate-800">{value||'Not recorded'}</dd></div>)}</dl>
+        <dl ref={receiptDetailsRef} className="mm-trip-receipt-scroll-cue my-4 space-y-3">{fields.map(([label,value])=><div key={label} className="border-b border-slate-100 pb-2"><dt className="text-xs text-slate-500">{label}</dt><dd className="break-words text-sm font-semibold text-slate-800">{value||'Not recorded'}</dd></div>)}</dl>
         {notice&&<p role="status" className="mb-3 rounded-lg bg-emerald-50 p-3 text-sm">{notice}</p>}
         <button type="button" onClick={()=>void share(selected)} className="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">Download / Share full receipt PDF</button>
         <p className="mt-3 text-xs text-slate-500">The receipt contains recorded trip, fare and payment information only.</p>
