@@ -132,7 +132,11 @@ export function LandingPage(){
  const item=journeys[journey];
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
  const openVehicleBooking=(vehicle:'keke'|'bike'|'car'|'van')=>{
-  try{sessionStorage.setItem('matmove:requested-vehicle-type',vehicle);}catch{/* The existing booking form still opens with its normal default. */}
+  try{
+   sessionStorage.setItem('matmove:requested-vehicle-type',vehicle);
+   if(session){localStorage.removeItem('matmove:requested-vehicle-type');localStorage.removeItem('matmove:post-auth-section');}
+   else{localStorage.setItem('matmove:requested-vehicle-type',vehicle);localStorage.setItem('matmove:post-auth-section','ride');}
+  }catch{/* The existing booking form still opens with its normal default. */}
   navigate(session ? `${customerPath(session)}?section=ride` : '/login?next=ride');
  };
  useEffect(()=>{
