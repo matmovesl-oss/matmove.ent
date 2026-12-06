@@ -60,8 +60,8 @@ const DEFAULT_RIDER_PRICING: Record<string, RiderPricingRate> = {
   car: { min: 30, perKm: 8 }, van: { min: 50, perKm: 15 }
 };
 function productWhatsAppUrl(product: RiderProduct): string {
-  const phone = String(product?.whatsapp_number || '').replace(/\\D/g, '');
-  if (!/^[1-9]\\d{6,14}$/.test(phone)) return '';
+  const phone = String(product?.whatsapp_number || '').replace(/[^0-9]/g, '');
+  if (!/^[1-9][0-9]{6,14}$/.test(phone)) return '';
   const productName = String(product?.name || 'this product').trim().slice(0, 120);
   const message = `Hello, I'm interested in ${productName}. Is it still available?`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
