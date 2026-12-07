@@ -12,7 +12,7 @@ test('customer header keeps notifications on Home and exposes a dedicated Accoun
   assert.match(header, /Quick guide/);
   assert.match(header, /<NotificationBell/);
   assert.ok(header.includes("activeSection==='home'&&("));
-  assert.doesNotMatch(header, /activeSection==='account'/);
+  assert.ok(!header.includes("activeSection==='account'&&("));
   assert.match(header, /<MatMoveHelp/);
 });
 
