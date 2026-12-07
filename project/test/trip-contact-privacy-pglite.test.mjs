@@ -138,6 +138,8 @@ test('trip contact RPC isolates accounts and hides open-dispatch contacts and pa
     assert.equal(ownOpenForRider.rows[0].result[0].payment.status, 'fee_reserved');
 
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [driverA]);
+    const switchedIdentity = await db.query('select auth.uid() as uid');
+    assert.equal(switchedIdentity.rows[0].uid, driverA);
     const legacyPrivilege = await db.query(
       `select has_function_privilege('authenticated','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
     );
