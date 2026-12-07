@@ -1286,7 +1286,7 @@ export function SubmittedPage() {
 
   return (
     <OnboardingShell step={7}>
-      <div className="ob-page animate-in text-center">
+      <div className="ob-page animate-in text-center mm-kyc-success-page">
         <div className="mm-kyc-success-mark w-20 h-20 bg-green-100 text-[#168b63] rounded-full flex items-center justify-center mx-auto mb-6" role="img" aria-label={approved ? 'Role verification approved' : 'KYC application received'}>
           <Check size={40} strokeWidth={3}/>
         </div>
