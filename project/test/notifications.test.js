@@ -73,6 +73,13 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   assert.deepEqual(await preferences(),{user_id:rider,promotional_updates:true});
   const optedOut=await setPromotional(false);assert.deepEqual(optedOut,{user_id:rider,promotional_updates:false,updated:true});
   assert.equal((await preferences()).promotional_updates,false);
+  await db.exec('reset role');
+  const currentSend=(await db.query("select pg_get_functiondef('public.matmove_admin_send_notification(uuid,text,uuid,text,text,text)'::regprocedure) definition")).rows[0].definition;
+  assert.match(currentSend,/private\\.matmove_notification_preferences/);
+  const savedPreference=(await db.query('select promotional_updates from private.matmove_notification_preferences where user_id=$1',[rider])).rows[0];
+  assert.equal(savedPreference.promotional_updates,false);
+  const eligiblePromotional=(await db.query("select count(*)::int n from public.profiles p left join private.matmove_notification_preferences np on np.user_id=p.id where public.matmove_notification_customer(p.id) and ('home' is null or 'home' not in ('home','games') or coalesce(np.promotional_updates,true))")).rows[0].n;
+  assert.equal(eligiblePromotional,4);
   await session(owner);
   assert.equal((await sendWithPreferences(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,4);
   assert.equal((await sendWithPreferences(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,5);
