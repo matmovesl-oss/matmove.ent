@@ -18,6 +18,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  await db.exec(await readFile('docs/PORTAL_HOME_SETUP.sql','utf8'));const sql=await readFile('docs/NOTIFICATIONS_SETUP.sql','utf8');await db.exec(sql);await db.exec(sql);const preferenceSql=await readFile('supabase/migrations/20261207170000_matmove_notification_preferences_v1.sql','utf8');await db.exec(preferenceSql);
  const session=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec(`set role ${role}`);};
  const send=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1::uuid,$2,$3,$4,$5,$6) v',[key(n),audience,target,title,body,dest])).rows[0].v;
+ const sendWithPreferences=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1::uuid,$2,$3,$4,$5,$6) v /* notification-preferences-current-definition */',[key(n),audience,target,title,body,dest])).rows[0].v;
  const inbox=async(before=null)=>(await db.query('select matmove_notifications($1) v',[before])).rows[0].v;
  const mark=async(id,through=false)=>(await db.query('select matmove_notification_read($1,$2) v',[id,through])).rows[0].v;
  const preferences=async()=>(await db.query('select matmove_notification_preferences() v')).rows[0].v;
@@ -73,17 +74,17 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   const optedOut=await setPromotional(false);assert.deepEqual(optedOut,{user_id:rider,promotional_updates:false,updated:true});
   assert.equal((await preferences()).promotional_updates,false);
   await session(owner);
-  assert.equal((await send(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,4);
-  assert.equal((await send(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,5);
+  assert.equal((await sendWithPreferences(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,4);
+  assert.equal((await sendWithPreferences(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,5);
   await session(rider);assert.equal((await preferences()).promotional_updates,false);
   assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
   await session(driver);assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
   assert.ok((await inbox()).items.some(item=>item.title==='Wallet service notice'));
   await session(owner);
-  await assert.rejects(()=>send(10,'user',rider,'Game promotion','Join the next event.','games'),/No eligible customers/);
+  await assert.rejects(()=>sendWithPreferences(10,'user',rider,'Game promotion','Join the next event.','games'),/No eligible customers/);
   await session(rider);assert.deepEqual(await setPromotional(true),{user_id:rider,promotional_updates:true,updated:true});
   await session(owner);
-  assert.equal((await send(11,'all',null,'Account service notice','Account notifications remain available.','account')).recipient_count,5);
+  assert.equal((await sendWithPreferences(11,'all',null,'Account service notice','Account notifications remain available.','account')).recipient_count,5);
  });
 
  }finally{await db.close();}
