@@ -41,7 +41,8 @@ function remember(doc:UploadedDocument,userId:string) {
 export function DocumentUpload({type,document,onUpload,onRemove}:Props) {
   const {session}=useAuth();
   const userId=session?.user.id;
-  const input=useRef<HTMLInputElement>(null);
+  const cameraInput=useRef<HTMLInputElement>(null);
+  const fileInput=useRef<HTMLInputElement>(null);
   const lock=useRef(false),mounted=useRef(true);
   const callbacks=useRef({onUpload,onRemove});callbacks.current={onUpload,onRemove};
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[preview,setPreview]=useState('');
@@ -70,7 +71,7 @@ export function DocumentUpload({type,document,onUpload,onRemove}:Props) {
       if(mounted.current)callbacks.current.onUpload(next);
     } catch(e) {
       if(mounted.current){setError((e instanceof Error?e.message:'Upload failed.')+' Your previous document was kept. Choose the file again to retry.');if(previous){remember(previous,userId);callbacks.current.onUpload(previous);}else callbacks.current.onRemove();}
-    } finally {lock.current=false;if(mounted.current){setBusy(false);if(input.current)input.current.value='';}}
+    } finally {lock.current=false;if(mounted.current){setBusy(false);if(cameraInput.current)cameraInput.current.value='';if(fileInput.current)fileInput.current.value='';}}
   }
   function remove() {
     if(lock.current)return;
@@ -79,12 +80,14 @@ export function DocumentUpload({type,document,onUpload,onRemove}:Props) {
     callbacks.current.onRemove();setError('');setPreview('');
   }
   return <div data-doc-type={type} className="space-y-3">
-    <input ref={input} type="file" className="hidden" accept={type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'} capture={type==='selfie'?'user':undefined} disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);}}/>
+    <input ref={cameraInput} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" capture={type==='selfie'?'user':'environment'} disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);}}/>
+    <input ref={fileInput} type="file" className="hidden" accept={type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'} disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);}}/>
     {preview&&<img src={preview} alt={type==='selfie'?'Your uploaded selfie':'Your uploaded document'} className="mx-auto max-h-56 rounded-xl object-contain"/>}
-    {busy?<p role="status" className="flex items-center justify-center gap-2 font-semibold text-blue-700"><RefreshCw size={20} className="animate-spin"/>Uploading and verifying… Keep this page open.</p>:current?<p className="flex items-center justify-center gap-2 break-all text-emerald-700"><CheckCircle2 size={20}/>{current.fileName} · Uploaded</p>:<p className="text-sm text-slate-500">{type==='selfie'?'Take or choose a clear photo of your face.':'Choose a clear photo or PDF.'} Maximum 10 MB.</p>}
+    {busy?<p role="status" className="flex items-center justify-center gap-2 font-semibold text-blue-700"><RefreshCw size={20} className="animate-spin"/>Uploading and verifying… Keep this page open.</p>:current?<p className="flex items-center justify-center gap-2 break-all text-emerald-700"><CheckCircle2 size={20}/>{current.fileName} · Uploaded</p>:<p className="text-sm text-slate-500">{type==='selfie'?'Use the front camera to take a clear, current selfie.':'Use the rear camera to photograph the full document, or upload a clear image or PDF.'} Maximum 10 MB.</p>}
     {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <div className="flex flex-wrap justify-center gap-3">
-      <button type="button" disabled={busy} onClick={()=>input.current?.click()} className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 font-bold disabled:opacity-50">{type==='selfie'?<Camera size={18}/>:<UploadCloud size={18}/>} {current?'Replace file':type==='selfie'?'Add selfie':'Choose file'}</button>
+      <button type="button" disabled={busy} onClick={()=>cameraInput.current?.click()} className="flex min-h-11 items-center gap-2 rounded-xl border-0 bg-emerald-700 px-4 py-3 font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50"><Camera size={18}/>{type==='selfie'?'Take selfie':'Take photo'}</button>
+      <button type="button" disabled={busy} onClick={()=>fileInput.current?.click()} className="flex min-h-11 items-center gap-2 rounded-xl border-0 bg-slate-100 px-4 py-3 font-bold text-slate-700 transition hover:bg-slate-200 disabled:opacity-50"><UploadCloud size={18}/>{current?'Replace with file':'Upload file'}</button>
       {current&&<button type="button" disabled={busy} onClick={remove} className="flex items-center gap-2 rounded-xl border px-4 py-3 text-red-700 disabled:opacity-50"><Trash2 size={16}/>Remove from draft</button>}
     </div>
   </div>;
