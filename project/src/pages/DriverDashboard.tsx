@@ -666,10 +666,10 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                     </div>
 
                     <div className="flex items-center justify-between text-xs font-bold text-slate-600 pt-1 border-t border-slate-100">
-                      <span className="flex min-w-0 items-center gap-1.5"><User size={14} className="shrink-0 text-slate-400" /> <span className="truncate">{r.rider?.full_name || 'Customer'}</span></span>
-                      {String(r.rider?.phone||r.rider?.phone_number||'').trim()
+                      <span className="flex min-w-0 items-center gap-1.5"><User size={14} className="shrink-0 text-slate-400" /> <span className="truncate">{r.driver_id===profile.id ? (r.rider?.full_name || 'Customer') : 'Customer details after acceptance'}</span></span>
+                      {r.driver_id===profile.id && String(r.rider?.phone||r.rider?.phone_number||'').trim()
                         ? <a href={`tel:${String(r.rider.phone||r.rider.phone_number).replace(/[^+0-9]/g,'')}`} className="flex shrink-0 items-center gap-1.5 text-emerald-700 underline"><Phone size={14}/> {r.rider.phone||r.rider.phone_number}</a>
-                        : <span className="flex shrink-0 items-center gap-1.5 text-amber-700"><Phone size={14}/> Number unavailable</span>}
+                        : <span className="flex shrink-0 items-center gap-1.5 text-slate-500"><Phone size={14}/> Contact protected</span>}
                     </div>
 
                     {r.scheduled_time&&<p className="text-xs text-slate-600">Scheduled for: {Number.isFinite(Date.parse(r.scheduled_time))?new Date(r.scheduled_time).toLocaleString():'Time needs confirmation'}</p>}
