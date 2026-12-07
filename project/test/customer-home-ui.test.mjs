@@ -131,6 +131,11 @@ test('ride location form flows below the map and has no fixed draggable sheet',a
 test('ride booking sheet height tracks the drag handle and snaps smoothly on release',async()=>{
  const page=await read('../src/pages/RiderDashboard.tsx');
  assert.match(page,/const \[bookingSheetDragging,\s*setBookingSheetDragging\]\s*=\s*useState\(false\)/);
+ assert.match(page,/bookingSheetSnap, setBookingSheetSnap/);
+ assert.match(page,/data-snap-state=\{bookingSheetSnap\}/);
+ assert.match(page,/bookingSheetSnap==='half'/);
+ assert.match(page,/snaps\.sort\(\(a,b\)=>Math\.abs\(a\.height-height\)-Math\.abs\(b\.height-height\)\)/);
+ assert.match(page,/setBookingSheetSnap\(value=>value==='collapsed'\?'half':value==='half'\?'expanded':'collapsed'\)/);
  assert.match(page,/calc\(\$\{sheetDragStartHeight\.current\}px - \$\{bookingSheetDragDelta\}px\)/);
  assert.match(page,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.match(page,/setBookingSheetExpanded\(delta < -6 \? true : delta > 80 \? false : bookingSheetExpanded\)/);
