@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Camera,Loader2,RefreshCw,UserCircle,Fingerprint} from 'lucide-react';
+import {Camera,Loader2,RefreshCw,UserCircle,Fingerprint,UploadCloud} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {beginProfilePhotoPicker} from '@/lib/profilePhotoPicker';
 
@@ -185,7 +185,7 @@ export default function AccountProfile({userId,showPasskey=true,showDisplayName=
  function openPhotoPicker(input:HTMLInputElement|null){if(!input||busy||loading||!!error||!record)return;pickerDone.current?.();pickerDone.current=beginProfilePhotoPicker(userId,input);input.click();}
  async function save(){
   if(mutex.current||!record||loading||error)return;mutex.current=true;setBusy(true);setFailure('');setNotice('');const actor=userId;
-  const nextDisplayName=name.trim()||null;
+  const nextDisplayName=showDisplayName?(name.trim()||null):(record.display_name||null);
   const valid=()=>mounted.current&&current.current===actor;
   try{
    await sameUser(actor);if(!valid())return;
