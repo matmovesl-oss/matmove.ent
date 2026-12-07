@@ -141,7 +141,9 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [isRequesting, setIsRequesting] = useState(false);
   const [passengerCount, setPassengerCount] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [bookingSheetExpanded, setBookingSheetExpanded] = useState(true);
+  const [bookingSheetSnap, setBookingSheetSnap] = useState<'collapsed' | 'half' | 'expanded'>('expanded');
+  const bookingSheetExpanded = bookingSheetSnap !== 'collapsed';
+  const setBookingSheetExpanded = (expanded: boolean) => setBookingSheetSnap(expanded ? 'expanded' : 'collapsed');
   const [routeEditing, setRouteEditing] = useState(true);
   const [bookingSheetDragDelta, setBookingSheetDragDelta] = useState(0);
   const [bookingSheetDragging, setBookingSheetDragging] = useState(false);
