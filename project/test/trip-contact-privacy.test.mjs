@@ -14,6 +14,7 @@ test('pre-acceptance dispatch cards never disclose rider or driver contact detai
   assert.doesNotMatch(migration, /adminSettlement|customerRefundMinor|driverAwardMinor|platformShareMinor|investigation/i);
   assert.match(migration, /revoke all on function public\\.matmove_trip_contact_cards_safe\\(uuid\\[\\]\\) from public, anon/i);
   assert.match(migration, /grant execute on function public\\.matmove_trip_contact_cards_safe\\(uuid\\[\\]\\) to authenticated/i);
+  assert.match(migration, /revoke all on function public\\.matmove_trip_contact_cards\\(uuid\\[\\]\\) from public, anon, authenticated/i);
 });
 
 test('customer and driver clients use only the privacy-scoped contact RPC', () => {
