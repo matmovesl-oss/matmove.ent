@@ -243,7 +243,7 @@ export function RoleSelectionPage() {
   const [error, setError] = useState('');
   const phoneIsValid = (() => { try { normalizeCustomerPhone(phone); return true; } catch { return false; } })();
   const phoneValidationMessage = phoneTouched && phone.trim() && !phoneIsValid
-    ? 'Enter a valid Sierra Leone mobile number, for example +232 76 000 000.'
+    ? 'Enter a valid international mobile number with its country code, for example +232 76 000 000 or +1 202 555 0100.'
     : '';
   const proceeding=useRef(false),accountNow=useRef(session?.user.id),alive=useRef(true);accountNow.current=session?.user.id;
   const selectedStatus = selected
@@ -271,7 +271,7 @@ export function RoleSelectionPage() {
       normalizedPhone = normalizeCustomerPhone(phone);
     } catch {
       setPhoneTouched(true);
-      setError('Enter a valid Sierra Leone mobile number, for example +232 76 000 000.');
+      setError('Enter a valid international mobile number with its country code, for example +232 76 000 000 or +1 202 555 0100.');
       return;
     }
 
