@@ -106,9 +106,21 @@ begin
 end;
 $function$;
 
--- The legacy RPC returns contact and settlement details for open dispatch rows.
--- Remove client execution so callers cannot bypass the safe replacement.
-revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon, authenticated;
+-- Preserve the legacy RPC name for already-open customer app sessions, but
+-- route it through the same participant-scoped implementation. This allows a
+-- staged app rollout without leaving the old disclosure behavior available.
+create or replace function public.matmove_trip_contact_cards(p_booking_ids uuid[])
+returns jsonb
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+  select public.matmove_trip_contact_cards_safe(p_booking_ids);
+$function$;
+
+revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon;
+grant execute on function public.matmove_trip_contact_cards(uuid[]) to authenticated;
 
 revoke all on function public.matmove_trip_contact_cards_safe(uuid[]) from public, anon;
 grant execute on function public.matmove_trip_contact_cards_safe(uuid[]) to authenticated;
