@@ -155,7 +155,7 @@ type CustomerOrder = { id: string; status?: string | null; price?: number | stri
 type RiderOrderStatus = 'all' | 'pending' | 'completed' | 'cancelled';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
-type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; };
+type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; onNavigate: (destination:string) => void; };
 
 function nextFreetownDayBoundary(value: string): string {
   // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
@@ -477,6 +477,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
               setActiveSection('home')
             }
             onServices={() => setActiveSection('services')}
+            onNavigate={openHelpDestination}
           />
         </div>
 
@@ -593,6 +594,7 @@ function AccountSection({
   onBack,
   onLock,
   onServices,
+  onNavigate,
 }: AccountSectionProps) {
   const navigate = useNavigate();
   const {mode, resolvedMode, setMode} = useCustomerAppearance();
@@ -1543,8 +1545,13 @@ function AccountSection({
 
       <PasskeySecurity key={profile.id} userId={profile.id}/>
 
-      <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
-        <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
+      <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
+          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNavigate} variant="account"/>
+        </Suspense>
+      </div>
+      <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
+        <button type="button" onClick={() => setActivePanel('appearance') className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
