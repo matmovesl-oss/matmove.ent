@@ -3,6 +3,7 @@ import type mapboxgl from 'mapbox-gl';
 import {supabase} from '@/lib/supabase';
 import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
+import SafetyEmergency from '@/components/SafetyEmergency';
 type MapboxModule = typeof import('mapbox-gl');
 const loadMapbox = async (): Promise<MapboxModule> => {
  const [module] = await Promise.all([
@@ -157,7 +158,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  const fresh=snapshot?.locationState==='fresh'&&snapshot.position;
  const destination=driver?(snapshot?.status==='accepted'?snapshot.pickup:snapshot?.destination):null;
  return <section aria-label="Active trip map" className="min-w-0 space-y-3 rounded-2xl border bg-white p-3">
-  <h3 className="font-bold">{driver?'Your assigned trip':'Your driver’s location'}</h3>
+  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{driver?'Your assigned trip':'Your driver’s location'}</h3><button type="button" onClick={()=>setSafetyOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-50 px-3 text-xs font-bold text-rose-800 shadow-sm"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3 21 7v5c0 5-3.4 8-9 9-5.6-1-9-4-9-9V7l9-4Z"/><path d="M12 8v5m0 3h.01"/></svg>Safety & Emergency</button></div>
   {loading&&!snapshot?<p role="status" className="text-sm">Loading private trip location…</p>:error?<p role="alert" className="text-sm text-red-700">{error}<button type="button" onClick={()=>setRetry(n=>n+1)} className="min-h-11 px-2 font-bold underline">Retry trip location</button></p>:<p role="status" className="text-sm">{fresh?`Location updated ${new Date(fresh.receivedAt).toLocaleTimeString()}. Accuracy about ${Math.ceil(fresh.accuracy)} m.`:snapshot?.locationState==='stale'?'Driver location is out of date and hidden. Waiting for a fresh GPS reading.':'Waiting for the assigned driver to share a fresh GPS location.'}</p>}
   {<div className="space-y-2"><p className="text-xs text-slate-600">{driver?'Share GPS with this trip’s customer':'Share GPS with your assigned driver'} and authorised MatMove Dispatch staff while this screen is open. Stop sharing at any time. Backgrounding or closing this screen stops sharing; an unreachable last update expires within 45 seconds.</p><button type="button" disabled={!sharing&&(!snapshot||!!error)} onClick={()=>{wantsSharing.current=!sharing;setSharing(v=>!v);}} className="min-h-11 rounded-xl border px-3 font-bold disabled:opacity-50">{sharing?'Stop sharing location':'Share live location'}</button>{gpsError&&<p role="alert" className="text-sm text-amber-900">{gpsError}</p>}</div>}
   {customerLocationError&&<p role="status" className="text-xs text-amber-900">{customerLocationError}</p>}
@@ -171,5 +172,6 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
    <div ref={host} aria-label="Assigned trip pickup, destination and driver map" className="w-full rounded-xl bg-slate-100" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}}/>
    <MapScrollCue/>
   </div>
+  {safetyOpen&&<div role="dialog" aria-modal="true" aria-label="Safety and Emergency support" className="fixed inset-0 z-[120] overflow-y-auto bg-slate-950/55 p-2 pt-[calc(env(safe-area-inset-top)+.5rem)] backdrop-blur-md sm:p-5"><div className="mx-auto min-h-full max-w-4xl rounded-3xl bg-slate-50 shadow-2xl"><SafetyEmergency userId={userId} role={driver?'driver':'rider'} onBack={()=>setSafetyOpen(false)}/></div></div>}
  </section>;
 }
