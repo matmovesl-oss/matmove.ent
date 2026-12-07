@@ -57,3 +57,14 @@ test('Account Support & Socials does not duplicate the separate WhatsApp link', 
   assert.match(support, /!hideWhatsappLink&&whatsappDigits/);
   assert.match(support, /hideWhatsappLink\?"inline":"hidden sm:inline"/);
 });
+
+test('Account exposes a persistent opt-in for promotional notifications without disabling transactional alerts', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const preferences = await readFile('src/components/NotificationPreferences.tsx', 'utf8');
+  assert.ok(app.includes("const NotificationPreferences = lazy"));
+  assert.ok(app.includes('<NotificationPreferences'));
+  assert.ok(preferences.includes("matmove_notification_preferences"));
+  assert.ok(preferences.includes("matmove_notification_preferences_update"));
+  assert.ok(preferences.includes('role="switch"'));
+  assert.ok(preferences.includes('Ride, wallet, payment, account, KYC and safety messages are not disabled'));
+});
