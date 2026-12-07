@@ -9,7 +9,7 @@ type SafetyConversation = {
 type SafetyMessage = { id:string; sender_type:'customer'|'admin'; body:string; created_at:string; read_at:string|null };
 type SafetyEmergencyProps = { userId:string; role:string; onBack:()=>void };
 
-const statusLabel = (value:string) => value.replaceAll('_',' ');
+const statusLabel = (value:string) => value.replace(/_/g,' ');
 const prettyTime = (value:string) => {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date.toLocaleString() : 'Time unavailable';
