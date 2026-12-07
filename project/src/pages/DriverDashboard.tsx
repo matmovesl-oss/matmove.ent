@@ -388,17 +388,13 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       if (busy) { queued = true; return; }
       busy = true; const readVersion = radarMutation.current;
       try {
-        const { data, error } = await supabase.from('bookings')
-          .select('id,driver_id,status,service_type,pickup_location,destination_location,fare_amount,created_at,vehicle_type,scheduled_time,payment_method,matmove_fare_version')
-          .or(`status.in.(pending,pending_admin),driver_id.eq.${profile.id}`)
-          .in('status', ['pending','pending_admin','accepted','in_progress'])
-          .neq('status', 'cancelled').neq('status', 'completed')
-          .neq('rider_id', profile.id)
-          .or(`matmove_excluded_driver_ids.is.null,matmove_excluded_driver_ids.not.cs.{${profile.id}}`)
-          .order('created_at', { ascending: false });
+        const { data, error } = await supabase.rpc('matmove_driver_dispatch_requests');
         if (error) throw error;
         if (!Array.isArray(data)) throw new Error('Invalid radar response.');
-        const visible=data.filter(item=>item.driver_id===profile.id||(isOnline&&!item.driver_id&&['pending','pending_admin'].includes(item.status)));
+        const visible = data.filter((item: any) =>
+          item.driver_id === profile.id ||
+          (isOnline && !item.driver_id && ['pending', 'pending_admin'].includes(item.status))
+        );
         const enriched=await attachTripContacts(visible);
         const cashById = new Map<string, any>();
         await Promise.all(enriched.filter(item => item.payment_method === 'cash' && item.driver_id === profile.id).map(async item => {
