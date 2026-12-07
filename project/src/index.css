@@ -3320,6 +3320,21 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   background:linear-gradient(145deg,rgba(18,112,80,.5),rgba(25,95,139,.42)) !important;
   box-shadow:0 10px 30px rgba(0,0,0,.22) !important;
 }
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-brand span {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-actions > button:nth-child(2) {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-topline h2 {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-topline > div > p {
+  color:#72dfb9 !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-hero-copy .mt-6 > span:nth-child(odd) {
+  color:#b5c7d2 !important;
+}
 
 
 /* Authentication and onboarding screens share the same selectable appearance. */
