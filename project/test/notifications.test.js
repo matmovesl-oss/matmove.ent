@@ -64,7 +64,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  });
  await t.test('new accounts do not inherit old broadcasts; reruns preserve messages and read state',async()=>{
   await db.exec('reset role');const fresh='77777777-7777-4777-8777-777777777777';await db.exec(`insert into auth.users values('${fresh}');insert into profiles values('${fresh}','rider','pending');`);await session(fresh);assert.equal((await inbox()).items.length,0);
-  await db.exec('reset role');await db.exec(sql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
+  await db.exec('reset role');await db.exec(sql);await db.exec(preferenceSql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
   await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;assert.equal(history.actor_id,owner);assert.equal(history.items.length,50);
  });
  await t.test('promotional messages respect customer preferences while transactional destinations remain available',async()=>{
