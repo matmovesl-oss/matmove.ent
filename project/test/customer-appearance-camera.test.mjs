@@ -11,6 +11,9 @@ const camera = await read('../src/components/DocumentUpload.tsx');
 const profile = await read('../src/components/AccountProfile.tsx');
 const onboarding = await read('../src/pages/OnboardingPages.tsx');
 const authShell = await read('../src/components/AuthShell.tsx');
+const profile = await read('../src/components/AccountProfile.tsx');
+const onboarding = await read('../src/pages/OnboardingPages.tsx');
+const authShell = await read('../src/components/AuthShell.tsx');
 
 test('customer appearance supports light, dark and system modes with local persistence', () => {
   assert.match(appearance, /CustomerAppearanceMode = 'light' \| 'dark' \| 'system'/);
@@ -37,6 +40,10 @@ test('dark theme uses the MatMove palette across customer shell and public landi
   assert.match(css, /\\.mm-onboarding-shell/);
   assert.match(authShell, /mm-auth-shell/);
   assert.match(authShell, /mm-onboarding-shell/);
+  assert.match(css, /\\.mm-auth-shell/);
+  assert.match(css, /\\.mm-onboarding-shell/);
+  assert.match(authShell, /mm-auth-shell/);
+  assert.match(authShell, /mm-onboarding-shell/);
 });
 
 test('KYC documents and selfies have explicit camera capture and file fallbacks', () => {
@@ -51,6 +58,35 @@ test('KYC documents and selfies have explicit camera capture and file fallbacks'
   assert.match(profile, /capture="user"/);
   assert.match(profile, /Take profile photo/);
   assert.match(profile, /Choose from device/);
+  assert.match(onboarding, /showDisplayName=\\{false\\}/);
+  assert.match(onboarding, /onboarding-profile-photo/);
+  assert.match(profile, /capture="user"/);
+  assert.match(profile, /Take profile photo/);
+  assert.match(profile, /Choose from device/);
   assert.match(onboarding, /showDisplayName=\{false\}/);
   assert.match(onboarding, /onboarding-profile-photo/);
+});
+
+
+test('onboarding automatically advances after valid personal details and verified uploads', () => {
+  assert.match(onboarding, /detailsChanged/);
+  assert.match(onboarding, /autoAdvancingDetails/);
+  assert.match(onboarding, /setTimeout\(\(\) => \{/);
+  assert.match(onboarding, /navigate\('\/onboarding\/identity'\)/);
+  assert.match(onboarding, /documentsChanged/);
+  assert.match(onboarding, /autoAdvancingDocuments/);
+  assert.match(onboarding, /navigate\('\/onboarding\/selfie'\)/);
+  assert.match(onboarding, /selfieChanged/);
+  assert.match(onboarding, /autoAdvancingSelfie/);
+  assert.match(onboarding, /nextSelfiePath/);
+  assert.match(onboarding, /Continue to selfie/);
+});
+
+test('KYC success animation appears only in the server-confirmed submitted state and respects reduced motion', () => {
+  assert.match(onboarding, /matmove_submit_customer_kyc/);
+  assert.match(onboarding, /navigate\('\/onboarding\/submitted'\)/);
+  assert.match(onboarding, /mm-kyc-success-check/);
+  assert.match(css, /@keyframes mm-kyc-check-pop/);
+  assert.match(css, /@keyframes mm-kyc-check-stroke/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
