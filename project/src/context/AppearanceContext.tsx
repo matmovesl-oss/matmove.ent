@@ -44,7 +44,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     void supabase.auth.getSession().then(async ({ data, error }) => {
       if (error || !data.session) return;
       const { error: updateError } = await supabase.auth.updateUser({
-        data: { matmove_appearance: next }
+        data: { ...(data.session.user.user_metadata || {}), matmove_appearance: next }
       });
       if (updateError) {
         // The selected theme remains applied and saved locally if account sync is unavailable.
