@@ -3359,6 +3359,18 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 :root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form small {
   color:#a9bdc9;
 }
+:root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-brand-mobile p:first-child {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-brand-mobile p:last-child {
+  color:#72dfb9 !important;
+}
+:root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-back-button {
+  color:#c1d0da !important;
+}
+:root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form > div:first-child > p:first-child {
+  color:#72dfb9 !important;
+}
 :root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form input,
 :root[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form select {
   color:#eef5fa !important;
