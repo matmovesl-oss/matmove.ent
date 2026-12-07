@@ -32,3 +32,6 @@ begin
   return actor;
 end;
 $function$;
+
+revoke all on function public.matmove_notification_sender() from public, anon;
+grant execute on function public.matmove_notification_sender() to authenticated;
