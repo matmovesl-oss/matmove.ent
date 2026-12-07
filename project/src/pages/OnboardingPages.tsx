@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useContext, createContext, type ReactNode,
 import { supabase } from '@/lib/supabase';
 import { CarFront, Truck, Store, ArrowRight, ArrowLeft, Check, ShieldCheck, UploadCloud, Camera } from 'lucide-react';
 import { OnboardingShell } from '@/components/AuthShell';
+import AccountProfile from '@/components/AccountProfile';
 import { DocumentUpload, SelfieUpload, isUploadedKyc, verifyKycDocument } from '@/components/DocumentUpload';
 import { useAuth } from '@/context/AuthContext';
 import { roleLabels, roleDescriptions } from '@/services/roleService';
@@ -419,6 +420,8 @@ export function PersonalInfoPage() {
         <p className="ob-subtitle">
           Tell us about yourself. This information is kept private and secure.
         </p>
+
+        {session?.user.id && <AccountProfile key={`onboarding-profile-photo:${session.user.id}`} userId={session.user.id} showPasskey={false} showDisplayName={false}/>}
 
         <div className="ob-form-grid">
           <Field label="First name">
