@@ -51,6 +51,13 @@ begin
       and b.status in ('pending', 'pending_admin')
       and b.rider_id is distinct from v_uid
       and not (coalesce(b.matmove_excluded_driver_ids, '{}'::uuid[]) @> array[v_uid]::uuid[])
+      and exists (
+        select 1
+        from public.matmove_driver_presence presence
+        where presence.driver_id = v_uid
+          and presence.is_online is true
+          and presence.last_seen_at > now() - interval '45 seconds'
+      )
       and public.matmove_driver_radar_visible(b.rider_id, b.driver_id, b.status)
     );
 
