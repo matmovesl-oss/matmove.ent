@@ -55,7 +55,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-36 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl"/>
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-sky-100/70 blur-3xl"/>
         <div className="relative z-10 mx-auto w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-12 w-auto"/><div><p className="font-black text-slate-900">MatMove</p><p className="text-[9px] font-bold uppercase tracking-[.18em] text-emerald-700">Your everyday, connected</p></div></div>
+          <div className="mm-auth-brand-mobile mb-8 flex items-center gap-3 lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-12 w-auto"/><div><p className="font-black text-slate-900">MatMove</p><p className="text-[9px] font-bold uppercase tracking-[.18em] text-emerald-700">Your everyday, connected</p></div></div>
           <div className="mm-auth-map relative mb-7 overflow-hidden rounded-2xl border border-slate-200 bg-[#0b263c] p-3 shadow-lg lg:hidden">
            <div className="flex items-center justify-between"><span className="text-[9px] font-black tracking-[.18em] text-emerald-200">FREETOWN ROUTE PREVIEW</span><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"/></div>
            <svg viewBox="0 0 520 110" className="mt-1 h-24 w-full" aria-hidden="true">
@@ -73,7 +73,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 }
 
 export function AuthBackButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button className="mb-7 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900" onClick={onClick}><ArrowLeft size={17}/>{label}</button>;
+  return <button className="mm-auth-back-button mb-7 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900" onClick={onClick}><ArrowLeft size={17}/>{label}</button>;
 }
 
 export function AuthFormCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
