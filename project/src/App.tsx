@@ -102,6 +102,7 @@ const InviteEarn = lazy(() => import('@/components/InviteEarn'));
 const MatMoveHelp = lazy(() => import('@/components/MatMoveHelp'));
 const SupportMediaPage = lazy(() => import('@/components/SupportMediaPage'));
 const NotificationBell = lazy(() => import('@/components/NotificationBell'));
+const SafetyEmergency = lazy(() => import('@/components/SafetyEmergency'));
 const ReceivePayLinkPage = lazy(() => import('@/pages/ReceivePayLinkPage'));
 const ReceivePaymentCompletePage = lazy(() => import('@/pages/ReceivePayLinkPage').then(m => ({default: m.ReceivePaymentCompletePage})));
 const CustomerHome = lazy(() => import('@/components/CustomerHome'));
@@ -1494,6 +1495,12 @@ function AccountSection({
     </section>;
   }
 
+  if (activePanel === 'safety') {
+    return <Suspense fallback={<CustomerWorkspaceLoading/>}>
+      <SafetyEmergency key={profile.id} userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/>
+    </Suspense>;
+  }
+
   if (activePanel === 'policy') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
@@ -1531,6 +1538,7 @@ function AccountSection({
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('invite')} className="mm-account-row"><span className="mm-account-link-icon bg-amber-50 text-amber-700"><Gift size={19}/></span><span className="min-w-0 flex-1"><b>Invite & Earn</b><small>Your referral code, friends and rewards</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('policy')} className="mm-account-row"><span className="mm-account-link-icon bg-orange-50 text-orange-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Compliance</b><small>MatMove safety rules and user policy</small></span><ArrowRight size={18}/></button>
+        <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row mm-account-safety-row"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove or report an urgent safety issue</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setViewingAnalytics(true)} className="mm-account-row"><span className="mm-account-link-icon bg-violet-50 text-violet-700"><BarChart2 size={19}/></span><span className="min-w-0 flex-1"><b>{profile.role === 'merchant' ? 'Business Analytics' : profile.role === 'driver' ? 'Driving Analytics' : 'Rider Analytics'}</b><small>Performance, activity and reports</small></span><ArrowRight size={18}/></button>
         {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrdersTotal} orders</small></span><ArrowRight size={18}/></button>}
       </div>
