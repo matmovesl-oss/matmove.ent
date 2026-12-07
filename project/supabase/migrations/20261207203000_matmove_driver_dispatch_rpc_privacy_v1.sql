@@ -50,7 +50,7 @@ begin
       b.driver_id is null
       and b.status in ('pending', 'pending_admin')
       and b.rider_id is distinct from v_uid
-      and not coalesce(b.matmove_excluded_driver_ids, '{}'::uuid[]) @> array[v_uid]::uuid[]
+      and not (coalesce(b.matmove_excluded_driver_ids, '{}'::uuid[]) @> array[v_uid]::uuid[])
       and public.matmove_driver_radar_visible(b.rider_id, b.driver_id, b.status)
     );
 
