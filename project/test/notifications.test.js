@@ -17,7 +17,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  grant usage on schema public,auth to anon,authenticated;`);
  await db.exec(await readFile('docs/PORTAL_HOME_SETUP.sql','utf8'));const sql=await readFile('docs/NOTIFICATIONS_SETUP.sql','utf8');await db.exec(sql);await db.exec(sql);const preferenceSql=await readFile('supabase/migrations/20261207170000_matmove_notification_preferences_v1.sql','utf8');await db.exec(preferenceSql);
  const session=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec(`set role ${role}`);};
- const send=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1,$2,$3,$4,$5,$6) v',[key(n),audience,target,title,body,dest])).rows[0].v;
+ const send=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1::uuid,$2,$3,$4,$5,$6) v',[key(n),audience,target,title,body,dest])).rows[0].v;
  const inbox=async(before=null)=>(await db.query('select matmove_notifications($1) v',[before])).rows[0].v;
  const mark=async(id,through=false)=>(await db.query('select matmove_notification_read($1,$2) v',[id,through])).rows[0].v;
  const preferences=async()=>(await db.query('select matmove_notification_preferences() v')).rows[0].v;
