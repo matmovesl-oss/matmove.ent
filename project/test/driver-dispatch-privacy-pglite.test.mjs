@@ -9,6 +9,7 @@ const otherDriver = '33333333-3333-4333-8333-333333333333';
 const openBooking = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const assignedBooking = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const otherBooking = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const excludedBooking = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 test('driver dispatch RPC returns minimal open request data while bookings RLS hides other riders', async () => {
   const db = new PGlite();
@@ -32,7 +33,8 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
       values
         ('${openBooking}','${rider}',null,'pending','ride','Pickup A','Dropoff A',100,'car','cash',array[]::uuid[],'Private Rider A'),
         ('${assignedBooking}','${rider}','${driver}','accepted','ride','Pickup B','Dropoff B',120,'car','cash',array[]::uuid[],'Private Rider A'),
-        ('${otherBooking}','${rider}','${otherDriver}','accepted','ride','Pickup C','Dropoff C',130,'car','digital',array[]::uuid[],'Private Rider A');
+        ('${otherBooking}','${rider}','${otherDriver}','accepted','ride','Pickup C','Dropoff C',130,'car','digital',array[]::uuid[],'Private Rider A'),
+        ('${excludedBooking}','${rider}',null,'pending','ride','Pickup D','Dropoff D',140,'car','cash',array['${driver}']::uuid[],'Private Rider A');
       create function public.matmove_preferences_role(p_user_id uuid) returns text
       language plpgsql stable as $$
       begin
@@ -70,6 +72,8 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     assert.ok(open);
     assert.ok(assigned);
     assert.equal(requests.some(row => row.id === otherBooking), false);
+    assert.equal(requests.some(row => row.id === excludedBooking), false);
+    assert.equal((await db.query("select has_function_privilege('anon', 'public.matmove_driver_dispatch_requests()', 'EXECUTE') as allowed")).rows[0].allowed, false);
     assert.equal(open.payment_method, null);
     assert.equal(open.fare_negotiation_allowed, true);
     assert.equal(open.passenger_name, undefined);
