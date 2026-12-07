@@ -146,7 +146,6 @@ begin
   insert into public.matmove_notification_inbox(message_id,user_id)
   select v.id,p.id
   from public.profiles p
-  left join private.matmove_notification_preferences np on np.user_id=p.id
   where public.matmove_notification_customer(p.id)
     and (p_audience='all'
       or (p_audience='user' and p.id=p_target_id)
@@ -154,7 +153,12 @@ begin
     and (
       p_destination is null
       or p_destination not in ('home','games')
-      or coalesce(np.promotional_updates,true)
+      or not exists (
+        select 1
+        from private.matmove_notification_preferences np
+        where np.user_id=p.id
+          and np.promotional_updates is false
+      )
     );
 
   get diagnostics n=row_count;
