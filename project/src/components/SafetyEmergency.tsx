@@ -39,7 +39,7 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
  const requestKey=useRef<string|null>(null);
  const current=useRef(userId);current.current=userId;
  const selectedRef=useRef<string|null>(selected);selectedRef.current=selected;
- const [listVersion,setListVersion]=useState(0);
+
 
  const loadIncidents=useCallback(async()=>{
   const actor=userId;
@@ -65,11 +65,13 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
   const load=async()=>{
    setLoading(true);setError('');
    try{
-    const {data,error}=await supabase.from('bookings').select('id,status,pickup_location,destination_location')
-      .eq(role==='driver'?'driver_id':'rider_id',userId).order('created_at',{ascending:false}).limit(10);
-    if(error)throw error;
-    const active=(Array.isArray(data)?data:[]).find((b:any)=>!['completed','cancelled','rejected'].includes(String(b.status||'').toLowerCase()));
-    if(live&&active&&validUuid(active.id))setActiveBooking(active as ActiveBooking);
+    if(role==='rider'||role==='driver'){
+     const {data,error}=await supabase.from('bookings').select('id,status,pickup_location,destination_location')
+       .eq(role==='driver'?'driver_id':'rider_id',userId).order('created_at',{ascending:false}).limit(10);
+     if(error)throw error;
+     const active=(Array.isArray(data)?data:[]).find((b:any)=>!['completed','cancelled','rejected'].includes(String(b.status||'').toLowerCase()));
+     if(live&&active&&validUuid(active.id))setActiveBooking(active as ActiveBooking);
+    }
     await loadIncidents();
    }catch(e){if(live)setError(e instanceof Error?e.message:'Safety services are temporarily unavailable.');}
    finally{if(live)setLoading(false);}
@@ -80,7 +82,7 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
    .on('postgres_changes',{event:'*',schema:'public',table:'matmove_emergency_messages'},()=>{const id=selectedRef.current;if(live&&id)void loadMessages(id).catch(()=>{});})
    .subscribe();
   return()=>{live=false;void supabase.removeChannel(channel);};
- },[userId,role,loadIncidents,loadMessages,listVersion]);
+ },[userId,role,loadIncidents,loadMessages]);
 
  const shareLocation=()=>{
   if(!navigator.geolocation){setLocationState('error');setError('Location sharing is not available in this browser.');return;}
@@ -104,7 +106,7 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
    if(error)throw error;
    if(data?.user_id!==userId||!validUuid(data?.incident?.id)||typeof data?.incident?.incident_number!=='string')throw new Error('MatMove did not confirm the emergency report. Retry the same report.');
    const id=data.incident.id;
-   requestKey.current=null;setDescription('');setLocation(null);setLocationState('idle');setShowForm(false);setSelected(id);selectedRef.current=id;setNotice('Your safety report has been sent to MatMove. Keep this screen open for replies.');setListVersion(v=>v+1);await loadMessages(id);
+   requestKey.current=null;setDescription('');setLocation(null);setLocationState('idle');setShowForm(false);setSelected(id);selectedRef.current=id;setNotice('Your safety report has been sent to MatMove. Keep this screen open for replies.');await Promise.all([loadMessages(id),loadIncidents()]);
   }catch(e){setError(e instanceof Error?e.message:'The safety report could not be sent. You can retry.');}
   finally{setBusy(false);}
  };
@@ -154,7 +156,7 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
    <form onSubmit={sendReply} className="mm-emergency-reply"><input value={reply} onChange={e=>setReply(e.target.value)} maxLength={2000} placeholder="Write a message to MatMove Support"/><button type="submit" disabled={busy||!reply.trim()} aria-label="Send emergency message"><Send size={18}/></button></form>
   </section>}
   <section className="mm-emergency-history">
-   <div className="mm-emergency-history-title"><div><h2>Your safety reports</h2><p>Updates and conversations from MatMove Support</p></div><button type="button" onClick={()=>setListVersion(v=>v+1)} aria-label="Refresh safety reports"><RefreshCw size={17}/></button></div>
+   <div className="mm-emergency-history-title"><div><h2>Your safety reports</h2><p>Updates and conversations from MatMove Support</p></div><button type="button" onClick={()=>void loadIncidents()} aria-label="Refresh safety reports"><RefreshCw size={17}/></button></div>
    {loading&&<p role="status" className="text-sm text-slate-500">Loading safety reports…</p>}
    {!loading&&incidents.length===0&&<p className="mm-emergency-empty">No safety reports yet.</p>}
    {incidents.map(i=><button key={i.id} type="button" className="mm-emergency-incident" onClick={()=>void openIncident(i.id)}>
