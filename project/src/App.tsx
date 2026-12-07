@@ -152,7 +152,7 @@ type CustomerOrder = { id: string; status?: string | null; price?: number | stri
 type RiderOrderStatus = 'all' | 'pending' | 'completed' | 'cancelled';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
-type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; };
+type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; onNotificationNavigate: (destination: string) => void; };
 
 function nextFreetownDayBoundary(value: string): string {
   // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
@@ -474,6 +474,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
               setActiveSection('home')
             }
             onServices={() => setActiveSection('services')}
+            onNotificationNavigate={openHelpDestination}
           />
         </div>
 
@@ -590,6 +591,7 @@ function AccountSection({
   onBack,
   onLock,
   onServices,
+  onNotificationNavigate,
 }: AccountSectionProps) {
   const navigate = useNavigate();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
@@ -1517,6 +1519,11 @@ function AccountSection({
 
       <PasskeySecurity key={profile.id} userId={profile.id}/>
       <AppearanceSettings />
+      <div className="mm-account-notifications-wrap">
+        <Suspense fallback={<div className="mm-account-notification-loading" aria-hidden="true"/>}>
+          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNotificationNavigate} presentation="account"/>
+        </Suspense>
+      </div>
 
       <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
