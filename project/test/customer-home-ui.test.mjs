@@ -136,9 +136,9 @@ test('ride booking sheet height tracks the drag handle and snaps smoothly on rel
  assert.match(page,/bookingSheetSnap==='half'/);
  assert.match(page,/snaps\.sort\(\(a,b\)=>Math\.abs\(a\.height-height\)-Math\.abs\(b\.height-height\)\)/);
  assert.match(page,/setBookingSheetSnap\(value=>value==='collapsed'\?'half':value==='half'\?'expanded':'collapsed'\)/);
- assert.match(page,/calc\(\$\{sheetDragStartHeight\.current\}px - \$\{bookingSheetDragDelta\}px\)/);
+ assert.ok(page.includes("calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px)"));
  assert.match(page,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
- assert.match(page,/setBookingSheetExpanded\(delta < -6 \? true : delta > 80 \? false : bookingSheetExpanded\)/);
+ assert.match(page,/position:'collapsed'[\\s\\S]*position:'half'[\\s\\S]*position:'expanded'/);
  assert.doesNotMatch(page,/transform:bookingSheetDragDelta/);
 });
 test('driver home offers driver work only; vehicle rental remains a customer booking service',async()=>{
