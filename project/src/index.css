@@ -3154,6 +3154,7 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 /* Landing map sizing: preserve the full country outline at every breakpoint. */
 .mm-geospatial-landing .mm-geo-map-panel { min-width: 0; width: 100%; }
 .mm-geospatial-landing .mm-sierra-map-canvas {
+  width: 100% !important;
   height: clamp(220px, 32vh, 420px) !important;
   min-height: 0 !important;
   aspect-ratio: 440 / 470;
