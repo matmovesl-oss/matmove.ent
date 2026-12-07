@@ -67,4 +67,5 @@ begin
 end;
 $function$;
 
+notify pgrst, 'reload schema';
 commit;
