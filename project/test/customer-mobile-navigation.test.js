@@ -175,7 +175,7 @@ test('Get Paid keeps receiving details private in-app and uses the direct provid
   assert.doesNotMatch(panel, /MatMove-branded|personal MatMove payment page|Create my pay link|receive_link_manage/);
 });
 
-test('customer header keeps the bell beside Quick guide on Home and Account only', async () => {
+test('customer header keeps the bell beside Quick guide on Home and uses the dedicated Account inbox', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const home = await readFile('src/components/CustomerHome.tsx', 'utf8');
   assert.match(app, /\(activeSection==='home'\|\|activeSection==='account'\)&&\(/);
