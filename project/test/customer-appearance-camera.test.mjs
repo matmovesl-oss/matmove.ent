@@ -11,6 +11,7 @@ const camera = await read('../src/components/DocumentUpload.tsx');
 const profile = await read('../src/components/AccountProfile.tsx');
 const onboarding = await read('../src/pages/OnboardingPages.tsx');
 const authShell = await read('../src/components/AuthShell.tsx');
+const landing = await read('../src/pages/LandingPage.tsx');
 const profile = await read('../src/components/AccountProfile.tsx');
 const onboarding = await read('../src/pages/OnboardingPages.tsx');
 const authShell = await read('../src/components/AuthShell.tsx');
@@ -28,6 +29,10 @@ test('customer appearance supports light, dark and system modes with local persi
   assert.match(app, /title:'System'/);
   assert.match(app, /activePanel === 'appearance'/);
   assert.match(app, /Appearance/);
+  assert.match(landing, /useCustomerAppearance/);
+  assert.match(landing, /aria-label=\{`Switch to/);
+  assert.match(authShell, /useCustomerAppearance/);
+  assert.match(authShell, /Switch to/);
 });
 
 test('dark theme uses the MatMove palette across customer shell and public landing', () => {
@@ -35,6 +40,8 @@ test('dark theme uses the MatMove palette across customer shell and public landi
   assert.match(css, /\.portal-shell \.mm-portal-nav-inner/);
   assert.match(css, /\.mm-geospatial-landing/);
   assert.match(css, /--mm-theme-surface/);
+  assert.match(css, /mm-landing-actions button\[aria-label\^="Switch to"\]/);
+  assert.match(css, /mm-auth-shell section > button\[aria-label\^="Switch to"\]/);
   assert.match(css, /prefers-reduced-motion:no-preference/);
   assert.match(css, /\\.mm-auth-shell/);
   assert.match(css, /\\.mm-onboarding-shell/);
