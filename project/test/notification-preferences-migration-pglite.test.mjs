@@ -84,7 +84,7 @@ test('notification preferences isolate each customer and only filter promotional
 
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [admin]);
     const homeSend = await db.query(
-      'select public.matmove_admin_send_notification($1,$2,$3,$4,$5,$6) as result',
+      'select public.matmove_admin_send_notification($1::uuid,$2::text,$3::uuid,$4::text,$5::text,$6::text) as result',
       ['80000000-0000-4000-8000-000000000001','all',null,'Home update','A promotional home update','home']
     );
     assert.equal(homeSend.rows[0].result.recipient_count, 2);
