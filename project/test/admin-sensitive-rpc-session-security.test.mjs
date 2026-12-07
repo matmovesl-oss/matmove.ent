@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 test('sensitive Admin RPCs enforce the registered session before owner or permission checks', async () => {
-  const sql = await readFile(new URL('../supabase/migrations/20261207200000_matmove_admin_sensitive_rpc_session_guard_v1.sql', import.meta.url), 'utf8');
+  const sql = await readFile(new URL('../supabase/migrations/20261207201107_matmove_admin_sensitive_rpc_session_guard_v1.sql', import.meta.url), 'utf8');
   const names = [
     'matmove_admin_audit_feed',
     'matmove_admin_bulk_update_role',
