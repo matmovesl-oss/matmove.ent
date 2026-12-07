@@ -47,9 +47,11 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
           and p_status in ('pending','pending_admin')
       $$;
       create function public.matmove_admin_any(p_permissions text[]) returns boolean
-      language sql stable as $$ select false $$;
+      language sql stable as $ select false $;
+      create function public.matmove_admin_can(p_permission text) returns boolean
+      language sql stable as $ select false $;
       grant usage on schema public, auth to authenticated;
-      grant select on public.bookings to authenticated;
+      grant select, update on public.bookings to authenticated;
     `);
 
     const migration = await readFile(
@@ -63,6 +65,8 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     const direct = await db.query('select id, passenger_name from public.bookings order by id');
     assert.deepEqual(direct.rows.map(row => row.id), [assignedBooking]);
     assert.equal(direct.rows[0].passenger_name, 'Private Rider A');
+    const tamper = await db.query("update public.bookings set passenger_name='Driver tampered' where id=$1 returning id", [openBooking]);
+    assert.equal(tamper.rows.length, 0);
 
     const rpc = await db.query('select public.matmove_driver_dispatch_requests() as requests');
     const requests = rpc.rows[0].requests;
