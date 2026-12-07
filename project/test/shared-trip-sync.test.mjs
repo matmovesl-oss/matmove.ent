@@ -96,7 +96,7 @@ test('Trips is the only customer location for unfinished requests and reopens th
 test('Driver keeps assigned rides recoverable offline and monitors eligible unassigned requests across workspace sections',async()=>{
  const driver=await read('../src/pages/DriverDashboard.tsx');
  assert.match(driver,/if \(!profile\?\.id\) return;/);
- assert.match(driver,/item\.driver_id===profile\.id\|\|\(isOnline&&!item\.driver_id/);
+ assert.match(driver,/supabase\.rpc\('matmove_driver_dispatch_requests'\)/);\n assert.match(driver,/item\.driver_id === profile\.id/);\n assert.match(driver,/isOnline && !item\.driver_id/);\n assert.doesNotMatch(driver.slice(driver.indexOf('const fetchInitialRequests'),driver.indexOf('const refreshOnResume')),/supabase\.from\('bookings'\)/);
  assert.match(driver,/const pendingDispatchRequests=activeRequests\.filter/);
  assert.match(driver,/requestAlertVisible=pendingDispatchRequests\.length>0/);
  assert.doesNotMatch(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading\(false\); setRequestsError\(''\); return; \}/);
