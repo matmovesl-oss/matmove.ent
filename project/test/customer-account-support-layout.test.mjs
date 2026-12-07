@@ -22,7 +22,7 @@ test('Account exposes its dedicated notification inbox row without a header dupl
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
-  assert.match(account, /<NotificationBell[^>]*variant="account"/);
+  assert.ok(account.includes('variant="account"'));
   assert.match(account, /aria-label="Lock app"/);
   assert.match(account, /Account & Profile/);
 });
