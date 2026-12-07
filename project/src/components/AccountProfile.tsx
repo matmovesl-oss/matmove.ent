@@ -205,7 +205,7 @@ export default function AccountProfile({userId,showPasskey=true,onboardingMode=f
   }catch(err:any){if(valid())setFailure(`${err.message||'Could not save your profile.'} Reload saved profile to check its latest state before retrying.`);}
   finally{mutex.current=false;if(valid())setBusy(false);}
  }
- return <section aria-labelledby="mm-profile-edit-title" className="mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
+ return <section aria-labelledby="mm-profile-edit-title" className={`mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 ${onboardingMode ? "mm-profile-photo-setup" : ""}`}>
   {showPasskey&&<PasskeySecurity userId={userId}/>}
   <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">{onboardingMode?'Your profile photograph':'Your profile photo & display name'}</h2><p className="mt-1 max-w-lg text-sm text-slate-600">{onboardingMode?'Take a clear profile photo with your front camera. MatMove stores it privately and uses it to personalise your account.':'Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.'}</p></div></div>
   {loading?<p role="status" className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin"/>Loading profile…</p>:error?<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>:null}
