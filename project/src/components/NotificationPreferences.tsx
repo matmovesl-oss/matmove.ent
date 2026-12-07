@@ -52,7 +52,7 @@ export default function NotificationPreferences({userId}:{userId:string}) {
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${enabled?'translate-x-6':'translate-x-1'}`}/>
           </button>
         </div>
-        <p className="mt-2 text-[11px] leading-4 text-slate-500">Ride, wallet, payment, account, KYC and safety messages are not disabled by this setting.</p>
+        <p className="mt-2 text-[11px] leading-4 text-slate-500">Ride, wallet, payment, account and KYC notifications remain enabled. Safety & Emergency support stays available regardless of this preference.</p>
         {loading&&<p role="status" className="mt-2 flex items-center gap-2 text-xs text-slate-500"><LoaderCircle size={13} className="animate-spin"/>Loading preferences…</p>}
         {busy&&<p role="status" className="mt-2 text-xs text-slate-500">Saving preference…</p>}
         {error&&<p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>}
