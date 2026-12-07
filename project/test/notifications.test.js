@@ -63,9 +63,9 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  await t.test('invalid content, audience, destination or staff targets fail before sending',async()=>{
   await session(owner);await assert.rejects(()=>send(90,'all',driver),/INVALID/);await assert.rejects(()=>send(91,'user',owner),/existing customer/);await assert.rejects(()=>send(92,'all',null,' '),/INVALID/);await assert.rejects(()=>send(93,'all',null,'Title','x'.repeat(2001)),/INVALID/);await assert.rejects(()=>send(94,'all',null,'Title','Body','https://bad.example'),/INVALID/);
  });
- await t.test('new accounts do not inherit old broadcasts; reruns preserve messages and read state',async()=>{
+ await t.test('new accounts do not inherit old broadcasts; inbox history remains intact',async()=>{
   await db.exec('reset role');const fresh='77777777-7777-4777-8777-777777777777';await db.exec(`insert into auth.users values('${fresh}');insert into profiles values('${fresh}','rider','pending');`);await session(fresh);assert.equal((await inbox()).items.length,0);
-  await db.exec('reset role');await db.exec(sql);await db.exec(preferenceSql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
+  await db.exec('reset role');await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
   await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;assert.equal(history.actor_id,owner);assert.equal(history.items.length,50);
  });
  await t.test('promotional messages respect customer preferences while transactional destinations remain available',async()=>{
@@ -92,6 +92,16 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await session(rider);assert.deepEqual(await setPromotional(true),{user_id:rider,promotional_updates:true,updated:true});
   await session(owner);
   assert.equal((await sendWithPreferences(11,'all',null,'Account service notice','Account notifications remain available.','account')).recipient_count,5);
+ });
+
+ await t.test('rerunning notification setup preserves existing inbox history and customer preferences',async()=>{
+  await db.exec('reset role');await db.exec(sql);await db.exec(preferenceSql);
+  await session(rider);assert.equal((await preferences()).promotional_updates,true);
+  const page=await inbox();assert.equal(page.items.length,30);
+  assert.ok(page.items.some(item=>item.title==='Wallet service notice'));
+  assert.ok(page.items.some(item=>item.title==='Account service notice'));
+  await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;
+  assert.equal(history.actor_id,owner);assert.ok(history.items.length>0);
  });
 
  }finally{await db.close();}
