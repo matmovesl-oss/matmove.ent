@@ -407,9 +407,12 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
             if (status.booking?.id === item.id && status.payment) cashById.set(item.id, status.payment);
           } catch { /* Retain the last verified handover state if a read temporarily fails. */ }
         }));
-        const withCash = enriched.map(item => ({ ...item, cashPayment:cashById.get(item.id) || item.cashPayment || null }));
+        const withCash = enriched.map(item => ({ ...item, cashPayment:cashById.get(item.id) || null }));
         if (!disposed && readVersion === radarMutation.current) {
-          setActiveRequests(previous => withCash.map(item => mergeRideRow(previous.find(old => old.id === item.id), item)));
+          setActiveRequests(previous => withCash.map(item => {
+            const old = previous.find(existing => existing.id === item.id);
+            return mergeRideRow(old, { ...item, cashPayment:item.cashPayment || old?.cashPayment || null });
+          }));
           setNegotiatingId(previous => enriched.some(item => !item.driver_id && item.id === previous && ['pending', 'pending_admin'].includes(item.status)) ? previous : null);
           setRequestsError('');
           loadedSuccessfully = true;
