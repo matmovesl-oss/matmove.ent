@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users, Sun, Moon } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
 import { useAuth, customerPath } from '@/context/AuthContext';
+import { useCustomerAppearance } from '@/context/CustomerAppearance';
 
 const journeys=[
  {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
@@ -59,6 +60,7 @@ const vehicleShowcase=[
 export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
+ const {resolvedMode,setMode}=useCustomerAppearance();
  const [journey,setJourney]=useState(0);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
@@ -191,7 +193,7 @@ export function LandingPage(){
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
-   <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
+   <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>setMode(resolvedMode==='dark'?'light':'dark')} aria-label={`Switch to ${resolvedMode==='dark'?'light':'dark'} appearance`} title={`Switch to ${resolvedMode==='dark'?'light':'dark'} mode`} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white">{resolvedMode==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
   <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
