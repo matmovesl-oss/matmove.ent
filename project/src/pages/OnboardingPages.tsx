@@ -224,7 +224,7 @@ function formatSierraLeonePhone(value: string): string {
 function customerAccountErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error || '');
   if (/INVALID:.*valid phone number/i.test(message)) {
-    return 'Enter a valid Sierra Leone mobile number, for example +232 76 000 000. You can also enter the 8 local digits.';
+    return 'Enter a valid international mobile number with its country code, for example +232 76 000 000 or +1 202 555 0100.';
   }
   if (/CONFLICT: This phone number is already registered/i.test(message)) {
     return 'This phone number is already linked to another MatMove account. Sign in to that account or use a different number.';
@@ -348,7 +348,7 @@ export function RoleSelectionPage() {
       onBlur={() => { setPhoneTouched(true); setPhone(current => formatSierraLeonePhone(current)); }}
       placeholder="+232 76 000 000"
     /></label>}
-    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your Sierra Leone mobile number, for example +232 76 000 000. Spaces are optional.'}</p>
+    <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your international mobile number with its country calling code, for example +232 76 000 000 or +1 202 555 0100. Spaces are optional.'}</p>
     {phoneValidationMessage && <p role="alert" className="mt-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{phoneValidationMessage}</p>}
     <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
