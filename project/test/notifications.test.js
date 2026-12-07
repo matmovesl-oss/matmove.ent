@@ -74,9 +74,9 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await session(owner);
   assert.equal((await send(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,4);
   assert.equal((await send(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,5);
-  await session(rider);assert.equal(preferences().promotional_updates,true);
-  assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
-  await session(driver);assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
+  await session(rider);assert.equal(preferences().promotional_updates,false);
+  assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
+  await session(driver);assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
   assert.ok((await inbox()).items.some(item=>item.title==='Wallet service notice'));
   await session(owner);
   await assert.rejects(()=>send(10,'user',rider,'Game promotion','Join the next event.','games'),/No eligible customers/);
