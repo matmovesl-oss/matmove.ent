@@ -39,6 +39,9 @@ test('driver dashboard uses the server-scoped dispatch RPC instead of raw bookin
   assert.ok(dispatchMigration.includes('create or replace function public.matmove_driver_dispatch_requests()'));
   assert.ok(dispatchMigration.includes('public.matmove_preferences_role(v_uid)'));
   assert.ok(dispatchMigration.includes('public.matmove_driver_radar_visible(b.rider_id, b.driver_id, b.status)'));
+  assert.ok(dispatchMigration.includes('public.matmove_driver_presence presence'));
+  assert.ok(dispatchMigration.includes('presence.is_online is true'));
+  assert.ok(dispatchMigration.includes("presence.last_seen_at > now() - interval '45 seconds'"));
   assert.ok(dispatchMigration.includes('b.rider_id is distinct from v_uid'));
   assert.ok(dispatchMigration.includes("b.matmove_excluded_driver_ids, '{}'::uuid[]"));
   assert.ok(dispatchMigration.includes("'payment_method', case when b.driver_id = v_uid then b.payment_method else null end"));
