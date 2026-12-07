@@ -23,7 +23,7 @@ function ReferralSignupNotice({userId}:{userId:string}){
 }
 
 const KYC_DRAFT_KEYS = ['ob_personal','ob_identity','ob_docs','ob_selfie','ob_vehicle','ob_driver','ob_merchant'] as const;
-const KycDraftContext = createContext({beforeSubmit: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
+const KycDraftContext = createContext({beforeSubmit: async () => {}, saveDraft: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
 function readKycDraft(userId: string, role: string) {
   if (sessionStorage.getItem('ob_owner_id') !== userId) throw new Error('Your sign-in changed. Reload before editing verification.');
   const payload: Record<string, unknown> = {ob_role: role};
@@ -144,7 +144,8 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     return () => { window.clearInterval(timer); window.clearInterval(statusTimer); };
   }, [ready, locked, userId]);
 
-  const beforeSubmit = async () => { const referral=await recordSignupReferral(userId);if(referral&&referral.state!=='recorded'&&!referral.acknowledged)throw new Error('Your account is ready, but the referral needs attention. Use Retry referral code or Continue without waiting for referral above.');paused.current = true; try { await persist(true); } catch (error) { throw error; } };
+  const saveDraft = async () => { paused.current = true; await persist(true); };
+  const beforeSubmit = async () => { const referral=await recordSignupReferral(userId);if(referral&&referral.state!=='recorded'&&!referral.acknowledged)throw new Error('Your account is ready, but the referral needs attention. Use Retry referral code or Continue without waiting for referral above.'); await saveDraft(); };
   const lockAndExit = async () => {
     if (inFlight.current) await inFlight.current.catch(() => {});
     try { paused.current = true; await persist(true); navigate(portal); }
@@ -155,7 +156,7 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     const awaiting = roleKycStatus === 'submitted' || roleKycStatus === 'under_review';
     return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">{approved ? 'Role verification approved' : 'Role verification submitted'}</h1><p>{approved ? 'Your ' + role + ' verification is approved. You can return to MatMove.' : awaiting ? 'Your ' + role + ' application is awaiting MatMove Admin review. You will receive an update when a decision is recorded.' : 'This role verification is locked. Contact MatMove support for assistance.'}</p><button className="primary-button" onClick={() => navigate(portal)}>{approved ? 'Return to MatMove' : 'Return to current dashboard'}</button></div>;
   }
-  return <KycDraftContext.Provider value={{beforeSubmit, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
+  return <KycDraftContext.Provider value={{beforeSubmit, saveDraft, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
     <div className="sticky top-0 z-40 border-b bg-white p-3 shadow-sm"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-slate-600">{saveStatus}</p>
       {ready && <button type="button" onClick={() => void lockAndExit()} className="rounded-xl border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800">Save & lock</button>}
@@ -748,7 +749,8 @@ export function IdentityPage() {
 }
 
 export function DocumentsPage() {
-  const {session}=useAuth();
+  const {session,setActiveRole}=useAuth();
+  const {saveDraft}=useContext(KycDraftContext);
   const navigate = useNavigate();
   const role = getActiveRole();
 
@@ -786,6 +788,8 @@ export function DocumentsPage() {
   const optionalDocument = displayDocs.find((d) => !d.required);
   const optionalUploaded = !!optionalDocument && !!session?.user.id && isUploadedKyc(docs[optionalDocument.id],session.user.id);
   const [optionalSkipped,setOptionalSkipped] = useState(false);
+  const [skipBusy,setSkipBusy] = useState(false);
+  const [skipError,setSkipError] = useState('');
   const mayAdvance = allRequiredUploaded && (!optionalDocument || optionalUploaded || optionalSkipped);
   const advanceScheduled = useRef(false);
 
@@ -838,6 +842,23 @@ export function DocumentsPage() {
         <div className="mm-kyc-step-feedback" aria-live="polite">
           {mayAdvance ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Documents verified in storage. Opening selfie verification…</span></> : allRequiredUploaded && optionalDocument && !optionalUploaded && !optionalSkipped ? <><span>Required documents are ready. The additional business document is optional.</span><button type="button" className="mm-kyc-auto-skip" onClick={()=>setOptionalSkipped(true)}>Skip optional document</button></> : <span>{allRequiredUploaded ? 'Required documents are ready.' : 'Upload all required documents to continue automatically.'}</span>}
         </div>
+        {role === 'rider' && <section className="mm-kyc-level-two-choice" aria-label="Optional Level 2 identity verification">
+          <div><strong>Complete identity verification now</strong><p>Your ID and selfie help unlock services that require full identity approval. You can also complete this later.</p></div>
+          <button type="button" disabled={skipBusy || !session?.user.id} onClick={async()=>{
+            if(skipBusy||!session?.user.id)return;
+            setSkipBusy(true);setSkipError('');
+            try{
+              const actor=session.user.id;
+              await saveDraft();
+              const active=await setActiveRole('rider');
+              if(active.user.id!==actor)throw new Error('Your signed-in account changed. Reopen MatMove and try again.');
+              navigate('/customer/rider',{replace:true});
+            }catch(error){
+              setSkipError(error instanceof Error?error.message:'Level 2 verification could not be postponed. Please retry.');
+            }finally{setSkipBusy(false);}
+          }}>{skipBusy?'Saving your profile…':'Skip Level 2 for now'}</button>
+          {skipError&&<p role="alert">{skipError}</p>}
+        </section>}
         <div className="ob-actions">
           <button type="button" className="back-button" onClick={() => navigate('/onboarding/identity')}><ArrowLeft size={16}/> Back</button>
           <span className="mm-kyc-auto-note">Your progress saves automatically</span>
