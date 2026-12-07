@@ -124,9 +124,9 @@ test('public landing map explicitly disables zoom and refits at the country boun
   const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
   const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   assert.ok(landing.includes('showZoomControls={false}'));
-  assert.match(map, /scrollZoom: showZoomControls/);
-  assert.match(map, /touchZoomRotate: showZoomControls/);
-  assert.match(map, /if \\(showZoomControls\\) created\\.addControl/);
+  assert.ok(map.includes('scrollZoom: showZoomControls'));
+  assert.ok(map.includes('touchZoomRotate: showZoomControls'));
+  assert.ok(map.includes('if (showZoomControls) created.addControl'));
   assert.ok(map.includes('{showZoomControls && <div'));
   assert.ok(map.includes('created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]]'));
 });
