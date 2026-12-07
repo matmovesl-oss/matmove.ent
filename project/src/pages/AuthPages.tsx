@@ -108,7 +108,7 @@ export function SignupPage() {
     try {
       prepareReferralSignup(referral,'email',email);
       const signedIn = await signUp(email, phone, password);
-      if (!signedIn) setNotice('Check your email to confirm your account, then return to sign in. Your dashboard opens after confirmation.');
+      if (!signedIn) setNotice('Check your email and open the MatMove confirmation link. We will bring you straight back to finish setting up your account. You do not need to return to sign in.');
     } catch (err: any) {
       setError(err.message || 'An error occurred during sign up. Please try again.');
     } finally { setBusy(false); }
@@ -157,7 +157,7 @@ export function SignupPage() {
           </label>
           {error && <div className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">{error}</div>}
           <button className="primary-button full-button" type="submit" disabled={loading || busy}>
-            {loading || busy ? 'Creating account...' : 'Continue'} <ArrowRight size={17} />
+            {loading || busy ? 'Creating account...' : 'Create account & send confirmation'} <ArrowRight size={17} />
           </button>
         </form>
         <p className="mt-6 text-center text-slate-600 text-sm">Already have an account? <button className="font-semibold text-[#184f9a] hover:underline" onClick={() => navigate('/login')}>Sign in</button></p>

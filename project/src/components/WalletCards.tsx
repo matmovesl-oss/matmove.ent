@@ -47,17 +47,24 @@ export default function WalletCards({
   }
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
+  function walletCardStride(element: HTMLDivElement) {
+    const first = element.firstElementChild as HTMLElement | null;
+    if (!first) return Math.max(1, element.clientWidth);
+    const styles = window.getComputedStyle(element);
+    const gap = Number.parseFloat(styles.columnGap || styles.gap || '0') || 0;
+    return Math.max(1, first.getBoundingClientRect().width + gap);
+  }
   function move(index: number) {
     const next = Math.max(0, Math.min(1, index));
     const el = rail.current;
     if (!el) return;
     setActive(next);
-    el.scrollTo({left: el.clientWidth * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    el.scrollTo({left: walletCardStride(el) * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   }
   function updateActiveFromScroll(element: HTMLDivElement) {
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
     scrollFrame.current = requestAnimationFrame(() => {
-      const next = Math.max(0, Math.min(1, Math.round(element.scrollLeft / Math.max(1, element.clientWidth))));
+      const next = Math.max(0, Math.min(1, Math.round(element.scrollLeft / walletCardStride(element))));
       setActive(current => current === next ? current : next);
       scrollFrame.current = null;
     });
@@ -77,7 +84,7 @@ export default function WalletCards({
         onScroll={e => updateActiveFromScroll(e.currentTarget)}
         onKeyDown={e => {if(e.target!==e.currentTarget)return; if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(active+(e.key==='ArrowRight'?1:-1));}}}
         className="mm-wallet-rail">
-        {(['SLE', 'USD'] as const).map(currency => {
+        {(['SLE', 'USD'] as const).map((currency, index) => {
           const wallet =
             currency === 'SLE'
               ? sleWallet
@@ -101,6 +108,8 @@ export default function WalletCards({
             <article
               key={currency}
               aria-label={`${currency} wallet`}
+              data-wallet-index={index}
+              data-active={active === index ? 'true' : 'false'}
               className={`mm-wallet-panel relative w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-3xl p-4 text-white ${colour}`}
             >
               <div className="flex items-center justify-between">

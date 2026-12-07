@@ -145,9 +145,10 @@ export type SierraLeoneMapProps = {
   compact?: boolean;
   heightClassName?: string;
   activeService?: MatMoveMapService;
+  showZoomControls?: boolean;
 };
 
-export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides' }: SierraLeoneMapProps) {
+export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides', showZoomControls = true }: SierraLeoneMapProps) {
   const preset = SIERRA_LEONE_ROUTE_PRESETS[Math.max(0, Math.min(SIERRA_LEONE_ROUTE_PRESETS.length - 1, routeIndex))];
   const origin = useMemo(() => findPlace(preset.from), [preset.from]);
   const [selectedPlaceName, setSelectedPlaceName] = useState(preset.to);
@@ -197,6 +198,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
   useEffect(() => {
     let live = true;
     let instance: mapboxgl.Map | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     const token = import.meta.env.VITE_MAPBOX_TOKEN || '';
     if (!token) {
       setMapState('error');
@@ -219,19 +221,33 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
         container: host.current,
         style: 'mapbox://styles/mapbox/light-v11',
         center: [-11.8, 8.45],
-        zoom: 5.1,
+        zoom: showZoomControls ? 5.1 : 5.2,
         minZoom: 4.6,
-        maxZoom: 13,
-        pitch: 22,
-        maxPitch: 38,
+        maxZoom: showZoomControls ? 13 : 5.2,
+        pitch: showZoomControls ? 22 : 0,
+        maxPitch: showZoomControls ? 38 : 0,
         attributionControl: true,
-        cooperativeGestures: true,
+        cooperativeGestures: showZoomControls,
+        scrollZoom: showZoomControls,
+        boxZoom: showZoomControls,
+        doubleClickZoom: showZoomControls,
+        touchZoomRotate: showZoomControls,
+        keyboard: showZoomControls,
+        dragPan: showZoomControls,
         pitchWithRotate: false,
         dragRotate: false,
       });
       instance = created;
       map.current = created;
-      created.addControl(new sdk.NavigationControl({showCompass:false}), 'top-right');
+      if (showZoomControls) created.addControl(new sdk.NavigationControl({showCompass:false}), 'top-right');
+      if (typeof ResizeObserver !== 'undefined' && host.current) {
+        resizeObserver = new ResizeObserver(() => {
+          if (!live || !created.loaded()) return;
+          created.resize();
+          if (!showZoomControls) created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]], { padding: compact ? 24 : 32, maxZoom: 5.2, duration: 0 });
+        });
+        resizeObserver.observe(host.current);
+      }
 
       created.on('load', () => {
         if (!live) return;
@@ -375,6 +391,14 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
           created.on('mouseenter', 'mm-sl-place-points', () => { created.getCanvas().style.cursor = 'pointer'; });
           created.on('mouseleave', 'mm-sl-place-points', () => { created.getCanvas().style.cursor = ''; });
           setMapState('ready');
+          if (!showZoomControls) {
+            created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]], { padding: compact ? 24 : 32, maxZoom: 5.2, duration: 0 });
+            window.requestAnimationFrame(() => {
+              if (!live) return;
+              created.resize();
+              created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]], { padding: compact ? 24 : 32, maxZoom: 5.2, duration: 0 });
+            });
+          }
         } catch {
           setMapState('error');
           setMapMessage('The Sierra Leone map layer could not be loaded. Check the Mapbox boundaries entitlement.');
@@ -399,6 +423,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
 
     return () => {
       live = false;
+      resizeObserver?.disconnect();
       window.clearTimeout(mapLoadTimer);
       routeRequest.current?.abort();
       vehicleMarker.current?.remove();
@@ -407,7 +432,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
       map.current = null;
       mapbox.current = null;
     };
-  }, []);
+  }, [showZoomControls, compact]);
 
   useEffect(() => {
     const instance = map.current;
@@ -549,7 +574,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
         {mapState !== 'ready' && (
           <div className="mm-sierra-map-fallback-wrap mm-sierra-map-fallback-dark">
             <StaticSierraLeoneMap districts={districts} origin={origin} destination={selectedPlace} selectedDistrict={selectedDistrict} onSelectDistrict={setSelectedDistrict} hoveredDistrict={hoveredDistrict} onHoverDistrict={setHoveredDistrict} zoom={fallbackZoom} reducedMotion={reducedMotion}/>
-            <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur"><button type="button" aria-label="Zoom in on Sierra Leone map" onClick={()=>setFallbackZoom(value=>Math.min(2.4,Number((value+.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10">+</button><span className="h-px bg-white/15"/><button type="button" aria-label="Zoom out on Sierra Leone map" disabled={fallbackZoom<=1} onClick={()=>setFallbackZoom(value=>Math.max(1,Number((value-.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10 disabled:opacity-35">−</button><span className="h-px bg-white/15"/><button type="button" aria-label="Reset Sierra Leone map zoom" onClick={()=>setFallbackZoom(1)} className="grid h-10 w-10 place-items-center text-[10px] font-bold text-white hover:bg-white/10">Fit</button></div>
+            {showZoomControls && <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur"><button type="button" aria-label="Zoom in on Sierra Leone map" onClick={()=>setFallbackZoom(value=>Math.min(2.4,Number((value+.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10">+</button><span className="h-px bg-white/15"/><button type="button" aria-label="Zoom out on Sierra Leone map" disabled={fallbackZoom<=1} onClick={()=>setFallbackZoom(value=>Math.max(1,Number((value-.2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10 disabled:opacity-35">−</button><span className="h-px bg-white/15"/><button type="button" aria-label="Reset Sierra Leone map zoom" onClick={()=>setFallbackZoom(1)} className="grid h-10 w-10 place-items-center text-[10px] font-bold text-white hover:bg-white/10">Fit</button></div>}
             {!districts.length&&<span className="mm-sierra-map-fallback-badge" role="status">{districtError||'Loading official district boundaries…'}</span>}
           </div>
         )}

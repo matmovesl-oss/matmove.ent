@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useContext, createContext, type ReactNode,
 import { supabase } from '@/lib/supabase';
 import { CarFront, Truck, Store, ArrowRight, ArrowLeft, Check, ShieldCheck, UploadCloud, Camera } from 'lucide-react';
 import { OnboardingShell } from '@/components/AuthShell';
+import AccountProfile from '@/components/AccountProfile';
 import { DocumentUpload, SelfieUpload, isUploadedKyc, verifyKycDocument } from '@/components/DocumentUpload';
 import { useAuth } from '@/context/AuthContext';
 import { roleLabels, roleDescriptions } from '@/services/roleService';
@@ -22,7 +23,7 @@ function ReferralSignupNotice({userId}:{userId:string}){
 }
 
 const KYC_DRAFT_KEYS = ['ob_personal','ob_identity','ob_docs','ob_selfie','ob_vehicle','ob_driver','ob_merchant'] as const;
-const KycDraftContext = createContext({beforeSubmit: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
+const KycDraftContext = createContext({beforeSubmit: async () => {}, saveDraft: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
 function readKycDraft(userId: string, role: string) {
   if (sessionStorage.getItem('ob_owner_id') !== userId) throw new Error('Your sign-in changed. Reload before editing verification.');
   const payload: Record<string, unknown> = {ob_role: role};
@@ -143,7 +144,8 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     return () => { window.clearInterval(timer); window.clearInterval(statusTimer); };
   }, [ready, locked, userId]);
 
-  const beforeSubmit = async () => { const referral=await recordSignupReferral(userId);if(referral&&referral.state!=='recorded'&&!referral.acknowledged)throw new Error('Your account is ready, but the referral needs attention. Use Retry referral code or Continue without waiting for referral above.');paused.current = true; try { await persist(true); } catch (error) { throw error; } };
+  const saveDraft = async () => { paused.current = true; await persist(true); };
+  const beforeSubmit = async () => { const referral=await recordSignupReferral(userId);if(referral&&referral.state!=='recorded'&&!referral.acknowledged)throw new Error('Your account is ready, but the referral needs attention. Use Retry referral code or Continue without waiting for referral above.'); await saveDraft(); };
   const lockAndExit = async () => {
     if (inFlight.current) await inFlight.current.catch(() => {});
     try { paused.current = true; await persist(true); navigate(portal); }
@@ -154,7 +156,7 @@ export function KycWorkspace({children}: {children: ReactNode}) {
     const awaiting = roleKycStatus === 'submitted' || roleKycStatus === 'under_review';
     return <div className="mx-auto max-w-xl space-y-4 p-8"><ShieldCheck size={42} className="text-green-700"/><h1 className="text-2xl font-bold">{approved ? 'Role verification approved' : 'Role verification submitted'}</h1><p>{approved ? 'Your ' + role + ' verification is approved. You can return to MatMove.' : awaiting ? 'Your ' + role + ' application is awaiting MatMove Admin review. You will receive an update when a decision is recorded.' : 'This role verification is locked. Contact MatMove support for assistance.'}</p><button className="primary-button" onClick={() => navigate(portal)}>{approved ? 'Return to MatMove' : 'Return to current dashboard'}</button></div>;
   }
-  return <KycDraftContext.Provider value={{beforeSubmit, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
+  return <KycDraftContext.Provider value={{beforeSubmit, saveDraft, cancelSubmit: () => { if (!saveFailed.current) paused.current = false; }, finishSubmit: () => { finished.current = true; paused.current = true; }}}>
     <div className="sticky top-0 z-40 border-b bg-white p-3 shadow-sm"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-sm text-slate-600">{saveStatus}</p>
       {ready && <button type="button" onClick={() => void lockAndExit()} className="rounded-xl border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800">Save & lock</button>}
@@ -262,9 +264,8 @@ export function RoleSelectionPage() {
     if(session?.user.phone)setPhone(session.user.phone);
   },[session?.user.phone]);
 
-  const proceed = async (skipKyc: boolean) => {
+  const proceed = async () => {
     if (!selected || busy || proceeding.current || !session?.user.id) return;
-    if (skipKyc && selected !== 'rider') return;
     let normalizedPhone: string;
     try {
       normalizedPhone = normalizeCustomerPhone(phone);
@@ -282,7 +283,7 @@ export function RoleSelectionPage() {
           navigate('/customer/' + active, {replace:true});
           return;
         }
-        if (roleApproved || (skipKyc && selected === 'rider')) {
+        if (roleApproved) {
           const current = await setActiveRole(selected);
           if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
           navigate('/customer/' + selected, {replace:true});
@@ -297,13 +298,7 @@ export function RoleSelectionPage() {
       if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
       sessionStorage.setItem('ob_role', selected);
 
-      if (skipKyc && selected === 'rider') {
-        const activated = await setActiveRole('rider');
-        if(!alive.current||accountNow.current!==actor||activated.user.id!==actor)return;
-        navigate('/customer/rider', {replace:true});
-      } else {
-        navigate('/onboarding/personal');
-      }
+      navigate('/onboarding/personal');
     } catch (error: unknown) {
       if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error));
     } finally {
@@ -352,12 +347,9 @@ export function RoleSelectionPage() {
     <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
     <div className="ob-actions">
-      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
+      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed()}>
         {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
       </button>
-      {selected === 'rider' && !awaitingReview && !roleApproved && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
-        Continue to Rider services without completing KYC
-      </button>}
     </div>
   </div></OnboardingShell>;
 }
@@ -365,6 +357,8 @@ export function RoleSelectionPage() {
 export function PersonalInfoPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const [profilePhotoReady,setProfilePhotoReady] = useState(false);
+  const [autoAdvancing,setAutoAdvancing] = useState(false);
 
   const [info, setInfo] = useOnboardingState<OnboardingPersonalInfo>(
     'ob_personal',
@@ -408,8 +402,20 @@ export function PersonalInfoPage() {
     normalizedPhone &&
     info.dateOfBirth &&
     info.residentialAddress?.trim() &&
-    info.city?.trim()
+    info.city?.trim() &&
+    profilePhotoReady
   );
+
+  useEffect(() => {
+    if (!isValid) { setAutoAdvancing(false); return; }
+    setAutoAdvancing(true);
+    const nextInfo = { ...info, phone: normalizedPhone };
+    const timer = window.setTimeout(() => {
+      setInfo(nextInfo);
+      navigate('/onboarding/identity');
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [isValid, info, normalizedPhone, navigate]);
 
   return (
     <OnboardingShell step={3}>
@@ -458,6 +464,15 @@ export function PersonalInfoPage() {
             />
           </Field>
 
+          <Field label="Email address (verified)">
+            <input
+              className="ob-input"
+              value={session?.user.email || ''}
+              readOnly
+              aria-readonly="true"
+            />
+          </Field>
+
           <Field label="Date of birth">
             <input
               className="ob-input"
@@ -502,6 +517,21 @@ export function PersonalInfoPage() {
           </Field>
         </div>
 
+        {session?.user.id && <div className="mt-5">
+          <AccountProfile
+            userId={session.user.id}
+            showPasskey={false}
+            onboardingMode
+            onPhotoAvailabilityChange={setProfilePhotoReady}
+          />
+        </div>}
+
+        <div className="mm-onboarding-auto-progress" role="status" aria-live="polite">
+          {autoAdvancing
+            ? <><span className="mm-onboarding-progress-check"><Check size={16}/></span>Profile saved. Opening identity verification…</>
+            : <span>Complete your details and save a profile photo. MatMove will take you to the next step automatically.</span>}
+        </div>
+
         <div className="ob-actions">
           <button
             type="button"
@@ -510,18 +540,7 @@ export function PersonalInfoPage() {
           >
             <ArrowLeft size={16} /> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!isValid}
-            onClick={() => {
-              setInfo({ ...info, phone: normalizedPhone });
-              navigate('/onboarding/identity');
-            }}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
@@ -531,6 +550,7 @@ export function PersonalInfoPage() {
 export function IdentityPage() {
   const navigate = useNavigate();
   const role = getActiveRole();
+  const [autoAdvancing,setAutoAdvancing] = useState(false);
 
   const [identity, setIdentity] =
     useOnboardingState<Partial<IdentityInfo>>(
@@ -587,6 +607,21 @@ export function IdentityPage() {
   const isDigitalMerchant =
     role === 'merchant' &&
     merchant.infrastructure === 'Digital / Online Only';
+
+  const identityReady = Boolean(
+    identity.idIssuingCountry?.trim() &&
+    (role === 'rider' ||
+      (role === 'driver' && driver.licenseNumber?.trim() && driver.licenseClass?.trim()) ||
+      (role === 'merchant' && merchant.businessName?.trim() && merchant.businessAddress?.trim() &&
+        (isDigitalMerchant || merchant.businessRegNumber?.trim())))
+  );
+
+  useEffect(() => {
+    if (!identityReady) { setAutoAdvancing(false); return; }
+    setAutoAdvancing(true);
+    const timer = window.setTimeout(() => navigate('/onboarding/documents'), 950);
+    return () => window.clearTimeout(timer);
+  }, [identityReady, navigate]);
 
   useEffect(() => {
     if (identity.idType !== currentIdType) updateId('idType', currentIdType);
@@ -707,22 +742,16 @@ export function IdentityPage() {
           </div>
         )}
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {autoAdvancing
+            ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Details saved. Opening document capture…</span></>
+            : <span>Complete the details required for your account type. MatMove will open document capture automatically.</span>}
+        </div>
         <div className="ob-actions mt-8">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/personal')}
-          >
-            <ArrowLeft size={16} /> Back
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/personal')}>
+            <ArrowLeft size={16}/> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => navigate('/onboarding/documents')}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
@@ -730,7 +759,8 @@ export function IdentityPage() {
 }
 
 export function DocumentsPage() {
-  const {session}=useAuth();
+  const {session,setActiveRole}=useAuth();
+  const {saveDraft,cancelSubmit}=useContext(KycDraftContext);
   const navigate = useNavigate();
   const role = getActiveRole();
 
@@ -762,9 +792,26 @@ export function DocumentsPage() {
     setDocs(previous => {const next={...previous};delete next[type];return next;});
   };
 
-  const allUploaded = !!session?.user.id && displayDocs
+  const allRequiredUploaded = !!session?.user.id && displayDocs
     .filter((d) => d.required)
     .every((d) => isUploadedKyc(docs[d.id],session?.user.id)) && !Object.values(docs).some((d:any)=>d?.status==='uploading');
+  const optionalDocument = displayDocs.find((d) => !d.required);
+  const optionalUploaded = !!optionalDocument && !!session?.user.id && isUploadedKyc(docs[optionalDocument.id],session.user.id);
+  const [optionalSkipped,setOptionalSkipped] = useState(false);
+  const [skipBusy,setSkipBusy] = useState(false);
+  const [skipError,setSkipError] = useState('');
+  const mayAdvance = allRequiredUploaded && (!optionalDocument || optionalUploaded || optionalSkipped);
+  const advanceScheduled = useRef(false);
+
+  useEffect(() => {
+    if (!mayAdvance || advanceScheduled.current) {
+      if (!mayAdvance) advanceScheduled.current = false;
+      return;
+    }
+    advanceScheduled.current = true;
+    const timer = window.setTimeout(() => navigate('/onboarding/selfie'), 850);
+    return () => { window.clearTimeout(timer); advanceScheduled.current = false; };
+  }, [mayAdvance,navigate]);
 
   return (
     <OnboardingShell step={5}>
@@ -774,6 +821,7 @@ export function DocumentsPage() {
 
       <div className="ob-page animate-in premium-dropzones">
         <h2 className="ob-title">Upload your documents</h2>
+        <p className="ob-subtitle">Take a clear photo of each required document. MatMove will check the upload and move you to the next step automatically.</p>
 
         <div className="doc-upload-list grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
           {displayDocs.map((docConfig) => (
@@ -801,23 +849,30 @@ export function DocumentsPage() {
           ))}
         </div>
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {mayAdvance ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Documents verified in storage. Opening selfie verification…</span></> : allRequiredUploaded && optionalDocument && !optionalUploaded && !optionalSkipped ? <><span>Required documents are ready. The additional business document is optional.</span><button type="button" className="mm-kyc-auto-skip" onClick={()=>setOptionalSkipped(true)}>Skip optional document</button></> : <span>{allRequiredUploaded ? 'Required documents are ready.' : 'Upload all required documents to continue automatically.'}</span>}
+        </div>
+        {role === 'rider' && <section className="mm-kyc-level-two-choice" aria-label="Optional Level 2 identity verification">
+          <div><strong>Complete identity verification now</strong><p>Your ID and selfie help unlock services that require full identity approval. You can also complete this later.</p></div>
+          <button type="button" disabled={skipBusy || !session?.user.id} onClick={async()=>{
+            if(skipBusy||!session?.user.id)return;
+            setSkipBusy(true);setSkipError('');
+            try{
+              const actor=session.user.id;
+              await saveDraft();
+              const active=await setActiveRole('rider');
+              if(active.user.id!==actor)throw new Error('Your signed-in account changed. Reopen MatMove and try again.');
+              navigate('/customer/rider',{replace:true});
+            }catch(error){
+              cancelSubmit();
+              setSkipError(error instanceof Error?error.message:'Level 2 verification could not be postponed. Please retry.');
+            }finally{setSkipBusy(false);}
+          }}>{skipBusy?'Saving your profile…':'Skip Level 2 for now'}</button>
+          {skipError&&<p role="alert">{skipError}</p>}
+        </section>}
         <div className="ob-actions">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/identity')}
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!allUploaded}
-            onClick={() => navigate('/onboarding/selfie')}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/identity')}><ArrowLeft size={16}/> Back</button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
@@ -855,10 +910,24 @@ export function SelfiePage() {
     sessionStorage.removeItem('ob_selfie');
   };
 
+  const selfieReady = !!session?.user.id && isUploadedKyc(selfie,session.user.id);
+  const nextStep = role === 'driver' ? '/onboarding/vehicle' : '/onboarding/review';
+  const advanceSelfie = useRef(false);
+  useEffect(() => {
+    if (!selfieReady || advanceSelfie.current) {
+      if (!selfieReady) advanceSelfie.current = false;
+      return;
+    }
+    advanceSelfie.current = true;
+    const timer = window.setTimeout(() => navigate(nextStep), 850);
+    return () => { window.clearTimeout(timer); advanceSelfie.current = false; };
+  }, [selfieReady,nextStep,navigate]);
+
   return (
     <OnboardingShell step={6}>
       <div className="ob-page animate-in">
         <h2 className="ob-title">Selfie verification</h2>
+        <p className="ob-subtitle">Take a current selfie using your front camera. Once the upload is verified, MatMove will open the next step automatically.</p>
 
         <div className="flex flex-col md:flex-row gap-8 items-start mt-8">
           <div className="flex-1 w-full bg-slate-50 p-8 rounded-3xl border-2 border-dashed border-slate-200 text-center relative">
@@ -877,29 +946,12 @@ export function SelfiePage() {
           </div>
         </div>
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {selfieReady ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Selfie uploaded and verified. Opening the next step…</span></> : <span>Your selfie is private and is used only for the MatMove verification process.</span>}
+        </div>
         <div className="ob-actions">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/documents')}
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!session || !isUploadedKyc(selfie,session.user.id)}
-            onClick={() =>
-              navigate(
-                role === 'driver'
-                  ? '/onboarding/vehicle'
-                  : '/onboarding/review'
-              )
-            }
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/documents')}><ArrowLeft size={16}/> Back</button>
+          <span className="mm-kyc-auto-note">No extra Continue button needed</span>
         </div>
       </div>
     </OnboardingShell>
@@ -929,10 +981,10 @@ export function VehicleSelectionPage() {
   );
 
   const vehicleTypes = [
-    { name: 'Motorbike (Okada)', image: '/bike.jpg' },
-    { name: 'Tricycle (Keke)', image: '/keke.jpg' },
-    { name: 'Car', image: '/car.jpg' },
-    { name: 'Van / Truck', image: '/van.jpg' },
+    { name: 'Motorbike (Okada)', image: '/matmove-bike.svg' },
+    { name: 'Tricycle (Keke)', image: '/matmove-keke.svg' },
+    { name: 'Car', image: '/matmove-car.svg' },
+    { name: 'Van / Truck', image: '/matmove-van.svg' },
   ];
 
   return (
@@ -952,17 +1004,13 @@ export function VehicleSelectionPage() {
               key={v.name}
               type="button"
               onClick={() => setVehicle({ ...vehicle, type: v.name })}
-              className={`p-4 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-2 ${
-                vehicle.type === v.name
-                  ? 'border-[#184f9a] bg-[#eff6ff] text-[#184f9a] font-bold'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-              }`}
+              className={`mm-vehicle-choice p-4 rounded-2xl text-center transition-all flex flex-col items-center gap-2 ${vehicle.type === v.name ? 'is-selected text-emerald-900 font-bold' : 'text-slate-600'}`}
             >
               {v.image && (
                 <img
                   src={v.image}
                   alt={v.name}
-                  className="h-16 object-contain mix-blend-multiply"
+                  className="h-20 w-full max-w-[170px] object-contain"
                 />
               )}
               {v.name}
@@ -1284,9 +1332,9 @@ export function SubmittedPage() {
 
   return (
     <OnboardingShell step={7}>
-      <div className="ob-page animate-in text-center">
-        <div className="w-20 h-20 bg-green-100 text-[#32a84a] rounded-full flex items-center justify-center mx-auto mb-6">
-          <Check size={40} />
+      <div className="ob-page animate-in text-center mm-kyc-success-page">
+        <div className="mm-kyc-success-mark w-20 h-20 bg-green-100 text-[#168b63] rounded-full flex items-center justify-center mx-auto mb-6" role="img" aria-label={approved ? 'Role verification approved' : 'KYC application received'}>
+          <Check size={40} strokeWidth={3}/>
         </div>
 
         <h2 className="text-3xl font-bold mb-3">

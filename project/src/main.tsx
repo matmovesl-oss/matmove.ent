@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import App from './App.tsx';
 import './index.css';
+import './styles/premium-theme.css';
 import { isSupabaseConfigured } from './lib/supabase';
 
 const rootElement = document.getElementById('root');
@@ -20,6 +21,7 @@ if (rootElement) {
 
 import { AuthProvider } from './context/AuthContext.tsx';
 import { PortalErrorBoundary } from './components/PortalErrorBoundary';
+import { AppearanceProvider } from './context/AppearanceContext';
 
 export function SecurePreviewDisconnected() {
   return (
@@ -59,11 +61,13 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PortalErrorBoundary>
       {isSupabaseConfigured ? (
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </BrowserRouter>
+        <AppearanceProvider>
+          <BrowserRouter>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </BrowserRouter>
+        </AppearanceProvider>
       ) : (
         <SecurePreviewDisconnected />
       )}

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+const premium = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
 const wallet = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+const documentUpload = await readFile(new URL('../src/components/DocumentUpload.tsx', import.meta.url), 'utf8');
 const home = await readFile(new URL('../src/components/CustomerHome.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const merchant = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
@@ -81,7 +83,7 @@ test('merchant workspace roots participate in the shared glass system', () => {
 test('wallet balances use a responsive touch carousel with snap navigation and an animated active pagination dot',()=>{
   assert.match(wallet,/mm-wallet-rail/);
   assert.match(wallet,/aria-roledescription="carousel"/);
-  assert.match(wallet,/scrollTo\(\{left: el\.clientWidth \* next/);
+  assert.match(wallet,/scrollTo\(\{left: walletCardStride\(el\) \* next/);
   assert.match(wallet,/requestAnimationFrame/);
   assert.match(wallet,/mm-wallet-pagination/);
   assert.match(wallet,/mm-wallet-dot/);
@@ -93,4 +95,91 @@ test('wallet balances use a responsive touch carousel with snap navigation and a
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
   assert.doesNotMatch(wallet,/Choose wallet/);
+});
+
+
+test('MatMove appearance provides Light, Dark and System modes across customer roles', async () => {
+  const context = await readFile(new URL('../src/context/AppearanceContext.tsx', import.meta.url), 'utf8');
+  const settings = await readFile(new URL('../src/components/AppearanceSettings.tsx', import.meta.url), 'utf8');
+  const entry = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  assert.ok(context.includes("AppearanceMode = 'light' | 'dark' | 'system'"));
+  assert.ok(context.includes('document.documentElement.dataset.matmoveTheme = resolved'));
+  assert.match(context, /STORAGE_KEY/);
+  assert.match(settings, /Light/);
+  assert.match(settings, /Dark/);
+  assert.match(settings, /System/);
+  assert.match(entry, /AppearanceProvider/);
+  assert.ok(premium.includes('html[data-matmove-theme="dark"]'));
+  assert.match(premium, /prefers-reduced-motion: reduce/);
+});
+
+test('wallet swipe cards reveal the next currency and animate the active stacked card', () => {
+  assert.ok(wallet.includes('data-wallet-index={index}'));
+  assert.ok(wallet.includes('data-active={active === index'));
+  assert.ok(premium.includes('flex: 0 0 calc(100% - 36px)'));
+  assert.ok(premium.includes('.mm-wallet-panel[data-active="true"]'));
+  assert.match(premium, /scroll-snap-type: x mandatory/);
+});
+
+test('public landing map explicitly disables zoom and refits at the country bounds', async () => {
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
+  const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
+  assert.ok(landing.includes('showZoomControls={false}'));
+  assert.ok(map.includes('scrollZoom: showZoomControls'));
+  assert.ok(map.includes('touchZoomRotate: showZoomControls'));
+  assert.ok(map.includes('if (showZoomControls) created.addControl'));
+  assert.ok(map.includes('{showZoomControls && <div'));
+  assert.ok(map.includes('created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]]'));
+});
+
+
+test('KYC capture opens the device camera for every document and keeps file upload as fallback', () => {
+  assert.ok(documentUpload.includes("capture={type==='selfie'?'user':'environment'}"));
+  assert.ok(documentUpload.includes("type==='selfie'?'Take selfie':'Take photo'"));
+  assert.ok(documentUpload.includes("type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'"));
+  assert.ok(documentUpload.includes('cameraInput.current?.click()'));
+  assert.ok(documentUpload.includes('fileInput.current?.click()'));
+  assert.ok(documentUpload.includes('uploadKycFile(file,userId,type)'));
+});
+
+
+test('Level 1 onboarding collects verified email and a private profile photo before moving to Level 2', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const profile = await readFile(new URL('../src/components/AccountProfile.tsx', import.meta.url), 'utf8');
+  const personal = onboarding.slice(onboarding.indexOf('export function PersonalInfoPage'), onboarding.indexOf('export function IdentityPage'));
+  assert.match(personal, /Email address \(verified\)/);
+  assert.match(personal, /readOnly/);
+  assert.match(personal, /<AccountProfile/);
+  assert.match(personal, /onboardingMode/);
+  assert.match(personal, /profilePhotoReady/);
+  assert.match(personal, /navigate\('\/onboarding\/identity'\)/);
+  assert.match(profile, /capture=\{onboardingMode\?'user':undefined\}/);
+  assert.match(profile, /Take a profile photo to complete Level 1 account verification/);
+  assert.match(profile, /matmove_save_account_presentation/);
+});
+
+test('role identity and KYC uploads progress automatically, with Level 2 Rider skip only after Level 1', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const role = onboarding.slice(onboarding.indexOf('export function RoleSelectionPage'), onboarding.indexOf('export function PersonalInfoPage'));
+  const identity = onboarding.slice(onboarding.indexOf('export function IdentityPage'), onboarding.indexOf('export function DocumentsPage'));
+  const documents = onboarding.slice(onboarding.indexOf('export function DocumentsPage'), onboarding.indexOf('export function SelfiePage'));
+  const selfie = onboarding.slice(onboarding.indexOf('export function SelfiePage'), onboarding.indexOf('export function SubmittedPage'));
+  assert.doesNotMatch(role, /Skip Level 2|Continue to Rider services without completing KYC/);
+  assert.match(identity, /const identityReady = Boolean/);
+  assert.match(identity, /navigate\('\/onboarding\/documents'\)/);
+  assert.match(documents, /Skip Level 2 for now/);
+  assert.match(documents, /await saveDraft\(\)/);
+  assert.match(documents, /setActiveRole\('rider'\)/);
+  assert.match(documents, /navigate\('\/customer\/rider'/);
+  assert.match(documents, /navigate\('\/onboarding\/selfie'/);
+  assert.match(selfie, /navigate\(nextStep\)/);
+});
+
+test('KYC confirmation is animated only on the submitted or approved success screen', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
+  assert.match(onboarding, /mm-kyc-success-mark/);
+  assert.match(styles, /mm-kyc-success-in/);
+  assert.match(styles, /mm-kyc-check-draw/);
+  assert.match(styles, /mm-kyc-dither-burst/);
 });

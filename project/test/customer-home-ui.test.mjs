@@ -69,14 +69,17 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  assert.match(app,/onBack=\{\s*\(\) =>\s*setActiveSection\('home'\)\s*\}/,'map back action must return to the MatMove home section');
 });
 
-test('ride vehicle selector and map pins use branded visual markers instead of plain text or default pins',async()=>{
- const [ride,picker]=await Promise.all([
+test('ride vehicle selector and map pins use branded borderless vehicle surfaces and custom map markers',async()=>{
+ const [ride,picker,premium]=await Promise.all([
   read('../src/pages/RiderDashboard.tsx'),
-  read('../src/components/RideLocationPicker.tsx')
+  read('../src/components/RideLocationPicker.tsx'),
+  read('../src/styles/premium-theme.css')
  ]);
  assert.match(ride,/CarFront, Bike, Truck/);
  assert.match(ride,/Choose \$\{label\}/);
- assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
+ assert.match(ride,/mm-vehicle-choice/);
+ assert.match(premium,/\.mm-vehicle-choice\.is-selected/);
+ assert.match(premium,/border:0 !important/);
  assert.match(ride,/Who is travelling\?/);
  assert.match(picker,/markerSvg/);
  assert.match(picker,/data:image\/svg\+xml/);
@@ -132,8 +135,14 @@ test('ride booking sheet height tracks the drag handle and snaps smoothly on rel
  const page=await read('../src/pages/RiderDashboard.tsx');
  assert.match(page,/const \[bookingSheetDragging,\s*setBookingSheetDragging\]\s*=\s*useState\(false\)/);
  assert.match(page,/calc\(\$\{sheetDragStartHeight\.current\}px - \$\{bookingSheetDragDelta\}px\)/);
- assert.match(page,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
- assert.match(page,/setBookingSheetExpanded\(delta < -6 \? true : delta > 80 \? false : bookingSheetExpanded\)/);
+ assert.match(page,/height 420ms cubic-bezier\(\.22,1,\.36,1\)/);
+ assert.match(page,/bookingSheetPosition, setBookingSheetPosition/);
+ assert.match(page,/bookingSheetPosition==='half'\?'min\(44dvh,440px\)'/);
+ assert.match(page,/\{name:'collapsed' as const,height:148\}/);
+ assert.match(page,/\{name:'half' as const,height:Math\.min\(window\.innerHeight\*\.44,440\)\}/);
+ assert.match(page,/\{name:'expanded' as const,height:Math\.min\(window\.innerHeight\*\.66,700\)\}/);
+ assert.match(page,/choices\.sort\(\(a,b\)=>Math\.abs\(a\.height-finalHeight\)-Math\.abs\(b\.height-finalHeight\)\)/);
+ assert.match(page,/setPointerCapture\(event\.pointerId\)/);
  assert.doesNotMatch(page,/transform:bookingSheetDragDelta/);
 });
 test('driver home offers driver work only; vehicle rental remains a customer booking service',async()=>{

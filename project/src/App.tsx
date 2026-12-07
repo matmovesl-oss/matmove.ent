@@ -40,6 +40,7 @@ import { catalogMoney, catalogCheckoutAllowed } from '@/lib/catalogMoney';
 import { customerPasscode } from '@/lib/customerPasscode';
 import { customerHelpSection } from '@/lib/customerHelpNavigation';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
+import AppearanceSettings from '@/components/AppearanceSettings';
 
 import { LandingPage } from '@/pages/LandingPage';
 import {
@@ -101,6 +102,7 @@ const InviteEarn = lazy(() => import('@/components/InviteEarn'));
 const MatMoveHelp = lazy(() => import('@/components/MatMoveHelp'));
 const SupportMediaPage = lazy(() => import('@/components/SupportMediaPage'));
 const NotificationBell = lazy(() => import('@/components/NotificationBell'));
+const SafetyEmergency = lazy(() => import('@/components/SafetyEmergency'));
 const ReceivePayLinkPage = lazy(() => import('@/pages/ReceivePayLinkPage'));
 const ReceivePaymentCompletePage = lazy(() => import('@/pages/ReceivePayLinkPage').then(m => ({default: m.ReceivePaymentCompletePage})));
 const CustomerHome = lazy(() => import('@/components/CustomerHome'));
@@ -151,7 +153,7 @@ type CustomerOrder = { id: string; status?: string | null; price?: number | stri
 type RiderOrderStatus = 'all' | 'pending' | 'completed' | 'cancelled';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
-type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; };
+type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; onNotificationNavigate: (destination: string) => void; };
 
 function nextFreetownDayBoundary(value: string): string {
   // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
@@ -473,6 +475,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
               setActiveSection('home')
             }
             onServices={() => setActiveSection('services')}
+            onNotificationNavigate={openHelpDestination}
           />
         </div>
 
@@ -589,6 +592,7 @@ function AccountSection({
   onBack,
   onLock,
   onServices,
+  onNotificationNavigate,
 }: AccountSectionProps) {
   const navigate = useNavigate();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
@@ -1491,6 +1495,12 @@ function AccountSection({
     </section>;
   }
 
+  if (activePanel === 'safety') {
+    return <Suspense fallback={<CustomerWorkspaceLoading/>}>
+      <SafetyEmergency key={profile.id} userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/>
+    </Suspense>;
+  }
+
   if (activePanel === 'policy') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
@@ -1515,6 +1525,12 @@ function AccountSection({
       </div>
 
       <PasskeySecurity key={profile.id} userId={profile.id}/>
+      <AppearanceSettings />
+      <div className="mm-account-notifications-wrap">
+        <Suspense fallback={<div className="mm-account-notification-loading" aria-hidden="true"/>}>
+          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNotificationNavigate} presentation="account"/>
+        </Suspense>
+      </div>
 
       <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
@@ -1522,6 +1538,7 @@ function AccountSection({
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('invite')} className="mm-account-row"><span className="mm-account-link-icon bg-amber-50 text-amber-700"><Gift size={19}/></span><span className="min-w-0 flex-1"><b>Invite & Earn</b><small>Your referral code, friends and rewards</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('policy')} className="mm-account-row"><span className="mm-account-link-icon bg-orange-50 text-orange-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Compliance</b><small>MatMove safety rules and user policy</small></span><ArrowRight size={18}/></button>
+        <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row mm-account-safety-row"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove or report an urgent safety issue</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setViewingAnalytics(true)} className="mm-account-row"><span className="mm-account-link-icon bg-violet-50 text-violet-700"><BarChart2 size={19}/></span><span className="min-w-0 flex-1"><b>{profile.role === 'merchant' ? 'Business Analytics' : profile.role === 'driver' ? 'Driving Analytics' : 'Rider Analytics'}</b><small>Performance, activity and reports</small></span><ArrowRight size={18}/></button>
         {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrdersTotal} orders</small></span><ArrowRight size={18}/></button>}
       </div>

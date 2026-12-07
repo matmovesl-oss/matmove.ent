@@ -166,7 +166,7 @@ export function PasskeySecurity({userId}:{userId:string}) {
  </section>;
 }
 
-export default function AccountProfile({userId,showPasskey=true}:{userId:string;showPasskey?:boolean}){
+export default function AccountProfile({userId,showPasskey=true,onboardingMode=false,onPhotoAvailabilityChange,onPhotoSaved}:{userId:string;showPasskey?:boolean;onboardingMode?:boolean;onPhotoAvailabilityChange?:(available:boolean)=>void;onPhotoSaved?:()=>void}){
  const {record,photoUrl,loading,error,photoError,reload}=usePresentation(userId);
  const [name,setName]=useState(''),[version,setVersion]=useState(0),[photo,setPhoto]=useState<Blob|null>(null),[preview,setPreview]=useState('');
  const [removePhoto,setRemovePhoto]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[notice,setNotice]=useState('');
@@ -174,6 +174,7 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
  const dirty=useRef(false),mutex=useRef(false),mounted=useRef(false),current=useRef(userId),uploaded=useRef('');current.current=userId;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pickerDone.current?.();};},[]);
  useEffect(()=>{if(record&&!dirty.current){setName(record.display_name||'');setVersion(record.version);setRemovePhoto(false);}},[record]);
+ useEffect(()=>{onPhotoAvailabilityChange?.(Boolean(record?.photo_path));},[record?.photo_path,onPhotoAvailabilityChange]);
  useEffect(()=>{if(!photo){setPreview('');return;}const url=URL.createObjectURL(photo);setPreview(url);return()=>URL.revokeObjectURL(url);},[photo]);
  async function choose(file:File){
   if(mutex.current)return;mutex.current=true;setBusy(true);setFailure('');setNotice('');const actor=userId;
@@ -191,6 +192,7 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
     path=uploaded.current||`${actor}/${crypto.randomUUID()}.jpg`;
     if(!uploaded.current){const result=await deadline(supabase.storage.from(BUCKET).upload(path,photo,{contentType:'image/jpeg',upsert:false}),20000);if(result.error)throw result.error;if(result.data?.path!==path)throw new Error('Photo upload was not confirmed.');uploaded.current=path;}
    }
+   if(onboardingMode&&!path)throw new Error('Take a profile photo to complete Level 1 account verification.');
    await sameUser(actor);if(!valid())return;
    const result=await deadline(supabase.rpc('matmove_save_account_presentation',{p_display_name:name.trim()||null,p_photo_path:path,p_expected:version}),20000);
    if(result.error)throw result.error;
@@ -199,18 +201,19 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
    if(!valid())return;
    dirty.current=false;uploaded.current='';setPhoto(null);setRemovePhoto(false);setName(saved.display_name||'');setVersion(saved.version);setNotice('Profile saved. Your verified identity details have not changed.');
    window.dispatchEvent(new CustomEvent(EVENT,{detail:{userId:actor}}));
+   if(onboardingMode)onPhotoSaved?.();
   }catch(err:any){if(valid())setFailure(`${err.message||'Could not save your profile.'} Reload saved profile to check its latest state before retrying.`);}
   finally{mutex.current=false;if(valid())setBusy(false);}
  }
- return <section aria-labelledby="mm-profile-edit-title" className="mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
+ return <section aria-labelledby="mm-profile-edit-title" className={`mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 ${onboardingMode ? "mm-profile-photo-setup" : ""}`}>
   {showPasskey&&<PasskeySecurity userId={userId}/>}
-  <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">Your profile photo & display name</h2><p className="mt-1 max-w-lg text-sm text-slate-600">Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.</p></div></div>
+  <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">{onboardingMode?'Your profile photograph':'Your profile photo & display name'}</h2><p className="mt-1 max-w-lg text-sm text-slate-600">{onboardingMode?'Take a clear profile photo with your front camera. MatMove stores it privately and uses it to personalise your account.':'Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.'}</p></div></div>
   {loading?<p role="status" className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin"/>Loading profile…</p>:error?<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>:null}
   {photoError&&!loading&&<p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
-  <div className="mt-4 space-y-4"><label className="block text-sm font-bold text-slate-700">Display name (optional)<input type="text" autoComplete="nickname" value={name} maxLength={60} disabled={busy||loading||!!error||!record} onChange={e=>{setName(e.target.value);dirty.current=true;setNotice('');}} className="mt-2 w-full rounded-xl border p-3 text-base font-normal" placeholder="How you want your account to appear"/></label>
-   <div className="flex flex-wrap gap-3"><label className={`flex min-h-11 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold ${busy||loading||error||!record?'opacity-50':'cursor-pointer'}`}><Camera size={18}/>Choose profile photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||loading||!!error||!record} onClick={e=>{pickerDone.current?.();pickerDone.current=beginProfilePhotoPicker(userId,e.currentTarget);}} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void choose(file);}} className="sr-only"/></label>{(record?.photo_path||photo)&&<button type="button" disabled={busy||loading||!!error} onClick={()=>{setPhoto(null);setRemovePhoto(true);dirty.current=true;uploaded.current='';setNotice('');}} className="min-h-11 rounded-xl border px-4 text-sm font-bold">Remove photo</button>}</div>
+  <div className="mt-4 space-y-4">{!onboardingMode&&<label className="block text-sm font-bold text-slate-700">Display name (optional)<input type="text" autoComplete="nickname" value={name} maxLength={60} disabled={busy||loading||!!error||!record} onChange={e=>{setName(e.target.value);dirty.current=true;setNotice('');}} className="mt-2 w-full rounded-xl border p-3 text-base font-normal" placeholder="How you want your account to appear"/></label>}
+   <div className="flex flex-wrap gap-3"><label className={`flex min-h-11 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold ${busy||loading||error||!record?'opacity-50':'cursor-pointer'}`}><Camera size={18}/>{onboardingMode?'Take profile photo':'Choose profile photo'}<input type="file" accept="image/jpeg,image/png,image/webp" capture={onboardingMode?'user':undefined} disabled={busy||loading||!!error||!record} onClick={e=>{pickerDone.current?.();pickerDone.current=beginProfilePhotoPicker(userId,e.currentTarget);}} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void choose(file);}} className="sr-only"/></label>{(record?.photo_path||photo)&&<button type="button" disabled={busy||loading||!!error} onClick={()=>{setPhoto(null);setRemovePhoto(true);dirty.current=true;uploaded.current='';setNotice('');}} className="min-h-11 rounded-xl border px-4 text-sm font-bold">Remove photo</button>}</div>
    <p className="text-xs text-slate-500">JPG, PNG or WebP up to 5 MB. Photos are resized and saved privately; removing a photo hides it from your profile.</p>
-   <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||loading||!!error||!record} onClick={()=>void save()} className="min-h-11 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Saving profile…':'Save profile'}</button><button type="button" disabled={busy||loading} onClick={()=>{dirty.current=false;setPhoto(null);setRemovePhoto(false);uploaded.current='';setFailure('');setNotice('');void reload();}} className="flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold disabled:opacity-50"><RefreshCw size={16}/>Reload saved profile</button></div>
+   <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||loading||!!error||!record} onClick={()=>void save()} className="min-h-11 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Saving profile…':onboardingMode?'Save profile photo':'Save profile'}</button><button type="button" disabled={busy||loading} onClick={()=>{dirty.current=false;setPhoto(null);setRemovePhoto(false);uploaded.current='';setFailure('');setNotice('');void reload();}} className="flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold disabled:opacity-50"><RefreshCw size={16}/>Reload saved profile</button></div>
   </div>
   {failure&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{failure}</p>}{notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
  </section>;

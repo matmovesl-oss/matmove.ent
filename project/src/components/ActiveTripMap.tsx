@@ -14,6 +14,20 @@ const loadMapbox = async (): Promise<MapboxModule> => {
 type Point={lat:number;lng:number};
 type Snapshot={bookingId:string;viewerId:string;riderId:string;driverId:string;status:'accepted'|'in_progress';pickup:Point|null;destination:Point|null;position:(Point&{accuracy:number;observedAt:string;receivedAt:string})|null;locationState:'fresh'|'waiting'|'stale';serverTime:string};
 const pageVisible=(userId?:string)=>document.visibilityState!=='hidden'&&(!userId||portalIsUnlocked(userId));
+function tripMarkerElement(kind:'driver'|'customer'){
+ const element=document.createElement('div');
+ element.className='mm-trip-map-marker mm-trip-map-marker-'+kind;
+ element.setAttribute('role','img');
+ element.setAttribute('aria-label',kind==='driver'?'Assigned driver vehicle':'Passenger location');
+ if(kind==='driver'){
+  const image=document.createElement('img');image.src='/matmove-car.svg';image.alt='';image.draggable=false;element.appendChild(image);
+ }else{
+  element.innerHTML='<svg viewBox="0 0 32 36" aria-hidden="true" focusable="false"><circle cx="16" cy="9" r="6" fill="#1686bd"/><path d="M7 31v-7c0-5 3.5-9 9-9s9 4 9 9v7M3 23h26M11 17l-5 9m15-9 5 9" fill="none" stroke="#1686bd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ }
+ return element;
+}
+type CustomerEta={kind:'pickup'|'destination';minutes:number;distanceKm:number;arrivalTime:string;updatedAt:string};
+
 const point=(p:any)=>p&&typeof p.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&typeof p.lng==='number'&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;
 export function tripPinFields(pickup:[number,number],destination:[number,number]){
  if(!Array.isArray(pickup)||pickup.length!==2||!Array.isArray(destination)||destination.length!==2||!point({lng:pickup[0],lat:pickup[1]})||!point({lng:destination[0],lat:destination[1]}))throw Error('Confirm both map locations before requesting.');
@@ -37,6 +51,8 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  const [customerSnapshot,setCustomerSnapshot]=useState<Snapshot|null>(null),[customerLocationError,setCustomerLocationError]=useState('');
  const wantsSharing=useRef(false);
  const [navigating,setNavigating]=useState(false),[routeText,setRouteText]=useState(''),[routeSteps,setRouteSteps]=useState<string[]>([]);
+ const [customerEta,setCustomerEta]=useState<CustomerEta|null>(null);
+ const etaRequest=useRef({key:'',requestedAt:0});
  const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routeController=useRef<AbortController|null>(null),lastRoute=useRef({key:'',time:0});
  const snapshotNow=useRef<Snapshot|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[sharing,setSharing]=useState(false),[gpsError,setGpsError]=useState(''),[mapError,setMapError]=useState(''),[mapReady,setMapReady]=useState(false),[mapRetry,setMapRetry]=useState(0);
@@ -91,13 +107,51 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  },[bookingId,mapRetry]);
  useEffect(()=>{const mapbox=mapboxModule.current?.default;if(!map.current||!mapReady||!mapbox)return;
   const positions:Record<string,Point|null>={pickup:snapshot?.pickup||null,destination:snapshot?.destination||null,driver:snapshot?.position||null,customer:customerSnapshot?.position||null};
-  const colors:Record<string,string>={pickup:'#16a34a',destination:'#dc2626',driver:'#2563eb',customer:'#7c3aed'};
+  const colors:Record<string,string>={pickup:'#16a34a',destination:'#dc2626'};
   for(const name of Object.keys(positions)){const p=positions[name];if(!p){markers.current[name]?.remove();delete markers.current[name];continue;}
-   if(!markers.current[name])markers.current[name]=new mapbox.Marker({color:colors[name]}).setLngLat([p.lng,p.lat]).setPopup(new mapbox.Popup({offset:22}).setText(name==='driver'?'Assigned driver':name==='customer'?'Trip customer':name==='pickup'?'Pickup':'Destination')).addTo(map.current);
-   else markers.current[name].setLngLat([p.lng,p.lat]);
+   if(!markers.current[name]){
+    const marker=name==='driver'||name==='customer'?new mapbox.Marker({element:tripMarkerElement(name),anchor:'bottom'}):new mapbox.Marker({color:colors[name]});
+    markers.current[name]=marker.setLngLat([p.lng,p.lat]).setPopup(new mapbox.Popup({offset:22}).setText(name==='driver'?'Assigned driver vehicle':name==='customer'?'Passenger location':name==='pickup'?'Pickup':'Destination')).addTo(map.current);
+   } else markers.current[name].setLngLat([p.lng,p.lat]);
   }
   if(snapshot&&!centered.current){const p=snapshot.position||snapshot.pickup||snapshot.destination;if(p){map.current.easeTo({center:[p.lng,p.lat],duration:500});centered.current=true;}}
  },[snapshot,customerSnapshot,mapReady]);
+ useEffect(()=>{
+  if(driver||!mapReady)return;
+  let live=true,busy=false,controller:AbortController|null=null;
+  const estimate=async()=>{
+   const trip=snapshotNow.current;
+   const position=trip?.locationState==='fresh'?trip.position:null;
+   const target=trip?.status==='accepted'?trip?.pickup:trip?.destination;
+   if(!trip||!position||!target||!pageVisible(userId)){setCustomerEta(null);return;}
+   const key=bookingId+':'+trip.status;
+   if(busy||(etaRequest.current.key===key&&Date.now()-etaRequest.current.requestedAt<25000))return;
+   busy=true;etaRequest.current={key,requestedAt:Date.now()};
+   controller?.abort();controller=new AbortController();
+   try{
+    const token=import.meta.env.VITE_MAPBOX_TOKEN||'';
+    if(!token)throw new Error('Route estimates are unavailable.');
+    const url='https://api.mapbox.com/directions/v5/mapbox/driving/'+position.lng+','+position.lat+';'+target.lng+','+target.lat+'?alternatives=false&geometries=geojson&overview=false&access_token='+encodeURIComponent(token);
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw new Error('Route estimate unavailable.');
+    const data=await response.json();
+    const route=data?.routes?.[0];
+    if(!Number.isFinite(route?.duration)||!Number.isFinite(route?.distance)||route.duration<0||route.distance<0)throw new Error('Route estimate invalid.');
+    const minutes=Math.max(1,Math.round(route.duration/60));
+    const arrival=new Date(Date.now()+minutes*60000);
+    const current=snapshotNow.current;
+    if(live&&current?.status===trip.status&&current.locationState==='fresh'){
+     setCustomerEta({kind:trip.status==='accepted'?'pickup':'destination',minutes,distanceKm:route.distance/1000,arrivalTime:arrival.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),updatedAt:new Date().toISOString()});
+    }
+   }catch{if(live&&!controller?.signal.aborted)setCustomerEta(null);}
+   finally{busy=false;}
+  };
+  void estimate();
+  const timer=window.setInterval(()=>void estimate(),30000);
+  const onVisibility=()=>{if(document.visibilityState==='visible')void estimate();else setCustomerEta(null);};
+  document.addEventListener('visibilitychange',onVisibility);
+  return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisibility);controller?.abort();};
+ },[driver,mapReady,userId,bookingId]);
  useEffect(()=>{
   const mapbox=mapboxModule.current?.default;
   const trip=snapshot,position=trip?.locationState==='fresh'?trip.position:null;
@@ -137,6 +191,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   {loading&&!snapshot?<p role="status" className="text-sm">Loading private trip location…</p>:error?<p role="alert" className="text-sm text-red-700">{error}<button type="button" onClick={()=>setRetry(n=>n+1)} className="min-h-11 px-2 font-bold underline">Retry trip location</button></p>:<p role="status" className="text-sm">{fresh?`Location updated ${new Date(fresh.receivedAt).toLocaleTimeString()}. Accuracy about ${Math.ceil(fresh.accuracy)} m.`:snapshot?.locationState==='stale'?'Driver location is out of date and hidden. Waiting for a fresh GPS reading.':'Waiting for the assigned driver to share a fresh GPS location.'}</p>}
   {<div className="space-y-2"><p className="text-xs text-slate-600">{driver?'Share GPS with this trip’s customer':'Share GPS with your assigned driver'} and authorised MatMove Dispatch staff while this screen is open. Stop sharing at any time. Backgrounding or closing this screen stops sharing; an unreachable last update expires within 45 seconds.</p><button type="button" disabled={!sharing&&(!snapshot||!!error)} onClick={()=>{wantsSharing.current=!sharing;setSharing(v=>!v);}} className="min-h-11 rounded-xl border px-3 font-bold disabled:opacity-50">{sharing?'Stop sharing location':'Share live location'}</button>{gpsError&&<p role="alert" className="text-sm text-amber-900">{gpsError}</p>}</div>}
   {customerLocationError&&<p role="status" className="text-xs text-amber-900">{customerLocationError}</p>}
+  {customerEta&&!driver&&<div className="mm-trip-eta" aria-live="polite"><div><span>{customerEta.kind==='pickup'?'Driver arrival estimate':'Destination arrival estimate'}</span><strong>{customerEta.minutes} min</strong></div><p>{customerEta.distanceKm.toFixed(1)} km · Expected {customerEta.arrivalTime}</p><small>Estimated from the driver’s latest confirmed location · refreshed periodically</small></div>}
   {driver&&customerSnapshot&&<p className="text-xs text-slate-600">{customerSnapshot.locationState==='fresh'?'Customer GPS is shared on the map.':'Waiting for the customer to share their location. The saved pickup pin remains unchanged.'}</p>}
   {snapshot&&(!snapshot.pickup||!snapshot.destination)&&<p className="text-xs text-amber-900">This older request has no saved map pins. Check its written pickup and destination; no substitute coordinates have been invented.</p>}
   {destination&&<button type="button" onClick={()=>{setNavigating(v=>!v);lastRoute.current={key:'',time:0};if(!navigating){wantsSharing.current=true;setSharing(true);}}} className="min-h-11 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white">{navigating?'Stop in-app navigation':`Navigate inside MatMove to ${snapshot?.status==='accepted'?'pickup':'destination'}`}</button>}
