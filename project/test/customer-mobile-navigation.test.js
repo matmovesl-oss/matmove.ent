@@ -178,7 +178,9 @@ test('Get Paid keeps receiving details private in-app and uses the direct provid
 test('customer header keeps the bell beside Quick guide on Home and uses the dedicated Account inbox', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const home = await readFile('src/components/CustomerHome.tsx', 'utf8');
-  assert.match(app, /\(activeSection==='home'\|\|activeSection==='account'\)&&\(/);
+  assert.ok(app.includes("activeSection==='home'&&("));
+  assert.ok(!app.includes("activeSection==='account'&&("));
+  assert.ok(app.includes('variant="account"'));
   assert.match(app, /header-notifications:/);
   assert.match(app, /Quick guide/);
   assert.match(app, /const AccountIdentity = lazy\(/);
