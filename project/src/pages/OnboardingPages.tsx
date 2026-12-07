@@ -762,9 +762,24 @@ export function DocumentsPage() {
     setDocs(previous => {const next={...previous};delete next[type];return next;});
   };
 
-  const allUploaded = !!session?.user.id && displayDocs
+  const allRequiredUploaded = !!session?.user.id && displayDocs
     .filter((d) => d.required)
     .every((d) => isUploadedKyc(docs[d.id],session?.user.id)) && !Object.values(docs).some((d:any)=>d?.status==='uploading');
+  const optionalDocument = displayDocs.find((d) => !d.required);
+  const optionalUploaded = !!optionalDocument && !!session?.user.id && isUploadedKyc(docs[optionalDocument.id],session.user.id);
+  const [optionalSkipped,setOptionalSkipped] = useState(false);
+  const mayAdvance = allRequiredUploaded && (!optionalDocument || optionalUploaded || optionalSkipped);
+  const advanceScheduled = useRef(false);
+
+  useEffect(() => {
+    if (!mayAdvance || advanceScheduled.current) {
+      if (!mayAdvance) advanceScheduled.current = false;
+      return;
+    }
+    advanceScheduled.current = true;
+    const timer = window.setTimeout(() => navigate('/onboarding/selfie'), 850);
+    return () => { window.clearTimeout(timer); advanceScheduled.current = false; };
+  }, [mayAdvance,navigate]);
 
   return (
     <OnboardingShell step={5}>
@@ -774,6 +789,7 @@ export function DocumentsPage() {
 
       <div className="ob-page animate-in premium-dropzones">
         <h2 className="ob-title">Upload your documents</h2>
+        <p className="ob-subtitle">Take a clear photo of each required document. MatMove will check the upload and move you to the next step automatically.</p>
 
         <div className="doc-upload-list grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
           {displayDocs.map((docConfig) => (
@@ -801,23 +817,12 @@ export function DocumentsPage() {
           ))}
         </div>
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {mayAdvance ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Documents verified in storage. Opening selfie verification…</span></> : allRequiredUploaded && optionalDocument && !optionalUploaded && !optionalSkipped ? <><span>Required documents are ready. The additional business document is optional.</span><button type="button" className="mm-kyc-auto-skip" onClick={()=>setOptionalSkipped(true)}>Skip optional document</button></> : <span>{allRequiredUploaded ? 'Required documents are ready.' : 'Upload all required documents to continue automatically.'}</span>}
+        </div>
         <div className="ob-actions">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/identity')}
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!allUploaded}
-            onClick={() => navigate('/onboarding/selfie')}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/identity')}><ArrowLeft size={16}/> Back</button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
@@ -855,10 +860,24 @@ export function SelfiePage() {
     sessionStorage.removeItem('ob_selfie');
   };
 
+  const selfieReady = !!session?.user.id && isUploadedKyc(selfie,session.user.id);
+  const nextStep = role === 'driver' ? '/onboarding/vehicle' : '/onboarding/review';
+  const advanceSelfie = useRef(false);
+  useEffect(() => {
+    if (!selfieReady || advanceSelfie.current) {
+      if (!selfieReady) advanceSelfie.current = false;
+      return;
+    }
+    advanceSelfie.current = true;
+    const timer = window.setTimeout(() => navigate(nextStep), 850);
+    return () => { window.clearTimeout(timer); advanceSelfie.current = false; };
+  }, [selfieReady,nextStep,navigate]);
+
   return (
     <OnboardingShell step={6}>
       <div className="ob-page animate-in">
         <h2 className="ob-title">Selfie verification</h2>
+        <p className="ob-subtitle">Take a current selfie using your front camera. Once the upload is verified, MatMove will open the next step automatically.</p>
 
         <div className="flex flex-col md:flex-row gap-8 items-start mt-8">
           <div className="flex-1 w-full bg-slate-50 p-8 rounded-3xl border-2 border-dashed border-slate-200 text-center relative">
@@ -877,29 +896,12 @@ export function SelfiePage() {
           </div>
         </div>
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {selfieReady ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Selfie uploaded and verified. Opening the next step…</span></> : <span>Your selfie is private and is used only for the MatMove verification process.</span>}
+        </div>
         <div className="ob-actions">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/documents')}
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!session || !isUploadedKyc(selfie,session.user.id)}
-            onClick={() =>
-              navigate(
-                role === 'driver'
-                  ? '/onboarding/vehicle'
-                  : '/onboarding/review'
-              )
-            }
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/documents')}><ArrowLeft size={16}/> Back</button>
+          <span className="mm-kyc-auto-note">No extra Continue button needed</span>
         </div>
       </div>
     </OnboardingShell>
@@ -1285,8 +1287,8 @@ export function SubmittedPage() {
   return (
     <OnboardingShell step={7}>
       <div className="ob-page animate-in text-center">
-        <div className="w-20 h-20 bg-green-100 text-[#32a84a] rounded-full flex items-center justify-center mx-auto mb-6">
-          <Check size={40} />
+        <div className="mm-kyc-success-mark w-20 h-20 bg-green-100 text-[#168b63] rounded-full flex items-center justify-center mx-auto mb-6" role="img" aria-label={approved ? 'Role verification approved' : 'KYC application received'}>
+          <Check size={40} strokeWidth={3}/>
         </div>
 
         <h2 className="text-3xl font-bold mb-3">
