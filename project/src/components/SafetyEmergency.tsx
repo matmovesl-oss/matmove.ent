@@ -7,7 +7,7 @@ type SafetyConversation = {
   created_at:string; last_message_at:string; last_message:string; unread_count:number;
 };
 type SafetyMessage = { id:string; sender_type:'customer'|'admin'; body:string; created_at:string; read_at:string|null };
-type SafetyEmergencyProps = { userId:string; role:string };
+type SafetyEmergencyProps = { userId:string; role:string; onBack:()=>void };
 
 const statusLabel = (value:string) => value.replaceAll('_',' ');
 const prettyTime = (value:string) => {
@@ -16,7 +16,7 @@ const prettyTime = (value:string) => {
 };
 const normalizePhone = (value:unknown) => String(value||'').replace(/[^0-9]/g,'');
 
-export default function SafetyEmergency({userId,role}:SafetyEmergencyProps) {
+export default function SafetyEmergency({userId,role,onBack}:SafetyEmergencyProps) {
   const [phone,setPhone] = useState('');
   const [items,setItems] = useState<SafetyConversation[]>([]);
   const [selected,setSelected] = useState<string|null>(null);
@@ -130,7 +130,7 @@ export default function SafetyEmergency({userId,role}:SafetyEmergencyProps) {
 
   return <section className="mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-safety-title">
     <div className="flex items-center gap-3">
-      <button type="button" onClick={()=>{setSelected(null);setCompose(false);setMessages([]);setError('');}} aria-label="Back to Account" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
+      <button type="button" onClick={onBack} aria-label="Back to Account" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
       <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-[.16em] text-rose-700">MatMove assistance</p><h1 id="mm-safety-title" className="text-2xl font-black text-slate-900">Safety & Emergency</h1><p className="text-xs text-slate-500">Urgent help and safety reports for your {role} account.</p></div>
     </div>
     <div className="rounded-2xl bg-rose-50 p-4 text-rose-950 shadow-sm">
