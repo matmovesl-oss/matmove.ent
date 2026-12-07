@@ -28,3 +28,21 @@ test('customer and driver clients use only the privacy-scoped contact RPC', () =
   assert.ok(dashboard.includes("r.driver_id===profile.id ? (r.rider?.full_name || 'Customer') : 'Customer details after acceptance'"));
   assert.ok(dashboard.includes('Contact protected'));
 });
+
+test('driver dispatch fetches only operational fields and filters customer-specific exclusions server-side', () => {
+  const start = dashboard.indexOf("supabase.from('bookings')");
+  const end = dashboard.indexOf(".order('created_at'", start);
+  assert.ok(start >= 0 && end > start);
+  const query = dashboard.slice(start, end);
+  const projectionStart = query.indexOf(".select('") + ".select('".length;
+  const projectionEnd = query.indexOf("')", projectionStart);
+  const projection = query.slice(projectionStart, projectionEnd);
+  assert.ok(projection.includes('matmove_fare_version'));
+  assert.ok(!projection.includes('rider_id'));
+  assert.ok(!projection.includes('matmove_excluded_driver_ids'));
+  assert.ok(!projection.includes('passenger_name'));
+  assert.ok(!projection.includes('email'));
+  assert.ok(query.includes(".neq('rider_id', profile.id)"));
+  assert.ok(query.includes('matmove_excluded_driver_ids.is.null'));
+  assert.ok(query.includes('matmove_excluded_driver_ids.not.cs.'));
+});
