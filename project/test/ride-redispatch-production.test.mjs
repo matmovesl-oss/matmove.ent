@@ -57,7 +57,8 @@ test('browser retries preserve the same idempotency request ID for accept and ca
 });
 
 test('driver radar excludes the driver who cancelled while other eligible drivers can see the same pending request', () => {
-  assert.match(driver, /matmove_excluded_driver_ids/);
+  assert.match(dispatchMigration, /matmove_excluded_driver_ids/);
+  assert.match(dispatchMigration, /coalesce\(b\.matmove_excluded_driver_ids, '\{\}'::uuid\[\]\) @> array\[v_uid\]::uuid\[\]/);
   assert.match(driver, /same booking is back in driver matching/i);
   assert.match(driver, /result\.redispatched === true/);
 });
