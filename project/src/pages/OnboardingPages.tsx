@@ -550,6 +550,7 @@ export function PersonalInfoPage() {
 export function IdentityPage() {
   const navigate = useNavigate();
   const role = getActiveRole();
+  const [autoAdvancing,setAutoAdvancing] = useState(false);
 
   const [identity, setIdentity] =
     useOnboardingState<Partial<IdentityInfo>>(
@@ -606,6 +607,21 @@ export function IdentityPage() {
   const isDigitalMerchant =
     role === 'merchant' &&
     merchant.infrastructure === 'Digital / Online Only';
+
+  const identityReady = Boolean(
+    identity.idIssuingCountry?.trim() &&
+    (role === 'rider' ||
+      (role === 'driver' && driver.licenseNumber?.trim() && driver.licenseClass?.trim()) ||
+      (role === 'merchant' && merchant.businessName?.trim() && merchant.businessAddress?.trim() &&
+        (isDigitalMerchant || merchant.businessRegNumber?.trim())))
+  );
+
+  useEffect(() => {
+    if (!identityReady) { setAutoAdvancing(false); return; }
+    setAutoAdvancing(true);
+    const timer = window.setTimeout(() => navigate('/onboarding/documents'), 950);
+    return () => window.clearTimeout(timer);
+  }, [identityReady, navigate]);
 
   useEffect(() => {
     if (identity.idType !== currentIdType) updateId('idType', currentIdType);
@@ -726,22 +742,16 @@ export function IdentityPage() {
           </div>
         )}
 
+        <div className="mm-kyc-step-feedback" aria-live="polite">
+          {autoAdvancing
+            ? <><span className="mm-kyc-step-check"><Check size={18}/></span><span>Details saved. Opening document capture…</span></>
+            : <span>Complete the details required for your account type. MatMove will open document capture automatically.</span>}
+        </div>
         <div className="ob-actions mt-8">
-          <button
-            type="button"
-            className="back-button"
-            onClick={() => navigate('/onboarding/personal')}
-          >
-            <ArrowLeft size={16} /> Back
+          <button type="button" className="back-button" onClick={() => navigate('/onboarding/personal')}>
+            <ArrowLeft size={16}/> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => navigate('/onboarding/documents')}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
