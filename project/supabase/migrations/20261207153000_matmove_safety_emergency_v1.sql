@@ -35,6 +35,20 @@ create table if not exists public.matmove_emergency_messages (
   unique(incident_id,sender_id,request_key)
 );
 
+create table if not exists public.matmove_emergency_events (
+  id uuid primary key default gen_random_uuid(),
+  incident_id uuid not null references public.matmove_emergency_incidents(id) on delete cascade,
+  actor_id uuid references auth.users(id) on delete set null,
+  actor_type text not null check (actor_type in ('customer','admin','system')),
+  event_type text not null check (event_type in ('incident_reported','status_changed','assignment_changed','admin_reply','customer_reply')),
+  old_status text,
+  new_status text,
+  old_assigned_to uuid,
+  new_assigned_to uuid,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default clock_timestamp()
+);
+
 create index if not exists matmove_emergency_incidents_status_created_idx
   on public.matmove_emergency_incidents(status,priority,created_at desc);
 create index if not exists matmove_emergency_incidents_customer_created_idx
@@ -44,10 +58,13 @@ create index if not exists matmove_emergency_messages_incident_created_idx
 create index if not exists matmove_emergency_messages_unread_idx
   on public.matmove_emergency_messages(incident_id,sender_type,read_at)
   where read_at is null;
+create index if not exists matmove_emergency_events_incident_created_idx
+  on public.matmove_emergency_events(incident_id,created_at desc);
 
 alter table public.matmove_emergency_incidents enable row level security;
 alter table public.matmove_emergency_messages enable row level security;
-revoke all on public.matmove_emergency_incidents,public.matmove_emergency_messages from public,anon,authenticated;
+alter table public.matmove_emergency_events enable row level security;
+revoke all on public.matmove_emergency_incidents,public.matmove_emergency_messages,public.matmove_emergency_events from public,anon,authenticated;
 grant select on public.matmove_emergency_incidents,public.matmove_emergency_messages to authenticated;
 
 drop policy if exists matmove_emergency_incidents_read_own_or_support on public.matmove_emergency_incidents;
@@ -99,6 +116,34 @@ begin
   return actor;
 end;
 $function$;
+
+create or replace function public.matmove_emergency_log_incident_update()
+returns trigger
+language plpgsql
+security definer
+set search_path=pg_catalog,public
+as $function$
+declare actor uuid:=auth.uid();
+begin
+  if old.status is distinct from new.status or old.assigned_to is distinct from new.assigned_to then
+    insert into public.matmove_emergency_events(
+      incident_id,actor_id,actor_type,event_type,old_status,new_status,old_assigned_to,new_assigned_to,details
+    ) values (
+      new.id,actor,
+      case when actor is not null and public.matmove_admin_can('support') then 'admin' else 'system' end,
+      case when old.status is distinct from new.status and old.assigned_to is distinct from new.assigned_to then 'status_changed'
+        when old.assigned_to is distinct from new.assigned_to then 'assignment_changed' else 'status_changed' end,
+      old.status,new.status,old.assigned_to,new.assigned_to,'{}'::jsonb
+    );
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists matmove_emergency_log_update on public.matmove_emergency_incidents;
+create trigger matmove_emergency_log_update
+after update of status,assigned_to on public.matmove_emergency_incidents
+for each row execute function public.matmove_emergency_log_incident_update();
 
 create or replace function public.matmove_emergency_customer_open(
   p_request_key uuid,
@@ -167,6 +212,8 @@ begin
 
   insert into public.matmove_emergency_messages(incident_id,sender_id,sender_type,request_key,body)
   values(incident.id,actor,'customer',p_request_key,clean_description) returning * into message;
+  insert into public.matmove_emergency_events(incident_id,actor_id,actor_type,event_type,details)
+  values(incident.id,actor,'customer','incident_reported',jsonb_build_object('category',p_category,'priority',incident.priority));
 
   return jsonb_build_object('user_id',actor,'incident',jsonb_build_object(
     'id',incident.id,'incident_number',incident.incident_number::text,'category',incident.category,
@@ -244,6 +291,8 @@ begin
   end if;
   insert into public.matmove_emergency_messages(incident_id,sender_id,sender_type,request_key,body)
     values(incident.id,actor,'customer',p_request_key,clean_body) returning * into message;
+  insert into public.matmove_emergency_events(incident_id,actor_id,actor_type,event_type,details)
+    values(incident.id,actor,'customer','customer_reply','{}'::jsonb);
   update public.matmove_emergency_incidents set status=case when status='resolved' then 'new' else status end,
     resolved_at=null,updated_at=clock_timestamp() where id=incident.id;
   return jsonb_build_object('id',message.id,'incident_id',incident.id,'created_at',message.created_at);
@@ -334,6 +383,28 @@ begin
 end;
 $function$;
 
+
+create or replace function public.matmove_emergency_admin_events(p_incident_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path=pg_catalog,public
+as $function$
+declare actor uuid:=public.matmove_emergency_admin_actor(); items jsonb;
+begin
+  if not exists(select 1 from public.matmove_emergency_incidents where id=p_incident_id) then
+    raise exception 'NOT_FOUND: Emergency incident not found.';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',e.id,'actor_id',e.actor_id,'actor_type',e.actor_type,'event_type',e.event_type,
+    'old_status',e.old_status,'new_status',e.new_status,'old_assigned_to',e.old_assigned_to,
+    'new_assigned_to',e.new_assigned_to,'details',e.details,'created_at',e.created_at
+  ) order by e.created_at desc),'[]'::jsonb) into items
+  from public.matmove_emergency_events e where e.incident_id=p_incident_id;
+  return jsonb_build_object('actor_id',actor,'items',items);
+end;
+$function$;
+
 create or replace function public.matmove_emergency_admin_reply(
   p_incident_id uuid,p_request_key uuid,p_body text,p_status text default 'acknowledged'
 )
@@ -363,6 +434,8 @@ begin
   update public.matmove_emergency_incidents set status=p_status,
     resolved_at=case when p_status='resolved' then clock_timestamp() else null end,
     updated_at=clock_timestamp() where id=incident.id;
+  insert into public.matmove_emergency_events(incident_id,actor_id,actor_type,event_type,details)
+    values(incident.id,actor,'admin','admin_reply',jsonb_build_object('message_id',message.id));
   return jsonb_build_object('id',message.id,'incident_id',incident.id,'status',p_status,'created_at',message.created_at);
 end;
 $function$;
@@ -375,6 +448,7 @@ revoke all on function public.matmove_emergency_customer_messages(uuid) from pub
 revoke all on function public.matmove_emergency_customer_message(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_list(text) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_messages(uuid) from public,anon,authenticated;
+revoke all on function public.matmove_emergency_admin_events(uuid) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_update(uuid,text,uuid) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_reply(uuid,uuid,text,text) from public,anon,authenticated;
 
@@ -384,6 +458,7 @@ grant execute on function public.matmove_emergency_customer_messages(uuid) to au
 grant execute on function public.matmove_emergency_customer_message(uuid,uuid,text) to authenticated;
 grant execute on function public.matmove_emergency_admin_list(text) to authenticated;
 grant execute on function public.matmove_emergency_admin_messages(uuid) to authenticated;
+grant execute on function public.matmove_emergency_admin_events(uuid) to authenticated;
 grant execute on function public.matmove_emergency_admin_update(uuid,text,uuid) to authenticated;
 grant execute on function public.matmove_emergency_admin_reply(uuid,uuid,text,text) to authenticated;
 
