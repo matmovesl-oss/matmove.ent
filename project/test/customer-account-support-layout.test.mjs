@@ -11,7 +11,7 @@ test('customer header keeps notifications on Home and exposes a dedicated Accoun
   assert.doesNotMatch(header, /<CustomerSupport/);
   assert.match(header, /Quick guide/);
   assert.match(header, /<NotificationBell/);
-  assert.match(header, /activeSection==='home'&&\\(/);
+  assert.ok(header.includes("activeSection==='home'&&("));
   assert.doesNotMatch(header, /activeSection==='account'/);
   assert.match(header, /<MatMoveHelp/);
 });
