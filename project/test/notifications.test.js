@@ -78,8 +78,8 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   assert.match(currentSend,/private\.matmove_notification_preferences/);
   const savedPreference=(await db.query('select promotional_updates from private.matmove_notification_preferences where user_id=$1',[rider])).rows[0];
   assert.equal(savedPreference.promotional_updates,false);
-  const eligiblePromotional=(await db.query("select count(*)::int n from public.profiles p where public.matmove_notification_customer(p.id) and not exists (select 1 from private.matmove_notification_preferences np where np.user_id=p.id and np.promotional_updates is false)")).rows[0].n;
-  assert.equal(eligiblePromotional,4);
+  const eligibleCustomers=(await db.query("select count(*)::int n from public.profiles p where public.matmove_notification_customer(p.id)")).rows[0].n;
+  assert.equal(eligibleCustomers,5);
   await session(owner);
   assert.equal((await sendWithPreferences(8,'all',null,'MatMove community update','New events and games are available.','home' )).recipient_count,4);
   assert.equal((await sendWithPreferences(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet' )).recipient_count,5);
