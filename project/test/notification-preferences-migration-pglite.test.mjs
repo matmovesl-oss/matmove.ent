@@ -55,7 +55,7 @@ test('notification preferences isolate each customer and only filter promotional
       $$;
     `);
 
-    const migration = await readFile(new URL('../supabase/migrations/20261207170000_matmove_notification_preferences_v1.sql', import.meta.url), 'utf8');
+    const migration = await readFile(new URL('../supabase/migrations/20261207201038_matmove_notification_preferences_v1.sql', import.meta.url), 'utf8');
     await db.exec(migration);
 
     const admin = '70000000-0000-4000-8000-000000000001';
