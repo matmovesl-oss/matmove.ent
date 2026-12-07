@@ -1,0 +1,221 @@
+/* MatMove Premium Experience — shared Liquid Glass surfaces, theme tokens and motion. */
+:root {
+  --mm-app-bg: #f4f8f7;
+  --mm-app-surface: rgba(255,255,255,.82);
+  --mm-app-surface-strong: #ffffff;
+  --mm-app-text: #173449;
+  --mm-app-muted: #667b89;
+  --mm-app-green: #109b71;
+  --mm-app-blue: #2b91d0;
+  --mm-app-shadow: 0 16px 42px rgba(22,57,71,.085);
+  --mm-app-glass: blur(22px) saturate(155%);
+  color-scheme: light;
+}
+html, body, #root { min-height: 100%; }
+body { background: var(--mm-app-bg); color: var(--mm-app-text); transition: background-color 220ms ease, color 220ms ease; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+.portal-shell {
+  background: var(--mm-app-bg) !important;
+  color: var(--mm-app-text);
+}
+.portal-shell :is(div, section, article, aside, form)[class*="rounded-"][class~="bg-white"] {
+  border-color: transparent !important;
+  box-shadow: var(--mm-app-shadow);
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(242,249,255,.82));
+  backdrop-filter: var(--mm-app-glass);
+  -webkit-backdrop-filter: var(--mm-app-glass);
+}
+.portal-shell .mm-account-row,
+.portal-shell .mm-account-link {
+  border-color: transparent !important;
+  background: transparent;
+}
+.portal-shell .mm-account-row:hover,
+.portal-shell .mm-account-link:hover { background: rgba(30,148,128,.055); }
+
+/* Floating dock: no visible outline, no inner rim and no second gray container. */
+.portal-shell .mm-portal-nav {
+  background: transparent !important;
+  border: 0 !important;
+}
+.portal-shell .mm-portal-nav-inner {
+  border: 0 !important;
+  background: rgba(255,255,255,.76) !important;
+  backdrop-filter: blur(26px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(175%) !important;
+  box-shadow: 0 16px 42px rgba(19,49,64,.16) !important;
+  border-radius: 27px !important;
+  isolation: isolate;
+}
+.portal-shell .mm-portal-nav-inner button {
+  color: #738795 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.portal-shell .mm-portal-nav-inner button[aria-current="page"] {
+  color: #087b5c !important;
+}
+.portal-shell .mm-portal-nav-inner button[aria-current="page"] .mm-portal-nav-icon {
+  background: rgba(16,155,113,.12);
+  color: #087b5c;
+  border-radius: 14px;
+  transform: translateY(-1px);
+}
+
+/* Wallet cards use a peek-and-stack rail: the next currency is visible before the swipe. */
+.portal-shell .mm-wallet-rail {
+  display: flex;
+  gap: 12px;
+  padding: 3px 36px 12px 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 2px;
+  scroll-padding-right: 36px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.portal-shell .mm-wallet-rail::-webkit-scrollbar { display: none; }
+.portal-shell .mm-wallet-panel {
+  flex: 0 0 calc(100% - 36px) !important;
+  width: calc(100% - 36px) !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: 0 20px 48px rgba(7,48,57,.20), 0 7px 16px rgba(7,48,57,.10) !important;
+  transform: scale(.975) translateY(4px);
+  opacity: .88;
+  z-index: 1;
+  scroll-snap-align: start;
+  transition: transform 420ms cubic-bezier(.2,.8,.2,1), opacity 320ms ease, box-shadow 420ms ease;
+}
+.portal-shell .mm-wallet-panel[data-active="true"] {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+  z-index: 2;
+  box-shadow: 0 24px 56px rgba(7,48,57,.23), 0 8px 22px rgba(7,48,57,.12) !important;
+}
+.portal-shell .mm-wallet-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255,255,255,.18), transparent 34%, transparent 70%, rgba(255,255,255,.08));
+}
+.portal-shell .mm-wallet-pagination { padding-top: 0; }
+
+/* Appearance selector. */
+.mm-appearance-settings {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 1.4rem;
+  background: var(--mm-app-surface);
+  box-shadow: var(--mm-app-shadow);
+  backdrop-filter: var(--mm-app-glass);
+  -webkit-backdrop-filter: var(--mm-app-glass);
+}
+.mm-appearance-settings-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.mm-appearance-settings-icon { display:grid; place-items:center; width:2.6rem; height:2.6rem; flex:none; border-radius:1rem; background:rgba(16,155,113,.11); color:#0a8b65; }
+.mm-appearance-settings-heading h2 { margin:0; color:var(--mm-app-text); font-size:.9rem; font-weight:800; }
+.mm-appearance-settings-heading p { margin:.18rem 0 0; color:var(--mm-app-muted); font-size:.72rem; }
+.mm-appearance-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
+.mm-appearance-options button {
+  min-width:0; min-height:4.5rem; display:flex; align-items:center; gap:.55rem;
+  padding:.7rem; text-align:left; border:0; border-radius:1rem;
+  background:rgba(116,145,157,.08); color:var(--mm-app-text);
+  transition:background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.mm-appearance-options button:hover { transform:translateY(-1px); }
+.mm-appearance-options button.is-selected { background:rgba(16,155,113,.12); box-shadow:0 7px 18px rgba(16,125,100,.09); }
+.mm-appearance-option-icon { display:grid; place-items:center; flex:none; width:2rem; height:2rem; border-radius:.7rem; color:#1582b7; background:rgba(43,145,208,.10); }
+.mm-appearance-option-copy { min-width:0; display:flex; flex-direction:column; gap:.15rem; }
+.mm-appearance-option-copy strong { font-size:.76rem; font-weight:800; }
+.mm-appearance-option-copy small { color:var(--mm-app-muted); font-size:.6rem; line-height:1.2; }
+.mm-appearance-option-check { width:.55rem; height:.55rem; flex:none; border-radius:50%; background:transparent; margin-left:auto; }
+.mm-appearance-options button.is-selected .mm-appearance-option-check { background:#109b71; box-shadow:0 0 0 4px rgba(16,155,113,.14); }
+
+/* Landing map stays seated at its fitted country extent; its SVG fallback scales without clipping. */
+.mm-geospatial-landing .mm-geo-map-shell {
+  border: 0 !important;
+  padding: .65rem !important;
+  border-radius: 1.55rem !important;
+  background: rgba(255,255,255,.82) !important;
+  box-shadow: 0 22px 58px rgba(21,76,78,.12) !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+.mm-geospatial-landing .mm-sierra-map-canvas,
+.mm-geospatial-landing .mm-sierra-map-fallback-wrap { min-width:0; width:100%; }
+.mm-geospatial-landing .mm-sierra-map-fallback-wrap { overflow:hidden; }
+.mm-geospatial-landing .mm-sierra-fallback-svg { display:block; width:100%; height:100%; min-width:0; object-fit:contain; }
+.mm-geospatial-landing .mm-sierra-map-host { width:100%; max-width:100%; overflow:hidden; }
+.mm-geospatial-landing .mm-sierra-map-north { pointer-events:none; }
+
+/* Keep the map and premium materials usable on short phones, landscape and tablets. */
+@media (max-width: 480px) {
+  .mm-appearance-options { gap:.35rem; }
+  .mm-appearance-options button { flex-direction:column; align-items:flex-start; min-height:4.7rem; padding:.6rem; }
+  .mm-appearance-option-copy small { font-size:.56rem; }
+  .portal-shell .mm-portal-nav { padding-left:max(8px,env(safe-area-inset-left)); padding-right:max(8px,env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body, .portal-shell .mm-wallet-panel, .mm-appearance-options button { transition:none !important; }
+  .portal-shell .mm-wallet-panel { transform:none !important; }
+}
+html[data-matmove-theme="dark"] {
+  color-scheme: dark;
+  --mm-app-bg: #0b1721;
+  --mm-app-surface: rgba(20,36,49,.88);
+  --mm-app-surface-strong: #142431;
+  --mm-app-text: #eff6fa;
+  --mm-app-muted: #a6bac7;
+  --mm-app-shadow: 0 18px 46px rgba(0,0,0,.24);
+}
+html[data-matmove-theme="dark"] body,
+html[data-matmove-theme="dark"] #root { background:#0b1721 !important; color:#eff6fa; }
+html[data-matmove-theme="dark"] .portal-shell { background:#0b1721 !important; color:#eff6fa; }
+html[data-matmove-theme="dark"] .portal-shell :is(div,section,article,aside,form)[class*="rounded-"][class~="bg-white"] {
+  background:linear-gradient(145deg,rgba(26,45,59,.96),rgba(18,34,47,.94)) !important;
+  border-color:transparent !important;
+  box-shadow:0 14px 38px rgba(0,0,0,.20) !important;
+}
+html[data-matmove-theme="dark"] .portal-shell .bg-white,
+html[data-matmove-theme="dark"] .portal-shell .bg-slate-50 { background-color:#142431 !important; }
+html[data-matmove-theme="dark"] .portal-shell .text-slate-950,
+html[data-matmove-theme="dark"] .portal-shell .text-slate-900,
+html[data-matmove-theme="dark"] .portal-shell .text-slate-800,
+html[data-matmove-theme="dark"] .portal-shell .text-slate-700 { color:#eff6fa !important; }
+html[data-matmove-theme="dark"] .portal-shell .text-slate-600,
+html[data-matmove-theme="dark"] .portal-shell .text-slate-500,
+html[data-matmove-theme="dark"] .portal-shell .text-slate-400 { color:#a6bac7 !important; }
+html[data-matmove-theme="dark"] .portal-shell .border-slate-50,
+html[data-matmove-theme="dark"] .portal-shell .border-slate-100,
+html[data-matmove-theme="dark"] .portal-shell .border-slate-200,
+html[data-matmove-theme="dark"] .portal-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color:rgba(176,202,216,.12) !important; }
+html[data-matmove-theme="dark"] .portal-shell input,
+html[data-matmove-theme="dark"] .portal-shell textarea,
+html[data-matmove-theme="dark"] .portal-shell select { background:#10202b !important; color:#f4f8fb !important; border-color:rgba(176,202,216,.18) !important; }
+html[data-matmove-theme="dark"] .portal-shell input::placeholder,
+html[data-matmove-theme="dark"] .portal-shell textarea::placeholder { color:#8298a6 !important; }
+html[data-matmove-theme="dark"] .portal-shell .mm-portal-nav-inner {
+  background:rgba(20,36,49,.84) !important;
+  box-shadow:0 16px 42px rgba(0,0,0,.34) !important;
+  border:0 !important;
+}
+html[data-matmove-theme="dark"] .portal-shell .mm-portal-nav-inner button { color:#a6bac7 !important; }
+html[data-matmove-theme="dark"] .portal-shell .mm-portal-nav-inner button[aria-current="page"] { color:#67dfb3 !important; }
+html[data-matmove-theme="dark"] .portal-shell .mm-portal-nav-inner button[aria-current="page"] .mm-portal-nav-icon { background:rgba(78,211,161,.14); color:#67dfb3; }
+html[data-matmove-theme="dark"] .mm-appearance-settings { background:rgba(20,36,49,.9); }
+html[data-matmove-theme="dark"] .mm-appearance-settings-heading h2,
+html[data-matmove-theme="dark"] .mm-appearance-options button { color:#eff6fa; }
+html[data-matmove-theme="dark"] .mm-appearance-options button { background:rgba(155,186,202,.09); }
+html[data-matmove-theme="dark"] .mm-appearance-options button.is-selected { background:rgba(42,179,133,.18); }
+html[data-matmove-theme="dark"] .mm-geospatial-landing { background:#0b1924 !important; color:#eff6fa !important; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-shell { background:rgba(20,36,49,.88) !important; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-shell h2,
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-hero-copy h1 { color:#eff6fa !important; }
+@media (prefers-color-scheme: dark) {
+  html[data-matmove-appearance="system"] { color-scheme: dark; }
+}
