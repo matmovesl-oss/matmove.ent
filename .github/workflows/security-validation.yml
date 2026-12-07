@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - security/monime-webhook-lockdown-20261109
+      - feat/customer-liquid-glass-production-upgrade
 
 permissions:
   contents: read
