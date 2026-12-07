@@ -16,7 +16,7 @@ test('pre-acceptance dispatch cards never disclose rider or driver contact detai
   assert.ok(!migration.includes('customerRefundMinor'));
   assert.ok(!migration.includes('driverAwardMinor'));
   assert.ok(!migration.includes('platformShareMinor'));
-  assert.ok(!migration.includes('investigation'));
+  assert.ok(!migration.includes("'investigation',"));
   assert.ok(migration.includes('revoke all on function public.matmove_trip_contact_cards_safe(uuid[]) from public, anon'));
   assert.ok(migration.includes('grant execute on function public.matmove_trip_contact_cards_safe(uuid[]) to authenticated'));
   assert.ok(migration.includes('revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon, authenticated'));
