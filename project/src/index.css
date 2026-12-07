@@ -3522,3 +3522,25 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   to {opacity:1;transform:scale(1) translateY(0);}
 }
 @media (prefers-reduced-motion:reduce) {.mm-trip-marker-driver {animation:none !important;}}
+
+/* Shared MatMove vehicle artwork: matching scale, lighting and branded surface across roles. */
+.mm-vehicle-art {
+  display:flex;min-width:0;align-items:center;justify-content:center;overflow:hidden;
+  border:0;border-radius:1rem;
+  background:linear-gradient(145deg,rgba(238,248,246,.96),rgba(239,247,252,.86));
+}
+.mm-vehicle-art img {
+  display:block;width:100%;height:100%;min-width:0;max-width:100%;max-height:100%;
+  object-fit:contain;user-select:none;-webkit-user-drag:none;
+  transition:transform 420ms cubic-bezier(.2,.8,.2,1),filter 420ms ease;
+}
+.mm-vehicle-art-compact {min-height:66px;}
+.mm-vehicle-art-card {min-height:96px;}
+.mm-vehicle-art-hero {min-height:190px;}
+.mm-vehicle-art-map {min-height:48px;}
+.mm-vehicle-art.is-animated:hover img {transform:translateY(-2px) scale(1.045);filter:drop-shadow(0 8px 8px rgba(20,66,91,.13));}
+.mm-vehicle-art.is-animated:active img {transform:scale(.98);}
+:root[data-matmove-theme="dark"] .mm-vehicle-art {
+  background:linear-gradient(145deg,#203a49,#1b2d3b);
+}
+@media (prefers-reduced-motion:reduce) {.mm-vehicle-art img {transition:none !important;}.mm-vehicle-art.is-animated:hover img,.mm-vehicle-art.is-animated:active img {transform:none !important;}}
