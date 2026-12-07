@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261207201048_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
 const helper = readFileSync(new URL('../src/lib/tripContacts.ts', import.meta.url), 'utf8');
 const dashboard = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
-const dispatchMigration = readFileSync(new URL('../supabase/migrations/20261207203000_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url), 'utf8');
+const dispatchMigration = readFileSync(new URL('../supabase/migrations/20261207203247_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url), 'utf8');
 
 test('pre-acceptance dispatch cards never disclose rider or driver contact details', () => {
   assert.ok(migration.includes('create or replace function public.matmove_trip_contact_cards_safe'));
