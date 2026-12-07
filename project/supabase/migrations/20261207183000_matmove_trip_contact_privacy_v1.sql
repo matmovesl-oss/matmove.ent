@@ -66,19 +66,22 @@ begin
           else null
         end,
       'payment',
-        jsonb_build_object(
-          'method', case when b.payment_method = 'cash' then 'cash' else 'digital' end,
-          'status', case
-            when b.payment_method = 'cash' then (
-              select cp.status from public.matmove_cash_ride_payments cp
-              where cp.booking_id = b.id limit 1
-            )
-            else (
-              select rpmt.state from public.ride_payments rpmt
-              where rpmt.booking_id = b.id limit 1
-            )
-          end
-        )
+        case
+          when v_role = 'driver' and b.driver_id is distinct from v_uid then null
+          else jsonb_build_object(
+            'method', case when b.payment_method = 'cash' then 'cash' else 'digital' end,
+            'status', case
+              when b.payment_method = 'cash' then (
+                select cp.status from public.matmove_cash_ride_payments cp
+                where cp.booking_id = b.id limit 1
+              )
+              else (
+                select rpmt.state from public.ride_payments rpmt
+                where rpmt.booking_id = b.id limit 1
+              )
+            end
+          )
+        end
     ) order by b.created_at desc
   ), '[]'::jsonb)
   into v_result
