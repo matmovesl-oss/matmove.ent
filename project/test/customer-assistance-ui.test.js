@@ -96,7 +96,7 @@ test('header keeps its notification bell on Home and Account exposes its dedicat
  const header=app.slice(headerStart,headerEnd);
  assert.match(header,/<NotificationBell/);
  assert.ok(!header.includes("activeSection==='account'&&("));
- assert.match(header,/activeSection==='home'\|\|activeSection==='account'/);
+ assert.ok(header.includes("activeSection==='home'&&("));
  assert.match(app,/<CustomerPasscode key=\{session.user.id\}/);
  assert.match(app,/<PortalContent onPrivacyLock=\{lock\}/);
 });
