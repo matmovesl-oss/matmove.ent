@@ -140,7 +140,18 @@ test('trip contact RPC isolates accounts and hides open-dispatch contacts and pa
     const legacyPrivilege = await db.query(
       `select has_function_privilege('authenticated','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
     );
-    assert.equal(legacyPrivilege.rows[0].allowed, false);
+    assert.equal(legacyPrivilege.rows[0].allowed, true);
+    const legacyOpenForDriver = await db.query(
+      'select public.matmove_trip_contact_cards($1::uuid[]) as result',
+      [[openBooking]]
+    );
+    assert.equal(legacyOpenForDriver.rows[0].result[0].rider, null);
+    assert.equal(legacyOpenForDriver.rows[0].result[0].driver, null);
+    assert.equal(legacyOpenForDriver.rows[0].result[0].payment, null);
+    const anonymousLegacyPrivilege = await db.query(
+      `select has_function_privilege('anon','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
+    );
+    assert.equal(anonymousLegacyPrivilege.rows[0].allowed, false);
     const anonymousPrivilege = await db.query(
       `select has_function_privilege('anon','public.matmove_trip_contact_cards_safe(uuid[])','EXECUTE') as allowed`
     );
