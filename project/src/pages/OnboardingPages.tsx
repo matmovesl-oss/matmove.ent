@@ -1324,7 +1324,7 @@ export function SubmittedPage() {
   return (
     <OnboardingShell step={7}>
       <div className="ob-page animate-in text-center">
-        <div className="w-20 h-20 bg-green-100 text-[#32a84a] rounded-full flex items-center justify-center mx-auto mb-6">
+        <div className="mm-kyc-success-check w-20 h-20 bg-green-100 text-[#32a84a] rounded-full flex items-center justify-center mx-auto mb-6">
           <Check size={40} />
         </div>
 
