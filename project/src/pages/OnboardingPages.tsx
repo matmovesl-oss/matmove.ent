@@ -760,7 +760,7 @@ export function IdentityPage() {
 
 export function DocumentsPage() {
   const {session,setActiveRole}=useAuth();
-  const {saveDraft}=useContext(KycDraftContext);
+  const {saveDraft,cancelSubmit}=useContext(KycDraftContext);
   const navigate = useNavigate();
   const role = getActiveRole();
 
@@ -864,6 +864,7 @@ export function DocumentsPage() {
               if(active.user.id!==actor)throw new Error('Your signed-in account changed. Reopen MatMove and try again.');
               navigate('/customer/rider',{replace:true});
             }catch(error){
+              cancelSubmit();
               setSkipError(error instanceof Error?error.message:'Level 2 verification could not be postponed. Please retry.');
             }finally{setSkipBusy(false);}
           }}>{skipBusy?'Saving your profile…':'Skip Level 2 for now'}</button>
