@@ -219,3 +219,101 @@ html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-hero-copy h1 { co
 @media (prefers-color-scheme: dark) {
   html[data-matmove-appearance="system"] { color-scheme: dark; }
 }
+
+
+/* Shared theme coverage for public landing, sign-in and KYC onboarding. */
+.mm-kyc-step-feedback {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.65rem;
+  margin-top:1.35rem; padding:.85rem 1rem; border-radius:1rem;
+  color:#17644f; background:rgba(16,155,113,.09); font-size:.78rem; font-weight:700;
+}
+.mm-kyc-step-check { display:grid; place-items:center; flex:none; height:1.8rem; width:1.8rem; border-radius:50%; color:white; background:#109b71; box-shadow:0 0 0 5px rgba(16,155,113,.12); }
+.mm-kyc-auto-note { color:var(--mm-app-muted); font-size:.7rem; font-weight:600; }
+.mm-kyc-auto-skip { border:0; border-radius:999px; padding:.55rem .85rem; color:#087b5c; background:rgba(16,155,113,.12); font-size:.72rem; font-weight:800; }
+.mm-kyc-success-mark { position:relative; isolation:isolate; box-shadow:0 0 0 10px rgba(16,155,113,.08), 0 16px 34px rgba(16,155,113,.18); animation:mm-kyc-success-in 650ms cubic-bezier(.18,.85,.25,1.3) both; }
+.mm-kyc-success-mark::before {
+  content:""; position:absolute; z-index:-1; inset:-17px; border-radius:50%;
+  background-image:radial-gradient(rgba(16,155,113,.42) 1.25px,transparent 1.6px);
+  background-size:9px 9px; opacity:0; animation:mm-kyc-dither-burst 950ms ease-out 120ms both;
+}
+.mm-kyc-success-mark svg { stroke-dasharray:70; stroke-dashoffset:70; animation:mm-kyc-check-draw 500ms ease-out 320ms forwards; }
+@keyframes mm-kyc-success-in { from {opacity:0;transform:scale(.45) rotate(-15deg)} 70% {opacity:1;transform:scale(1.08) rotate(2deg)} to {opacity:1;transform:scale(1) rotate(0)} }
+@keyframes mm-kyc-dither-burst { 0% {opacity:0;transform:scale(.45) rotate(0)} 30% {opacity:.85} 100% {opacity:0;transform:scale(1.25) rotate(18deg)} }
+@keyframes mm-kyc-check-draw { to {stroke-dashoffset:0} }
+
+.mm-auth-shell, .mm-onboarding-shell { background:var(--mm-app-bg); color:var(--mm-app-text); transition:background-color 220ms ease,color 220ms ease; }
+.mm-auth-content { background:var(--mm-app-bg); }
+.mm-auth-shell .mm-auth-form > div:last-child {
+  border:0 !important; background:var(--mm-app-surface) !important;
+  box-shadow:var(--mm-app-shadow) !important; backdrop-filter:var(--mm-app-glass);
+  -webkit-backdrop-filter:var(--mm-app-glass);
+}
+.mm-onboarding-card {
+  border:0 !important; background:var(--mm-app-surface-strong) !important;
+  box-shadow:var(--mm-app-shadow) !important;
+}
+.mm-onboarding-shell .ob-actions { border-color:transparent !important; }
+.mm-onboarding-shell .premium-dropzones [data-doc-type] {
+  border:0 !important; border-radius:1.2rem !important;
+  background:var(--mm-app-surface) !important; box-shadow:0 10px 28px rgba(22,57,71,.055);
+}
+html[data-matmove-theme="dark"] .mm-auth-shell,
+html[data-matmove-theme="dark"] .mm-auth-content,
+html[data-matmove-theme="dark"] .mm-onboarding-shell {
+  background:#0b1721 !important; color:#eff6fa !important;
+}
+html[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form > div:last-child,
+html[data-matmove-theme="dark"] .mm-onboarding-card {
+  background:rgba(20,36,49,.92) !important; color:#eff6fa !important;
+  border:0 !important; box-shadow:0 18px 46px rgba(0,0,0,.25) !important;
+}
+html[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form h1,
+html[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form label,
+html[data-matmove-theme="dark"] .mm-onboarding-shell .ob-title,
+html[data-matmove-theme="dark"] .mm-onboarding-shell .field > span,
+html[data-matmove-theme="dark"] .mm-onboarding-shell .font-bold { color:#eff6fa !important; }
+html[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form p,
+html[data-matmove-theme="dark"] .mm-onboarding-shell .ob-subtitle,
+html[data-matmove-theme="dark"] .mm-onboarding-shell .text-slate-500 { color:#a6bac7 !important; }
+html[data-matmove-theme="dark"] .mm-auth-shell .mm-auth-form input,
+html[data-matmove-theme="dark"] .mm-onboarding-shell input,
+html[data-matmove-theme="dark"] .mm-onboarding-shell select,
+html[data-matmove-theme="dark"] .mm-onboarding-shell textarea {
+  background:#10202b !important; color:#f4f8fb !important; border-color:rgba(176,202,216,.16) !important;
+}
+html[data-matmove-theme="dark"] .mm-onboarding-shell .premium-dropzones [data-doc-type] {
+  background:rgba(155,186,202,.07) !important; box-shadow:none;
+}
+html[data-matmove-theme="dark"] .mm-onboarding-shell .mm-kyc-step-feedback {
+  color:#baf4dc; background:rgba(42,179,133,.13);
+}
+html[data-matmove-theme="dark"] .mm-kyc-auto-skip { color:#a8f0d0; background:rgba(42,179,133,.18); }
+
+/* Landing slide deck retains its horizontal layout in both themes. */
+html[data-matmove-theme="dark"] .mm-geospatial-landing {
+  background:#0b1721 !important; color:#eff6fa !important;
+}
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-header {
+  background:rgba(11,23,33,.72); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+}
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-header a,
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-header button:not(:last-child) { color:#eff6fa !important; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-landing-slide {
+  background-color:#0b1721;
+}
+html[data-matmove-theme="dark"] .mm-geospatial-landing :is(.mm-geo-map-shell,.mm-geo-service-card,.mm-vehicle-card,.mm-shop-card,.mm-discover-services article,.mm-install-cards article) {
+  border-color:transparent !important; background:rgba(20,36,49,.86) !important;
+  color:#eff6fa !important; box-shadow:0 16px 42px rgba(0,0,0,.22);
+}
+html[data-matmove-theme="dark"] .mm-geospatial-landing :is(h1,h2,h3,h4,.mm-geo-hero-copy p,.mm-feature-slide-heading p,.mm-feature-slide-footer) {
+  color:#eff6fa;
+}
+html[data-matmove-theme="dark"] .mm-geospatial-landing :is(.mm-vehicle-kicker,.mm-geo-map-shell p,.mm-geo-map-shell span) { color:#9cc9c5; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-shell .mm-sierra-fallback-svg { border-radius:1rem; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-shell .mm-sierra-fallback-svg rect:first-of-type { fill:#102b32; }
+html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-join-actions .mm-shop-secondary-button { color:#e8f3f8; border-color:rgba(176,202,216,.16); background:rgba(20,36,49,.8); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-kyc-success-mark, .mm-kyc-success-mark::before, .mm-kyc-success-mark svg { animation:none !important; }
+  .mm-kyc-success-mark svg { stroke-dasharray:none; stroke-dashoffset:0; }
+}
