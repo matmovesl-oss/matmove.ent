@@ -44,10 +44,16 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
         return 'driver';
       end $$;
       create function public.matmove_driver_radar_visible(p_rider uuid,p_driver uuid,p_status text)
-      returns boolean language sql stable as $$
+      returns boolean language sql stable as $
         select p_driver is null and p_rider is distinct from auth.uid()
           and p_status in ('pending','pending_admin')
-      $$;
+          and exists (
+            select 1 from public.matmove_driver_presence presence
+            where presence.driver_id = auth.uid()
+              and presence.is_online
+              and presence.last_seen_at > now() - interval '45 seconds'
+          )
+      $;
       create function public.matmove_admin_any(p_permissions text[]) returns boolean
       language sql stable as $ select false $;
       create function public.matmove_admin_can(p_permission text) returns boolean
