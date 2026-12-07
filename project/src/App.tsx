@@ -105,6 +105,7 @@ const InviteEarn = lazy(() => import('@/components/InviteEarn'));
 const MatMoveHelp = lazy(() => import('@/components/MatMoveHelp'));
 const SupportMediaPage = lazy(() => import('@/components/SupportMediaPage'));
 const NotificationBell = lazy(() => import('@/components/NotificationBell'));
+const NotificationPreferences = lazy(() => import('@/components/NotificationPreferences'));
 const SafetyEmergency = lazy(() => import('@/components/SafetyEmergency'));
 const ReceivePayLinkPage = lazy(() => import('@/pages/ReceivePayLinkPage'));
 const ReceivePaymentCompletePage = lazy(() => import('@/pages/ReceivePayLinkPage').then(m => ({default: m.ReceivePaymentCompletePage})));
@@ -1558,6 +1559,9 @@ function AccountSection({
           <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNavigate} variant="account"/>
         </Suspense>
       </div>
+      <Suspense fallback={<div className="mb-4 rounded-2xl bg-white p-4 text-sm text-slate-500">Loading notification preferences…</div>}>
+        <NotificationPreferences key={`notification-preferences:${profile.id}`} userId={profile.id}/>
+      </Suspense>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
         <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
