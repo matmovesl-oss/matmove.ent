@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261117004915_matmove_driver_cancel_redispatch_hardening_v2.sql', import.meta.url), 'utf8');
+const dispatchPrivacy = await readFile(new URL('../supabase/migrations/20261207203000_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url), 'utf8');
 const ridePayments = await readFile(new URL('../server/ride-payments.js', import.meta.url), 'utf8');
 const cashPayments = await readFile(new URL('../server/cash-ride-payments.js', import.meta.url), 'utf8');
 const rideService = await readFile(new URL('../src/services/rideService.ts', import.meta.url), 'utf8');
