@@ -41,8 +41,8 @@ test('Admin notification and sensitive governance RPCs reject expired sessions',
       returns boolean language sql security definer as $$ select true $$;
     `);
 
-    await db.exec(await readFile(new URL('../supabase/migrations/20261207195000_matmove_notification_admin_session_guard_v1.sql', import.meta.url), 'utf8'));
-    await db.exec(await readFile(new URL('../supabase/migrations/20261207200000_matmove_admin_sensitive_rpc_session_guard_v1.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261207201058_matmove_notification_admin_session_guard_v1.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261207201107_matmove_admin_sensitive_rpc_session_guard_v1.sql', import.meta.url), 'utf8'));
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", ['40000000-0000-4000-8000-000000000001']);
     for (const signature of [
       'public.matmove_admin_audit_feed(integer)',
