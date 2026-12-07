@@ -222,7 +222,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
         style: 'mapbox://styles/mapbox/light-v11',
         center: [-11.8, 8.45],
         zoom: showZoomControls ? 5.1 : 5.2,
-        minZoom: showZoomControls ? 4.6 : 5.2,
+        minZoom: 4.6,
         maxZoom: showZoomControls ? 13 : 5.2,
         pitch: showZoomControls ? 22 : 0,
         maxPitch: showZoomControls ? 38 : 0,
@@ -432,7 +432,7 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
       map.current = null;
       mapbox.current = null;
     };
-  }, []);
+  }, [showZoomControls, compact]);
 
   useEffect(() => {
     const instance = map.current;
