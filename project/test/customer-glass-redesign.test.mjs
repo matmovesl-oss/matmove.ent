@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
 const premium = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
+const premium = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
 const wallet = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
 const home = await readFile(new URL('../src/components/CustomerHome.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -97,7 +98,36 @@ test('wallet balances use a responsive touch carousel with snap navigation and a
 });
 
 
-test('MatMove appearance provides Light, Dark and System modes across customer roles', () => {
-  const appearance = premium;
-  const context = require('node:fs');
+test('MatMove appearance provides Light, Dark and System modes across customer roles', async () => {
+  const context = await readFile(new URL('../src/context/AppearanceContext.tsx', import.meta.url), 'utf8');
+  const settings = await readFile(new URL('../src/components/AppearanceSettings.tsx', import.meta.url), 'utf8');
+  const entry = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  assert.match(context, /AppearanceMode = 'light' \\| 'dark' \\| 'system'/);
+  assert.match(context, /dataset\\.matmoveTheme = resolved/);
+  assert.match(context, /STORAGE_KEY/);
+  assert.match(settings, /Light/);
+  assert.match(settings, /Dark/);
+  assert.match(settings, /System/);
+  assert.match(entry, /AppearanceProvider/);
+  assert.match(premium, /html\\[data-matmove-theme="dark"\\]/);
+  assert.match(premium, /prefers-reduced-motion: reduce/);
+});
+
+test('wallet swipe cards reveal the next currency and animate the active stacked card', () => {
+  assert.match(wallet, /data-wallet-index=\\{index\\}/);
+  assert.match(wallet, /data-active=\\{active === index/);
+  assert.match(premium, /flex: 0 0 calc\\(100% - 36px\\)/);
+  assert.match(premium, /mm-wallet-panel\\[data-active="true"\\]/);
+  assert.match(premium, /scroll-snap-type: x mandatory/);
+});
+
+test('public landing map explicitly disables zoom and refits at the country bounds', async () => {
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
+  const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
+  assert.match(landing, /showZoomControls=\\{false\\}/);
+  assert.match(map, /scrollZoom: showZoomControls/);
+  assert.match(map, /touchZoomRotate: showZoomControls/);
+  assert.match(map, /if \\(showZoomControls\\) created\\.addControl/);
+  assert.match(map, /if \\(showZoomControls &&/);
+  assert.match(map, /created\\.fitBounds\\(\\[\\[-13\\.42, 6\\.95\\], \\[-10\\.18, 10\\.02\\]\\]/);
 });
