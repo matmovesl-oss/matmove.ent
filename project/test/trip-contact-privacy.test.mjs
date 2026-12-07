@@ -11,6 +11,7 @@ test('pre-acceptance dispatch cards never disclose rider or driver contact detai
   assert.ok(migration.includes("when v_role in ('rider', 'merchant') or b.driver_id = v_uid"));
   assert.ok(migration.includes('b.driver_id is null'));
   assert.ok(migration.includes('matmove_driver_radar_visible'));
+  assert.ok(migration.includes("when v_role = 'driver' and b.driver_id is distinct from v_uid then null"));
   assert.ok(!migration.includes('adminSettlement'));
   assert.ok(!migration.includes('customerRefundMinor'));
   assert.ok(!migration.includes('driverAwardMinor'));
