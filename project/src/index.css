@@ -3030,3 +3030,140 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   .mm-landing-slide::-webkit-scrollbar {width:3px;}
   .mm-landing-slide::-webkit-scrollbar-thumb {border-radius:3px;background:rgba(15,159,117,.25);}
 }
+
+
+/* MatMove premium customer experience — stage 1 visual foundation. */
+.portal-shell .mm-portal-nav {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.portal-shell .mm-portal-nav-inner {
+  border: 0 !important;
+  outline: 0 !important;
+  background: rgba(250, 253, 253, .82) !important;
+  box-shadow: 0 18px 46px rgba(13, 42, 57, .16) !important;
+  backdrop-filter: blur(26px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(175%) !important;
+}
+.portal-shell .mm-portal-nav-notch { background: transparent !important; }
+.portal-shell .mm-portal-nav-indicator {
+  border: 0 !important;
+  box-shadow: 0 9px 25px rgba(8, 118, 88, .27) !important;
+}
+.portal-shell :is(
+  .service-card, .choice-card, .active-booking, .recent-list, .saved-locations,
+  .trip-side-card, .schedule-card, .wallet-stat-card, .mm-surface, .mm-service,
+  .mm-place-tile, .mm-payment-link, .mm-card-reference, .mm-account-link,
+  .mm-glass-tile, .profile-card, .settings-card
+) {
+  border-color: transparent !important;
+  border-width: 0 !important;
+  box-shadow: 0 12px 32px rgba(22, 61, 78, .075) !important;
+}
+.portal-shell .mm-glass-hero { border-color: transparent !important; }
+.mm-geospatial-landing .mm-geo-map-shell {
+  border: 0 !important;
+  box-shadow: 0 22px 58px rgba(28, 77, 91, .12) !important;
+}
+.mm-geospatial-landing .mm-sierra-map-canvas {
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.mm-geospatial-landing .mm-sierra-fallback-svg {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  object-fit: contain;
+}
+.mm-geospatial-landing .mm-sierra-map-host,
+.mm-geospatial-landing .mm-sierra-map-fallback-wrap {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+.mm-geospatial-landing .mm-mapboxgl-ctrl,
+.mm-geospatial-landing .mapboxgl-ctrl-top-right { display: none !important; }
+
+/* Wallets are layered like a premium card deck; gestures change the active top card. */
+.mm-wallet-rail {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  min-height: 224px;
+  overflow: visible !important;
+  perspective: 1100px;
+  overscroll-behavior: contain;
+  scroll-snap-type: none !important;
+  touch-action: pan-y;
+}
+.mm-wallet-panel {
+  grid-area: 1 / 1;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 210px;
+  flex: 1 1 auto !important;
+  border: 0 !important;
+  box-shadow: 0 20px 48px rgba(8, 50, 60, .19), inset 0 1px 0 rgba(255,255,255,.18) !important;
+  transform-origin: 50% 58%;
+  transition: transform 520ms cubic-bezier(.18,.78,.2,1), opacity 420ms ease, filter 420ms ease, box-shadow 420ms ease !important;
+  will-change: transform, opacity;
+}
+.mm-wallet-panel.is-active {
+  position: relative;
+  z-index: 3;
+  opacity: 1;
+  filter: saturate(1.04);
+  transform: translate3d(0, 0, 36px) scale(1) rotateX(0deg) rotateZ(0deg);
+  box-shadow: 0 24px 54px rgba(8, 50, 60, .22), inset 0 1px 0 rgba(255,255,255,.2) !important;
+}
+.mm-wallet-panel.is-behind-left {
+  position: relative;
+  z-index: 1;
+  opacity: .72;
+  pointer-events: none;
+  filter: saturate(.82);
+  transform: translate3d(-7px, 13px, -42px) scale(.955) rotateZ(-1.25deg);
+}
+.mm-wallet-panel.is-behind-right {
+  position: relative;
+  z-index: 1;
+  opacity: .72;
+  pointer-events: none;
+  filter: saturate(.82);
+  transform: translate3d(7px, 13px, -42px) scale(.955) rotateZ(1.25deg);
+}
+.mm-wallet-panel[inert] { pointer-events: none; }
+.mm-wallet-panel button { -webkit-tap-highlight-color: transparent; }
+.mm-wallet-arrow { border: 0 !important; box-shadow: 0 8px 20px rgba(20,76,88,.09) !important; }
+@media (max-width: 520px) {
+  .mm-wallet-rail { min-height: 216px; }
+  .mm-wallet-panel { min-height: 202px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-wallet-panel, .mm-wallet-dot, .mm-wallet-arrow { transition: none !important; }
+  .mm-wallet-panel.is-active, .mm-wallet-panel.is-behind-left, .mm-wallet-panel.is-behind-right { transform: none !important; }
+}
+
+/* Landing map sizing: preserve the full country outline at every breakpoint. */
+.mm-geospatial-landing .mm-geo-map-panel { min-width: 0; width: 100%; }
+.mm-geospatial-landing .mm-sierra-map-canvas {
+  height: clamp(220px, 32vh, 420px) !important;
+  min-height: 0 !important;
+  aspect-ratio: 440 / 470;
+}
+.mm-geospatial-landing .mm-sierra-map-wrap { height: 100%; }
+.mm-geospatial-landing .mm-geo-map-shell { max-height: none !important; }
+@media (max-width: 760px) {
+  .mm-geospatial-landing .mm-sierra-map-canvas { height: clamp(185px, 27vh, 260px) !important; }
+  .mm-geospatial-landing .mm-geo-map-shell { padding: .5rem !important; }
+}
+@media (max-height: 650px) {
+  .mm-geospatial-landing .mm-sierra-map-canvas { height: clamp(150px, 26vh, 205px) !important; }
+}
