@@ -20,7 +20,8 @@ test('Driver radar restores assigned rides on foreground and resolves rider cont
  assert.match(driver,/document\.addEventListener\('visibilitychange'/);
  assert.match(driver,/window\.addEventListener\('pageshow'/);
  assert.match(driver,/tel:/);
- assert.match(driver,/Number unavailable/);
+ assert.match(driver,/Contact protected/);
+ assert.match(driver,/Customer details after acceptance/);
  assert.match(driver,/driver_id===profile\.id/);
 });
 
