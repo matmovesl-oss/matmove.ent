@@ -14,14 +14,19 @@ export default function NotificationPreferences({userId}:{userId:string}) {
   useEffect(()=>{
     let live=true;
     setLoading(true);setError('');setNotice('');
-    void supabase.rpc('matmove_notification_preferences').then(({data,error})=>{
-      if(!live)return;
-      if(error)throw error;
-      if(data?.user_id!==userId||typeof data?.promotional_updates!=='boolean')throw new Error('Notification preferences could not be verified.');
-      setEnabled(data.promotional_updates);
-    }).catch((err:unknown)=>{
-      if(live)setError(err instanceof Error?err.message:'Notification preferences are unavailable.');
-    }).finally(()=>{if(live)setLoading(false);});
+    void (async()=>{
+      try {
+        const {data,error}=await supabase.rpc('matmove_notification_preferences');
+        if(error)throw error;
+        if(!live)return;
+        if(data?.user_id!==userId||typeof data?.promotional_updates!=='boolean')throw new Error('Notification preferences could not be verified.');
+        setEnabled(data.promotional_updates);
+      } catch(err) {
+        if(live)setError(err instanceof Error?err.message:'Notification preferences are unavailable.');
+      } finally {
+        if(live)setLoading(false);
+      }
+    })();
     return()=>{live=false;};
   },[userId]);
 
