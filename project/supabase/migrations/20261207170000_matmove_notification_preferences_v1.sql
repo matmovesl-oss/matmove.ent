@@ -7,7 +7,7 @@ revoke all on schema private from public, anon, authenticated, service_role;
 
 create table if not exists private.matmove_notification_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  promotional_updates boolean not null default false,
+  promotional_updates boolean not null default true,
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp()
 );
@@ -40,7 +40,7 @@ begin
 
   return jsonb_build_object(
     'user_id', actor,
-    'promotional_updates', coalesce(opted_in, false)
+    'promotional_updates', coalesce(opted_in, true)
   );
 end;
 $function$;
@@ -154,7 +154,7 @@ begin
     and (
       p_destination is null
       or p_destination not in ('home','games')
-      or coalesce(np.promotional_updates,false)
+      or coalesce(np.promotional_updates,true)
     );
 
   get diagnostics n=row_count;
