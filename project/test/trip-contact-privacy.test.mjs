@@ -19,7 +19,10 @@ test('pre-acceptance dispatch cards never disclose rider or driver contact detai
   assert.ok(!migration.includes("'investigation',"));
   assert.ok(migration.includes('revoke all on function public.matmove_trip_contact_cards_safe(uuid[]) from public, anon'));
   assert.ok(migration.includes('grant execute on function public.matmove_trip_contact_cards_safe(uuid[]) to authenticated'));
-  assert.ok(migration.includes('revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon, authenticated'));
+  assert.ok(migration.includes('create or replace function public.matmove_trip_contact_cards(p_booking_ids uuid[])'));
+  assert.ok(migration.includes('select public.matmove_trip_contact_cards_safe(p_booking_ids)'));
+  assert.ok(migration.includes('revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon'));
+  assert.ok(migration.includes('grant execute on function public.matmove_trip_contact_cards(uuid[]) to authenticated'));
 });
 
 test('customer and driver clients use only the privacy-scoped contact RPC', () => {
