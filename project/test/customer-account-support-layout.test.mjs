@@ -15,13 +15,15 @@ test('customer header places notifications beside Quick guide on Home and Accoun
   assert.match(header, /<MatMoveHelp/);
 });
 
-test('Account does not duplicate the header notification bell', async () => {
+test('Account exposes the existing secure notification inbox from the profile section', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function AccountSection(');
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
-  assert.doesNotMatch(account, /<NotificationBell/);
+  assert.match(account, /<NotificationBell/);
+  assert.match(account, /presentation=\"account\"/);
+  assert.match(account, /onNotificationNavigate/);
   assert.match(account, /aria-label="Lock app"/);
   assert.match(account, /Account & Profile/);
 });
