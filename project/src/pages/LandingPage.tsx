@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users, Sun, Moon } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
 import { useAuth, customerPath } from '@/context/AuthContext';
+import { useCustomerAppearance } from '@/context/CustomerAppearance';
 
 const journeys=[
  {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
@@ -59,6 +60,7 @@ const vehicleShowcase=[
 export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
+ const {resolvedMode,setMode}=useCustomerAppearance();
  const [journey,setJourney]=useState(0);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
@@ -191,7 +193,7 @@ export function LandingPage(){
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
-   <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
+   <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>setMode(resolvedMode==='dark'?'light':'dark')} aria-label={`Switch to ${resolvedMode==='dark'?'light':'dark'} appearance`} title={`Switch to ${resolvedMode==='dark'?'light':'dark'} mode`} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white">{resolvedMode==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
   <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
@@ -200,11 +202,11 @@ export function LandingPage(){
    <section className="mm-landing-slide mm-landing-slide-map" data-mm-reveal aria-labelledby="mm-landing-welcome-title">
     <div className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-7 px-5 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10">
      <div className="mm-geo-hero-copy relative z-10">
-      <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
+      <p className="mm-geo-hero-badge mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
       <h1 id="mm-landing-welcome-title" className="max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-[#16364b] sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#0f9f75]">Everything Made Easy.</span></h1>
       <p className="mt-5 max-w-xl text-base leading-7 text-[#526c7e] sm:text-lg">Your trusted platform for transportation, delivery, logistics and travel services.</p>
       <div className="mt-6 flex flex-wrap gap-3">
-       <button type="button" onClick={()=>openVehicleBooking('car')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-white shadow-[0_10px_32px_rgba(15,159,117,.18)] transition hover:-translate-y-0.5 hover:bg-[#087b5a]">Book a Ride <ArrowUpRight size={18}/></button>
+       <button type="button" onClick={()=>session ? openVehicleBooking('car') : navigate('/signup')} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[#0f9f75] px-6 text-sm font-black text-white shadow-[0_10px_32px_rgba(15,159,117,.18)] transition hover:-translate-y-0.5 hover:bg-[#087b5a]">{session ? 'Book a Ride' : 'Create account'} <ArrowUpRight size={18}/></button>
        <button type="button" onClick={()=>goToSlide(1)} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-6 text-sm font-bold text-[#176184] shadow-[0_8px_24px_rgba(24,86,110,.08)] transition hover:bg-[#eaf8f3]">Explore vehicles <ChevronRight size={17} className="text-[#1599c8]"/></button>
       </div>
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#6a8393]"><span>People</span><span className="text-[#0f9f75]">·</span><span>Business</span><span className="text-[#0f9f75]">·</span><span>Movement</span></div>
@@ -218,8 +220,8 @@ export function LandingPage(){
        {([{name:'Rides' as const,icon:Car,desc:'Passenger journeys'},{name:'Delivery' as const,icon:Truck,desc:'Local deliveries'},{name:'Cargo' as const,icon:Package,desc:'Goods movement'},{name:'Travel' as const,icon:Plane,desc:'Long-distance trips'}]).map(service=>{const Icon=service.icon;const active=activeService===service.name;return <button key={service.name} type="button" aria-pressed={active} onClick={()=>setActiveService(service.name)} className={active?'mm-geo-service-card is-active':'mm-geo-service-card'}><span className="flex items-center gap-2"><Icon size={17}/><strong>{service.name}</strong></span><small>{service.desc}</small></button>;})}
       </div>
       <div className="mm-geo-map-shell rounded-[1.5rem] border border-white bg-white p-2.5 shadow-[0_30px_70px_rgba(30,85,98,.12)] sm:p-3">
-       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1"><div className="flex items-center gap-2 text-[10px] font-bold text-[#526c7e]"><span className="h-2 w-2 rounded-full bg-[#0f9f75]"/>{activeService} exploration</div><span className="text-[9px] font-semibold uppercase tracking-[.12em] text-[#7b929f]">Select a district or town</span></div>
-       <SierraLeoneMap routeIndex={journey} activeService={activeService} playing compact heightClassName="h-[260px] sm:h-[340px] lg:h-[390px]"/>
+       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1"><div className="mm-geo-map-status-label flex items-center gap-2 text-[10px] font-bold text-[#526c7e]"><span className="h-2 w-2 rounded-full bg-[#0f9f75]"/>{activeService} exploration</div><span className="mm-geo-map-district-prompt text-[9px] font-semibold uppercase tracking-[.12em] text-[#7b929f]">Select a district or town</span></div>
+       <SierraLeoneMap routeIndex={journey} activeService={activeService} playing compact lockViewport heightClassName="h-[240px] sm:h-[350px] lg:h-[410px]"/>
        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white bg-[#f4faf8] px-3 py-2">
         <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.15em] text-[#0f9f75]">{item.label}</p><p className="truncate text-sm font-extrabold text-[#24465b]">{item.from} <span className="text-[#0f9f75]">→</span> {item.to}</p><p className="text-[10px] leading-4 text-[#617d8f]">{item.detail}</p></div>
         <div className="flex shrink-0 gap-2"><button type="button" onClick={()=>change(-1)} aria-label="Previous verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white bg-white text-[#087b5a]"><ChevronLeft size={19}/></button><button type="button" onClick={()=>change(1)} aria-label="Next verified road route" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white bg-white text-[#087b5a]"><ChevronRight size={19}/></button></div>

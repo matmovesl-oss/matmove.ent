@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/matmove-customer-portal-enhancements
+      - feat/customer-liquid-glass-production-upgrade
   pull_request:
     branches:
       - main

@@ -20,6 +20,7 @@ if (rootElement) {
 
 import { AuthProvider } from './context/AuthContext.tsx';
 import { PortalErrorBoundary } from './components/PortalErrorBoundary';
+import { CustomerAppearanceProvider } from './context/CustomerAppearance';
 
 export function SecurePreviewDisconnected() {
   return (
@@ -61,7 +62,9 @@ createRoot(document.getElementById('root')!).render(
       {isSupabaseConfigured ? (
         <BrowserRouter>
           <AuthProvider>
-            <App />
+            <CustomerAppearanceProvider>
+              <App />
+            </CustomerAppearanceProvider>
           </AuthProvider>
         </BrowserRouter>
       ) : (

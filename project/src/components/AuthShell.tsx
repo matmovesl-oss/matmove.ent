@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package, Sun, Moon } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useCustomerAppearance } from '@/context/CustomerAppearance';
 
 function AuthJourneyVisual(){
  return <div className="mm-auth-map relative mt-9 overflow-hidden rounded-[2rem] border border-white/15 bg-[#0b263c]/80 p-4 shadow-2xl backdrop-blur-sm">
@@ -28,8 +29,9 @@ function AuthJourneyVisual(){
 }
 
 export function AuthShell({ children }: { children: ReactNode }) {
+  const {resolvedMode,setMode}=useCustomerAppearance();
   return (
-    <div className="min-h-screen flex font-sans bg-[#f7faf9]">
+    <div className="mm-auth-shell min-h-screen flex font-sans bg-[#f7faf9]">
       <aside className="relative hidden overflow-hidden bg-[#0c2740] p-10 text-white lg:flex lg:w-[48%] lg:flex-col lg:justify-between xl:p-14">
         <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full border-[1px] border-emerald-200/10 shadow-[0_0_0_38px_rgba(255,255,255,.025),0_0_0_85px_rgba(255,255,255,.02)]"/>
         <div className="relative z-10 flex items-center gap-3"><img src="/logo.jpg" alt="MatMove" className="h-14 w-auto rounded-2xl bg-white p-2 shadow-xl"/><div><p className="text-xl font-black tracking-tight">MatMove</p><p className="text-[9px] font-bold uppercase tracking-[.2em] text-emerald-200">Your everyday, connected</p></div></div>
@@ -47,10 +49,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className="relative z-10 text-xs font-medium text-slate-400">© 2026 MatMove · Sierra Leone</div>
       </aside>
       <section className="relative flex min-h-screen flex-1 flex-col justify-center overflow-hidden px-5 py-12 sm:px-8 lg:px-12 xl:px-20">
+        <button type="button" onClick={()=>setMode(resolvedMode==='dark'?'light':'dark')} aria-label={`Switch to ${resolvedMode==='dark'?'light':'dark'} appearance`} title={`Switch to ${resolvedMode==='dark'?'light':'dark'} mode`} className="absolute right-5 top-5 z-30 flex h-11 w-11 items-center justify-center rounded-xl bg-white/75 text-slate-700 shadow-sm backdrop-blur-xl transition hover:bg-white">
+          {resolvedMode==='dark'?<Sun size={18}/>:<Moon size={18}/>}
+        </button>
         <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-36 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl"/>
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-sky-100/70 blur-3xl"/>
         <div className="relative z-10 mx-auto w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-12 w-auto"/><div><p className="font-black text-slate-900">MatMove</p><p className="text-[9px] font-bold uppercase tracking-[.18em] text-emerald-700">Your everyday, connected</p></div></div>
+          <div className="mm-auth-brand-mobile mb-8 flex items-center gap-3 lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-12 w-auto"/><div><p className="font-black text-slate-900">MatMove</p><p className="text-[9px] font-bold uppercase tracking-[.18em] text-emerald-700">Your everyday, connected</p></div></div>
           <div className="mm-auth-map relative mb-7 overflow-hidden rounded-2xl border border-slate-200 bg-[#0b263c] p-3 shadow-lg lg:hidden">
            <div className="flex items-center justify-between"><span className="text-[9px] font-black tracking-[.18em] text-emerald-200">FREETOWN ROUTE PREVIEW</span><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"/></div>
            <svg viewBox="0 0 520 110" className="mt-1 h-24 w-full" aria-hidden="true">
@@ -68,7 +73,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 }
 
 export function AuthBackButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button className="mb-7 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900" onClick={onClick}><ArrowLeft size={17}/>{label}</button>;
+  return <button className="mm-auth-back-button mb-7 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900" onClick={onClick}><ArrowLeft size={17}/>{label}</button>;
 }
 
 export function AuthFormCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -90,5 +95,5 @@ export function OnboardingStepper({ current }: { current: number }) {
 }
 export function OnboardingShell({ step, children }: { step: number; children: ReactNode }) {
  const navigate=useNavigate();
- return <div className="min-h-screen bg-slate-50 lg:flex"><aside className="hidden w-[35%] flex-col justify-between bg-[#0c2740] p-12 text-white lg:flex"><div><button type="button" onClick={()=>navigate('/')} className="mb-12 rounded-xl bg-white p-2"><img src="/logo.jpg" alt="MatMove" className="h-10 w-auto"/></button><h2 className="mb-4 text-3xl font-black">Let’s get your account verified.</h2><p className="mb-8 leading-7 text-slate-300">We verify every member to help keep the MatMove community trusted.</p><AuthJourneyVisual/></div><p className="text-xs text-slate-400">© 2026 MatMove · Sierra Leone</p></aside><section className="max-h-screen flex-1 overflow-y-auto px-5 py-10 sm:px-8 lg:px-12"><div className="mx-auto w-full max-w-3xl"><div className="mb-8 flex items-center justify-between lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-10 w-auto"/><span className="text-sm font-semibold text-slate-500">Step {step} of 7</span></div><OnboardingStepper current={step}/><div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-10"><div className="[&_.ob-title]:mb-2 [&_.ob-title]:text-3xl [&_.ob-title]:font-bold [&_.ob-title]:text-slate-900 [&_.ob-subtitle]:mb-8 [&_.ob-subtitle]:text-slate-500 [&_.ob-form-grid]:grid [&_.ob-form-grid]:grid-cols-1 [&_.ob-form-grid]:gap-6 [&_.ob-form-grid]:md:grid-cols-2 [&_.field-full]:md:col-span-2 [&_.ob-actions]:mt-10 [&_.ob-actions]:flex [&_.ob-actions]:justify-between [&_.ob-actions]:border-t [&_.ob-actions]:border-slate-100 [&_.ob-actions]:pt-6 [&_.primary-button]:flex [&_.primary-button]:items-center [&_.primary-button]:gap-2 [&_.primary-button]:rounded-xl [&_.primary-button]:bg-[#1554a0] [&_.primary-button]:px-6 [&_.primary-button]:py-3 [&_.primary-button]:font-semibold [&_.primary-button]:text-white hover:[&_.primary-button]:bg-[#10427f] disabled:[&_.primary-button]:opacity-50 [&_.back-button]:flex [&_.back-button]:items-center [&_.back-button]:gap-2 [&_.back-button]:font-medium [&_.back-button]:text-slate-500 hover:[&_.back-button]:text-slate-900 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-slate-200 [&_input]:bg-slate-50 [&_input]:px-4 [&_input]:py-3 [&_label>span]:mb-1.5 [&_label>span]:block [&_label>span]:text-sm [&_label>span]:font-semibold [&_label>span]:text-slate-700 [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-slate-200 [&_select]:bg-slate-50 [&_select]:px-4 [&_select]:py-3">{children}</div></div></div></section></div>;
+ return <div className="mm-onboarding-shell min-h-screen bg-slate-50 lg:flex"><aside className="hidden w-[35%] flex-col justify-between bg-[#0c2740] p-12 text-white lg:flex"><div><button type="button" onClick={()=>navigate('/')} className="mb-12 rounded-xl bg-white p-2"><img src="/logo.jpg" alt="MatMove" className="h-10 w-auto"/></button><h2 className="mb-4 text-3xl font-black">Let’s get your account verified.</h2><p className="mb-8 leading-7 text-slate-300">We verify every member to help keep the MatMove community trusted.</p><AuthJourneyVisual/></div><p className="text-xs text-slate-400">© 2026 MatMove · Sierra Leone</p></aside><section className="max-h-screen flex-1 overflow-y-auto px-5 py-10 sm:px-8 lg:px-12"><div className="mx-auto w-full max-w-3xl"><div className="mb-8 flex items-center justify-between lg:hidden"><img src="/logo.jpg" alt="MatMove" className="h-10 w-auto"/><span className="text-sm font-semibold text-slate-500">Step {step} of 7</span></div><OnboardingStepper current={step}/><div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-10"><div className="[&_.ob-title]:mb-2 [&_.ob-title]:text-3xl [&_.ob-title]:font-bold [&_.ob-title]:text-slate-900 [&_.ob-subtitle]:mb-8 [&_.ob-subtitle]:text-slate-500 [&_.ob-form-grid]:grid [&_.ob-form-grid]:grid-cols-1 [&_.ob-form-grid]:gap-6 [&_.ob-form-grid]:md:grid-cols-2 [&_.field-full]:md:col-span-2 [&_.ob-actions]:mt-10 [&_.ob-actions]:flex [&_.ob-actions]:justify-between [&_.ob-actions]:border-t [&_.ob-actions]:border-slate-100 [&_.ob-actions]:pt-6 [&_.primary-button]:flex [&_.primary-button]:items-center [&_.primary-button]:gap-2 [&_.primary-button]:rounded-xl [&_.primary-button]:bg-[#1554a0] [&_.primary-button]:px-6 [&_.primary-button]:py-3 [&_.primary-button]:font-semibold [&_.primary-button]:text-white hover:[&_.primary-button]:bg-[#10427f] disabled:[&_.primary-button]:opacity-50 [&_.back-button]:flex [&_.back-button]:items-center [&_.back-button]:gap-2 [&_.back-button]:font-medium [&_.back-button]:text-slate-500 hover:[&_.back-button]:text-slate-900 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-slate-200 [&_input]:bg-slate-50 [&_input]:px-4 [&_input]:py-3 [&_label>span]:mb-1.5 [&_label>span]:block [&_label>span]:text-sm [&_label>span]:font-semibold [&_label>span]:text-slate-700 [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-slate-200 [&_select]:bg-slate-50 [&_select]:px-4 [&_select]:py-3">{children}</div></div></div></section></div>;
 }

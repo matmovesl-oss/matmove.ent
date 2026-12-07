@@ -78,19 +78,32 @@ test('merchant workspace roots participate in the shared glass system', () => {
 });
 
 
-test('wallet balances use a responsive touch carousel with snap navigation and an animated active pagination dot',()=>{
+test('wallet balances use an overlapping swipe deck with accessible card state and preserved wallet actions',()=>{
   assert.match(wallet,/mm-wallet-rail/);
   assert.match(wallet,/aria-roledescription="carousel"/);
-  assert.match(wallet,/scrollTo\(\{left: el\.clientWidth \* next/);
-  assert.match(wallet,/requestAnimationFrame/);
+  assert.match(wallet,/onTouchStart/);
+  assert.match(wallet,/onTouchEnd/);
+  assert.match(wallet,/touchStartX/);
+  assert.match(wallet,/is-active/);
+  assert.match(wallet,/is-behind-left/);
+  assert.match(wallet,/is-behind-right/);
+  assert.match(wallet,/aria-hidden=\{active !== index\}/);
   assert.match(wallet,/mm-wallet-pagination/);
   assert.match(wallet,/mm-wallet-dot/);
-  assert.match(css,/\.mm-wallet-rail[\s\S]*scroll-snap-type:x mandatory/);
-  assert.match(css,/\.mm-wallet-dot\.is-active[\s\S]*width:23px/);
+  assert.match(css,/\.mm-wallet-panel\.is-active/);
+  assert.match(css,/perspective:\s*1100px/);
   assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.ok(css.includes('.mm-wallet-dot.is-active {width:23px'));
   assert.match(wallet,/monime_account_id/);
   assert.match(wallet,/createUsd\(\)/);
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
+  assert.match(wallet,/selectedAccount/);
   assert.doesNotMatch(wallet,/Choose wallet/);
+});
+
+test('shared portal navigation and customer cards do not use decorative outlines',()=>{
+  assert.ok(css.includes('.portal-shell .mm-portal-nav-inner {\n  border: 0 !important;'));
+  assert.match(css,/background: transparent !important/);
+  assert.ok(css.includes('.portal-shell :is(\n  .service-card, .choice-card'));
 });

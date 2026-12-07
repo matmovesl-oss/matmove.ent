@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Camera,Loader2,RefreshCw,UserCircle,Fingerprint} from 'lucide-react';
+import {Camera,Loader2,RefreshCw,UserCircle,Fingerprint,UploadCloud} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {beginProfilePhotoPicker} from '@/lib/profilePhotoPicker';
 
@@ -166,11 +166,12 @@ export function PasskeySecurity({userId}:{userId:string}) {
  </section>;
 }
 
-export default function AccountProfile({userId,showPasskey=true}:{userId:string;showPasskey?:boolean}){
+export default function AccountProfile({userId,showPasskey=true,showDisplayName=true}:{userId:string;showPasskey?:boolean;showDisplayName?:boolean}){
  const {record,photoUrl,loading,error,photoError,reload}=usePresentation(userId);
  const [name,setName]=useState(''),[version,setVersion]=useState(0),[photo,setPhoto]=useState<Blob|null>(null),[preview,setPreview]=useState('');
  const [removePhoto,setRemovePhoto]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[notice,setNotice]=useState('');
  const pickerDone=useRef<(()=>void)|null>(null);
+ const cameraInput=useRef<HTMLInputElement|null>(null),fileInput=useRef<HTMLInputElement|null>(null);
  const dirty=useRef(false),mutex=useRef(false),mounted=useRef(false),current=useRef(userId),uploaded=useRef('');current.current=userId;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pickerDone.current?.();};},[]);
  useEffect(()=>{if(record&&!dirty.current){setName(record.display_name||'');setVersion(record.version);setRemovePhoto(false);}},[record]);
@@ -181,8 +182,10 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
   catch(err:any){if(mounted.current&&current.current===actor)setFailure(err.message||'Could not prepare your photo.');}
   finally{mutex.current=false;if(mounted.current&&current.current===actor)setBusy(false);}
  }
+ function openPhotoPicker(input:HTMLInputElement|null){if(!input||busy||loading||!!error||!record)return;pickerDone.current?.();pickerDone.current=beginProfilePhotoPicker(userId,input);input.click();}
  async function save(){
   if(mutex.current||!record||loading||error)return;mutex.current=true;setBusy(true);setFailure('');setNotice('');const actor=userId;
+  const nextDisplayName=showDisplayName?(name.trim()||null):(record.display_name||null);
   const valid=()=>mounted.current&&current.current===actor;
   try{
    await sameUser(actor);if(!valid())return;
@@ -192,10 +195,10 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
     if(!uploaded.current){const result=await deadline(supabase.storage.from(BUCKET).upload(path,photo,{contentType:'image/jpeg',upsert:false}),20000);if(result.error)throw result.error;if(result.data?.path!==path)throw new Error('Photo upload was not confirmed.');uploaded.current=path;}
    }
    await sameUser(actor);if(!valid())return;
-   const result=await deadline(supabase.rpc('matmove_save_account_presentation',{p_display_name:name.trim()||null,p_photo_path:path,p_expected:version}),20000);
+   const result=await deadline(supabase.rpc('matmove_save_account_presentation',{p_display_name:nextDisplayName,p_photo_path:path,p_expected:version}),20000);
    if(result.error)throw result.error;
    const saved=validatePresentation(result.data,actor);
-   if(saved.version!==version+1||saved.photo_path!==path||saved.display_name!==(name.trim()||null))throw new Error('Your profile save was not confirmed. Reload it before trying again.');
+   if(saved.version!==version+1||saved.photo_path!==path||saved.display_name!==nextDisplayName)throw new Error('Your profile save was not confirmed. Reload it before trying again.');
    if(!valid())return;
    dirty.current=false;uploaded.current='';setPhoto(null);setRemovePhoto(false);setName(saved.display_name||'');setVersion(saved.version);setNotice('Profile saved. Your verified identity details have not changed.');
    window.dispatchEvent(new CustomEvent(EVENT,{detail:{userId:actor}}));
@@ -204,11 +207,18 @@ export default function AccountProfile({userId,showPasskey=true}:{userId:string;
  }
  return <section aria-labelledby="mm-profile-edit-title" className="mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
   {showPasskey&&<PasskeySecurity userId={userId}/>}
-  <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">Your profile photo & display name</h2><p className="mt-1 max-w-lg text-sm text-slate-600">Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.</p></div></div>
+  <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">{showDisplayName?'Your profile photo & display name':'Your profile photograph'}</h2><p className="mt-1 max-w-lg text-sm text-slate-600">{showDisplayName?'Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.':'Take a fresh profile photo with your camera or choose an image from this device.'}</p></div></div>
   {loading?<p role="status" className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin"/>Loading profile…</p>:error?<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>:null}
   {photoError&&!loading&&<p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
-  <div className="mt-4 space-y-4"><label className="block text-sm font-bold text-slate-700">Display name (optional)<input type="text" autoComplete="nickname" value={name} maxLength={60} disabled={busy||loading||!!error||!record} onChange={e=>{setName(e.target.value);dirty.current=true;setNotice('');}} className="mt-2 w-full rounded-xl border p-3 text-base font-normal" placeholder="How you want your account to appear"/></label>
-   <div className="flex flex-wrap gap-3"><label className={`flex min-h-11 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold ${busy||loading||error||!record?'opacity-50':'cursor-pointer'}`}><Camera size={18}/>Choose profile photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||loading||!!error||!record} onClick={e=>{pickerDone.current?.();pickerDone.current=beginProfilePhotoPicker(userId,e.currentTarget);}} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void choose(file);}} className="sr-only"/></label>{(record?.photo_path||photo)&&<button type="button" disabled={busy||loading||!!error} onClick={()=>{setPhoto(null);setRemovePhoto(true);dirty.current=true;uploaded.current='';setNotice('');}} className="min-h-11 rounded-xl border px-4 text-sm font-bold">Remove photo</button>}</div>
+  <div className="mt-4 space-y-4">
+   {showDisplayName&&<label className="block text-sm font-bold text-slate-700">Display name (optional)<input type="text" autoComplete="nickname" value={name} maxLength={60} disabled={busy||loading||!!error||!record} onChange={e=>{setName(e.target.value);dirty.current=true;setNotice('');}} className="mt-2 w-full rounded-xl border p-3 text-base font-normal" placeholder="How you want your account to appear"/></label>}
+   <input ref={cameraInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" disabled={busy||loading||!!error||!record} onChange={e=>{const file=e.target.files?.[0];e.target.value='';pickerDone.current?.();pickerDone.current=null;if(file)void choose(file);}} className="sr-only"/>
+   <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||loading||!!error||!record} onChange={e=>{const file=e.target.files?.[0];e.target.value='';pickerDone.current?.();pickerDone.current=null;if(file)void choose(file);}} className="sr-only"/>
+   <div className="flex flex-wrap gap-3">
+    <button type="button" disabled={busy||loading||!!error||!record} onClick={()=>openPhotoPicker(cameraInput.current)} className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm disabled:opacity-50"><Camera size={18}/>{record?.photo_path||photo?'Retake profile photo':'Take profile photo'}</button>
+    <button type="button" disabled={busy||loading||!!error||!record} onClick={()=>openPhotoPicker(fileInput.current)} className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm disabled:opacity-50"><UploadCloud size={18}/>Choose from device</button>
+    {(record?.photo_path||photo)&&<button type="button" disabled={busy||loading||!!error} onClick={()=>{setPhoto(null);setRemovePhoto(true);dirty.current=true;uploaded.current='';setNotice('');}} className="min-h-11 rounded-xl px-4 text-sm font-bold text-red-700 hover:bg-red-50">Remove photo</button>}
+   </div>
    <p className="text-xs text-slate-500">JPG, PNG or WebP up to 5 MB. Photos are resized and saved privately; removing a photo hides it from your profile.</p>
    <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||loading||!!error||!record} onClick={()=>void save()} className="min-h-11 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?'Saving profile…':'Save profile'}</button><button type="button" disabled={busy||loading} onClick={()=>{dirty.current=false;setPhoto(null);setRemovePhoto(false);uploaded.current='';setFailure('');setNotice('');void reload();}} className="flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold disabled:opacity-50"><RefreshCw size={16}/>Reload saved profile</button></div>
   </div>

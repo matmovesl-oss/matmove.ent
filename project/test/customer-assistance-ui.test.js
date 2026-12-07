@@ -83,7 +83,7 @@ test('polls pause while the inbox is open and a delayed read cannot publish afte
  await h.click('Open notifications, 1 unread');const count=h.calls.length;const poll=[...h.intervals.values()].find(v=>v.ms===30000);poll.fn();await h.settle();assert.equal(h.calls.length,count);
  await h.click('Close notifications');let resolve;h.setHandler(()=>new Promise(r=>resolve=r));h.button('Refresh').props.onClick();await h.settle();assert.ok(resolve);h.unmount();resolve({data:{...base(),items:[{...item,title:'Late update'}]},error:null});await h.settle();assert.ok(!h.text.includes('Late update'));
 }));
-test('header integration places one notification bell beside Quick guide on Home and Account only',async()=>{
+test('header keeps its notification bell on Home and Account exposes its dedicated inbox row',async()=>{
  const app=await readFile('src/App.tsx','utf8');
  for(const name of ['MatMoveHelp','NotificationBell','AccountProfile','PortalGuide'])assert.ok(app.includes(name));
  assert.match(app,/const AccountIdentity = lazy\(/);
@@ -91,11 +91,12 @@ test('header integration places one notification bell beside Quick guide on Home
  assert.match(app,/customerHelpSection\(destination,role\)/);
  const accountStart=app.indexOf('function AccountSection('),accountEnd=app.indexOf('function PortalNavigation',accountStart);
  const account=app.slice(accountStart,accountEnd);
- assert.doesNotMatch(account,/<NotificationBell/);
+ assert.match(account,/<NotificationBell[^>]*variant="account"/);
  const headerStart=app.indexOf('const accountHeader='),headerEnd=app.indexOf('</header>',headerStart);
  const header=app.slice(headerStart,headerEnd);
  assert.match(header,/<NotificationBell/);
- assert.match(header,/activeSection==='home'\|\|activeSection==='account'/);
+ assert.ok(!header.includes("activeSection==='account'&&("));
+ assert.ok(header.includes("activeSection==='home'&&("));
  assert.match(app,/<CustomerPasscode key=\{session.user.id\}/);
  assert.match(app,/<PortalContent onPrivacyLock=\{lock\}/);
 });

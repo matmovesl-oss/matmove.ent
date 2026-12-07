@@ -27,6 +27,7 @@ test('customer preview does not crash or connect to production when Supabase env
 
 test('configured production continues to mount the normal customer application', async () => {
   const entry = await read('../src/main.tsx');
-  assert.match(entry, /<BrowserRouter>\s*<AuthProvider>\s*<App \/>/);
+  assert.match(entry, /<BrowserRouter>\s*<AuthProvider>\s*<CustomerAppearanceProvider>\s*<App \/>/);
+  assert.match(entry, /CustomerAppearanceProvider/);
   assert.match(entry, /if \(import\.meta\.env\.PROD && isSupabaseConfigured/);
 });

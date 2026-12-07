@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../supabase/migrations/20261117004915_matmove_driver_cancel_redispatch_hardening_v2.sql', import.meta.url), 'utf8');
+const dispatchMigration = await readFile(new URL('../supabase/migrations/20261207203247_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url), 'utf8');
 const ridePayments = await readFile(new URL('../server/ride-payments.js', import.meta.url), 'utf8');
 const cashPayments = await readFile(new URL('../server/cash-ride-payments.js', import.meta.url), 'utf8');
 const rideService = await readFile(new URL('../src/services/rideService.ts', import.meta.url), 'utf8');
@@ -57,7 +58,10 @@ test('browser retries preserve the same idempotency request ID for accept and ca
 });
 
 test('driver radar excludes the driver who cancelled while other eligible drivers can see the same pending request', () => {
-  assert.match(driver, /matmove_excluded_driver_ids/);
+  assert.match(dispatchMigration, /matmove_excluded_driver_ids/);
+  assert.match(dispatchMigration, /coalesce\(b\.matmove_excluded_driver_ids, '\{\}'::uuid\[\]\) @> array\[v_uid\]::uuid\[\]/);
+  assert.match(driver, /supabase\.rpc\('matmove_driver_dispatch_requests'\)/);
+  assert.doesNotMatch(driver, /matmove_excluded_driver_ids/);
   assert.match(driver, /same booking is back in driver matching/i);
   assert.match(driver, /result\.redispatched === true/);
 });

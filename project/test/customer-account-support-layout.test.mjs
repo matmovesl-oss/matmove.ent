@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('customer header places notifications beside Quick guide on Home and Account only', async () => {
+test('customer header keeps notifications on Home and exposes a dedicated Account inbox', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('const accountHeader=');
   const end = app.indexOf('</header>', start);
@@ -11,17 +11,18 @@ test('customer header places notifications beside Quick guide on Home and Accoun
   assert.doesNotMatch(header, /<CustomerSupport/);
   assert.match(header, /Quick guide/);
   assert.match(header, /<NotificationBell/);
-  assert.match(header, /activeSection==='home'\\|\\|activeSection==='account'/);
+  assert.ok(header.includes("activeSection==='home'&&("));
+  assert.ok(!header.includes("activeSection==='account'&&("));
   assert.match(header, /<MatMoveHelp/);
 });
 
-test('Account does not duplicate the header notification bell', async () => {
+test('Account exposes its dedicated notification inbox row without a header duplicate', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function AccountSection(');
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
-  assert.doesNotMatch(account, /<NotificationBell/);
+  assert.ok(account.includes('variant="account"'));
   assert.match(account, /aria-label="Lock app"/);
   assert.match(account, /Account & Profile/);
 });
@@ -55,4 +56,15 @@ test('Account Support & Socials does not duplicate the separate WhatsApp link', 
   assert.match(support, /hideWhatsappLink\?:boolean/);
   assert.match(support, /!hideWhatsappLink&&whatsappDigits/);
   assert.match(support, /hideWhatsappLink\?"inline":"hidden sm:inline"/);
+});
+
+test('Account exposes a persistent opt-in for promotional notifications without disabling transactional alerts', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const preferences = await readFile('src/components/NotificationPreferences.tsx', 'utf8');
+  assert.ok(app.includes("const NotificationPreferences = lazy"));
+  assert.ok(app.includes('<NotificationPreferences'));
+  assert.ok(preferences.includes("matmove_notification_preferences"));
+  assert.ok(preferences.includes("matmove_notification_preferences_update"));
+  assert.ok(preferences.includes('role="switch"'));
+  assert.ok(preferences.includes('Ride, wallet, payment, account and KYC notifications remain enabled'));
 });

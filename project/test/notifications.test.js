@@ -5,7 +5,7 @@ const key=n=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;
 test('In-app messages enforce sender permissions and customer privacy without changing money or KYC',async t=>{
  const db=new PGlite({postgresqlconf:['shared_buffers=16MB','max_connections=10','work_mem=1MB','maintenance_work_mem=8MB']});
  try{
- await db.exec(`create role anon;create role authenticated;create schema auth;
+ await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key);insert into auth.users values('${owner}'),('${staff}'),('${rider}'),('${driver}'),('${merchant}'),('${other}');
  create table profiles(id uuid primary key references auth.users(id),role text,kyc_status text);
@@ -15,16 +15,21 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  create table matmove_staff_access(id uuid primary key,is_owner boolean,is_active boolean,permissions jsonb,removed_at timestamptz);
  insert into matmove_staff_access values('${owner}',true,true,'[]',null),('${staff}',false,true,'["customers"]',null);
  grant usage on schema public,auth to anon,authenticated;`);
- await db.exec(await readFile('docs/PORTAL_HOME_SETUP.sql','utf8'));const sql=await readFile('docs/NOTIFICATIONS_SETUP.sql','utf8');await db.exec(sql);await db.exec(sql);
+ await db.exec(await readFile('docs/PORTAL_HOME_SETUP.sql','utf8'));const sql=await readFile('docs/NOTIFICATIONS_SETUP.sql','utf8');await db.exec(sql);await db.exec(sql);const preferenceSql=await readFile('supabase/migrations/20261207201038_matmove_notification_preferences_v1.sql','utf8');await db.exec(preferenceSql);
  const session=async(id,role='authenticated')=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec(`set role ${role}`);};
- const send=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1,$2,$3,$4,$5,$6) v',[key(n),audience,target,title,body,dest])).rows[0].v;
+ const send=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1::uuid,$2,$3,$4,$5,$6) v',[key(n),audience,target,title,body,dest])).rows[0].v;
+ const sendWithPreferences=async(n,audience='all',target=null,title='MatMove update',body='Please review your account.',dest='account')=>(await db.query('select matmove_admin_send_notification($1::uuid,$2,$3,$4,$5,$6) v /* notification-preferences-current-definition */',[key(n),audience,target,title,body,dest])).rows[0].v;
  const inbox=async(before=null)=>(await db.query('select matmove_notifications($1) v',[before])).rows[0].v;
  const mark=async(id,through=false)=>(await db.query('select matmove_notification_read($1,$2) v',[id,through])).rows[0].v;
+ const preferences=async()=>(await db.query('select matmove_notification_preferences() v')).rows[0].v;
+ const setPromotional=async(value)=>(await db.query('select matmove_notification_preferences_update($1) v',[value])).rows[0].v;
  await t.test('owner broadcasts to existing customers including skipped and rejected KYC, without staff or approval changes',async()=>{
   await session(owner);const receipt=await send(1);assert.equal(receipt.sender_id,owner);assert.equal(receipt.recipient_count,4);
   await session(rider);const page=await inbox();assert.equal(page.user_id,rider);assert.equal(page.unread_count,'1');assert.equal(page.items[0].body,'Please review your account.');assert.equal(page.items[0].sender_id,undefined);assert.equal(page.items[0].target_id,undefined);
   await db.exec('reset role');assert.equal((await db.query('select balance from wallets')).rows[0].balance,'42.50');assert.equal((await db.query('select kyc_status from profiles where id=$1',[rider])).rows[0].kyc_status,'pending');
  });
+
+
  await t.test('matching retries reuse the receipt; changed payload fails without a second send',async()=>{
   await session(owner);const a=await send(1),b=await send(1);assert.equal(a.id,b.id);await assert.rejects(()=>send(1,'all',null,'Changed'),/CONFLICT/);
   await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from matmove_notification_messages')).rows[0].n,1);
@@ -58,10 +63,46 @@ test('In-app messages enforce sender permissions and customer privacy without ch
  await t.test('invalid content, audience, destination or staff targets fail before sending',async()=>{
   await session(owner);await assert.rejects(()=>send(90,'all',driver),/INVALID/);await assert.rejects(()=>send(91,'user',owner),/existing customer/);await assert.rejects(()=>send(92,'all',null,' '),/INVALID/);await assert.rejects(()=>send(93,'all',null,'Title','x'.repeat(2001)),/INVALID/);await assert.rejects(()=>send(94,'all',null,'Title','Body','https://bad.example'),/INVALID/);
  });
- await t.test('new accounts do not inherit old broadcasts; reruns preserve messages and read state',async()=>{
+ await t.test('new accounts do not inherit old broadcasts; inbox history remains intact',async()=>{
   await db.exec('reset role');const fresh='77777777-7777-4777-8777-777777777777';await db.exec(`insert into auth.users values('${fresh}');insert into profiles values('${fresh}','rider','pending');`);await session(fresh);assert.equal((await inbox()).items.length,0);
-  await db.exec('reset role');await db.exec(sql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
+  await db.exec('reset role');await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
   await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;assert.equal(history.actor_id,owner);assert.equal(history.items.length,50);
  });
+ await t.test('promotional messages respect customer preferences while transactional destinations remain available',async()=>{
+  await session(rider);
+  assert.deepEqual(await preferences(),{user_id:rider,promotional_updates:true});
+  const optedOut=await setPromotional(false);assert.deepEqual(optedOut,{user_id:rider,promotional_updates:false,updated:true});
+  assert.equal((await preferences()).promotional_updates,false);
+  await db.exec('reset role');
+  const currentSend=(await db.query("select prosrc as definition from pg_proc where oid='public.matmove_admin_send_notification(uuid,text,uuid,text,text,text)'::regprocedure")).rows[0].definition;
+  assert.match(currentSend,/private\.matmove_notification_preferences/);
+  const savedPreference=(await db.query('select promotional_updates from private.matmove_notification_preferences where user_id=$1',[rider])).rows[0];
+  assert.equal(savedPreference.promotional_updates,false);
+  const eligibleCustomers=(await db.query("select count(*)::int n from public.profiles p where public.matmove_notification_customer(p.id)")).rows[0].n;
+  assert.equal(eligibleCustomers,6);
+  await session(owner);
+  assert.equal((await sendWithPreferences(8,'all',null,'MatMove community update','New events and games are available.','home' )).recipient_count,5);
+  assert.equal((await sendWithPreferences(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet' )).recipient_count,6);
+  await session(rider);assert.equal((await preferences()).promotional_updates,false);
+  assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
+  await session(driver);assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
+  assert.ok((await inbox()).items.some(item=>item.title==='Wallet service notice'));
+  await session(owner);
+  await assert.rejects(()=>sendWithPreferences(10,'user',rider,'Game promotion','Join the next event.','games'),/No eligible customers/);
+  await session(rider);assert.deepEqual(await setPromotional(true),{user_id:rider,promotional_updates:true,updated:true});
+  await session(owner);
+  assert.equal((await sendWithPreferences(11,'all',null,'Account service notice','Account notifications remain available.','account' )).recipient_count,6);
+ });
+
+ await t.test('rerunning notification setup preserves existing inbox history and customer preferences',async()=>{
+  await db.exec('reset role');await db.exec(sql);await db.exec(preferenceSql);
+  await session(rider);assert.equal((await preferences()).promotional_updates,true);
+  const page=await inbox();assert.equal(page.items.length,30);
+  assert.ok(page.items.some(item=>item.title==='Wallet service notice'));
+  assert.ok(page.items.some(item=>item.title==='Account service notice'));
+  await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;
+  assert.equal(history.actor_id,owner);assert.ok(history.items.length>0);
+ });
+
  }finally{await db.close();}
 });

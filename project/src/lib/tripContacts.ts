@@ -29,7 +29,7 @@ export async function attachTripContacts<T extends { id: string; rider?: any; dr
     for (let index = 0; index < ids.length; index += 100) chunks.push(ids.slice(index, index + 100));
     const batches = await Promise.all(chunks.map(async chunk => {
       try {
-        const { data, error } = await supabase.rpc('matmove_trip_contact_cards', { p_booking_ids: chunk });
+        const { data, error } = await supabase.rpc('matmove_trip_contact_cards_safe', { p_booking_ids: chunk });
         return error || !Array.isArray(data) ? [] : data.filter((item: any) => item && chunk.includes(item.bookingId));
       } catch {
         return [];

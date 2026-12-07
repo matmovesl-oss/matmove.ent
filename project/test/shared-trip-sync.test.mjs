@@ -20,7 +20,9 @@ test('Driver radar restores assigned rides on foreground and resolves rider cont
  assert.match(driver,/document\.addEventListener\('visibilitychange'/);
  assert.match(driver,/window\.addEventListener\('pageshow'/);
  assert.match(driver,/tel:/);
- assert.match(driver,/Number unavailable/);
+ assert.match(driver,/Contact protected/);
+ assert.ok(driver.includes('cashPayment:item.cashPayment || old?.cashPayment || null'));
+ assert.match(driver,/Customer details after acceptance/);
  assert.match(driver,/driver_id===profile\.id/);
 });
 
@@ -94,7 +96,10 @@ test('Trips is the only customer location for unfinished requests and reopens th
 test('Driver keeps assigned rides recoverable offline and monitors eligible unassigned requests across workspace sections',async()=>{
  const driver=await read('../src/pages/DriverDashboard.tsx');
  assert.match(driver,/if \(!profile\?\.id\) return;/);
- assert.match(driver,/item\.driver_id===profile\.id\|\|\(isOnline&&!item\.driver_id/);
+ assert.match(driver,/supabase\.rpc\('matmove_driver_dispatch_requests'\)/);
+ assert.match(driver,/item\.driver_id === profile\.id/);
+ assert.match(driver,/isOnline && !item\.driver_id/);
+ assert.doesNotMatch(driver.slice(driver.indexOf('const fetchInitialRequests'),driver.indexOf('const refreshOnResume')),/supabase\.from\('bookings'\)/);
  assert.match(driver,/const pendingDispatchRequests=activeRequests\.filter/);
  assert.match(driver,/requestAlertVisible=pendingDispatchRequests\.length>0/);
  assert.doesNotMatch(driver,/if \(activeSection !== 'home'\) \{ setRequestsLoading\(false\); setRequestsError\(''\); return; \}/);

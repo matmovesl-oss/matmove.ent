@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const read=path=>readFile(new URL(path,import.meta.url),'utf8');
+const map=await read('../src/components/ActiveTripMap.tsx');
+const css=await read('../src/index.css');
+
+test('active trip map renders a distinct driver car and passenger person marker',()=>{
+ assert.match(map,/makeTripMarker\(kind:'pickup'\|'destination'\|'driver'\|'customer'\)/);
+ assert.match(map,/Assigned driver vehicle/);
+ assert.match(map,/Passenger location/);
+ assert.match(map,/new mapbox\.Marker\(\{element:makeTripMarker\(name\)/);
+ assert.match(map,/mm-trip-marker-driver/);
+ assert.match(map,/mm-trip-marker-customer/);
+});
+
+test('customer ETA uses the latest fresh GPS and route duration for pickup and destination estimates',()=>{
+ assert.match(map,/trip\?\.locationState==='fresh'\?trip\.position:null/);
+ assert.match(map,/trip\.status==='accepted'\?trip\.pickup:trip\?\.destination/);
+ assert.match(map,/route\.duration/);
+ assert.match(map,/Driver arriving in about/);
+ assert.match(map,/Destination arrival in about/);
+ assert.match(map,/ETA \$\{etaClock\}/);
+ assert.match(map,/Waiting for the driver to share a fresh GPS location/);
+ assert.match(map,/Arrival times are estimates from the latest fresh GPS location/);
+});
+
+test('active trip markers and ETA respect dark theme and reduced motion',()=>{
+ assert.match(css,/\.mm-trip-marker-driver/);
+ assert.match(css,/\.mm-trip-marker-customer/);
+ assert.match(css,/:root\[data-matmove-theme="dark"\] \.mm-trip-eta/);
+ assert.match(css,/@media \(prefers-reduced-motion:reduce\)/);
+});

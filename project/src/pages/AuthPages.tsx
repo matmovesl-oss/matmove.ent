@@ -108,7 +108,7 @@ export function SignupPage() {
     try {
       prepareReferralSignup(referral,'email',email);
       const signedIn = await signUp(email, phone, password);
-      if (!signedIn) setNotice('Check your email to confirm your account, then return to sign in. Your dashboard opens after confirmation.');
+      if (!signedIn) setNotice('Open the confirmation link in the newest MatMove email. We will return you to MatMove automatically to choose your account type and finish setting up your profile. No second sign-in is needed.');
     } catch (err: any) {
       setError(err.message || 'An error occurred during sign up. Please try again.');
     } finally { setBusy(false); }
@@ -141,7 +141,7 @@ export function SignupPage() {
             <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
           </label>
           <label className="field"><span>Phone number</span>
-            <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000" /></div>
+            <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000 or +1 202 555 0100" /></div><span className="mt-1 block text-xs font-normal text-slate-500">Use your international mobile number with its country calling code. Spaces are optional.</span>
           </label>
           <label className="field"><span>Password</span>
             <div className="input-field">

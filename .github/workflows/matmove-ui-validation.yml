@@ -10,6 +10,7 @@ on:
       - main
       - redesign/customer-mobile-experience-20261113
       - feat/admin-homepage-promotions-ui-20261113
+      - feat/customer-liquid-glass-production-upgrade
     paths:
       - "project/**"
       - ".github/workflows/matmove-ui-validation.yml"

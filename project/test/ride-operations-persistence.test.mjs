@@ -64,7 +64,8 @@ test('Driver can resume the exact accepted ride from Trips into the live driver 
 });
 
 test('Driver and merchant request lists use valid booking/profile retrieval paths',()=>{
- assert.match(driverDashboard,/\.select\('\*'\)/);
+ assert.match(driverDashboard,/supabase\.rpc\('matmove_driver_dispatch_requests'\)/);
+ assert.doesNotMatch(driverDashboard,/supabase\.from\('bookings'\)/);
  assert.match(driverDashboard,/attachTripContacts\(visible\)/);
  assert.match(merchantDashboard,/profiles!app_orders_rider_id_fkey/);
  assert.doesNotMatch(driverDashboard,/profiles!rider_id/);

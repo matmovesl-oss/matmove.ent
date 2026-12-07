@@ -39,3 +39,11 @@ test('the callback keeps recovery actions separate from normal signup confirmati
   assert.ok(authPages.includes("event !== 'PASSWORD_RECOVERY'"));
   assert.ok(authPages.includes('navigate(destination, { replace: true })'));
 });
+
+
+test('signup confirmation explains the automatic callback and never asks for a second sign-in', () => {
+  assert.match(authPages, /Open the confirmation link in the newest MatMove email/);
+  assert.match(authPages, /return you to MatMove automatically/);
+  assert.match(authPages, /No second sign-in is needed/);
+  assert.doesNotMatch(authPages, /then return to sign in/);
+});
