@@ -95,6 +95,7 @@ $function$;
 
 create or replace function public.matmove_emergency_customer_open(
   p_request_key uuid,
+  p_customer_role text,
   p_category text,
   p_description text,
   p_booking_id uuid default null,
@@ -113,7 +114,7 @@ declare
   incident public.matmove_emergency_incidents%rowtype;
   message public.matmove_emergency_messages%rowtype;
 begin
-  if p_request_key is null or p_category not in ('personal_safety','medical','accident','harassment','other')
+  if p_request_key is null or p_customer_role not in ('rider','driver','merchant') or p_category not in ('personal_safety','medical','accident','harassment','other')
     or clean_description is null or length(clean_description) not between 1 and 2000
     or ((p_latitude is null) <> (p_longitude is null))
     or (p_latitude is not null and (p_latitude not between -90 and 90 or p_longitude not between -180 and 180)) then
@@ -121,8 +122,10 @@ begin
   end if;
 
   select p.role::text into v_role from public.profiles p where p.id=actor;
-  if v_role not in ('rider','driver','merchant') then
-    raise exception 'ACCESS: An active MatMove customer role is required.';
+  if v_role not in ('rider','driver','merchant') or not (
+    v_role=p_customer_role or exists(select 1 from public.user_roles r where r.profile_id=actor and r.role::text=p_customer_role)
+  ) then
+    raise exception 'ACCESS: This customer role is not linked to the account.';
   end if;
 
   if p_booking_id is not null and not exists(
@@ -135,7 +138,7 @@ begin
   select * into incident from public.matmove_emergency_incidents
     where customer_id=actor and request_key=p_request_key;
   if found then
-    if incident.category is distinct from p_category or incident.description is distinct from clean_description
+    if incident.customer_role is distinct from p_customer_role or incident.category is distinct from p_category or incident.description is distinct from clean_description
       or incident.booking_id is distinct from p_booking_id or incident.latitude is distinct from p_latitude
       or incident.longitude is distinct from p_longitude then
       raise exception 'CONFLICT: This incident request key belongs to different information.';
@@ -151,7 +154,7 @@ begin
   insert into public.matmove_emergency_incidents(
     customer_id,customer_role,booking_id,request_key,category,description,latitude,longitude,priority
   ) values(
-    actor,v_role,p_booking_id,p_request_key,p_category,clean_description,p_latitude,p_longitude,
+    actor,p_customer_role,p_booking_id,p_request_key,p_category,clean_description,p_latitude,p_longitude,
     case when p_category in ('medical','accident','personal_safety','harassment') then 'critical' else 'high' end
   ) returning * into incident;
 
@@ -359,7 +362,7 @@ $function$;
 
 revoke all on function public.matmove_emergency_customer_actor() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_actor() from public,anon,authenticated;
-revoke all on function public.matmove_emergency_customer_open(uuid,text,text,uuid,double precision,double precision) from public,anon,authenticated;
+revoke all on function public.matmove_emergency_customer_open(uuid,text,text,text,uuid,double precision,double precision) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_list() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_messages(uuid) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_message(uuid,uuid,text) from public,anon,authenticated;
