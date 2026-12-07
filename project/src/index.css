@@ -3544,3 +3544,47 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   background:linear-gradient(145deg,#203a49,#1b2d3b);
 }
 @media (prefers-reduced-motion:reduce) {.mm-vehicle-art img {transition:none !important;}.mm-vehicle-art.is-animated:hover img,.mm-vehicle-art.is-animated:active img {transform:none !important;}}
+
+/* Safety and Emergency stays readable in either customer appearance. */
+:root[data-matmove-theme="dark"] .mm-safety-emergency {color:#edf5fa;}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-white {
+  color:#edf5fa !important;background:#172633 !important;box-shadow:0 14px 34px rgba(0,0,0,.24) !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-slate-50,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-slate-100 {
+  background:#203342 !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-rose-50 {
+  color:#ffe9ee !important;background:#412531 !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-rose-100 {
+  color:#ffe9ee !important;background:#5b2a3b !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-emerald-50 {
+  color:#dbfff0 !important;background:#183b36 !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-emerald-100 {
+  color:#dbfff0 !important;background:#205345 !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .bg-sky-50 {
+  color:#e3f3ff !important;background:#19364e !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-900,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-800,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-700 {
+  color:#edf5fa !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-600,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-500,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-slate-400 {
+  color:#aec1cd !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency textarea,
+:root[data-matmove-theme="dark"] .mm-safety-emergency select {
+  color:#edf5fa !important;background:#203342 !important;border-color:rgba(215,235,245,.12) !important;
+}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-rose-950 {color:#fff1f4 !important;}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-rose-900,
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-rose-800 {color:#ffc4d1 !important;}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-emerald-800 {color:#c5f7df !important;}
+:root[data-matmove-theme="dark"] .mm-safety-emergency .text-blue-800 {color:#cde8ff !important;}
