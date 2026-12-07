@@ -74,7 +74,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   const optedOut=await setPromotional(false);assert.deepEqual(optedOut,{user_id:rider,promotional_updates:false,updated:true});
   assert.equal((await preferences()).promotional_updates,false);
   await db.exec('reset role');
-  const currentSend=(await db.query("select pg_get_functiondef('public.matmove_admin_send_notification(uuid,text,uuid,text,text,text)'::regprocedure) definition")).rows[0].definition;
+  const currentSend=(await db.query("select prosrc as definition from pg_proc where oid='public.matmove_admin_send_notification(uuid,text,uuid,text,text,text)'::regprocedure")).rows[0].definition;
   assert.match(currentSend,/private\.matmove_notification_preferences/);
   const savedPreference=(await db.query('select promotional_updates from private.matmove_notification_preferences where user_id=$1',[rider])).rows[0];
   assert.equal(savedPreference.promotional_updates,false);
