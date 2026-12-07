@@ -3408,3 +3408,43 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion: reduce) {
   .mm-onboarding-shell .ob-page.animate-in { animation:none !important; }
 }
+
+
+/* Guided onboarding motion and confirmed KYC success feedback in both themes. */
+.mm-onboarding-shell .ob-page.animate-in {
+  animation:mm-onboarding-morph 460ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mm-onboarding-shell .ob-actions [role="status"] {
+  animation:mm-onboarding-status-in 360ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mm-kyc-success-check {
+  transform-origin:50% 50%;
+  animation:mm-kyc-check-pop 620ms cubic-bezier(.16,1.35,.36,1) both;
+  box-shadow:0 12px 32px rgba(38,168,74,.16),0 0 0 8px rgba(50,168,74,.08);
+}
+.mm-kyc-success-check svg path {
+  stroke-dasharray:32;
+  stroke-dashoffset:32;
+  animation:mm-kyc-check-stroke 480ms cubic-bezier(.5,0,.2,1) 170ms forwards;
+}
+@keyframes mm-onboarding-status-in {
+  from {opacity:0;transform:translate3d(10px,0,0);filter:blur(3px);}
+  to {opacity:1;transform:translate3d(0,0,0);filter:blur(0);}
+}
+@keyframes mm-kyc-check-pop {
+  0% {opacity:0;transform:scale(.55) rotate(-12deg);}
+  68% {opacity:1;transform:scale(1.09) rotate(2deg);}
+  100% {opacity:1;transform:scale(1) rotate(0);}
+}
+@keyframes mm-kyc-check-stroke {
+  to {stroke-dashoffset:0;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-onboarding-shell .ob-page.animate-in,
+  .mm-onboarding-shell .ob-actions [role="status"],
+  .mm-kyc-success-check,
+  .mm-kyc-success-check svg path {
+    animation:none !important;
+    stroke-dashoffset:0 !important;
+  }
+}
