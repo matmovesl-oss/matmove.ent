@@ -56,11 +56,16 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
       grant select, update on public.bookings to authenticated;
     `);
 
-    const migration = await readFile(
+    const rpcMigration = await readFile(
       new URL('../supabase/migrations/20261207203000_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url),
       'utf8'
     );
-    await db.exec(migration);
+    const lockdownMigration = await readFile(
+      new URL('../supabase/migrations/20261207204000_matmove_driver_dispatch_rls_lockdown_v1.sql', import.meta.url),
+      'utf8'
+    );
+    await db.exec(rpcMigration);
+    await db.exec(lockdownMigration);
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [driver]);
     await db.exec('set role authenticated');
 
