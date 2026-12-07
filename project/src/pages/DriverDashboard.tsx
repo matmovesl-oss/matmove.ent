@@ -655,7 +655,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                       </span>
                       <div>
                         <span className="text-2xl font-bold text-slate-900 block text-right">{Number.isFinite(Number(r.fare_amount))&&Number(r.fare_amount)>0?`SLE ${Number(r.fare_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`:'Fare awaiting confirmation'}</span>
-                        {Number.isFinite(Number(r.fare_amount))&&Number(r.fare_amount)>0&&<span className="text-[10px] font-bold text-emerald-600 block text-right bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 mt-1">{r.payment_method === 'cash' ? 'Physical cash due: ' : 'Digital · escrow-backed driver share: '}SLE {(r.fare_amount * 0.85).toFixed(2)}</span>}
+                        {Number.isFinite(Number(r.fare_amount))&&Number(r.fare_amount)>0&&<span className="text-[10px] font-bold text-emerald-600 block text-right bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 mt-1">{r.payment_method === 'cash' ? 'Physical cash due: ' : r.payment_method ? 'Digital · escrow-backed driver share: ' : 'Estimated driver share: '}SLE {(r.fare_amount * 0.85).toFixed(2)}</span>}
                       </div>
                     </div>
 
@@ -683,8 +683,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                         </button>
                         {fareBlockReason(r) && <p role="status" className="text-xs text-amber-900">{fareBlockReason(r)}</p>}
                         {vehicleBlockReason(r) && <p role="status" className="text-xs text-amber-900">{vehicleBlockReason(r)}</p>}
-                        {!r.driver_id && r.payment_method !== 'cash' && ['ride', 'delivery'].includes(r.service_type) && <button type="button" disabled={!!acceptingId || !canTransact || !Number.isFinite(Number(r.fare_amount)) || Number(r.fare_amount)<=0} onClick={() => setNegotiatingId(previous => previous === r.id ? null : r.id)} className="min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50">{negotiatingId === r.id ? 'Hide fare offers' : 'Negotiate fare'}</button>}
-                        {!r.driver_id && r.payment_method !== 'cash' && negotiatingId === r.id && <FareNegotiation key={`${profile.id}:${r.id}`} userId={profile.id} bookingId={r.id} role="driver" vehicleType={profile.vehicle_type || ''} onFareChange={applyDriverFare} />}
+                        {!r.driver_id && r.fare_negotiation_allowed === true && ['ride', 'delivery'].includes(r.service_type) && <button type="button" disabled={!!acceptingId || !canTransact || !Number.isFinite(Number(r.fare_amount)) || Number(r.fare_amount)<=0} onClick={() => setNegotiatingId(previous => previous === r.id ? null : r.id)} className="min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50">{negotiatingId === r.id ? 'Hide fare offers' : 'Negotiate fare'}</button>}
+                        {!r.driver_id && r.fare_negotiation_allowed === true && negotiatingId === r.id && <FareNegotiation key={`${profile.id}:${r.id}`} userId={profile.id} bookingId={r.id} role="driver" vehicleType={profile.vehicle_type || ''} onFareChange={applyDriverFare} />}
                       </>
                     )}
 
