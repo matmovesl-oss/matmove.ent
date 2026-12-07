@@ -183,3 +183,24 @@ test('KYC confirmation is animated only on the submitted or approved success scr
   assert.match(styles, /mm-kyc-check-draw/);
   assert.match(styles, /mm-kyc-dither-burst/);
 });
+
+
+test('customer Safety & Emergency creates incidents through the protected incident service', async () => {
+  const screen = await readFile(new URL('../src/components/SafetyEmergency.tsx', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261207153000_matmove_safety_emergency_v1.sql', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /activePanel === 'safety'/);
+  assert.match(app, /import\('\@\/components\/SafetyEmergency'\)/);
+  assert.match(screen, /matmove_emergency_customer_open/);
+  assert.match(screen, /p_customer_role:role/);
+  assert.match(screen, /p_booking_id:activeBooking\?\.id/);
+  assert.match(screen, /navigator\.geolocation\.getCurrentPosition/);
+  assert.match(screen, /tel:\+23290330362/);
+  assert.match(screen, /MatMove support is not a police, ambulance or emergency-response service/);
+  assert.match(migration, /matmove_emergency_admin_actor/);
+  assert.match(migration, /matmove_admin_can\('support'\)/);
+  assert.match(migration, /customer_id=\(select auth\.uid\(\)\)/);
+  assert.match(migration, /matmove_emergency_admin_update/);
+  assert.match(migration, /matmove_emergency_admin_reply/);
+  assert.match(migration, /assigned_to uuid references auth\.users/);
+});
