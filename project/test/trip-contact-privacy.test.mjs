@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/migrations/20261207183000_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261207201048_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
 const helper = readFileSync(new URL('../src/lib/tripContacts.ts', import.meta.url), 'utf8');
 const dashboard = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
 
