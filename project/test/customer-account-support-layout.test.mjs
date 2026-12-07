@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('customer header places notifications beside Quick guide on Home and Account only', async () => {
+test('customer header keeps notifications on Home and exposes a dedicated Account inbox', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('const accountHeader=');
   const end = app.indexOf('</header>', start);
@@ -11,17 +11,18 @@ test('customer header places notifications beside Quick guide on Home and Accoun
   assert.doesNotMatch(header, /<CustomerSupport/);
   assert.match(header, /Quick guide/);
   assert.match(header, /<NotificationBell/);
-  assert.match(header, /activeSection==='home'\\|\\|activeSection==='account'/);
+  assert.match(header, /activeSection==='home'&&\\(/);
+  assert.doesNotMatch(header, /activeSection==='account'/);
   assert.match(header, /<MatMoveHelp/);
 });
 
-test('Account does not duplicate the header notification bell', async () => {
+test('Account exposes its dedicated notification inbox row without a header duplicate', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function AccountSection(');
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
-  assert.doesNotMatch(account, /<NotificationBell/);
+  assert.match(account, /<NotificationBell[^>]*variant="account"/);
   assert.match(account, /aria-label="Lock app"/);
   assert.match(account, /Account & Profile/);
 });
