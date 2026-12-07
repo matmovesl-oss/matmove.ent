@@ -91,10 +91,11 @@ test('header integration places one notification bell beside Quick guide on Home
  assert.match(app,/customerHelpSection\(destination,role\)/);
  const accountStart=app.indexOf('function AccountSection('),accountEnd=app.indexOf('function PortalNavigation',accountStart);
  const account=app.slice(accountStart,accountEnd);
- assert.doesNotMatch(account,/<NotificationBell/);
+ assert.match(account,/<NotificationBell[^>]*variant="account"/);
  const headerStart=app.indexOf('const accountHeader='),headerEnd=app.indexOf('</header>',headerStart);
  const header=app.slice(headerStart,headerEnd);
  assert.match(header,/<NotificationBell/);
+ assert.doesNotMatch(header,/activeSection==='account'/);
  assert.match(header,/activeSection==='home'\|\|activeSection==='account'/);
  assert.match(app,/<CustomerPasscode key=\{session.user.id\}/);
  assert.match(app,/<PortalContent onPrivacyLock=\{lock\}/);
