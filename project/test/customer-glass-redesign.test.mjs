@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
 const premium = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
 const wallet = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+const documentUpload = await readFile(new URL('../src/components/DocumentUpload.tsx', import.meta.url), 'utf8');
 const home = await readFile(new URL('../src/components/CustomerHome.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const merchant = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
@@ -129,4 +130,14 @@ test('public landing map explicitly disables zoom and refits at the country boun
   assert.ok(map.includes('if (showZoomControls) created.addControl'));
   assert.ok(map.includes('{showZoomControls && <div'));
   assert.ok(map.includes('created.fitBounds([[-13.42, 6.95], [-10.18, 10.02]]'));
+});
+
+
+test('KYC capture opens the device camera for every document and keeps file upload as fallback', () => {
+  assert.ok(documentUpload.includes("capture={type==='selfie'?'user':'environment'}"));
+  assert.ok(documentUpload.includes("type==='selfie'?'Take selfie':'Take photo'"));
+  assert.ok(documentUpload.includes("type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'"));
+  assert.ok(documentUpload.includes('cameraInput.current?.click()'));
+  assert.ok(documentUpload.includes('fileInput.current?.click()'));
+  assert.ok(documentUpload.includes('uploadKycFile(file,userId,type)'));
 });
