@@ -108,7 +108,7 @@ export function SignupPage() {
     try {
       prepareReferralSignup(referral,'email',email);
       const signedIn = await signUp(email, phone, password);
-      if (!signedIn) setNotice('Check your email to confirm your account, then return to sign in. Your dashboard opens after confirmation.');
+      if (!signedIn) setNotice('Open the confirmation link in the newest MatMove email. We will return you to MatMove automatically to choose your account type and finish setting up your profile. No second sign-in is needed.');
     } catch (err: any) {
       setError(err.message || 'An error occurred during sign up. Please try again.');
     } finally { setBusy(false); }
