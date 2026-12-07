@@ -317,3 +317,44 @@ html[data-matmove-theme="dark"] .mm-geospatial-landing .mm-join-actions .mm-shop
   .mm-kyc-success-mark, .mm-kyc-success-mark::before, .mm-kyc-success-mark svg { animation:none !important; }
   .mm-kyc-success-mark svg { stroke-dasharray:none; stroke-dashoffset:0; }
 }
+
+
+/* Ride booking sheet: a borderless, three-snap glass surface that stays above the dock. */
+.portal-shell .mm-ride-sheet {
+  border:0 !important;
+  background:rgba(255,255,255,.9) !important;
+  color:var(--mm-app-text);
+  box-shadow:0 -18px 56px rgba(12,45,56,.18) !important;
+  backdrop-filter:blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(165%) !important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.portal-shell .mm-ride-sheet::before {
+  content:""; position:sticky; top:0; display:block; height:1px; margin:-1px 0 0;
+  background:linear-gradient(90deg,transparent,rgba(16,155,113,.22),rgba(43,145,208,.18),transparent);
+  pointer-events:none;
+}
+.mm-trip-map-marker { position:relative; display:grid; place-items:center; width:54px; height:54px; border-radius:50%; border:0; background:rgba(255,255,255,.94); box-shadow:0 10px 28px rgba(10,34,48,.25); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.mm-trip-map-marker-driver { width:62px; height:48px; border-radius:17px; }
+.mm-trip-map-marker-driver img { display:block; width:58px; height:42px; object-fit:contain; }
+.mm-trip-map-marker-customer svg { display:block; width:27px; height:31px; }
+.mm-trip-eta { padding:1rem 1.1rem; border-radius:1.15rem; color:#163b50; background:linear-gradient(120deg,rgba(228,248,239,.94),rgba(231,244,255,.94)); box-shadow:0 12px 30px rgba(19,65,77,.08); }
+.mm-trip-eta>div { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+.mm-trip-eta span { font-size:.72rem; font-weight:800; }
+.mm-trip-eta strong { color:#087b5c; font-size:1.2rem; font-weight:900; font-variant-numeric:tabular-nums; }
+.mm-trip-eta p { margin-top:.25rem; font-size:.78rem; font-weight:700; }
+.mm-trip-eta small { display:block; margin-top:.35rem; color:#607887; font-size:.65rem; }
+html[data-matmove-theme="dark"] .portal-shell .mm-ride-sheet {
+  background:rgba(17,34,46,.9) !important; color:#eff6fa;
+  box-shadow:0 -18px 56px rgba(0,0,0,.38) !important;
+}
+html[data-matmove-theme="dark"] .mm-trip-eta {
+  color:#eff6fa; background:linear-gradient(120deg,rgba(21,62,52,.96),rgba(20,48,67,.96));
+  box-shadow:0 12px 30px rgba(0,0,0,.22);
+}
+html[data-matmove-theme="dark"] .mm-trip-eta strong { color:#72e4b8; }
+html[data-matmove-theme="dark"] .mm-trip-eta small { color:#b1c6d0; }
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-ride-sheet { scroll-behavior:auto; }
+}
