@@ -71,6 +71,7 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     assert.ok(assigned);
     assert.equal(requests.some(row => row.id === otherBooking), false);
     assert.equal(open.payment_method, null);
+    assert.equal(open.fare_negotiation_allowed, true);
     assert.equal(open.passenger_name, undefined);
     assert.equal(open.rider_id, undefined);
     assert.equal(open.matmove_excluded_driver_ids, undefined);
