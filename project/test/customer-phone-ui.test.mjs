@@ -16,7 +16,7 @@ test('customer role selection validates international phone numbers before accou
 
 test('customer phone error messages are translated from backend codes into clear actions',async()=>{
  const src=await readFile('src/pages/OnboardingPages.tsx','utf8');
- assert.match(src,/Enter a valid Sierra Leone mobile number, for example \+232 76 000 000/);
+ assert.match(src,/Enter a valid international mobile number with its country code/);
  assert.match(src,/This phone number is already linked to another MatMove account/);
  assert.match(src,/message\.replace\(\/\^\(INVALID\|FORBIDDEN\|CONFLICT\|LOCKED\)/);
 });
