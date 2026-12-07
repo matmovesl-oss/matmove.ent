@@ -103,5 +103,9 @@ begin
 end;
 $function$;
 
+-- The legacy RPC returns contact and settlement details for open dispatch rows.
+-- Remove client execution so callers cannot bypass the safe replacement.
+revoke all on function public.matmove_trip_contact_cards(uuid[]) from public, anon, authenticated;
+
 revoke all on function public.matmove_trip_contact_cards_safe(uuid[]) from public, anon;
 grant execute on function public.matmove_trip_contact_cards_safe(uuid[]) to authenticated;
