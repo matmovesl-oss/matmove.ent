@@ -5,7 +5,7 @@ const key=n=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;
 test('In-app messages enforce sender permissions and customer privacy without changing money or KYC',async t=>{
  const db=new PGlite({postgresqlconf:['shared_buffers=16MB','max_connections=10','work_mem=1MB','maintenance_work_mem=8MB']});
  try{
- await db.exec(`create role anon;create role authenticated;create schema auth;
+ await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table auth.users(id uuid primary key);insert into auth.users values('${owner}'),('${staff}'),('${rider}'),('${driver}'),('${merchant}'),('${other}');
  create table profiles(id uuid primary key references auth.users(id),role text,kyc_status text);
@@ -26,23 +26,6 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await db.exec('reset role');assert.equal((await db.query('select balance from wallets')).rows[0].balance,'42.50');assert.equal((await db.query('select kyc_status from profiles where id=$1',[rider])).rows[0].kyc_status,'pending');
  });
 
- await t.test('promotional messages are opt-in while ride, wallet, account and safety destinations remain transactional',async()=>{
-  await session(rider);
-  assert.deepEqual(preferences(),{user_id:rider,promotional_updates:false});
-  const optedIn=await setPromotional(true);assert.deepEqual(optedIn,{user_id:rider,promotional_updates:true,updated:true});
-  await session(owner);
-  assert.equal((await send(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,1);
-  assert.equal((await send(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,4);
-  await session(rider);assert.equal(preferences().promotional_updates,true);
-  assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
-  await session(driver);assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
-  assert.ok((await inbox()).items.some(item=>item.title==='Wallet service notice'));
-  await session(owner);
-  await assert.rejects(()=>send(10,'user',driver,'Game promotion','Join the next event.','games'),/No eligible customers/);
-  await session(rider);assert.deepEqual(await setPromotional(false),{user_id:rider,promotional_updates:false,updated:true});
-  await session(owner);
-  assert.equal((await send(11,'all',null,'Safety service notice','Safety support remains available.','account')).recipient_count,4);
- });
 \n await t.test('matching retries reuse the receipt; changed payload fails without a second send',async()=>{
   await session(owner);const a=await send(1),b=await send(1);assert.equal(a.id,b.id);await assert.rejects(()=>send(1,'all',null,'Changed'),/CONFLICT/);
   await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from matmove_notification_messages')).rows[0].n,1);
@@ -81,5 +64,22 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await db.exec('reset role');await db.exec(sql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
   await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;assert.equal(history.actor_id,owner);assert.equal(history.items.length,50);
  });
- }finally{await db.close();}
+ await t.test('promotional messages are opt-in while ride, wallet, account and safety destinations remain transactional',async()=>{
+  await session(rider);
+  assert.deepEqual(preferences(),{user_id:rider,promotional_updates:false});
+  const optedIn=await setPromotional(true);assert.deepEqual(optedIn,{user_id:rider,promotional_updates:true,updated:true});
+  await session(owner);
+  assert.equal((await send(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,1);
+  assert.equal((await send(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,4);
+  await session(rider);assert.equal(preferences().promotional_updates,true);
+  assert.ok((await inbox()).items.some(item=>item.title==='MatMove community update'));
+  await session(driver);assert.ok(!(await inbox()).items.some(item=>item.title==='MatMove community update'));
+  assert.ok((await inbox()).items.some(item=>item.title==='Wallet service notice'));
+  await session(owner);
+  await assert.rejects(()=>send(10,'user',driver,'Game promotion','Join the next event.','games'),/No eligible customers/);
+  await session(rider);assert.deepEqual(await setPromotional(false),{user_id:rider,promotional_updates:false,updated:true});
+  await session(owner);
+  assert.equal((await send(11,'all',null,'Safety service notice','Safety support remains available.','account')).recipient_count,4);
+ });
+\n }finally{await db.close();}
 });
