@@ -382,3 +382,14 @@ html[data-matmove-theme="dark"] .mm-vehicle-choice.is-selected {
   background:linear-gradient(135deg,rgba(20,73,58,.96),rgba(22,53,74,.96)) !important;
   box-shadow:0 15px 32px rgba(0,0,0,.32),0 0 0 2px rgba(87,216,170,.35);
 }
+
+
+.mm-profile-photo-setup {
+  border:0 !important; border-radius:1.5rem !important;
+  background:var(--mm-app-surface) !important; color:var(--mm-app-text);
+  box-shadow:var(--mm-app-shadow) !important; backdrop-filter:var(--mm-app-glass);
+  -webkit-backdrop-filter:var(--mm-app-glass);
+}
+.mm-profile-photo-setup h2 { color:var(--mm-app-text) !important; }
+.mm-profile-photo-setup p { color:var(--mm-app-muted); }
+.mm-profile-photo-setup label { border:0 !important; border-radius:1rem; background:rgba(16,155,113,.11); color:var(--mm-app-text); }
