@@ -44,6 +44,23 @@ test('Admin notification and sensitive governance RPCs reject expired sessions',
     await db.exec(await readFile(new URL('../supabase/migrations/20261207195000_matmove_notification_admin_session_guard_v1.sql', import.meta.url), 'utf8'));
     await db.exec(await readFile(new URL('../supabase/migrations/20261207200000_matmove_admin_sensitive_rpc_session_guard_v1.sql', import.meta.url), 'utf8'));
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", ['40000000-0000-4000-8000-000000000001']);
+    for (const signature of [
+      'public.matmove_admin_audit_feed(integer)',
+      'public.matmove_admin_bulk_update_role(uuid[],text)',
+      'public.matmove_admin_restore_customer_role(uuid)',
+      'public.matmove_admin_set_staff_role(uuid)'
+    ]) {
+      const anon = await db.query(
+        'select has_function_privilege($1,$2,\'EXECUTE\') as allowed',
+        ['anon', signature]
+      );
+      assert.equal(anon.rows[0].allowed, false);
+      const authenticated = await db.query(
+        'select has_function_privilege($1,$2,\'EXECUTE\') as allowed',
+        ['authenticated', signature]
+      );
+      assert.equal(authenticated.rows[0].allowed, true);
+    }
     const notificationAnon = await db.query(
       "select has_function_privilege('anon','public.matmove_notification_sender()','EXECUTE') as allowed"
     );
