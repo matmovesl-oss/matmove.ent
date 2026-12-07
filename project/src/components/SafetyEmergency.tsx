@@ -98,13 +98,13 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
   const key=requestKey.current||uuid();requestKey.current=key;
   try{
    const {data,error}=await supabase.rpc('matmove_emergency_customer_open',{
-    p_request_key:key,p_category:category,p_description:description.trim(),
+    p_request_key:key,p_customer_role:role,p_category:category,p_description:description.trim(),
     p_booking_id:activeBooking?.id||null,p_latitude:location?.latitude??null,p_longitude:location?.longitude??null
    });
    if(error)throw error;
    if(data?.user_id!==userId||!validUuid(data?.incident?.id)||typeof data?.incident?.incident_number!=='string')throw new Error('MatMove did not confirm the emergency report. Retry the same report.');
    const id=data.incident.id;
-   requestKey.current=null;setDescription('');setLocation(null);setLocationState('idle');setShowForm(false);setSelected(id);setNotice('Your safety report has been sent to MatMove. Keep this screen open for replies.');setListVersion(v=>v+1);
+   requestKey.current=null;setDescription('');setLocation(null);setLocationState('idle');setShowForm(false);setSelected(id);selectedRef.current=id;setNotice('Your safety report has been sent to MatMove. Keep this screen open for replies.');setListVersion(v=>v+1);await loadMessages(id);
   }catch(e){setError(e instanceof Error?e.message:'The safety report could not be sent. You can retry.');}
   finally{setBusy(false);}
  };
