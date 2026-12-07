@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+const premium = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
 const wallet = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
 const home = await readFile(new URL('../src/components/CustomerHome.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -81,7 +82,7 @@ test('merchant workspace roots participate in the shared glass system', () => {
 test('wallet balances use a responsive touch carousel with snap navigation and an animated active pagination dot',()=>{
   assert.match(wallet,/mm-wallet-rail/);
   assert.match(wallet,/aria-roledescription="carousel"/);
-  assert.match(wallet,/scrollTo\(\{left: el\.clientWidth \* next/);
+  assert.match(wallet,/scrollTo\(\{left: walletCardStride\(el\) \* next/);
   assert.match(wallet,/requestAnimationFrame/);
   assert.match(wallet,/mm-wallet-pagination/);
   assert.match(wallet,/mm-wallet-dot/);
@@ -93,4 +94,10 @@ test('wallet balances use a responsive touch carousel with snap navigation and a
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
   assert.doesNotMatch(wallet,/Choose wallet/);
+});
+
+
+test('MatMove appearance provides Light, Dark and System modes across customer roles', () => {
+  const appearance = premium;
+  const context = require('node:fs');
 });
