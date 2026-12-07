@@ -105,6 +105,7 @@ const InviteEarn = lazy(() => import('@/components/InviteEarn'));
 const MatMoveHelp = lazy(() => import('@/components/MatMoveHelp'));
 const SupportMediaPage = lazy(() => import('@/components/SupportMediaPage'));
 const NotificationBell = lazy(() => import('@/components/NotificationBell'));
+const SafetyEmergency = lazy(() => import('@/components/SafetyEmergency'));
 const ReceivePayLinkPage = lazy(() => import('@/pages/ReceivePayLinkPage'));
 const ReceivePaymentCompletePage = lazy(() => import('@/pages/ReceivePayLinkPage').then(m => ({default: m.ReceivePaymentCompletePage})));
 const CustomerHome = lazy(() => import('@/components/CustomerHome'));
@@ -1490,6 +1491,10 @@ function AccountSection({
     );
   }
 
+  if (activePanel === 'safety') {
+    return <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Opening Safety & Emergency…</div>}><SafetyEmergency userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/></Suspense>;
+  }
+
   if (activePanel === 'appearance') {
     const options: {id: CustomerAppearanceMode; title: string; description: string; Icon: typeof Sun}[] = [
       {id:'light',title:'Light',description:'Bright, clean MatMove surfaces',Icon:Sun},
@@ -1545,6 +1550,9 @@ function AccountSection({
 
       <PasskeySecurity key={profile.id} userId={profile.id}/>
 
+      <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove, chat with Support or report an incident</small></span><ArrowRight size={18}/></button>
+      </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm">
         <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
           <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNavigate} variant="account"/>
