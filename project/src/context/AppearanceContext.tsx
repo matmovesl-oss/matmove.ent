@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type AppearanceMode = 'light' | 'dark' | 'system';
@@ -36,6 +37,22 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     } catch {
       // The selected appearance still applies for this session when storage is unavailable.
     }
+    void supabase.auth.getSession().then(async ({data,error}) => {
+      if (error || !data.session) return;
+      const saved = data.session.user.user_metadata?.matmove_appearance;
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        updateMode(saved);
+        try { window.localStorage.setItem(STORAGE_KEY, saved); } catch { /* Account preference still applies in memory. */ }
+      }
+    }).catch(() => { /* Keep the locally saved appearance if account sync is unavailable. */ });
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const saved = session?.user.user_metadata?.matmove_appearance;
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        updateMode(saved);
+        try { window.localStorage.setItem(STORAGE_KEY, saved); } catch { /* Keep the session preference in memory. */ }
+      }
+    });
+    return () => authListener.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
