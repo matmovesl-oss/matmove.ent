@@ -107,6 +107,26 @@ test('trip contact RPC isolates accounts and hides open-dispatch contacts and pa
     assert.equal(openCard.driver, null);
     assert.equal(openCard.payment, null);
 
+    const legacyPrivilege = await db.query(
+      `select has_function_privilege('authenticated','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
+    );
+    assert.equal(legacyPrivilege.rows[0].allowed, true);
+    const legacyOpenForDriver = await db.query(
+      'select public.matmove_trip_contact_cards($1::uuid[]) as result',
+      [[openBooking]]
+    );
+    assert.equal(legacyOpenForDriver.rows[0].result[0].rider, null);
+    assert.equal(legacyOpenForDriver.rows[0].result[0].driver, null);
+    assert.equal(legacyOpenForDriver.rows[0].result[0].payment, null);
+    const anonymousLegacyPrivilege = await db.query(
+      `select has_function_privilege('anon','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
+    );
+    assert.equal(anonymousLegacyPrivilege.rows[0].allowed, false);
+    const anonymousPrivilege = await db.query(
+      `select has_function_privilege('anon','public.matmove_trip_contact_cards_safe(uuid[])','EXECUTE') as allowed`
+    );
+    assert.equal(anonymousPrivilege.rows[0].allowed, false);
+
     const assignedForDriver = await db.query(
       'select public.matmove_trip_contact_cards_safe($1::uuid[]) as result',
       [[assignedBooking]]
@@ -137,28 +157,7 @@ test('trip contact RPC isolates accounts and hides open-dispatch contacts and pa
     assert.equal(ownOpenForRider.rows[0].result[0].rider.full_name, 'Rider B');
     assert.equal(ownOpenForRider.rows[0].result[0].payment.status, 'fee_reserved');
 
-    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [driverA]);
-    const switchedIdentity = await db.query('select auth.uid() as uid');
-    assert.equal(switchedIdentity.rows[0].uid, driverA);
-    const legacyPrivilege = await db.query(
-      `select has_function_privilege('authenticated','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
-    );
-    assert.equal(legacyPrivilege.rows[0].allowed, true);
-    const legacyOpenForDriver = await db.query(
-      'select public.matmove_trip_contact_cards($1::uuid[]) as result',
-      [[openBooking]]
-    );
-    assert.equal(legacyOpenForDriver.rows[0].result[0].rider, null);
-    assert.equal(legacyOpenForDriver.rows[0].result[0].driver, null);
-    assert.equal(legacyOpenForDriver.rows[0].result[0].payment, null);
-    const anonymousLegacyPrivilege = await db.query(
-      `select has_function_privilege('anon','public.matmove_trip_contact_cards(uuid[])','EXECUTE') as allowed`
-    );
-    assert.equal(anonymousLegacyPrivilege.rows[0].allowed, false);
-    const anonymousPrivilege = await db.query(
-      `select has_function_privilege('anon','public.matmove_trip_contact_cards_safe(uuid[])','EXECUTE') as allowed`
-    );
-    assert.equal(anonymousPrivilege.rows[0].allowed, false);
+
   } finally {
     await db.close();
   }
