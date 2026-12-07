@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useContext, createContext, type ReactNode,
 import { supabase } from '@/lib/supabase';
 import { CarFront, Truck, Store, ArrowRight, ArrowLeft, Check, ShieldCheck, UploadCloud, Camera } from 'lucide-react';
 import { OnboardingShell } from '@/components/AuthShell';
+import AccountProfile from '@/components/AccountProfile';
 import { DocumentUpload, SelfieUpload, isUploadedKyc, verifyKycDocument } from '@/components/DocumentUpload';
 import { useAuth } from '@/context/AuthContext';
 import { roleLabels, roleDescriptions } from '@/services/roleService';
@@ -365,6 +366,8 @@ export function RoleSelectionPage() {
 export function PersonalInfoPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const [profilePhotoReady,setProfilePhotoReady] = useState(false);
+  const [autoAdvancing,setAutoAdvancing] = useState(false);
 
   const [info, setInfo] = useOnboardingState<OnboardingPersonalInfo>(
     'ob_personal',
@@ -408,8 +411,20 @@ export function PersonalInfoPage() {
     normalizedPhone &&
     info.dateOfBirth &&
     info.residentialAddress?.trim() &&
-    info.city?.trim()
+    info.city?.trim() &&
+    profilePhotoReady
   );
+
+  useEffect(() => {
+    if (!isValid) { setAutoAdvancing(false); return; }
+    setAutoAdvancing(true);
+    const nextInfo = { ...info, phone: normalizedPhone };
+    const timer = window.setTimeout(() => {
+      setInfo(nextInfo);
+      navigate('/onboarding/identity');
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [isValid, info, normalizedPhone, navigate]);
 
   return (
     <OnboardingShell step={3}>
@@ -458,6 +473,15 @@ export function PersonalInfoPage() {
             />
           </Field>
 
+          <Field label="Email address (verified)">
+            <input
+              className="ob-input"
+              value={session?.user.email || ''}
+              readOnly
+              aria-readonly="true"
+            />
+          </Field>
+
           <Field label="Date of birth">
             <input
               className="ob-input"
@@ -502,6 +526,21 @@ export function PersonalInfoPage() {
           </Field>
         </div>
 
+        {session?.user.id && <div className="mt-5">
+          <AccountProfile
+            userId={session.user.id}
+            showPasskey={false}
+            onboardingMode
+            onPhotoAvailabilityChange={setProfilePhotoReady}
+          />
+        </div>}
+
+        <div className="mm-onboarding-auto-progress" role="status" aria-live="polite">
+          {autoAdvancing
+            ? <><span className="mm-onboarding-progress-check"><Check size={16}/></span>Profile saved. Opening identity verification…</>
+            : <span>Complete your details and save a profile photo. MatMove will take you to the next step automatically.</span>}
+        </div>
+
         <div className="ob-actions">
           <button
             type="button"
@@ -510,18 +549,7 @@ export function PersonalInfoPage() {
           >
             <ArrowLeft size={16} /> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!isValid}
-            onClick={() => {
-              setInfo({ ...info, phone: normalizedPhone });
-              navigate('/onboarding/identity');
-            }}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          <span className="mm-kyc-auto-note">Your progress saves automatically</span>
         </div>
       </div>
     </OnboardingShell>
