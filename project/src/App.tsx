@@ -445,7 +445,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
       <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <button type="button" aria-label="Replay Quick guide" title="Quick guide" onClick={()=>setGuideReplay(n=>n+1)} className="flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Quick guide</button>
-          {(activeSection==='home'||activeSection==='account')&&(
+          {activeSection==='home'&&(
             <Suspense fallback={<span className="h-11 w-11" />}>
               <NotificationBell key={`header-notifications:${profile.id}`} userId={profile.id} onNavigate={openHelpDestination}/>
             </Suspense>
