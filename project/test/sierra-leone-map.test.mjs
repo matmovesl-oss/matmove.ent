@@ -52,9 +52,14 @@ test('district and service exploration are accessible and five requested routes 
   for (const route of ["from: 'Freetown', to: 'Bo'","from: 'Freetown', to: 'Makeni'","from: 'Freetown', to: 'Kenema'","from: 'Bo', to: 'Kenema'","from: 'Makeni', to: 'Koidu'"]) assert.ok(map.includes(route), 'Missing route ' + route);
   assert.match(map, /aria-pressed=\{selected\}/);
   assert.match(map, /DISTRICT EXPLORER/);
-  assert.match(map, /Zoom in on Sierra Leone map/);
-  assert.match(map, /Zoom out on Sierra Leone map/);
-  assert.match(map, /NavigationControl/);
+  assert.match(map, /lockViewport\?: boolean/);
+  assert.match(landing, /lockViewport/);
+  assert.match(map, /if \(!lockViewport\) created\.addControl/);
+  assert.match(map, /scrollZoom: !lockViewport/);
+  assert.match(map, /touchZoomRotate: !lockViewport/);
+  assert.match(map, /\{!lockViewport &&/);
+  assert.match(map, /fitBounds\(countryBounds/);
+  assert.match(map, /districtBounds\(districts\)/);
   assert.match(map, /Services in \{selectedDistrict\}/);
   assert.match(map, /hoveredDistrict/);
   assert.match(map, /SERVICE_DETAILS\[activeService\]/);
