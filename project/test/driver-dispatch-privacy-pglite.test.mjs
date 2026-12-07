@@ -75,7 +75,7 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     assert.equal(requests.some(row => row.id === excludedBooking), false);
     assert.equal((await db.query("select has_function_privilege('anon', 'public.matmove_driver_dispatch_requests()', 'EXECUTE') as allowed")).rows[0].allowed, false);
     assert.equal(open.payment_method, null);
-    assert.equal(open.fare_negotiation_allowed, true);
+    assert.equal(open.fare_negotiation_allowed, false);
     assert.equal(open.passenger_name, undefined);
     assert.equal(open.rider_id, undefined);
     assert.equal(open.matmove_excluded_driver_ids, undefined);
