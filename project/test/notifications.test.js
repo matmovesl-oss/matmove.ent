@@ -71,6 +71,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await session(rider);
   assert.deepEqual(await preferences(),{user_id:rider,promotional_updates:true});
   const optedOut=await setPromotional(false);assert.deepEqual(optedOut,{user_id:rider,promotional_updates:false,updated:true});
+  assert.equal((await preferences()).promotional_updates,false);
   await session(owner);
   assert.equal((await send(8,'all',null,'MatMove community update','New events and games are available.','home')).recipient_count,4);
   assert.equal((await send(9,'all',null,'Wallet service notice','Your wallet service is available.','wallet')).recipient_count,5);
