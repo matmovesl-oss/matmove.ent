@@ -71,7 +71,14 @@ set search_path=pg_catalog,public
 as $function$
 declare actor uuid:=auth.uid();
 begin
-  if actor is null or not public.matmove_notification_customer(actor) then
+  if actor is null or not exists(
+    select 1 from public.profiles p
+    join auth.users u on u.id=p.id
+    where p.id=actor
+      and (p.role::text in ('rider','driver','merchant')
+        or exists(select 1 from public.user_roles r where r.profile_id=actor and r.role::text in ('rider','driver','merchant')))
+      and not exists(select 1 from public.matmove_staff_access a where a.id=actor and a.is_active and a.removed_at is null)
+  ) then
     raise exception 'ACCESS: A valid MatMove customer account is required.';
   end if;
   return actor;
@@ -114,7 +121,7 @@ declare
   incident public.matmove_emergency_incidents%rowtype;
   message public.matmove_emergency_messages%rowtype;
 begin
-  if p_request_key is null or p_customer_role not in ('rider','driver','merchant') or p_category not in ('personal_safety','medical','accident','harassment','other')
+  if p_request_key is null or coalesce(p_customer_role,'') not in ('rider','driver','merchant') or coalesce(p_category,'') not in ('personal_safety','medical','accident','harassment','other')
     or clean_description is null or length(clean_description) not between 1 and 2000
     or ((p_latitude is null) <> (p_longitude is null))
     or (p_latitude is not null and (p_latitude not between -90 and 90 or p_longitude not between -180 and 180)) then
@@ -122,7 +129,7 @@ begin
   end if;
 
   select p.role::text into v_role from public.profiles p where p.id=actor;
-  if v_role not in ('rider','driver','merchant') or not (
+  if coalesce(v_role,'') not in ('rider','driver','merchant') or not (
     v_role=p_customer_role or exists(select 1 from public.user_roles r where r.profile_id=actor and r.role::text=p_customer_role)
   ) then
     raise exception 'ACCESS: This customer role is not linked to the account.';
@@ -251,7 +258,7 @@ set search_path=pg_catalog,public
 as $function$
 declare actor uuid:=public.matmove_emergency_admin_actor(); items jsonb;
 begin
-  if p_status not in ('all','new','acknowledged','in_progress','resolved') then
+  if coalesce(p_status,'') not in ('all','new','acknowledged','in_progress','resolved') then
     raise exception 'INVALID: Choose a valid incident status.';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -308,7 +315,7 @@ set search_path=pg_catalog,public
 as $function$
 declare actor uuid:=public.matmove_emergency_admin_actor(); incident public.matmove_emergency_incidents%rowtype;
 begin
-  if p_incident_id is null or p_status not in ('new','acknowledged','in_progress','resolved') then
+  if p_incident_id is null or coalesce(p_status,'') not in ('new','acknowledged','in_progress','resolved') then
     raise exception 'INVALID: Choose a valid incident status.';
   end if;
   if p_assigned_to is not null and not exists(
@@ -339,7 +346,7 @@ declare actor uuid:=public.matmove_emergency_admin_actor(); clean_body text:=btr
   incident public.matmove_emergency_incidents%rowtype; message public.matmove_emergency_messages%rowtype;
 begin
   if p_incident_id is null or p_request_key is null or clean_body is null or length(clean_body) not between 1 and 2000
-    or p_status not in ('acknowledged','in_progress','resolved') then
+    or coalesce(p_status,'') not in ('acknowledged','in_progress','resolved') then
     raise exception 'INVALID: Enter a reply and choose a valid incident status.';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_incident_id::text||':'||actor::text||':'||p_request_key::text,0));
