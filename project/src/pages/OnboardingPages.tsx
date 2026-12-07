@@ -396,10 +396,15 @@ export function PersonalInfoPage() {
     return () => { active = false; };
   }, [session?.user.id]);
 
+  const [detailsChanged, setDetailsChanged] = useState(false);
+  const [autoAdvancingDetails, setAutoAdvancingDetails] = useState(false);
   const update = (
     field: keyof OnboardingPersonalInfo,
     value: string
-  ) => setInfo({ ...info, [field]: value });
+  ) => {
+    setDetailsChanged(true);
+    setInfo({ ...info, [field]: value });
+  };
 
   const normalizedPhone = normalizePhone(info.phone ?? '');
 
@@ -411,6 +416,20 @@ export function PersonalInfoPage() {
     info.residentialAddress?.trim() &&
     info.city?.trim()
   );
+
+  useEffect(() => {
+    if (!detailsChanged || !isValid) {
+      setAutoAdvancingDetails(false);
+      return;
+    }
+    setAutoAdvancingDetails(true);
+    const timer = window.setTimeout(() => {
+      setInfo(previous => ({ ...previous, phone: normalizedPhone }));
+      setDetailsChanged(false);
+      navigate('/onboarding/identity');
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [detailsChanged, isValid, normalizedPhone, navigate, setInfo]);
 
   return (
     <OnboardingShell step={3}>
@@ -513,18 +532,9 @@ export function PersonalInfoPage() {
           >
             <ArrowLeft size={16} /> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!isValid}
-            onClick={() => {
-              setInfo({ ...info, phone: normalizedPhone });
-              navigate('/onboarding/identity');
-            }}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          {autoAdvancingDetails
+            ? <p role="status" className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check size={17}/>Details saved. Opening the next step…</p>
+            : <p className="text-xs text-slate-500">Complete the required details. MatMove will move to the next step automatically.</p>}
         </div>
       </div>
     </OnboardingShell>
@@ -757,17 +767,34 @@ export function DocumentsPage() {
   const [docs, setDocs] =
     useOnboardingState<Record<string, any>>('ob_docs', {});
 
+  const [documentsChanged, setDocumentsChanged] = useState(false);
+  const [autoAdvancingDocuments, setAutoAdvancingDocuments] = useState(false);
   const handleUpload = (type: string, document: any) => {
     setDocs(previous => ({ ...previous, [type]: document }));
+    setDocumentsChanged(true);
   };
 
   const handleRemove = (type: string) => {
     setDocs(previous => {const next={...previous};delete next[type];return next;});
+    setDocumentsChanged(true);
   };
 
   const allUploaded = !!session?.user.id && displayDocs
     .filter((d) => d.required)
     .every((d) => isUploadedKyc(docs[d.id],session?.user.id)) && !Object.values(docs).some((d:any)=>d?.status==='uploading');
+
+  useEffect(() => {
+    if (!documentsChanged || !allUploaded) {
+      setAutoAdvancingDocuments(false);
+      return;
+    }
+    setAutoAdvancingDocuments(true);
+    const timer = window.setTimeout(() => {
+      setDocumentsChanged(false);
+      navigate('/onboarding/selfie');
+    }, 1300);
+    return () => window.clearTimeout(timer);
+  }, [documentsChanged, allUploaded, navigate]);
 
   return (
     <OnboardingShell step={5}>
@@ -812,15 +839,11 @@ export function DocumentsPage() {
           >
             <ArrowLeft size={16} /> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!allUploaded}
-            onClick={() => navigate('/onboarding/selfie')}
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          {autoAdvancingDocuments
+            ? <p role="status" className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check size={17}/>Documents uploaded and verified. Opening selfie capture…</p>
+            : allUploaded
+              ? <button type="button" className="primary-button" onClick={() => navigate('/onboarding/selfie')}>Continue to selfie <ArrowRight size={17}/></button>
+              : <p className="text-xs text-slate-500">MatMove will continue automatically when all required documents are uploaded.</p>}
         </div>
       </div>
     </OnboardingShell>
@@ -847,16 +870,39 @@ export function SelfiePage() {
     }
   }, []);
 
+  const [selfieChanged, setSelfieChanged] = useState(false);
+  const [autoAdvancingSelfie, setAutoAdvancingSelfie] = useState(false);
   const handleSelfieUpload = (document: UploadedDocument) => {
     setSelfie(document);
-    if(isUploadedKyc(document,session?.user.id)) { sessionStorage.setItem('ob_selfie', JSON.stringify(document)); sessionStorage.setItem('ob_local_updated_at', String(Date.now())); }
-    else sessionStorage.removeItem('ob_selfie');
+    if(isUploadedKyc(document,session?.user.id)) {
+      sessionStorage.setItem('ob_selfie', JSON.stringify(document));
+      sessionStorage.setItem('ob_local_updated_at', String(Date.now()));
+      setSelfieChanged(true);
+    } else {
+      sessionStorage.removeItem('ob_selfie');
+      setSelfieChanged(false);
+    }
   };
 
   const handleSelfieRemove = () => {
     setSelfie(undefined);
+    setSelfieChanged(false);
     sessionStorage.removeItem('ob_selfie');
   };
+
+  const nextSelfiePath = role === 'driver' ? '/onboarding/vehicle' : '/onboarding/review';
+  useEffect(() => {
+    if (!selfieChanged || !session?.user.id || !isUploadedKyc(selfie, session.user.id)) {
+      setAutoAdvancingSelfie(false);
+      return;
+    }
+    setAutoAdvancingSelfie(true);
+    const timer = window.setTimeout(() => {
+      setSelfieChanged(false);
+      navigate(nextSelfiePath);
+    }, 1300);
+    return () => window.clearTimeout(timer);
+  }, [selfieChanged, selfie, session?.user.id, nextSelfiePath, navigate]);
 
   return (
     <OnboardingShell step={6}>
@@ -888,21 +934,11 @@ export function SelfiePage() {
           >
             <ArrowLeft size={16} /> Back
           </button>
-
-          <button
-            type="button"
-            className="primary-button"
-            disabled={!session || !isUploadedKyc(selfie,session.user.id)}
-            onClick={() =>
-              navigate(
-                role === 'driver'
-                  ? '/onboarding/vehicle'
-                  : '/onboarding/review'
-              )
-            }
-          >
-            Continue <ArrowRight size={17} />
-          </button>
+          {autoAdvancingSelfie
+            ? <p role="status" className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check size={17}/>Selfie uploaded and verified. Opening the next step…</p>
+            : isUploadedKyc(selfie,session?.user.id)
+              ? <button type="button" className="primary-button" onClick={() => navigate(nextSelfiePath)}>Continue <ArrowRight size={17}/></button>
+              : <p className="text-xs text-slate-500">Take a selfie. MatMove will move forward after the upload is verified.</p>}
         </div>
       </div>
     </OnboardingShell>
