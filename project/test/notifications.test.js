@@ -64,7 +64,7 @@ test('In-app messages enforce sender permissions and customer privacy without ch
   await db.exec('reset role');await db.exec(sql);await session(rider);assert.equal((await inbox()).items.length,30);assert.equal((await inbox()).unread_count,'64');
   await session(owner);const history=(await db.query('select matmove_admin_notification_history() v')).rows[0].v;assert.equal(history.actor_id,owner);assert.equal(history.items.length,50);
  });
- await t.test('promotional messages are opt-in while ride, wallet, account and safety destinations remain transactional',async()=>{
+ await t.test('promotional messages are opt-in while transactional destinations remain available',async()=>{
   await session(rider);
   assert.deepEqual(preferences(),{user_id:rider,promotional_updates:false});
   const optedIn=await setPromotional(true);assert.deepEqual(optedIn,{user_id:rider,promotional_updates:true,updated:true});
