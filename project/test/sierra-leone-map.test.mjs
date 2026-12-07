@@ -76,7 +76,7 @@ test('landing and authentication screens preserve map sizing and dark-mode text 
   assert.match(landing, /mm-geo-hero-badge/);
   assert.match(landing, /mm-geo-map-status-label/);
   assert.match(landing, /mm-geo-map-district-prompt/);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-hero-badge\s*\{[^}]*color:\s*#9fe7ca\s*!important/s);
+  assert.match(css, /:root\\[data-matmove-theme="dark"\\] \\.mm-geospatial-landing \\.mm-geo-hero-copy p\\.mm-geo-hero-badge\\s*\\{[^}]*color:\\s*#9fe7ca\\s*!important/s);
   assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-status-label\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
   assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-district-prompt\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
   assert.match(auth, /mm-auth-brand-mobile/);
