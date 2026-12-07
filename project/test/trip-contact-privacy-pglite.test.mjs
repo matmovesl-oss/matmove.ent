@@ -66,7 +66,7 @@ test('trip contact RPC isolates accounts and hides open-dispatch contacts and pa
       grant execute on function public.matmove_trip_contact_cards(uuid[]) to authenticated;
     `);
 
-    const migration = await readFile(new URL('../supabase/migrations/20261207183000_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
+    const migration = await readFile(new URL('../supabase/migrations/20261207201048_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
     await db.exec(migration);
 
     const riderA = '10000000-0000-4000-8000-000000000001';
