@@ -931,10 +931,10 @@ export function VehicleSelectionPage() {
   );
 
   const vehicleTypes = [
-    { name: 'Motorbike (Okada)', image: '/bike.jpg' },
-    { name: 'Tricycle (Keke)', image: '/keke.jpg' },
-    { name: 'Car', image: '/car.jpg' },
-    { name: 'Van / Truck', image: '/van.jpg' },
+    { name: 'Motorbike (Okada)', image: '/matmove-bike.svg' },
+    { name: 'Tricycle (Keke)', image: '/matmove-keke.svg' },
+    { name: 'Car', image: '/matmove-car.svg' },
+    { name: 'Van / Truck', image: '/matmove-van.svg' },
   ];
 
   return (
@@ -954,17 +954,13 @@ export function VehicleSelectionPage() {
               key={v.name}
               type="button"
               onClick={() => setVehicle({ ...vehicle, type: v.name })}
-              className={`p-4 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-2 ${
-                vehicle.type === v.name
-                  ? 'border-[#184f9a] bg-[#eff6ff] text-[#184f9a] font-bold'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-              }`}
+              className={`mm-vehicle-choice p-4 rounded-2xl text-center transition-all flex flex-col items-center gap-2 ${vehicle.type === v.name ? 'is-selected text-emerald-900 font-bold' : 'text-slate-600'}`}
             >
               {v.image && (
                 <img
                   src={v.image}
                   alt={v.name}
-                  className="h-16 object-contain mix-blend-multiply"
+                  className="h-20 w-full max-w-[170px] object-contain"
                 />
               )}
               {v.name}
