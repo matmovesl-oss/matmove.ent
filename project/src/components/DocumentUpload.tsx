@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { UploadCloud, RefreshCw, CheckCircle2, Trash2, Camera } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -79,7 +79,7 @@ export function DocumentUpload({type,document,onUpload,onRemove}:Props) {
     try{if(type==='selfie')sessionStorage.removeItem('ob_selfie');else for(const key of ['ob_docs','ob_documents']){const old=JSON.parse(sessionStorage.getItem(key)||'{}');delete old[type];sessionStorage.setItem(key,JSON.stringify(old));}}catch{/* Parent state still updates. */}
     callbacks.current.onRemove();setError('');setPreview('');
   }
-  const chooseFile=(event:React.ChangeEvent<HTMLInputElement>)=>{const file=event.target.files?.[0];if(file)void upload(file);};
+  const chooseFile=(event:ChangeEvent<HTMLInputElement>)=>{const file=event.target.files?.[0];if(file)void upload(file);};
   return <div data-doc-type={type} className="space-y-3">
     <input ref={cameraInput} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" capture={type==='selfie'?'user':'environment'} disabled={busy} onChange={chooseFile}/>
     <input ref={fileInput} type="file" className="hidden" accept={type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'} disabled={busy} onChange={chooseFile}/>
