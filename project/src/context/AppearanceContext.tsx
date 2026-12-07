@@ -11,11 +11,13 @@ type AppearanceContextValue = {
 
 const STORAGE_KEY = 'matmove:appearance:v1';
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
+const isAppearanceMode = (value: unknown): value is AppearanceMode =>
+  value === 'light' || value === 'dark' || value === 'system';
 
 function readSavedMode(): AppearanceMode {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+    return isAppearanceMode(value) ? value : 'system';
   } catch {
     return 'system';
   }
@@ -37,22 +39,47 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     } catch {
       // The selected appearance still applies for this session when storage is unavailable.
     }
-    void supabase.auth.getSession().then(async ({data,error}) => {
+
+    // Keep the preference local for guests and mirror it to non-sensitive Auth metadata when signed in.
+    void supabase.auth.getSession().then(async ({ data, error }) => {
       if (error || !data.session) return;
-      const saved = data.session.user.user_metadata?.matmove_appearance;
-      if (saved === 'light' || saved === 'dark' || saved === 'system') {
-        updateMode(saved);
-        try { window.localStorage.setItem(STORAGE_KEY, saved); } catch { /* Account preference still applies in memory. */ }
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { matmove_appearance: next }
+      });
+      if (updateError) {
+        // The selected theme remains applied and saved locally if account sync is unavailable.
       }
-    }).catch(() => { /* Keep the locally saved appearance if account sync is unavailable. */ });
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      const saved = session?.user.user_metadata?.matmove_appearance;
-      if (saved === 'light' || saved === 'dark' || saved === 'system') {
-        updateMode(saved);
-        try { window.localStorage.setItem(STORAGE_KEY, saved); } catch { /* Keep the session preference in memory. */ }
-      }
+    }).catch(() => {
+      // The selected theme remains applied and saved locally if account sync is unavailable.
     });
-    return () => authListener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const applyAccountPreference = (session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session']) => {
+      const saved = session?.user.user_metadata?.matmove_appearance;
+      if (!isAppearanceMode(saved)) return;
+      updateMode(saved);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, saved);
+      } catch {
+        // The account preference still applies in memory.
+      }
+    };
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) applyAccountPreference(session);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error) applyAccountPreference(data.session);
+    }).catch(() => {
+      // Retain the device preference if Supabase is temporarily unavailable.
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
