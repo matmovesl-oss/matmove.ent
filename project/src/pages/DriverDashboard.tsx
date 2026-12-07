@@ -389,12 +389,12 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       busy = true; const readVersion = radarMutation.current;
       try {
         const { data, error } = await supabase.from('bookings')
-          .select('id,driver_id,status,service_type,pickup_location,destination_location,fare_amount,created_at,vehicle_type,scheduled_time,payment_method,matmove_pickup_lat,matmove_pickup_lng,matmove_destination_lat,matmove_destination_lng,passenger_count')
+          .select('id,driver_id,status,service_type,pickup_location,destination_location,fare_amount,created_at,vehicle_type,scheduled_time,payment_method,matmove_fare_version')
           .or(`status.in.(pending,pending_admin),driver_id.eq.${profile.id}`)
           .in('status', ['pending','pending_admin','accepted','in_progress'])
           .neq('status', 'cancelled').neq('status', 'completed')
           .neq('rider_id', profile.id)
-          .not('matmove_excluded_driver_ids', 'cs', `{${profile.id}}`)
+          .or(`matmove_excluded_driver_ids.is.null,matmove_excluded_driver_ids.not.cs.{${profile.id}}`)
           .order('created_at', { ascending: false });
         if (error) throw error;
         if (!Array.isArray(data)) throw new Error('Invalid radar response.');
