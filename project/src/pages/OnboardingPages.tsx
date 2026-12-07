@@ -263,9 +263,8 @@ export function RoleSelectionPage() {
     if(session?.user.phone)setPhone(session.user.phone);
   },[session?.user.phone]);
 
-  const proceed = async (skipKyc: boolean) => {
+  const proceed = async () => {
     if (!selected || busy || proceeding.current || !session?.user.id) return;
-    if (skipKyc && selected !== 'rider') return;
     let normalizedPhone: string;
     try {
       normalizedPhone = normalizeCustomerPhone(phone);
@@ -283,7 +282,7 @@ export function RoleSelectionPage() {
           navigate('/customer/' + active, {replace:true});
           return;
         }
-        if (roleApproved || (skipKyc && selected === 'rider')) {
+        if (roleApproved) {
           const current = await setActiveRole(selected);
           if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
           navigate('/customer/' + selected, {replace:true});
@@ -298,13 +297,7 @@ export function RoleSelectionPage() {
       if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
       sessionStorage.setItem('ob_role', selected);
 
-      if (skipKyc && selected === 'rider') {
-        const activated = await setActiveRole('rider');
-        if(!alive.current||accountNow.current!==actor||activated.user.id!==actor)return;
-        navigate('/customer/rider', {replace:true});
-      } else {
-        navigate('/onboarding/personal');
-      }
+      navigate('/onboarding/personal');
     } catch (error: unknown) {
       if(alive.current&&accountNow.current===actor)setError(customerAccountErrorMessage(error));
     } finally {
@@ -353,12 +346,9 @@ export function RoleSelectionPage() {
     <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
     <div className="ob-actions">
-      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
+      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed()}>
         {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
       </button>
-      {selected === 'rider' && !awaitingReview && !roleApproved && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
-        Continue to Rider services without completing KYC
-      </button>}
     </div>
   </div></OnboardingShell>;
 }
