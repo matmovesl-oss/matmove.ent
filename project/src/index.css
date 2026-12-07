@@ -3329,6 +3329,17 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 :root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-topline h2 {
   color:#eef5fa !important;
 }
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-hero-badge {
+  border-color:rgba(114,223,185,.28) !important;
+  background:rgba(16,100,78,.34) !important;
+  color:#9fe7ca !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-status-label {
+  color:#b5c7d2 !important;
+}
+:root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-district-prompt {
+  color:#b5c7d2 !important;
+}
 :root[data-matmove-theme="dark"] .mm-geospatial-landing .mm-geo-map-topline > div > p {
   color:#72dfb9 !important;
 }
