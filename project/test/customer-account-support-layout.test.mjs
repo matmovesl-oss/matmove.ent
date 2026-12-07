@@ -66,5 +66,5 @@ test('Account exposes a persistent opt-in for promotional notifications without 
   assert.ok(preferences.includes("matmove_notification_preferences"));
   assert.ok(preferences.includes("matmove_notification_preferences_update"));
   assert.ok(preferences.includes('role="switch"'));
-  assert.ok(preferences.includes('Ride, wallet, payment, account, KYC and safety messages are not disabled'));
+  assert.ok(preferences.includes('Ride, wallet, payment, account and KYC notifications remain enabled'));
 });
