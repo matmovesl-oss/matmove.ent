@@ -74,6 +74,8 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     assert.equal(direct.rows[0].passenger_name, 'Private Rider A');
     const tamper = await db.query("update public.bookings set passenger_name='Driver tampered' where id=$1 returning id", [openBooking]);
     assert.equal(tamper.rows.length, 0);
+    const assignedTamper = await db.query("update public.bookings set passenger_name='Driver tampered' where id=$1 returning id", [assignedBooking]);
+    assert.equal(assignedTamper.rows.length, 0);
 
     const rpc = await db.query('select public.matmove_driver_dispatch_requests() as requests');
     const requests = rpc.rows[0].requests;
