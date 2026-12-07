@@ -1,4 +1,5 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
+import VehicleArtwork, { resolveVehicleKind } from '@/components/VehicleArtwork';
 import MapScrollCue from '@/components/MapScrollCue';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
 import { SkeletonBlock, SkeletonList } from '@/components/Skeleton';
@@ -657,7 +658,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900"><Car size={14} className="shrink-0"/><span>Requested vehicle: {String(r.vehicle_type||'Not recorded').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</span></div>
+                    <div className="flex items-center gap-3 rounded-xl bg-amber-50/80 px-3 py-2 text-xs font-bold text-amber-900 shadow-sm"><VehicleArtwork type={resolveVehicleKind(r.vehicle_type)} variant="compact" className="h-12 w-20 shrink-0 rounded-lg"/><span>Requested vehicle: {String(r.vehicle_type||'Not recorded').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</span></div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-2">
                       <div className="flex items-center gap-2 font-semibold text-slate-800"><MapPin size={14} className="text-emerald-500 shrink-0" /> Pickup: {r.pickup_location}</div>
