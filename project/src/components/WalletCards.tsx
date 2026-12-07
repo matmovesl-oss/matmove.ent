@@ -1,6 +1,6 @@
 
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import {
   IdCard,
   RefreshCw,
@@ -32,8 +32,8 @@ export default function WalletCards({
   const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
   const [copyFeedback, setCopyFeedback] = useState('');
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrollFrame = useRef<number | null>(null);
-  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current); }, []);
+  const touchStartX = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
   async function copyWalletId() {
     if (!selectedAccount) return;
     try {
@@ -48,20 +48,33 @@ export default function WalletCards({
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
   function move(index: number) {
-    const next = Math.max(0, Math.min(1, index));
-    const el = rail.current;
-    if (!el) return;
-    setActive(next);
-    el.scrollTo({left: el.clientWidth * next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    setActive(Math.max(0, Math.min(1, index)));
   }
-  function updateActiveFromScroll(element: HTMLDivElement) {
-    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
-    scrollFrame.current = requestAnimationFrame(() => {
-      const next = Math.max(0, Math.min(1, Math.round(element.scrollLeft / Math.max(1, element.clientWidth))));
-      setActive(current => current === next ? current : next);
-      scrollFrame.current = null;
+  function startSwipe(event: TouchEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, input, select, textarea')) {
+      touchStartX.current = null;
+      return;
+    }
+    touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+  }
+  function finishSwipe(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStartX.current;
+    touchStartX.current = null;
+    if (start === null) return;
+    const end = event.changedTouches[0]?.clientX;
+    if (typeof end !== 'number') return;
+    const delta = end - start;
+    if (Math.abs(delta) < 44) return;
+    move(active + (delta < 0 ? 1 : -1));
+  }
+  useEffect(() => {
+    const panels = rail.current?.querySelectorAll<HTMLElement>('.mm-wallet-panel');
+    panels?.forEach((panel, index) => {
+      if (index === active) panel.removeAttribute('inert');
+      else panel.setAttribute('inert', '');
     });
-  }
+  }, [active]);
 
 
   return (
@@ -73,11 +86,13 @@ export default function WalletCards({
           <button type="button" aria-label="Next wallet" disabled={active === 1} onClick={() => move(active + 1)} className="mm-wallet-arrow"><ChevronRight size={18}/></button>
         </div>
       </div>
-      <div ref={rail} role="region" aria-roledescription="carousel" aria-label="SLE and USD wallet cards" tabIndex={0}
-        onScroll={e => updateActiveFromScroll(e.currentTarget)}
+      <div ref={rail} role="region" aria-roledescription="carousel" aria-label="SLE and USD wallet cards" aria-live="polite" tabIndex={0}
+        onTouchStart={startSwipe}
+        onTouchEnd={finishSwipe}
+        onTouchCancel={() => { touchStartX.current = null; }}
         onKeyDown={e => {if(e.target!==e.currentTarget)return; if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(active+(e.key==='ArrowRight'?1:-1));}}}
         className="mm-wallet-rail">
-        {(['SLE', 'USD'] as const).map(currency => {
+        {(['SLE', 'USD'] as const).map((currency,index) => {
           const wallet =
             currency === 'SLE'
               ? sleWallet
@@ -101,7 +116,9 @@ export default function WalletCards({
             <article
               key={currency}
               aria-label={`${currency} wallet`}
-              className={`mm-wallet-panel relative w-full min-w-0 shrink-0 snap-center overflow-hidden rounded-3xl p-4 text-white ${colour}`}
+              aria-hidden={active !== index}
+              data-wallet-index={index}
+              className={`mm-wallet-panel ${active === index ? 'is-active' : index === 0 ? 'is-behind-left' : 'is-behind-right'} relative w-full min-w-0 overflow-hidden rounded-3xl p-4 text-white ${colour}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/95 p-2 shadow-[0_6px_18px_rgba(8,40,50,.12),0_0_0_1px_rgba(255,255,255,.96)]">
