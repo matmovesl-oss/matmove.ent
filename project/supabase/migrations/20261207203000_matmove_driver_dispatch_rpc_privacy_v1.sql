@@ -36,6 +36,7 @@ begin
       -- The payment method is revealed only after the request is assigned
       -- to this driver; open dispatch cards do not expose payment choices.
       'payment_method', case when b.driver_id = v_uid then b.payment_method else null end,
+      'fare_negotiation_allowed', b.payment_method is distinct from 'cash',
       'matmove_fare_version', b.matmove_fare_version
     ) order by b.created_at desc
   ), '[]'::jsonb)
