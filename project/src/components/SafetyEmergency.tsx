@@ -128,7 +128,7 @@ export default function SafetyEmergency({userId,role,onBack}:SafetyEmergencyProp
   const wa=phone?'https://wa.me/'+phone:'';
   const tel=phone?'tel:+'+phone:'';
 
-  return <section className="mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-safety-title">
+  return <section className="mm-safety-emergency mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-safety-title">
     <div className="flex items-center gap-3">
       <button type="button" onClick={onBack} aria-label="Back to Account" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
       <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-[.16em] text-rose-700">MatMove assistance</p><h1 id="mm-safety-title" className="text-2xl font-black text-slate-900">Safety & Emergency</h1><p className="text-xs text-slate-500">Urgent help and safety reports for your {role} account.</p></div>
