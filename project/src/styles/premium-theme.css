@@ -393,3 +393,22 @@ html[data-matmove-theme="dark"] .mm-vehicle-choice.is-selected {
 .mm-profile-photo-setup h2 { color:var(--mm-app-text) !important; }
 .mm-profile-photo-setup p { color:var(--mm-app-muted); }
 .mm-profile-photo-setup label { border:0 !important; border-radius:1rem; background:rgba(16,155,113,.11); color:var(--mm-app-text); }
+
+
+.mm-account-notifications-wrap { margin:0 0 1rem; }
+.mm-account-notification-trigger {
+  position:relative; display:flex; width:100%; min-height:4.25rem; align-items:center; gap:.85rem;
+  padding:.85rem 1rem; border:0 !important; border-radius:1.35rem;
+  color:var(--mm-app-text); text-align:left;
+  background:var(--mm-app-surface) !important; box-shadow:var(--mm-app-shadow);
+  backdrop-filter:var(--mm-app-glass); -webkit-backdrop-filter:var(--mm-app-glass);
+}
+.mm-account-notification-icon { display:grid; place-items:center; width:2.65rem; height:2.65rem; flex:none; border-radius:1rem; color:#087b5c; background:rgba(16,155,113,.12); }
+.mm-account-notification-copy { min-width:0; display:flex; flex:1; flex-direction:column; gap:.2rem; }
+.mm-account-notification-copy b { font-size:.84rem; font-weight:850; }
+.mm-account-notification-copy small { color:var(--mm-app-muted); font-size:.69rem; line-height:1.3; }
+.mm-account-notification-count { display:grid; min-width:1.5rem; height:1.5rem; place-items:center; border-radius:999px; padding:0 .35rem; color:#fff; background:#dc2626; font-size:.65rem; font-weight:900; }
+.mm-account-notification-arrow { flex:none; color:var(--mm-app-muted); }
+.mm-account-notification-loading { height:4.25rem; border-radius:1.35rem; background:var(--mm-app-surface); }
+html[data-matmove-theme="dark"] .mm-account-notification-trigger { color:#eff6fa; background:rgba(20,36,49,.9) !important; }
+html[data-matmove-theme="dark"] .mm-account-notification-icon { color:#67dfb3; background:rgba(78,211,161,.14); }
