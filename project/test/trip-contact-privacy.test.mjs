@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261207201048_matmove_trip_contact_privacy_v1.sql', import.meta.url), 'utf8');
 const helper = readFileSync(new URL('../src/lib/tripContacts.ts', import.meta.url), 'utf8');
 const dashboard = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
+const dispatchMigration = readFileSync(new URL('../supabase/migrations/20261207203000_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url), 'utf8');
 
 test('pre-acceptance dispatch cards never disclose rider or driver contact details', () => {
   assert.ok(migration.includes('create or replace function public.matmove_trip_contact_cards_safe'));
@@ -32,20 +33,16 @@ test('customer and driver clients use only the privacy-scoped contact RPC', () =
   assert.ok(dashboard.includes('Contact protected'));
 });
 
-test('driver dispatch fetches only operational fields and filters customer-specific exclusions server-side', () => {
-  const start = dashboard.indexOf("supabase.from('bookings')");
-  const end = dashboard.indexOf(".order('created_at'", start);
-  assert.ok(start >= 0 && end > start);
-  const query = dashboard.slice(start, end);
-  const projectionStart = query.indexOf(".select('") + ".select('".length;
-  const projectionEnd = query.indexOf("')", projectionStart);
-  const projection = query.slice(projectionStart, projectionEnd);
-  assert.ok(projection.includes('matmove_fare_version'));
-  assert.ok(!projection.includes('rider_id'));
-  assert.ok(!projection.includes('matmove_excluded_driver_ids'));
-  assert.ok(!projection.includes('passenger_name'));
-  assert.ok(!projection.includes('email'));
-  assert.ok(query.includes(".neq('rider_id', profile.id)"));
-  assert.ok(query.includes('matmove_excluded_driver_ids.is.null'));
-  assert.ok(query.includes('matmove_excluded_driver_ids.not.cs.'));
+test('driver dashboard uses the server-scoped dispatch RPC instead of raw booking reads', () => {
+  assert.ok(dashboard.includes("supabase.rpc('matmove_driver_dispatch_requests')"));
+  assert.ok(!dashboard.includes("supabase.from('bookings')"));
+  assert.ok(dispatchMigration.includes('create or replace function public.matmove_driver_dispatch_requests()'));
+  assert.ok(dispatchMigration.includes('public.matmove_preferences_role(v_uid)'));
+  assert.ok(dispatchMigration.includes('public.matmove_driver_radar_visible(b.rider_id, b.driver_id, b.status)'));
+  assert.ok(dispatchMigration.includes('b.rider_id is distinct from v_uid'));
+  assert.ok(dispatchMigration.includes("b.matmove_excluded_driver_ids, '{}'::uuid[]"));
+  assert.ok(dispatchMigration.includes("'payment_method', case when b.driver_id = v_uid then b.payment_method else null end"));
+  assert.ok(!dispatchMigration.includes("'passenger_name'"));
+  assert.ok(!dispatchMigration.includes("'rider_id', b.rider_id"));
+  assert.ok(!dispatchMigration.includes("'matmove_excluded_driver_ids',"));
 });
