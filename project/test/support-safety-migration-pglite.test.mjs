@@ -43,7 +43,7 @@ test('support safety category is accepted with per-customer request-key isolatio
       $$;
     `);
 
-    const migration = await readFile(new URL('../supabase/migrations/20261207152000_matmove_support_safety_category_v1.sql', import.meta.url), 'utf8');
+    const migration = await readFile(new URL('../supabase/migrations/20261207201029_matmove_support_safety_category_v1.sql', import.meta.url), 'utf8');
     await db.exec(migration);
 
     const customerA = '50000000-0000-4000-8000-000000000001';
