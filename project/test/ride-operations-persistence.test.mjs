@@ -64,11 +64,8 @@ test('Driver can resume the exact accepted ride from Trips into the live driver 
 });
 
 test('Driver and merchant request lists use valid booking/profile retrieval paths',()=>{
- const dispatchStart=driverDashboard.indexOf("supabase.from('bookings')");
- const dispatchEnd=driverDashboard.indexOf(".order('created_at'",dispatchStart);
- const dispatchQuery=driverDashboard.slice(dispatchStart,dispatchEnd);
- assert.ok(dispatchQuery.includes(".select('id,driver_id,status,service_type,pickup_location,destination_location,fare_amount,created_at,vehicle_type,scheduled_time,payment_method,matmove_fare_version')"));
- assert.doesNotMatch(dispatchQuery,/\.select\('\*'\)/);
+ assert.match(driverDashboard,/supabase\.rpc\('matmove_driver_dispatch_requests'\)/);
+ assert.doesNotMatch(driverDashboard,/supabase\.from\('bookings'\)/);
  assert.match(driverDashboard,/attachTripContacts\(visible\)/);
  assert.match(merchantDashboard,/profiles!app_orders_rider_id_fkey/);
  assert.doesNotMatch(driverDashboard,/profiles!rider_id/);
