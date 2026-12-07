@@ -57,7 +57,7 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     `);
 
     const rpcMigration = await readFile(
-      new URL('../supabase/migrations/20261207203000_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url),
+      new URL('../supabase/migrations/20261207203247_matmove_driver_dispatch_rpc_privacy_v1.sql', import.meta.url),
       'utf8'
     );
     const lockdownMigration = await readFile(
