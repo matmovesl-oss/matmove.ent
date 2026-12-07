@@ -141,3 +141,45 @@ test('KYC capture opens the device camera for every document and keeps file uplo
   assert.ok(documentUpload.includes('fileInput.current?.click()'));
   assert.ok(documentUpload.includes('uploadKycFile(file,userId,type)'));
 });
+
+
+test('Level 1 onboarding collects verified email and a private profile photo before moving to Level 2', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const profile = await readFile(new URL('../src/components/AccountProfile.tsx', import.meta.url), 'utf8');
+  const personal = onboarding.slice(onboarding.indexOf('export function PersonalInfoPage'), onboarding.indexOf('export function IdentityPage'));
+  assert.match(personal, /Email address \(verified\)/);
+  assert.match(personal, /readOnly/);
+  assert.match(personal, /<AccountProfile/);
+  assert.match(personal, /onboardingMode/);
+  assert.match(personal, /profilePhotoReady/);
+  assert.match(personal, /navigate\('\/onboarding\/identity'\)/);
+  assert.match(profile, /capture=\{onboardingMode\?'user':undefined\}/);
+  assert.match(profile, /Take a profile photo to complete Level 1 account verification/);
+  assert.match(profile, /matmove_save_account_presentation/);
+});
+
+test('role identity and KYC uploads progress automatically, with Level 2 Rider skip only after Level 1', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const role = onboarding.slice(onboarding.indexOf('export function RoleSelectionPage'), onboarding.indexOf('export function PersonalInfoPage'));
+  const identity = onboarding.slice(onboarding.indexOf('export function IdentityPage'), onboarding.indexOf('export function DocumentsPage'));
+  const documents = onboarding.slice(onboarding.indexOf('export function DocumentsPage'), onboarding.indexOf('export function SelfiePage'));
+  const selfie = onboarding.slice(onboarding.indexOf('export function SelfiePage'), onboarding.indexOf('export function SubmittedPage'));
+  assert.doesNotMatch(role, /Skip Level 2|Continue to Rider services without completing KYC/);
+  assert.match(identity, /const identityReady = Boolean/);
+  assert.match(identity, /navigate\('\/onboarding\/documents'\)/);
+  assert.match(documents, /Skip Level 2 for now/);
+  assert.match(documents, /await saveDraft\(\)/);
+  assert.match(documents, /setActiveRole\('rider'\)/);
+  assert.match(documents, /navigate\('\/customer\/rider'/);
+  assert.match(documents, /navigate\('\/onboarding\/selfie'/);
+  assert.match(selfie, /navigate\(nextStep\)/);
+});
+
+test('KYC confirmation is animated only on the submitted or approved success screen', async () => {
+  const onboarding = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/styles/premium-theme.css', import.meta.url), 'utf8');
+  assert.match(onboarding, /mm-kyc-success-mark/);
+  assert.match(styles, /mm-kyc-success-in/);
+  assert.match(styles, /mm-kyc-check-draw/);
+  assert.match(styles, /mm-kyc-dither-burst/);
+});
