@@ -28,6 +28,7 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
         passenger_name text
       );
       alter table public.bookings enable row level security;
+      create table public.matmove_driver_presence (driver_id uuid primary key, is_online boolean not null, last_seen_at timestamptz not null);
       insert into public.bookings
         (id,rider_id,driver_id,status,service_type,pickup_location,destination_location,fare_amount,vehicle_type,payment_method,matmove_excluded_driver_ids,passenger_name)
       values
@@ -35,6 +36,7 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
         ('${assignedBooking}','${rider}','${driver}','accepted','ride','Pickup B','Dropoff B',120,'car','cash',array[]::uuid[],'Private Rider A'),
         ('${otherBooking}','${rider}','${otherDriver}','accepted','ride','Pickup C','Dropoff C',130,'car','digital',array[]::uuid[],'Private Rider A'),
         ('${excludedBooking}','${rider}',null,'pending','ride','Pickup D','Dropoff D',140,'car','cash',array['${driver}']::uuid[],'Private Rider A');
+      insert into public.matmove_driver_presence(driver_id,is_online,last_seen_at) values ('${driver}',true,now());
       create function public.matmove_preferences_role(p_user_id uuid) returns text
       language plpgsql stable as $$
       begin
@@ -85,6 +87,20 @@ test('driver dispatch RPC returns minimal open request data while bookings RLS h
     assert.equal(open.matmove_excluded_driver_ids, undefined);
     assert.equal(assigned.payment_method, 'cash');
     assert.equal(assigned.driver_id, driver);
+
+    await db.exec('reset role');
+    await db.query('update public.matmove_driver_presence set is_online=false where driver_id=$1', [driver]);
+    await db.exec('set role authenticated');
+    const offlineRpc = await db.query('select public.matmove_driver_dispatch_requests() as requests');
+    assert.equal(offlineRpc.rows[0].requests.length, 1);
+    assert.equal(offlineRpc.rows[0].requests[0].id, assignedBooking);
+
+    await db.exec('reset role');
+    await db.query("update public.matmove_driver_presence set is_online=true,last_seen_at=now()-interval '46 seconds' where driver_id=$1", [driver]);
+    await db.exec('set role authenticated');
+    const staleRpc = await db.query('select public.matmove_driver_dispatch_requests() as requests');
+    assert.equal(staleRpc.rows[0].requests.length, 1);
+    assert.equal(staleRpc.rows[0].requests[0].id, assignedBooking);
   } finally {
     await db.close();
   }
