@@ -82,8 +82,9 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(customerMap, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
   assert.match(customerMap, /LazySierraLeoneMapLibre/);
   assert.match(mapLibreLanding, /mm-sl-district-fill/);
+  assert.match(mapLibreLanding, /mm-sl-district-labels/);
   assert.match(mapLibreLanding, /mm-sl-place-labels/);
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
   assert.match(mapLibreLanding, /api\.mapbox\.com\/directions/);
-  assert.match(mapLibreLanding, /districts\.length !== 16/);
+  assert.match(mapLibreLanding, /names\.length !== 16/);
 });
