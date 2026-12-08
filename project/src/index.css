@@ -3627,3 +3627,171 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-rose-800 {color:#ffc4d1 !important;}
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-emerald-800 {color:#c5f7df !important;}
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-blue-800 {color:#cde8ff !important;}
+
+
+/* Contrast baseline: muted labels and icons must remain readable on the light glass surfaces. */
+:root[data-matmove-theme="light"] .portal-shell :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell :is(
+  .text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #b0c1cc !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-vehicle-kicker,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-geo-hero-badge,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-heading small {
+  color: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-feature-slide-heading > p:not(.mm-vehicle-kicker),
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > p,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > ol,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > small,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-landing-footer,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-geo-map-panel > p {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-heading > span {
+  color: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-ios .mm-install-card-heading > span {
+  color: #176b9d !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-link,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-join-actions .mm-vehicle-book-button {
+  color: #ffffff !important;
+  background: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-cards.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-landing-slide-controls > button:disabled {
+  color: #526b7b !important;
+  background: #e7f0ed !important;
+  opacity: 1 !important;
+}
+
+
+/* Global light-mode contrast floor for quiet utility text and monochrome icons. */
+:root[data-matmove-theme="light"] :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] :is(
+  svg.text-slate-300,svg.text-gray-300,svg.text-zinc-300,
+  svg.text-slate-400,svg.text-gray-400,svg.text-zinc-400
+) {
+  color: #526b7b !important;
+  stroke: currentColor;
+}
+
+
+/* Persistent Plan your ride glass sheet: it stays on-screen at its compact snap point. */
+.portal-shell .mm-ride-location-sheet {
+  border:0 !important;
+  background:rgba(252,255,255,.96) !important;
+  box-shadow:0 -20px 54px rgba(12,39,55,.2) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(165%);
+  backdrop-filter:blur(28px) saturate(165%);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding-bottom:max(1.25rem,env(safe-area-inset-bottom));
+}
+.portal-shell .mm-ride-location-sheet [aria-controls="mm-ride-location-sheet"] {
+  -webkit-tap-highlight-color:transparent;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet {
+  color:#eef5fa !important;
+  background:rgba(23,38,51,.96) !important;
+  box-shadow:0 -20px 54px rgba(0,0,0,.42) !important;
+  border-color:rgba(186,208,222,.18) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .bg-white,
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .bg-slate-50 {
+  background:#203342 !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .text-slate-900,.text-slate-800,.text-slate-700
+) {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .text-slate-600,.text-slate-500,.text-slate-400
+) {
+  color:#b7c7d2 !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .border-slate-100,.border-slate-200
+) {
+  border-color:rgba(186,208,222,.2) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet input {
+  color:#eef5fa !important;
+  background:#1b2c39 !important;
+  border-color:rgba(186,208,222,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .sticky {
+  background:rgba(23,38,51,.96) !important;
+  border-color:rgba(186,208,222,.18) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-ride-location-sheet { transition:none !important; }
+}
+
+
+/* Security settings share the app's glass language while preserving readable contrast. */
+.portal-shell .mm-security-page section {
+  border:1px solid rgba(148,163,184,.22) !important;
+  border-radius:1.25rem !important;
+  background:rgba(255,255,255,.88) !important;
+  box-shadow:0 12px 32px rgba(15,35,50,.07) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+.portal-shell .mm-security-page :is(h2,h3,b) { color:#102b3b; }
+.portal-shell .mm-security-page :is(p,small,label) { color:#405568; }
+.portal-shell .mm-security-page :is(button,input) { color:#17364a; }
+.portal-shell .mm-security-page button:focus-visible,
+.portal-shell .mm-security-page input:focus-visible {
+  outline:2px solid #087f68;
+  outline-offset:2px;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page section {
+  border-color:rgba(186,208,222,.2) !important;
+  background:rgba(23,38,51,.94) !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.3) !important;
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(h2,h3,b) { color:#eef5fa !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(p,small,label) { color:#c1d0da !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(button,input) { color:#eef5fa; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.bg-slate-50,.bg-white) {
+  background:rgba(37,56,71,.9) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.border-slate-100,.border-slate-200,.border-slate-300) {
+  border-color:rgba(186,208,222,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page input {
+  background:#152a38 !important;
+  border-color:rgba(186,208,222,.28) !important;
+  color:#f2f7fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.bg-emerald-50,.bg-emerald-50\/70) {
+  background:rgba(20,105,83,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page .text-emerald-800 { color:#a5e8d1 !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page .text-slate-700 { color:#d0dce4 !important; }

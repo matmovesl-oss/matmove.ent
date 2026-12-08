@@ -127,3 +127,61 @@ test('public landing header stays contained on narrow iPhone widths and refreshe
   assert.match(css, /\.mm-landing-logo[\s\S]*?background:\s*transparent !important/);
   assert.match(worker, /matmove-shell-v5/);
 });
+
+
+test('landing slide seven keeps its account actions while platform install cards are Admin-managed', async () => {
+  const [landing, migration] = await Promise.all([
+    readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../supabase/migrations/20261208100000_matmove_landing_install_cards_admin_v1.sql', import.meta.url), 'utf8'),
+  ]);
+  assert.match(landing, /supabase\.rpc\('matmove_public_landing_install_cards'\)/);
+  assert.match(landing, /const slidesCount=7/);
+  assert.match(landing, /installCardPlatforms\.length>0/);
+  assert.match(landing, /installCardPlatforms\.includes\('android'\)/);
+  assert.match(landing, /installCardPlatforms\.includes\('ios'\)/);
+  assert.match(landing, /className=\{installCardPlatforms\.length===1\?'mm-install-cards is-single':'mm-install-cards'\}/);
+  assert.match(landing, /Create Account/);
+  assert.match(landing, /Already a member\? Sign in/);
+  assert.match(migration, /matmove_public_landing_install_cards/);
+  assert.match(migration, /matmove_admin_landing_install_cards/);
+  assert.match(migration, /matmove_admin_can\('notifications'\)/);
+  assert.match(migration, /set enabled = false/i);
+  assert.match(migration, /set enabled = true/i);
+});
+
+test('Light, dark and system appearance keeps muted portal and landing text and icons legible', async () => {
+  const [css, appearance, landing] = await Promise.all([
+    readFile(new URL('../src/index.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/context/CustomerAppearance.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
+  ]);
+  assert.match(css, /data-matmove-theme="light"\] \.portal-shell :is\(/);
+  assert.match(css, /data-matmove-theme="dark"\] \.portal-shell :is\(/);
+  assert.match(css, /\.text-slate-400/);
+  assert.match(css, /\.text-gray-400/);
+  assert.match(css, /:root\[data-matmove-theme="light"\] :is\(/);
+  assert.match(css, /svg\.text-slate-400[\s\S]*?stroke: currentColor/);
+  assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
+  assert.match(appearance, /dataset\.matmoveAppearance = mode/);
+  assert.match(landing, /Appearance is \$\{mode\}; switch to \$\{nextAppearanceMode\}/);
+  assert.match(landing, /mode==='system'\?<Monitor/);
+});
+
+
+test('Account has one Notifications entry which opens the combined inbox and preferences page',async()=>{
+ const app=await readFile('src/App.tsx','utf8');
+ const bell=await readFile('src/components/NotificationBell.tsx','utf8');
+ assert.match(app,/activePanel === 'notifications'/);
+ assert.match(app,/variant="page"/);
+ assert.match(app,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
+ assert.match(app,/NotificationPreferences key=\{\`notification-preferences-page:/);
+ const rowStart=app.indexOf('<NotificationBell key={\`account-notifications:');
+ const rowEnd=app.indexOf('/>',rowStart)+2;
+ const accountRow=app.slice(rowStart,rowEnd);
+ assert.ok(rowStart>0&&rowEnd>rowStart);
+ assert.match(accountRow,/variant="account"/);
+ assert.match(accountRow,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
+ assert.equal((app.match(/NotificationPreferences key=\{/g)||[]).length,1);
+ assert.match(bell,/variant==='page'\?/);
+ assert.match(bell,/onOpenPage\(\)/);
+});

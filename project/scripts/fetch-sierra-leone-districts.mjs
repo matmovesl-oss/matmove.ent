@@ -78,7 +78,7 @@ export function validateDistrictFeatureCollection(collection) {
   }
   const normalized = collection.features.map(feature => {
     const p = feature?.properties || {};
-    const sourceName = String(p.adm2_name || p.ADM2_EN || p.name || '').trim();
+    const sourceName = String(p.district_name || p.adm2_name || p.ADM2_EN || p.name || '').trim();
     const districtName = sourceName === 'Fabala' ? 'Falaba' : sourceName;
     const geometry = feature?.geometry;
     if (!districtName || !['Polygon','MultiPolygon'].includes(geometry?.type) || geometryPositions(geometry).length < 4) {
@@ -86,11 +86,11 @@ export function validateDistrictFeatureCollection(collection) {
     }
     return {
       type: 'Feature',
-      id: String(p.adm2_pcode || p.ADM2_PCODE || districtName),
+      id: String(p.district_code || p.adm2_pcode || p.ADM2_PCODE || districtName),
       properties: {
         district_name: districtName,
-        district_code: String(p.adm2_pcode || p.ADM2_PCODE || districtName),
-        province_name: String(p.adm1_name || p.ADM1_EN || '')
+        district_code: String(p.district_code || p.adm2_pcode || p.ADM2_PCODE || districtName),
+        province_name: String(p.province_name || p.adm1_name || p.ADM1_EN || '')
       },
       geometry
     };

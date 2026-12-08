@@ -113,7 +113,8 @@ const CustomerHome = lazy(() => import('@/components/CustomerHome'));
 const PortalGuide = lazy(() => import('@/components/PortalGuide'));
 const AccountProfile = lazy(() => import('@/components/AccountProfile'));
 const AccountIdentity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.AccountIdentity })));
-const PasskeySecurity = lazy(() => import('@/components/AccountProfile').then(m => ({default: m.PasskeySecurity})));
+const PasskeySecurity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.PasskeySecurity })));
+const CustomerAppSecurity = lazy(() => import('@/components/CustomerAppSecurity'));
 const MerchantCheckout = lazy(() => import('@/components/MerchantCheckout'));
 const AccountPolicy = lazy(() => import('@/components/AccountPolicy').then(m => ({default: m.AccountPolicy})));
 const RoleSelectionPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.RoleSelectionPage})));
@@ -1464,6 +1465,36 @@ function AccountSection({
     </Suspense>;
   }
 
+  if (activePanel === 'notifications') {
+    return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
+      <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
+      <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Notifications</h1><p className="mt-1 text-sm text-slate-600">Your MatMove inbox and notification preferences in one place.</p></div>
+      <div className="space-y-4">
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading your inbox…</div>}>
+          <NotificationBell key={`notifications-page:${profile.id}`} userId={profile.id} onNavigate={onNavigate} variant="page"/>
+        </Suspense>
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading notification preferences…</div>}>
+          <NotificationPreferences key={`notification-preferences-page:${profile.id}`} userId={profile.id}/>
+        </Suspense>
+      </div>
+    </section>;
+  }
+
+  if (activePanel === 'security') {
+    return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-security-page-title">
+      <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
+      <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 id="mm-security-page-title" className="mt-1 text-2xl font-bold text-slate-900">Security</h1><p className="mt-1 text-sm text-slate-600">Choose how you protect access to the MatMove app on this device.</p></div>
+      <div className="mm-security-page space-y-4">
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading security settings…</div>}>
+          <CustomerAppSecurity key={`security:${profile.id}`} userId={profile.id}/>
+        </Suspense>
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading biometric settings…</div>}>
+          <PasskeySecurity key={profile.id} userId={profile.id}/>
+        </Suspense>
+      </div>
+    </section>;
+  }
+
   if (activePanel === 'profile') {
     return (
       <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
@@ -1549,19 +1580,17 @@ function AccountSection({
         <button type="button" onClick={onServices} aria-label="Open services" className="mm-account-link mm-account-link-compact"><span className="mm-account-link-icon bg-slate-100 text-slate-700"><Store size={17}/></span><span className="min-w-0 flex-1"><b>Services</b><small>Open MatMove services</small></span><ArrowRight size={17}/></button>
       </div>
 
-      <PasskeySecurity key={profile.id} userId={profile.id}/>
-
+      <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <button type="button" onClick={() => setActivePanel('security')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-emerald-50 text-emerald-800"><LockKeyhole size={19}/></span><span className="min-w-0 flex-1"><b>Security</b><small>App passcode, Face ID and fingerprint</small></span><ArrowRight size={18}/></button>
+      </div>
       <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
         <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove, chat with Support or report an incident</small></span><ArrowRight size={18}/></button>
       </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm">
         <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
-          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNavigate} variant="account"/>
+          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} variant="account" onNavigate={onNavigate} onOpenPage={()=>setActivePanel('notifications')}/>
         </Suspense>
       </div>
-      <Suspense fallback={<div className="mb-4 rounded-2xl bg-white p-4 text-sm text-slate-500">Loading notification preferences…</div>}>
-        <NotificationPreferences key={`notification-preferences:${profile.id}`} userId={profile.id}/>
-      </Suspense>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
         <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
