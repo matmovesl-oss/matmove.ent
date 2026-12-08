@@ -20,7 +20,7 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.match(component, /onMapReadyRef\.current\?\.\(null\)/);
   assert.match(component, /showErrorDetails\?: boolean/);
   assert.match(component, /console\.error\('\[MatMoveMap\]/);
-  assert.match(component, /Technical error details/);
+  assert.match(component, /Technical diagnostics/);\n  assert.match(component, /Last MapLibre error/);
   assert.match(component, /new maplibregl\.AttributionControl\(\{ compact: false \}\)/);
   assert.equal(packageJson.dependencies['maplibre-gl'], '^6.21.0');
   assert.equal(packageJson.dependencies.pmtiles, '^4.5.0');
