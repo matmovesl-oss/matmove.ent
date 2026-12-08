@@ -10,6 +10,14 @@ create table if not exists public.matmove_landing_install_cards (
 
 alter table public.matmove_landing_install_cards enable row level security;
 revoke all on table public.matmove_landing_install_cards from anon, authenticated;
+grant select on table public.matmove_landing_install_cards to anon, authenticated;
+
+drop policy if exists matmove_landing_install_cards_public_read on public.matmove_landing_install_cards;
+create policy matmove_landing_install_cards_public_read
+  on public.matmove_landing_install_cards
+  for select
+  to anon, authenticated
+  using (enabled is true);
 
 insert into public.matmove_landing_install_cards (platform, enabled)
 values ('android', true), ('ios', true)
@@ -19,7 +27,7 @@ create or replace function public.matmove_public_landing_install_cards()
 returns jsonb
 language sql
 stable
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $function$
   select coalesce(
