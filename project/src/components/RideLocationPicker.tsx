@@ -300,7 +300,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     setReady(false); setMapError('');
     loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').then(() => {
       if (disposed || !mapElement.current) return;
-      map.current = new google.maps.Map(mapElement.current, { mapId: import.meta.env.VITE_GOOGLE_MAP_ID || undefined, center: CENTER, zoom: 13, minZoom: 2, maxZoom: 21, disableDefaultUI: true, zoomControl: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', backgroundColor: '#e8eef2' });
+      map.current = new google.maps.Map(mapElement.current, { mapId: import.meta.env.VITE_GOOGLE_MAP_ID?.trim() || undefined, center: CENTER, zoom: 13, minZoom: 2, maxZoom: 21, disableDefaultUI: true, zoomControl: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', backgroundColor: '#e8eef2' });
       geocoder.current = new google.maps.Geocoder();
       renderer.current = new google.maps.DirectionsRenderer({ suppressMarkers: true, polylineOptions: { strokeColor: '#14765d', strokeWeight: 5 } });
       map.current.addListener('click', (event: google.maps.MapMouseEvent) => {
