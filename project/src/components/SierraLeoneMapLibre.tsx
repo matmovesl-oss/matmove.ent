@@ -508,6 +508,7 @@ export default function SierraLeoneMapLibre({
               onSelectDistrict={setSelectedDistrict}
               hoveredDistrict={hoveredDistrict}
               onHoverDistrict={setHoveredDistrict}
+              zoom={fallbackZoom}
             />
             {!lockViewport && (
               <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur">
