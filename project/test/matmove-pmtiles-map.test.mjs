@@ -6,6 +6,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('MatMove map foundation uses the self-hosted PMTiles archive and registers the protocol once', async () => {
   const component = await read('../src/components/MatMoveMap.tsx');
+  const css = await read('../src/components/MatMoveMap.css');
   const packageJson = JSON.parse(await read('../package.json'));
 
   assert.match(component, /VITE_MATMOVE_PMTILES_URL/);
