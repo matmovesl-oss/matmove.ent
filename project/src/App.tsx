@@ -1571,7 +1571,7 @@ function AccountSection({
       </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm">
         <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
-          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} onNavigate={onNavigate} onOpenPage={()=>setActivePanel('notifications')} variant="account"/>
+          <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} variant="account" onNavigate={onNavigate} onOpenPage={()=>setActivePanel('notifications')}/>
         </Suspense>
       </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
