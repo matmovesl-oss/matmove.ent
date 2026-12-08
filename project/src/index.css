@@ -3751,3 +3751,47 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion: reduce) {
   .portal-shell .mm-ride-location-sheet { transition:none !important; }
 }
+
+
+/* Security settings share the app's glass language while preserving readable contrast. */
+.portal-shell .mm-security-page > section {
+  border:1px solid rgba(148,163,184,.22) !important;
+  border-radius:1.25rem !important;
+  background:rgba(255,255,255,.88) !important;
+  box-shadow:0 12px 32px rgba(15,35,50,.07) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+.portal-shell .mm-security-page :is(h2,h3,b) { color:#102b3b; }
+.portal-shell .mm-security-page :is(p,small,label) { color:#405568; }
+.portal-shell .mm-security-page :is(button,input) { color:#17364a; }
+.portal-shell .mm-security-page button:focus-visible,
+.portal-shell .mm-security-page input:focus-visible {
+  outline:2px solid #087f68;
+  outline-offset:2px;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page > section {
+  border-color:rgba(186,208,222,.2) !important;
+  background:rgba(23,38,51,.94) !important;
+  box-shadow:0 14px 36px rgba(0,0,0,.3) !important;
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(h2,h3,b) { color:#eef5fa !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(p,small,label) { color:#c1d0da !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(button,input) { color:#eef5fa; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.bg-slate-50,.bg-white) {
+  background:rgba(37,56,71,.9) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.border-slate-100,.border-slate-200,.border-slate-300) {
+  border-color:rgba(186,208,222,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page input {
+  background:#152a38 !important;
+  border-color:rgba(186,208,222,.28) !important;
+  color:#f2f7fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page :is(.bg-emerald-50,.bg-emerald-50\/70) {
+  background:rgba(20,105,83,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page .text-emerald-800 { color:#a5e8d1 !important; }
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page .text-slate-700 { color:#d0dce4 !important; }
