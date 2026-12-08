@@ -232,9 +232,9 @@ export default function SierraLeoneMapLibre({
           source: 'mm-sl-districts',
           paint: {
             'fill-color': ['case',
-              ['==', ['get', 'district_name'], selectedDistrict], '#f59e0b',
-              ['==', ['get', 'district_name'], hoveredDistrict || ''], '#d97706',
-              '#22313d',
+              ['==', ['get', 'district_name'], selectedDistrict], '#0f9f75',
+              ['==', ['get', 'district_name'], hoveredDistrict || ''], '#1599c8',
+              '#dcefe7',
             ],
             'fill-opacity': .34,
           },
@@ -243,7 +243,7 @@ export default function SierraLeoneMapLibre({
           id: 'mm-sl-district-borders',
           type: 'line',
           source: 'mm-sl-districts',
-          paint: { 'line-color': '#c4d0d8', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 8, 2.2], 'line-opacity': .96 },
+          paint: { 'line-color': '#9bc5b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 8, 2.2], 'line-opacity': .96 },
         }, 'mm-road-casing');
         map.addLayer({
           id: 'mm-sl-district-labels',
@@ -258,8 +258,8 @@ export default function SierraLeoneMapLibre({
             'text-allow-overlap': false,
           },
           paint: {
-            'text-color': '#e5eef2',
-            'text-halo-color': '#15232d',
+            'text-color': '#174b5c',
+            'text-halo-color': '#ffffff',
             'text-halo-width': 1.5,
           },
         });
@@ -330,7 +330,7 @@ export default function SierraLeoneMapLibre({
           type: 'line',
           source: 'mm-sl-road-route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#f59e0b', 'line-width': 4.2, 'line-opacity': .98 },
+          paint: { 'line-color': '#0f9f75', 'line-width': 4.2, 'line-opacity': .98 },
         });
       }
     } catch {
@@ -341,18 +341,18 @@ export default function SierraLeoneMapLibre({
   useEffect(() => {
     if (!map || mapState !== 'ready') return;
     if (map.getLayer('mm-sl-place-points')) {
-      const serviceColor = activeService === 'Delivery' ? '#f59e0b' :
-        activeService === 'Cargo' ? '#d97706' : activeService === 'Travel' ? '#eab308' : '#ffffff';
+      const serviceColor = activeService === 'Delivery' ? '#1599c8' :
+        activeService === 'Cargo' ? '#087b5a' : activeService === 'Travel' ? '#176b9d' : '#0f9f75';
       map.setPaintProperty('mm-sl-place-points', 'circle-color', [
-        'case', ['==', ['get', 'name'], selectedPlaceName], serviceColor, '#e2e8f0',
+        'case', ['==', ['get', 'name'], selectedPlaceName], serviceColor, '#b7d9e8',
       ]);
     }
     if (map.getLayer('mm-sl-district-fill')) {
       map.setPaintProperty('mm-sl-district-fill', 'fill-color', [
         'case',
-        ['==', ['get', 'district_name'], selectedDistrict], '#f59e0b',
-        ['==', ['get', 'district_name'], hoveredDistrict || ''], '#d97706',
-        '#22313d',
+        ['==', ['get', 'district_name'], selectedDistrict], '#0f9f75',
+        ['==', ['get', 'district_name'], hoveredDistrict || ''], '#1599c8',
+        '#dcefe7',
       ]);
     }
   }, [map, mapState, selectedPlaceName, selectedDistrict, hoveredDistrict, activeService]);
@@ -476,7 +476,7 @@ export default function SierraLeoneMapLibre({
   };
 
   return (
-    <div className="mm-sierra-map-wrap mm-sierra-map-dark">
+    <div className="mm-sierra-map-wrap mm-sierra-map-light">
       <div className="mm-sierra-map-toolbar">
         <div className="min-w-0">
           <span className="mm-sierra-map-kicker">MATMOVE · SIERRA LEONE GEOSPATIAL NETWORK</span>
@@ -488,10 +488,10 @@ export default function SierraLeoneMapLibre({
         </span>
       </div>
 
-      <div className="mm-sierra-map-canvas mm-sierra-map-dark-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
+      <div className="mm-sierra-map-canvas mm-sierra-map-light-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
         {mapState !== 'error' && (
           <MatMoveMap
-            theme="dark"
+            
             center={[-11.8, 8.45]}
             zoom={5.1}
             className={heightClassName}
@@ -501,7 +501,7 @@ export default function SierraLeoneMapLibre({
           />
         )}
         {mapState !== 'ready' && (
-          <div className="mm-sierra-map-fallback-wrap mm-sierra-map-fallback-dark">
+          <div className="mm-sierra-map-fallback-wrap mm-sierra-map-fallback-light">
             <StaticDistrictFallback
               districts={districts}
               selectedDistrict={selectedDistrict}
@@ -511,9 +511,9 @@ export default function SierraLeoneMapLibre({
               zoom={fallbackZoom}
             />
             {!lockViewport && (
-              <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#101821]/90 shadow-xl backdrop-blur">
-                <button type="button" aria-label="Zoom in on Sierra Leone map" onClick={() => setFallbackZoom((v) => Math.min(2.4, Number((v + .2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10">+</button>
-                <span className="h-px bg-white/15"/>
+              <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-xl border border-[#cde8e1] bg-white/95 shadow-xl backdrop-blur">
+                <button type="button" aria-label="Zoom in on Sierra Leone map" onClick={() => setFallbackZoom((v) => Math.min(2.4, Number((v + .2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-[#176b9d] hover:bg-[#eaf8f3]">+</button>
+                <span className="h-px bg-[#dcefe9]"/>
                 <button type="button" aria-label="Zoom out on Sierra Leone map" disabled={fallbackZoom <= 1} onClick={() => setFallbackZoom((v) => Math.max(1, Number((v - .2).toFixed(2))))} className="grid h-10 w-10 place-items-center text-lg font-bold text-white hover:bg-white/10 disabled:opacity-35">−</button>
                 <span className="h-px bg-white/15"/>
                 <button type="button" aria-label="Reset Sierra Leone map zoom" onClick={() => setFallbackZoom(1)} className="grid h-10 w-10 place-items-center text-[10px] font-bold text-white hover:bg-white/10">Fit</button>
@@ -558,8 +558,8 @@ export default function SierraLeoneMapLibre({
             <div className="mt-2 flex flex-wrap gap-1.5" aria-label="MatMove service categories">
               {(['Rides', 'Delivery', 'Cargo', 'Travel'] as MapService[]).map((service) => (
                 <span key={service} className={service === activeService
-                  ? 'rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-extrabold text-slate-950'
-                  : 'rounded-full border border-white/15 bg-white/[.05] px-2.5 py-1 text-[10px] font-bold text-slate-300'}>
+                  ? 'rounded-full border border-[#bfe8da] bg-[#e4f8ef] px-2.5 py-1 text-[10px] font-extrabold text-[#087b5a]'
+                  : 'rounded-full border border-[#d9ece7] bg-white px-2.5 py-1 text-[10px] font-bold text-[#426477]'}>
                   {service}
                 </span>
               ))}
