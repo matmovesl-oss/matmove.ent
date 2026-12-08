@@ -242,7 +242,7 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
  }
-  assert.ok(cards.includes('SLE account ID'));
+  assert.ok(cards.includes('{currency} account ID'));
   assert.ok(cards.includes('USD account ID'));
   assert.ok(cards.includes('Copy ${currency}'));
   assert.ok(cards.includes('wallet?.monime_account_id || wallet?.metadata?.monime_account_id'));
