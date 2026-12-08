@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from 'react';
-import {Fingerprint,KeyRound,LoaderCircle,LockKeyhole,ShieldCheck,Unlock} from 'lucide-react';
+import {KeyRound,LoaderCircle,LockKeyhole,ShieldCheck} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {customerPasscode,publishCustomerPasscodeStatus,type Receipt} from '@/lib/customerPasscode';
 import {PasskeySecurity} from '@/components/AccountProfile';
@@ -146,7 +146,7 @@ export default function CustomerAppSecurity({userId}:{userId:string}){
     status?<>
      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
       <span className="min-w-0"><b className="block text-sm text-slate-900">Require app passcode</b><small className="mt-0.5 block text-xs text-slate-600">{status.configured?(status.enabled?'The app locks when it is sent to the background.':'Your passcode is saved but the app lock is disabled.'):'Create a passcode to turn on the app lock.'}</small></span>
-      <button type="button" role="switch" aria-label="App passcode" aria-checked={status.enabled} disabled={busy||(!status.configured&&!status.enabled)} onClick={()=>beginToggle(!status.enabled)} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${status.enabled?'bg-emerald-700':'bg-slate-300'}`}>
+      <button type="button" role="switch" aria-label="App passcode" aria-checked={status.enabled} disabled={busy} onClick={()=>beginToggle(!status.enabled)} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${status.enabled?'bg-emerald-700':'bg-slate-300'}`}>
        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${status.enabled?'translate-x-7':'translate-x-1'}`}/>
       </button>
      </div>
@@ -198,9 +198,6 @@ export default function CustomerAppSecurity({userId}:{userId:string}){
    <p className="mt-3 text-[11px] leading-5 text-slate-500">Your account password, wallet verification and payment confirmations are unchanged when this app-lock setting is off.</p>
   </section>
 
-  <section aria-labelledby="mm-biometric-security-title" className="mm-security-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-   <div className="mb-3 flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-800"><Fingerprint size={21}/></span><div><h2 id="mm-biometric-security-title" className="text-base font-black text-slate-900">Biometrics</h2><p className="mt-1 text-sm leading-5 text-slate-600">Manage Face ID, fingerprint or device passkey sign-in.</p></div></div>
-   <PasskeySecurity userId={userId}/>
-  </section>
+  <PasskeySecurity userId={userId}/>
  </div>;
 }
