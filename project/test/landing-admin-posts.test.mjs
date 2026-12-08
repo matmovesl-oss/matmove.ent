@@ -169,8 +169,8 @@ test('Light, dark and system appearance keeps muted portal and landing text and 
 
 
 test('Account has one Notifications entry which opens the combined inbox and preferences page',async()=>{
- const app=await read('../src/App.tsx');
- const bell=await read('../src/components/NotificationBell.tsx');
+ const app=await readFile('src/App.tsx','utf8');
+ const bell=await readFile('src/components/NotificationBell.tsx','utf8');
  assert.match(app,/activePanel === 'notifications'/);
  assert.match(app,/variant="page"/);
  assert.match(app,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
