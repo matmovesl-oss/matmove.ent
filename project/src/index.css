@@ -3627,3 +3627,58 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-rose-800 {color:#ffc4d1 !important;}
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-emerald-800 {color:#c5f7df !important;}
 :root[data-matmove-theme="dark"] .mm-safety-emergency .text-blue-800 {color:#cde8ff !important;}
+
+
+/* Contrast baseline: muted labels and icons must remain readable on the light glass surfaces. */
+:root[data-matmove-theme="light"] .portal-shell :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell :is(
+  .text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #b0c1cc !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-vehicle-kicker,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-geo-hero-badge,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-heading small {
+  color: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-feature-slide-heading > p:not(.mm-vehicle-kicker),
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > p,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > ol,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card > small,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-landing-footer,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-geo-map-panel > p {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-heading > span {
+  color: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-card-ios .mm-install-card-heading > span {
+  color: #176b9d !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-link,
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-join-actions .mm-vehicle-book-button {
+  color: #ffffff !important;
+  background: #087b5a !important;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-install-cards.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+:root[data-matmove-theme="light"] .mm-geospatial-landing .mm-landing-slide-controls > button:disabled {
+  color: #526b7b !important;
+  background: #e7f0ed !important;
+  opacity: 1 !important;
+}
