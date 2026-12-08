@@ -69,6 +69,8 @@ test('MatMove attribution remains legible and clickable instead of being hidden'
 test('the visual map preview is explicitly gated by a branch-scoped Vercel flag', async () => {
   const app = await read('../src/App.tsx');
   const preview = await read('../src/pages/MapLibrePreviewPage.tsx');
+  const customerMap = await read('../src/components/SierraLeoneMap.tsx');
+  const mapLibreLanding = await read('../src/components/SierraLeoneMapLibre.tsx');
 
   assert.match(app, /VITE_MATMOVE_MAP_PREVIEW\s*===\s*["']1["']/);
   assert.match(app, /\/_internal\/maplibre-preview/);
@@ -77,4 +79,11 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(preview, /Bo/);
   assert.match(preview, /Makeni/);
   assert.match(preview, /Data licence/);
+  assert.match(customerMap, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
+  assert.match(customerMap, /LazySierraLeoneMapLibre/);
+  assert.match(mapLibreLanding, /mm-sl-district-fill/);
+  assert.match(mapLibreLanding, /mm-sl-place-labels/);
+  assert.match(mapLibreLanding, /mm-sl-road-route-line/);
+  assert.match(mapLibreLanding, /api\.mapbox\.com\/directions/);
+  assert.match(mapLibreLanding, /districts\.length !== 16/);
 });
