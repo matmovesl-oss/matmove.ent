@@ -43,6 +43,7 @@ export default function MapLibrePreviewPage() {
               center={selected.center}
               zoom={selected.zoom}
               showNavigationControls
+              showErrorDetails
               ariaLabel={`MatMove map preview centred on ${selected.label}`}
             />
           </div>
