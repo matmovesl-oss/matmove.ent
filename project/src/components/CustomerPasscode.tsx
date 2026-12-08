@@ -1,15 +1,15 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {customerPasscode,type Receipt} from '@/lib/customerPasscode';
+import {customerPasscode,listenCustomerPasscodeStatus,type Receipt} from '@/lib/customerPasscode';
 import {resetPasscode as requestPasscodeReset} from '@/services/authService';
 import {setPortalUnlocked} from '@/lib/portalPrivacy';
 import {profilePhotoPickerOpen,onProfilePhotoPickerEnd,clearProfilePhotoPicker} from '@/lib/profilePhotoPicker';
 
 function readPasscodeUiCache(userId:string):Receipt|null{
- try{const raw=localStorage.getItem(`matmove:passcode-ui:v1:${userId}`);if(!raw)return null;const value=JSON.parse(raw);if(value?.userId!==userId||typeof value.configured!=='boolean'||![4,6,7,8,9,10].includes(value.digits))return null;return{userId,configured:value.configured,digits:value.digits,ok:false,code:value.configured?'status':'setup_required',attemptsRemaining:5,retryAfterSeconds:0};}catch{return null;}
+ try{const raw=localStorage.getItem(`matmove:passcode-ui:v1:${userId}`);if(!raw)return null;const value=JSON.parse(raw);if(value?.userId!==userId||typeof value.configured!=='boolean'||typeof value.enabled!=='boolean'||![4,6,7,8,9,10].includes(value.digits))return null;return{userId,configured:value.configured,enabled:value.enabled,digits:value.digits,ok:false,code:value.configured?'status':'setup_required',attemptsRemaining:5,retryAfterSeconds:0};}catch{return null;}
 }
 function writePasscodeUiCache(value:Receipt){
- try{localStorage.setItem(`matmove:passcode-ui:v1:${value.userId}`,JSON.stringify({userId:value.userId,configured:value.configured,digits:value.digits}));}catch{/* UI cache is optional; server verification remains authoritative. */}
+ try{localStorage.setItem(`matmove:passcode-ui:v1:${value.userId}`,JSON.stringify({userId:value.userId,configured:value.configured,enabled:value.enabled,digits:value.digits}));}catch{/* UI cache is optional; server verification remains authoritative. */}
 }
 
 
@@ -43,12 +43,28 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
  
  async function load(){if(mutex.current)return;mutex.current=true;const n=++revision.current,id=userId;const cached=readPasscodeUiCache(id);setLoadingStatus(true);setError('');clear();unlockedNow.current=false;setUnlocked(false);setUpgrade(false);setForgotMode(false);
   if(cached&&valid(id,n))setStatus(cached);
-  try{const d=await customerPasscode(id,'status');if(valid(id,n)){if(cached&&(cached.configured!==d.configured||cached.digits!==d.digits))clear();setStatus(d);writePasscodeUiCache(d);}}
+  try{const d=await customerPasscode(id,'status');if(valid(id,n)){if(cached&&(cached.configured!==d.configured||cached.enabled!==d.enabled||cached.digits!==d.digits))clear();setStatus(d);writePasscodeUiCache(d);if(!d.enabled){setPortalUnlocked(id,true);unlockedNow.current=true;setEnteredUser(id);setUnlocked(true);}else{setPortalUnlocked(id,false);unlockedNow.current=false;setUnlocked(false);}}}
   catch(e){if(valid(id,n)){if(!cached)setStatus(null);setError(e instanceof Error?e.message:'Passcode service unavailable.');}}
   finally{if(valid(id,n)){mutex.current=false;setLoadingStatus(false);}}
  }
  
- useEffect(()=>{mounted.current=true;setStatus(null);lock();void load();const stop=watchPasscodeBackground(lock,userId,()=>unlockedNow.current);const resume=()=>{if(document.visibilityState==='visible'&&!statusNow.current&&!mutex.current)void load();};document.addEventListener('visibilitychange',resume);return()=>{document.removeEventListener('visibilitychange',resume);mounted.current=false;revision.current++;mutex.current=false;stop();};},[userId]);
+ useEffect(()=>{
+   mounted.current=true;setStatus(null);setEnteredUser('');lock();void load();
+   const stop=watchPasscodeBackground(()=>{if(statusNow.current?.enabled)lock();},userId,()=>unlockedNow.current);
+   const stopStatus=listenCustomerPasscodeStatus(next=>{
+    if(next.userId!==userId||!mounted.current)return;
+    statusNow.current=next;setStatus(next);writePasscodeUiCache(next);
+    if(!next.enabled&&!unlockedNow.current){
+     setPortalUnlocked(userId,true);unlockedNow.current=true;setEnteredUser(userId);setUnlocked(true);
+    }
+   });
+   const resume=()=>{if(document.visibilityState==='visible'&&!statusNow.current&&!mutex.current)void load();};
+   document.addEventListener('visibilitychange',resume);
+   return()=>{
+    document.removeEventListener('visibilitychange',resume);stopStatus();mounted.current=false;
+    revision.current++;mutex.current=false;stop();
+   };
+  },[userId]);
  
  async function sendPasscodeReset(){
   if(mutex.current||!resetEmail.trim())return;
@@ -78,7 +94,7 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
   finally{if(valid(id,n)){mutex.current=false;setBusy(false);}}
  }
  
- const allowed=unlocked&&status?.userId===userId&&status.configured&&status.digits>=6;
+ const allowed=unlocked&&status?.userId===userId&&(!status.enabled||(status.configured&&status.digits>=6));
  useLayoutEffect(()=>{
   const dialog=privacyDialog.current,root=workspace.current;
   if(root){if(allowed)root.removeAttribute('inert');else root.setAttribute('inert','');}
