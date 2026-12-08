@@ -251,7 +251,7 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
  assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} onClose=/);
 });
 
-test('Wallet ID and Get Paid copy actions show accessible success feedback', async () => {
+test('SLE/USD account ID and Get Paid copy actions show accessible success feedback', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.match(cards, /copyWalletId/);
