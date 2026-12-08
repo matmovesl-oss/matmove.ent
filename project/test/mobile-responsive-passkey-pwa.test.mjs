@@ -102,13 +102,18 @@ test('customer account uses compact arrow rows and focused profile, referral and
   assert.match(profile, /<PasskeySecurity userId=\{userId\}\/>/);
 });
 
-test('biometric controls stay on the Account hub while profile editing opens separately', async () => {
+test('biometrics and app passcode live together on the dedicated Account Security page', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
+  const security = await readFile('src/components/CustomerAppSecurity.tsx', 'utf8');
   const profile = await readFile('src/components/AccountProfile.tsx', 'utf8');
-  assert.ok(app.includes('<PasskeySecurity key={profile.id} userId={profile.id}/>'));
-  assert.ok(app.includes('showPasskey={false}'));
+  assert.ok(app.includes("activePanel === 'security'"));
+  assert.ok(app.includes('<CustomerAppSecurity key={'));
+  assert.ok(app.includes('<b>Security</b>'));
+  assert.ok(security.includes('role="switch" aria-label="App passcode"'));
+  assert.ok(security.includes('<PasskeySecurity userId={userId}/>'));
+  assert.ok(security.includes('const PasskeySecurity=lazy('));
   assert.ok(profile.includes('export function PasskeySecurity'));
-  assert.ok(profile.includes('{showPasskey&&<PasskeySecurity userId={userId}/>'));
+  assert.ok(app.includes('showPasskey={false}'));
 });
 
 test('Trips uses compact cards and only exposes full receipts after verified payment settlement', async () => {
