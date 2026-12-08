@@ -46,7 +46,7 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.ok(packageJson.scripts['test:release'].includes('test/matmove-pmtiles-map.test.mjs'));
 });
 
-test('MatMove light and dark styles use valid Shortbread 1.0 layer names and retain OSM credit', async () => {
+test('MatMove light-only style uses valid Shortbread 1.0 layer names and retains OSM credit', async () => {
   const style = await read('../src/lib/matmoveMapStyle.ts');
 
   for (const layer of [
@@ -70,7 +70,7 @@ test('MatMove light and dark styles use valid Shortbread 1.0 layer names and ret
   }
 
   assert.match(style, /MatMove Light City Map/);
-  assert.match(style, /MatMove Dark City Map/);
+  assert.doesNotMatch(style, /dark|theme/i);
   assert.match(style, /OpenStreetMap contributors/);
   assert.match(style, /https:\/\/www\.openstreetmap\.org\/copyright/);
   assert.match(style, /target="_blank"/);
@@ -97,6 +97,8 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(app, /VITE_MATMOVE_MAP_PREVIEW\s*===\s*["']1["']/);
   assert.match(app, /\/_internal\/maplibre-preview/);
   assert.match(preview, /MatMoveMap/);
+  assert.doesNotMatch(preview, /dark|setTheme|MatMoveMapTheme|theme=/i);
+  assert.doesNotMatch(mapLibreLanding, /dark|theme=\"dark\"/i);
   assert.match(preview, /Freetown/);
   assert.match(preview, /Bo/);
   assert.match(preview, /Makeni/);
@@ -112,4 +114,21 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /current === 'error' \? 'error' : 'loading'/);
   assert.match(mapLibreLanding, /zoom=\{fallbackZoom\}/);
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
+});
+
+test('MatMove customer appearance and maps are permanently light-only', async () => {
+  const appearance = await read('../src/context/CustomerAppearance.tsx');
+  const landing = await read('../src/pages/LandingPage.tsx');
+  const map = await read('../src/components/MatMoveMap.tsx');
+  const mapCss = await read('../src/components/MatMoveMap.css');
+  const styles = await read('../src/index.css');
+
+  assert.ok(appearance.includes("CustomerAppearanceMode = 'light'"));
+  assert.ok(appearance.includes("root.dataset.matmoveTheme = 'light'"));
+  assert.doesNotMatch(appearance, /'dark'|'system'/);
+  assert.doesNotMatch(landing, /useCustomerAppearance|nextAppearanceMode|setMode|dark/i);
+  assert.doesNotMatch(map, /MatMoveMapTheme|theme\\?:|currentTheme|appliedTheme/);
+  assert.ok(map.includes('data-map-theme="light"'));
+  assert.doesNotMatch(mapCss, /data-map-theme=['"]dark['"]/);
+  assert.doesNotMatch(styles, /data-matmove-theme="dark"|mm-sierra-map-dark|fallback-dark/);
 });
