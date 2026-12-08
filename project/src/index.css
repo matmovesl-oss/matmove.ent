@@ -3698,3 +3698,56 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   color: #526b7b !important;
   stroke: currentColor;
 }
+
+
+/* Persistent Plan your ride glass sheet: it stays on-screen at its compact snap point. */
+.portal-shell .mm-ride-location-sheet {
+  border:0 !important;
+  background:rgba(252,255,255,.96) !important;
+  box-shadow:0 -20px 54px rgba(12,39,55,.2) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(165%);
+  backdrop-filter:blur(28px) saturate(165%);
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding-bottom:max(1.25rem,env(safe-area-inset-bottom));
+}
+.portal-shell .mm-ride-location-sheet [aria-controls="mm-ride-location-sheet"] {
+  -webkit-tap-highlight-color:transparent;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet {
+  color:#eef5fa !important;
+  background:rgba(23,38,51,.96) !important;
+  box-shadow:0 -20px 54px rgba(0,0,0,.42) !important;
+  border-color:rgba(186,208,222,.18) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .bg-white,
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .bg-slate-50 {
+  background:#203342 !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .text-slate-900,.text-slate-800,.text-slate-700
+) {
+  color:#eef5fa !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .text-slate-600,.text-slate-500,.text-slate-400
+) {
+  color:#b7c7d2 !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet :is(
+  .border-slate-100,.border-slate-200
+) {
+  border-color:rgba(186,208,222,.2) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet input {
+  color:#eef5fa !important;
+  background:#1b2c39 !important;
+  border-color:rgba(186,208,222,.22) !important;
+}
+:root[data-matmove-theme="dark"] .portal-shell .mm-ride-location-sheet .sticky {
+  background:rgba(23,38,51,.96) !important;
+  border-color:rgba(186,208,222,.18) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-ride-location-sheet { transition:none !important; }
+}
