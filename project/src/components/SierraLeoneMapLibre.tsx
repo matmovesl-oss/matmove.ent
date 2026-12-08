@@ -238,12 +238,30 @@ export default function SierraLeoneMapLibre({
             ],
             'fill-opacity': .34,
           },
-        });
+        }, 'mm-road-casing');
         map.addLayer({
           id: 'mm-sl-district-borders',
           type: 'line',
           source: 'mm-sl-districts',
           paint: { 'line-color': '#c4d0d8', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 8, 2.2], 'line-opacity': .96 },
+        }, 'mm-road-casing');
+        map.addLayer({
+          id: 'mm-sl-district-labels',
+          type: 'symbol',
+          source: 'mm-sl-districts',
+          minzoom: 4.8,
+          layout: {
+            'text-field': ['get', 'district_name'],
+            'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 4.8, 8, 7, 11],
+            'text-letter-spacing': 0.03,
+            'text-allow-overlap': false,
+          },
+          paint: {
+            'text-color': '#e5eef2',
+            'text-halo-color': '#15232d',
+            'text-halo-width': 1.5,
+          },
         });
         map.on('click', 'mm-sl-district-fill', (event) => {
           const name = event.features?.[0]?.properties?.district_name;
