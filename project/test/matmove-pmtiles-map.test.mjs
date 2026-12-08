@@ -21,7 +21,7 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.match(component, /showErrorDetails\?: boolean/);
   assert.match(component, /console\.error\('\[MatMoveMap\] MapLibre resource error:/);
   assert.match(component, /Map engine: running/);
-  assert.match(component, /Rendered features:/);
+  assert.match(component, /Rendered features:/);\n  assert.match(component, /Canvas buffer:/);\n  assert.match(component, /Canvas display:/);\n  assert.match(component, /Canvas CSS:/);\n  assert.match(component, /getBoundingClientRect\(\)/);\n  assert.match(component, /getComputedStyle\(canvas\)/);
   assert.match(component, /instance\.on\('idle', updateSnapshot\)/);
   assert.ok(!component.includes('if (!live || instance?.loaded()) return'), 'Post-load resource errors must not be discarded');
   assert.match(component, /Technical diagnostics/);
