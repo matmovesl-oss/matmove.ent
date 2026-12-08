@@ -54,6 +54,7 @@ export default function MatMoveMap({
   const onMapReadyRef = useRef(onMapReady);
   onMapReadyRef.current = onMapReady;
   const currentTheme = useRef(theme);
+  const appliedTheme = useRef(theme);
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
 
@@ -81,6 +82,7 @@ export default function MatMoveMap({
     try {
       registerPmtilesArchive(archiveUrl);
 
+      appliedTheme.current = currentTheme.current;
       instance = new maplibregl.Map({
         container: element,
         style: createMatMoveMapStyle(archiveUrl, currentTheme.current),
@@ -160,7 +162,8 @@ export default function MatMoveMap({
   }, [archiveUrl, center[0], center[1], zoom, showNavigationControls]);
 
   useEffect(() => {
-    if (!map.current || state !== 'ready') return;
+    if (!map.current || state !== 'ready' || appliedTheme.current === theme) return;
+    appliedTheme.current = theme;
     map.current.setStyle(createMatMoveMapStyle(archiveUrl, theme));
   }, [theme, archiveUrl, state]);
 
