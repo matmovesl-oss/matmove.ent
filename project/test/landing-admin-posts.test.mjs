@@ -166,3 +166,21 @@ test('Light, dark and system appearance keeps muted portal and landing text and 
   assert.match(landing, /Appearance is \$\{mode\}; switch to \$\{nextAppearanceMode\}/);
   assert.match(landing, /mode==='system'\?<Monitor/);
 });
+
+
+test('Account has one Notifications entry which opens the combined inbox and preferences page',async()=>{
+ const app=await read('../src/App.tsx');
+ const bell=await read('../src/components/NotificationBell.tsx');
+ assert.match(app,/activePanel === 'notifications'/);
+ assert.match(app,/variant="page"/);
+ assert.match(app,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
+ assert.match(app,/NotificationPreferences key=\{\`notification-preferences-page:/);
+ const accountStart=app.indexOf('function AccountPage');
+ const accountEnd=app.indexOf('function PortalNavigation',accountStart);
+ const account=app.slice(accountStart,accountEnd);
+ assert.equal((account.match(/<b>Notifications<\/b>/g)||[]).length,0);
+ assert.equal((account.match(/NotificationPreferences/g)||[]).length,0);
+ assert.equal((account.match(/variant="account"/g)||[]).length,1);
+ assert.match(bell,/variant==='page'\?/);
+ assert.match(bell,/onOpenPage\(\)/);
+});
