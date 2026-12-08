@@ -5,14 +5,10 @@ import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { Protocol, PMTiles } from 'pmtiles';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './MatMoveMap.css';
-import {
-  createMatMoveMapStyle,
-  type MatMoveMapTheme,
-} from '@/lib/matmoveMapStyle';
+import { createMatMoveMapStyle } from '@/lib/matmoveMapStyle';
 
 export type MatMoveMapProps = {
   url?: string;
-  theme?: MatMoveMapTheme;
   center?: [number, number];
   zoom?: number;
   className?: string;
@@ -81,7 +77,6 @@ function getMapSnapshot(instance: maplibregl.Map) {
 
 export default function MatMoveMap({
   url,
-  theme = 'light',
   center = [-13.2, 8.46],
   zoom = 6,
   className = '',
@@ -94,14 +89,10 @@ export default function MatMoveMap({
   const map = useRef<maplibregl.Map | null>(null);
   const onMapReadyRef = useRef(onMapReady);
   onMapReadyRef.current = onMapReady;
-  const currentTheme = useRef(theme);
-  const appliedTheme = useRef(theme);
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
   const [diagnostic, setDiagnostic] = useState('');
   const [mapStatus, setMapStatus] = useState('Starting MapLibre…');
-
-  currentTheme.current = theme;
 
   const archiveUrl = (url || configuredArchiveUrl()).trim();
 
@@ -129,10 +120,9 @@ export default function MatMoveMap({
     try {
       registerPmtilesArchive(archiveUrl);
 
-      appliedTheme.current = currentTheme.current;
       instance = new maplibregl.Map({
         container: element,
-        style: createMatMoveMapStyle(archiveUrl, currentTheme.current),
+        style: createMatMoveMapStyle(archiveUrl),
         center,
         zoom,
         minZoom: 4,
@@ -233,16 +223,10 @@ export default function MatMoveMap({
     }
   }, [archiveUrl, center[0], center[1], zoom, showNavigationControls]);
 
-  useEffect(() => {
-    if (!map.current || state !== 'ready' || appliedTheme.current === theme) return;
-    appliedTheme.current = theme;
-    map.current.setStyle(createMatMoveMapStyle(archiveUrl, theme));
-  }, [theme, archiveUrl, state]);
-
   return (
     <div
       className={`mm-maplibre relative h-full min-h-[220px] w-full overflow-hidden ${className}`.trim()}
-      data-map-theme={theme}
+      data-map-theme="light"
       data-map-state={state}
     >
       <div
