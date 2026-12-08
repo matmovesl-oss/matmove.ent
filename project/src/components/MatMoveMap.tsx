@@ -164,11 +164,7 @@ export default function MatMoveMap({
         const baseDetail = error instanceof Error
           ? error.message
           : String(error ?? 'Unknown MapLibre resource error');
-        const context = [
-          event.sourceId ? `source: ${event.sourceId}` : '',
-          event.sourceDataType ? `source data: ${event.sourceDataType}` : '',
-        ].filter(Boolean);
-        const detail = [baseDetail, ...context].join(' · ');
+        const detail = baseDetail;
 
         console.error('[MatMoveMap] MapLibre resource error:', error ?? event);
         setDiagnostic(detail);
