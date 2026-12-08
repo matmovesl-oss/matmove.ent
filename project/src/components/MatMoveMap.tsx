@@ -16,6 +16,7 @@ export type MatMoveMapProps = {
   className?: string;
   ariaLabel?: string;
   showNavigationControls?: boolean;
+  onMapReady?: (map: maplibregl.Map | null) => void;
 };
 
 type MapLoadState = 'loading' | 'ready' | 'error';
@@ -46,9 +47,12 @@ export default function MatMoveMap({
   className = '',
   ariaLabel = 'MatMove map of Sierra Leone',
   showNavigationControls = false,
+  onMapReady,
 }: MatMoveMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
+  const onMapReadyRef = useRef(onMapReady);
+  onMapReadyRef.current = onMapReady;
   const currentTheme = useRef(theme);
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
@@ -106,6 +110,7 @@ export default function MatMoveMap({
 
       instance.once('load', () => {
         if (!live) return;
+        onMapReadyRef.current?.(instance!);
         setState('ready');
         setMessage('');
       });
@@ -138,6 +143,7 @@ export default function MatMoveMap({
         observer?.disconnect();
         window.removeEventListener('resize', resize);
         if (map.current === instance) map.current = null;
+        onMapReadyRef.current?.(null);
         instance?.remove();
       };
     } catch {
@@ -147,6 +153,7 @@ export default function MatMoveMap({
         live = false;
         observer?.disconnect();
         if (map.current === instance) map.current = null;
+        onMapReadyRef.current?.(null);
         instance?.remove();
       };
     }
