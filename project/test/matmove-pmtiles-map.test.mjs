@@ -73,5 +73,5 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(preview, /Freetown/);
   assert.match(preview, /Bo/);
   assert.match(preview, /Makeni/);
-  assert.match(preview, /OpenStreetMap/);
+  assert.match(preview, /Data licence/);
 });
