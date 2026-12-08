@@ -200,7 +200,7 @@ test('Account Security gives customers persistent app-lock controls and separate
  assert.match(security,/Your saved passcode will not be deleted/);
  assert.match(security,/Save and enable passcode/);
  assert.match(security,/Change passcode/);
- assert.match(security,/<PasskeySecurity userId=\{userId\}\/\>/);
+ assert.match(app,/<PasskeySecurity key=\{profile\.id\} userId=\{profile\.id\}\/\>/);
  assert.match(biometric,/>Biometrics<\/b>/);
  assert.match(biometric,/Face ID or fingerprint on this device/);
  assert.match(passcode,/matmove_customer_passcode_app_lock_status/);
