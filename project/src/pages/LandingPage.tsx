@@ -60,7 +60,6 @@ const vehicleShowcase=[
 export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
- const {mode,setMode}=useCustomerAppearance();
  const [journey,setJourney]=useState(0);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
@@ -172,7 +171,6 @@ export function LandingPage(){
  };
  const openShop=()=>navigate(session ? customerPath(session) : '/login');
  const slidesCount=7;
- const nextAppearanceMode=mode==='system'?'light':mode==='light'?'dark':'system';
  useEffect(()=>{
   const track=slidesRef.current;
   if(!track)return;
