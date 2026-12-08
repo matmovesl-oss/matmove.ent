@@ -51,6 +51,8 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<any>(null);
+  const [walletsLoaded, setWalletsLoaded] = useState(false);
+  const usdSetupBusy = useRef(false);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
@@ -170,19 +172,26 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
   const handleAcceptPolicy = () => { localStorage.setItem(`matmove_policy_${profile.id}`, 'true'); setShowPolicy(false); };
 
-  const fetchLiveBalance = async () => {
+  const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
     setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
-      if (data.sleWallet) setSleWallet(data.sleWallet);
-      if (data.usdWallet) setUsdWallet(data.usdWallet);
+      setSleWallet(data.sleWallet ?? null);
+      setUsdWallet(data.usdWallet ?? null);
+      setWalletsLoaded(true);
       if (data.transactions) setTransactions(data.transactions);
       setWalletNotice(data.sleWallet?.balanceAvailable === false ? data.sleWallet.balanceError || 'Balance unavailable.' : (data.warnings || []).join(' '));
-    } catch (err: any) { setWalletNotice(err.message || 'Wallet refresh failed.'); setSleWallet((previous: any) => previous ? { ...previous, balanceAvailable: false } : null); } finally { balanceBusy.current = false; setIsRefreshing(false); }
-  };
+    } catch (err: any) {
+      setWalletNotice(err.message || 'Wallet refresh failed.');
+      setSleWallet((previous: any) => previous ? { ...previous, balanceAvailable: false } : null);
+    } finally {
+      balanceBusy.current = false;
+      setIsRefreshing(false);
+    }
+  }, [profile?.id]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -221,7 +230,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
     <button type="button" disabled={isSettingUpWallet} onClick={() => void setupSleWallet()} className="mt-3 rounded-xl bg-blue-700 px-4 py-2 font-bold text-white disabled:opacity-50">{isSettingUpWallet ? 'Setting up…' : 'Retry wallet setup'}</button>
   </section> : null;
 
-  useEffect(() => { void fetchLiveBalance(); }, [profile?.id]);
+  useEffect(() => { void fetchLiveBalance(); }, [fetchLiveBalance]);
 
   const handleCopy = async (id: string) => {
     if (!id || id === 'Pending Setup') return;
@@ -276,15 +285,28 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
     };
   }, [profile?.id]);
 
-  const handleCreateUsdWallet = async () => {
-    if (!canTransact || isCreatingUsd) { setWalletNotice('Approval pending or wallet unavailable.'); return; }
+  const hasUsdAccount = /^fac-[A-Za-z0-9_-]+$/i.test(String(usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id || ''));
+  const handleCreateUsdWallet = useCallback(async () => {
+    if (!canTransact || usdSetupBusy.current) { if (!canTransact) setWalletNotice('Approval pending or wallet unavailable.'); return; }
+    usdSetupBusy.current = true;
     setIsCreatingUsd(true);
     try {
       const { response, data, finish } = await walletFetch('/api/create-usd-wallet', {});
-      if (!response.ok) throw new Error(data.error || 'Unable to create USD wallet.');
-      finish(); await fetchLiveBalance(); setWalletNotice('USD wallet created successfully.');
-    } catch (err: any) { setWalletNotice(err.message || 'Unable to create USD wallet.'); } finally { setIsCreatingUsd(false); }
-  };
+      const accountId = String(data?.wallet?.monime_account_id || data?.wallet?.metadata?.monime_account_id || '');
+      if (!response.ok || data?.wallet?.currency !== 'USD' || !/^fac-[A-Za-z0-9_-]+$/i.test(accountId)) {
+        throw new Error(data.error || 'USD wallet setup was not confirmed. Refresh and retry.');
+      }
+      finish();
+      setUsdWallet({ ...data.wallet, monime_account_id: accountId, balance: null, balanceAvailable: false });
+      await fetchLiveBalance();
+      setWalletNotice('USD wallet is ready.');
+    } catch (err: any) { setWalletNotice(err.message || 'Unable to create USD wallet.'); }
+    finally { usdSetupBusy.current = false; setIsCreatingUsd(false); }
+  }, [canTransact, fetchLiveBalance]);
+
+  useEffect(() => {
+    if (walletsLoaded && canTransact && !hasUsdAccount) void handleCreateUsdWallet();
+  }, [walletsLoaded, canTransact, hasUsdAccount, handleCreateUsdWallet]);
 
   const handleDispatchDelivery = async () => {
     if (tripLoading || tripError || activeBooking || !canCreateTrip || isRequesting) return;
