@@ -46,6 +46,26 @@ function registerPmtilesArchive(url: string) {
 const configuredArchiveUrl = () =>
   String(import.meta.env.VITE_MATMOVE_PMTILES_URL || '').trim();
 
+function getMapSnapshot(instance: maplibregl.Map) {
+  try {
+    const styleLayers = instance.getStyle()?.layers?.length ?? 0;
+    const visibleFeatures = instance.queryRenderedFeatures().length;
+    const sourceLoaded = instance.isSourceLoaded('matmove');
+    const tilesLoaded = instance.areTilesLoaded();
+
+    return [
+      'Map engine: running',
+      `Style layers: ${styleLayers}`,
+      `PMTiles source: ${sourceLoaded ? 'loaded' : 'loading'}`,
+      `Tiles: ${tilesLoaded ? 'settled' : 'loading'}`,
+      `Rendered features: ${visibleFeatures}`,
+    ].join(' · ');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return `Map engine: running · Diagnostic query failed: ${detail}`;
+  }
+}
+
 export default function MatMoveMap({
   url,
   theme = 'light',
@@ -66,6 +86,7 @@ export default function MatMoveMap({
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
   const [diagnostic, setDiagnostic] = useState('');
+  const [mapStatus, setMapStatus] = useState('Starting MapLibre…');
 
   currentTheme.current = theme;
 
@@ -78,6 +99,8 @@ export default function MatMoveMap({
     if (!archiveUrl) {
       setState('error');
       setMessage('MatMove map data is not configured for this deployment.');
+      setDiagnostic('VITE_MATMOVE_PMTILES_URL is empty in this deployment.');
+      setMapStatus('Map data URL missing');
       return;
     }
 
@@ -88,6 +111,7 @@ export default function MatMoveMap({
     setState('loading');
     setMessage('');
     setDiagnostic('');
+    setMapStatus('Creating map and opening the PMTiles source…');
 
     try {
       registerPmtilesArchive(archiveUrl);
@@ -120,22 +144,48 @@ export default function MatMoveMap({
         );
       }
 
+      const updateSnapshot = () => {
+        if (live && instance) setMapStatus(getMapSnapshot(instance));
+      };
+
       instance.once('load', () => {
         if (!live) return;
         onMapReadyRef.current?.(instance!);
         setState('ready');
         setMessage('');
+        updateSnapshot();
       });
 
+      // Do not discard post-load errors. A style can load successfully while
+      // its vector tiles fail, which otherwise leaves a blank map with no clue.
       instance.on('error', (event) => {
-        if (!live || instance?.loaded()) return;
+        if (!live) return;
         const error = event.error;
-        const detail = error instanceof Error ? error.message : String(error ?? 'Unknown MapLibre error');
-        console.error('[MatMoveMap] MapLibre failed before the map loaded:', error ?? event);
+        const baseDetail = error instanceof Error
+          ? error.message
+          : String(error ?? 'Unknown MapLibre resource error');
+        const context = [
+          event.sourceId ? `source: ${event.sourceId}` : '',
+          event.sourceDataType ? `source data: ${event.sourceDataType}` : '',
+        ].filter(Boolean);
+        const detail = [baseDetail, ...context].join(' · ');
+
+        console.error('[MatMoveMap] MapLibre resource error:', error ?? event);
         setDiagnostic(detail);
-        setState('error');
-        setMessage('The MatMove map could not load. Check your connection and retry.');
+        setMapStatus(instance?.loaded()
+          ? 'Map engine started, but a map resource reported an error.'
+          : 'MapLibre reported an error before the map finished loading.');
+
+        if (!instance?.loaded()) {
+          setState('error');
+          setMessage('The MatMove map could not load. Check your connection and retry.');
+        }
       });
+
+      instance.on('sourcedata', (event) => {
+        if (event.sourceId === 'matmove') updateSnapshot();
+      });
+      instance.on('idle', updateSnapshot);
 
       const resize = () => {
         if (live) instance?.resize();
@@ -161,6 +211,7 @@ export default function MatMoveMap({
       const detail = error instanceof Error ? error.message : String(error ?? 'Unknown map startup error');
       console.error('[MatMoveMap] Map startup failed:', error);
       setDiagnostic(detail);
+      setMapStatus('Map failed during startup.');
       setState('error');
       setMessage('The MatMove map could not start. Please retry.');
       return () => {
@@ -183,6 +234,7 @@ export default function MatMoveMap({
     <div
       className={`mm-maplibre relative h-full min-h-[220px] w-full overflow-hidden ${className}`.trim()}
       data-map-theme={theme}
+      data-map-state={state}
     >
       <div
         ref={host}
@@ -191,17 +243,30 @@ export default function MatMoveMap({
         aria-label={ariaLabel}
       />
       {state === 'loading' && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-100/35 text-xs font-medium text-slate-500" role="status">
-          Loading MatMove map…
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-100/35 px-4 text-center text-xs font-medium text-slate-500" role="status">
+          <span>Loading MatMove map…</span>
+          {showErrorDetails && <span className="max-w-full text-[10px] font-normal">{mapStatus}</span>}
         </div>
       )}
       {state === 'error' && (
         <div className="absolute inset-x-3 bottom-3 rounded-xl border border-rose-200 bg-white/95 px-3 py-2 text-xs text-rose-800 shadow-sm" role="alert">
           {message || 'The MatMove map is unavailable.'}
-          {showErrorDetails && diagnostic && (
-            <details className="mt-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-950">
-              <summary className="cursor-pointer font-semibold">Technical error details</summary>
-              <pre className="mt-2 whitespace-pre-wrap break-words">{diagnostic}</pre>
+          {showErrorDetails && (
+            <details className="mt-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-950" open>
+              <summary className="cursor-pointer font-semibold">Technical diagnostics</summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words">{diagnostic || mapStatus}</pre>
+            </details>
+          )}
+        </div>
+      )}
+      {showErrorDetails && state === 'ready' && (
+        <div className="pointer-events-auto absolute left-3 top-3 z-20 max-w-[min(92%,540px)] rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[10px] leading-relaxed text-slate-700 shadow-lg">
+          <p className="font-semibold uppercase tracking-wide text-slate-500">Map diagnostics</p>
+          <p className="mt-1 break-words">{mapStatus}</p>
+          {diagnostic && (
+            <details className="mt-1 rounded-md bg-rose-50 p-2 text-rose-900" open>
+              <summary className="cursor-pointer font-semibold">Last MapLibre error</summary>
+              <pre className="mt-1 whitespace-pre-wrap break-words">{diagnostic}</pre>
             </details>
           )}
         </div>
