@@ -37,6 +37,7 @@ export function CustomerAppearanceProvider({ children }: { children: ReactNode }
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.matmoveTheme = resolvedMode;
+    root.dataset.matmoveAppearance = mode;
     root.style.colorScheme = resolvedMode;
     try {
       window.localStorage.setItem(STORAGE_KEY, mode);
