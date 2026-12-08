@@ -40,7 +40,6 @@ import { catalogMoney, catalogCheckoutAllowed } from '@/lib/catalogMoney';
 import { customerPasscode } from '@/lib/customerPasscode';
 import { customerHelpSection } from '@/lib/customerHelpNavigation';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
-import { useCustomerAppearance, type CustomerAppearanceMode } from '@/context/CustomerAppearance';
 
 import { LandingPage } from '@/pages/LandingPage';
 import {
@@ -79,9 +78,6 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
-  Sun,
-  Moon,
-  Monitor,
 } from 'lucide-react';
 
 
@@ -601,7 +597,6 @@ function AccountSection({
   onNavigate,
 }: AccountSectionProps) {
   const navigate = useNavigate();
-  const {mode, resolvedMode, setMode} = useCustomerAppearance();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [viewingGames, setViewingGames] = useState(false);
@@ -1528,28 +1523,6 @@ function AccountSection({
     return <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Opening Safety & Emergency…</div>}><SafetyEmergency userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/></Suspense>;
   }
 
-  if (activePanel === 'appearance') {
-    const options: {id: CustomerAppearanceMode; title: string; description: string; Icon: typeof Sun}[] = [
-      {id:'light',title:'Light',description:'Bright, clean MatMove surfaces',Icon:Sun},
-      {id:'dark',title:'Dark',description:'A calm, low-light appearance',Icon:Moon},
-      {id:'system',title:'System',description:'Follow this device appearance automatically',Icon:Monitor},
-    ];
-    return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-appearance-title">
-      <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      <p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">MatMove personalization</p>
-      <h1 id="mm-appearance-title" className="mt-1 text-2xl font-bold text-slate-900">Appearance</h1>
-      <p className="mt-2 text-sm text-slate-600">Choose how MatMove looks across your Rider, Driver or Merchant workspace on this device.</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {options.map(({id,title,description,Icon}) => <button key={id} type="button" aria-pressed={mode===id} onClick={() => setMode(id)} className={`mm-appearance-option flex min-h-36 flex-col items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition ${mode===id?'is-selected':''}`}>
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Icon size={21}/></span>
-          <span className="block"><b className="block text-sm text-slate-900">{title}</b><small className="mt-1 block text-xs leading-5 text-slate-500">{description}</small></span>
-          <span className="mt-auto text-xs font-bold text-emerald-700">{mode===id?'Selected':'Choose '+title}</span>
-        </button>)}
-      </div>
-      <p role="status" className="mt-4 rounded-2xl bg-slate-100 p-3 text-xs text-slate-600">MatMove is currently using {resolvedMode} mode. Your preference is saved on this device; account-wide syncing can be added after the settings schema is reviewed.</p>
-    </section>;
-  }
-
   if (activePanel === 'invite') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
@@ -1593,7 +1566,7 @@ function AccountSection({
         </Suspense>
       </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
-        <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
+        
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
