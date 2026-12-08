@@ -20,7 +20,7 @@ const lazyComponents = [
 
 test('customer portal and onboarding modules load lazily behind a route fallback', () => {
   for (const name of lazyComponents) assert.ok(app.includes('const ' + name + ' = lazy('), name + ' should be lazy loaded');
-  assert.match(security,/const PasskeySecurity=lazy\(/);
+  assert.match(app,/const PasskeySecurity = lazy\(/);
   assert.ok(app.includes('<Suspense fallback='));
   assert.ok(app.includes('<Suspense fallback={null}><MatMoveHelp'));
   assert.match(app, /aria-label="Open your profile"/);
