@@ -103,6 +103,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const balanceBusy = useRef(false);
   const setupBusy = useRef(false);
   const usdSetupAttempted = useRef<string | null>(null);
+  const createUsdWalletRef = useRef<() => Promise<void>>(async () => {});
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<WalletRecord | null>(null);
@@ -384,11 +385,15 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
 
   useEffect(() => {
+    createUsdWalletRef.current = handleCreateUsdWallet;
+  }, [handleCreateUsdWallet]);
+
+  useEffect(() => {
     const accountId = usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id;
     if (!profile?.id || !canLoad || accountId || usdSetupAttempted.current === profile.id) return;
     usdSetupAttempted.current = profile.id;
-    void handleCreateUsdWallet();
-  }, [profile?.id, canLoad, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id, handleCreateUsdWallet]);
+    void createUsdWalletRef.current();
+  }, [profile?.id, canLoad, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const handleRequest = async () => {
     if (!networkOnline) { setRideNotice('You are offline. Your ride request has not been sent. Reconnect and try again.'); return; }
     if (tripLoading || tripError || activeBooking || isRequesting) return;
