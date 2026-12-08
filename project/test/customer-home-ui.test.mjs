@@ -120,13 +120,31 @@ test('saved Home and Work addresses render as bordered updateable cards',async()
 });
 
 
-test('ride location form flows below the map and has no fixed draggable sheet',async()=>{
+test('Plan your ride is a persistent draggable glass sheet with three resting positions',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
- assert.match(picker,/relative z-30 mx-auto w-full max-w-5xl min-w-0/);
- assert.match(picker,/height:'auto',maxHeight:'none',overflow:'visible'/);
- assert.doesNotMatch(picker,/locationSheetDragging|locationDragStartHeight|locationDragDelta/);
- assert.doesNotMatch(picker,/Drag or tap to expand or collapse ride locations/);
- assert.doesNotMatch(picker,/fixed bottom-\[calc\(82px/);
+ assert.match(picker,/id=\{mapFirst\?'mm-ride-location-sheet'/);
+ assert.match(picker,/locationSheetSnap/);
+ assert.match(picker,/locationSheetDragging/);
+ assert.match(picker,/position:'collapsed' as const/);
+ assert.match(picker,/position:'half' as const/);
+ assert.match(picker,/position:'expanded' as const/);
+ assert.match(picker,/Math\.max\(164/);
+ assert.match(picker,/fixed inset-x-0 bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\]/);
+ assert.match(picker,/height:locationSheetDragging/);
+ assert.match(picker,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
+ assert.match(picker,/Plan your ride/);
+ assert.match(picker,/Pickup & destination/);
+});
+test('booking and active trip maps use touch gestures instead of zoom buttons',async()=>{
+ const [picker,active]=await Promise.all([
+  read('../src/components/RideLocationPicker.tsx'),
+  read('../src/components/ActiveTripMap.tsx')
+ ]);
+ assert.match(picker,/zoomControl: false/);
+ assert.match(picker,/gestureHandling: 'greedy'/);
+ assert.doesNotMatch(picker,/zoomControlOptions/);
+ assert.doesNotMatch(active,/NavigationControl/);
+ assert.match(active,/scrollZoom:true,touchZoomRotate:true,dragPan:true/);
 });
 test('ride booking sheet height tracks the drag handle and snaps smoothly on release',async()=>{
  const page=await read('../src/pages/RiderDashboard.tsx');
