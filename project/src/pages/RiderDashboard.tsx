@@ -102,6 +102,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [walletNotice, setWalletNotice] = useState('');
   const balanceBusy = useRef(false);
   const setupBusy = useRef(false);
+  const usdSetupAttempted = useRef<string | null>(null);
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<WalletRecord | null>(null);
@@ -372,7 +373,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
       finish();
       setWalletNotice('USD wallet created successfully.');
-      fetchLiveBalance();
+      await fetchLiveBalance();
     } catch (err: unknown) {
       setWalletNotice(errorMessage(err, 'Unable to create USD wallet.'));
     } finally {
@@ -380,6 +381,14 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
     }
   };
 
+
+
+  useEffect(() => {
+    const accountId = usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id;
+    if (!profile?.id || !canLoad || accountId || usdSetupAttempted.current === profile.id) return;
+    usdSetupAttempted.current = profile.id;
+    void handleCreateUsdWallet();
+  }, [profile?.id, canLoad, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id, handleCreateUsdWallet]);
   const handleRequest = async () => {
     if (!networkOnline) { setRideNotice('You are offline. Your ride request has not been sent. Reconnect and try again.'); return; }
     if (tripLoading || tripError || activeBooking || isRequesting) return;
