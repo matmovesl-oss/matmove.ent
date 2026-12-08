@@ -470,7 +470,7 @@ export default function SierraLeoneMapLibre({
       </div>
 
       <div className="mm-sierra-map-canvas mm-sierra-map-dark-canvas" aria-label="Interactive map of Sierra Leone's official 16 districts and road route previews">
-        {mapState === 'ready' && (
+        {mapState !== 'error' && (
           <MatMoveMap
             theme="dark"
             center={[-11.8, 8.45]}
