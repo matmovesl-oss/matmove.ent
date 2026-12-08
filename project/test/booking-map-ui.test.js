@@ -179,3 +179,9 @@ test('starting voice editing clears the previous destination and fare before any
  await h.click('Speak destination');assert.equal(h.last.destination,null);assert.equal(h.last.distanceKm,null);assert.equal(h.button('Preview route').props.disabled,true);
  await h.click('Stop microphone');assert.equal(h.last.destination,null);assert.equal(h.voices[0].aborted,true);
 },{voice:true}));
+
+
+test('Customer ride map passes the configured Google Cloud Map ID to the Maps JavaScript API',async()=>{
+ const source=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
+ assert.match(source,/mapId:\s*import\.meta\.env\.VITE_GOOGLE_MAP_ID\s*\|\|\s*undefined/);
+});
