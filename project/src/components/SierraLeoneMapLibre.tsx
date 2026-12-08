@@ -471,7 +471,7 @@ export default function SierraLeoneMapLibre({
       setMapState('ready');
     } else {
       setMap(null);
-      setMapState('loading');
+      setMapState((current) => current === 'error' ? 'error' : 'loading');
     }
   };
 
