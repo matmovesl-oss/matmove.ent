@@ -110,8 +110,8 @@ test('biometrics and app passcode live together on the dedicated Account Securit
   assert.ok(app.includes('<CustomerAppSecurity key={'));
   assert.ok(app.includes('<b>Security</b>'));
   assert.ok(security.includes('role="switch" aria-label="App passcode"'));
-  assert.ok(security.includes('<PasskeySecurity userId={userId}/>'));
-  assert.ok(security.includes('const PasskeySecurity=lazy('));
+  assert.ok(app.includes('<PasskeySecurity key={profile.id} userId={profile.id}/>'));
+  assert.ok(app.includes('const PasskeySecurity = lazy('));
   assert.ok(profile.includes('export function PasskeySecurity'));
   assert.ok(app.includes('showPasskey={false}'));
 });
