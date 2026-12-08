@@ -16,6 +16,7 @@ export type MatMoveMapProps = {
   className?: string;
   ariaLabel?: string;
   showNavigationControls?: boolean;
+  showErrorDetails?: boolean;
   onMapReady?: (map: maplibregl.Map | null) => void;
 };
 
@@ -47,6 +48,7 @@ export default function MatMoveMap({
   className = '',
   ariaLabel = 'MatMove map of Sierra Leone',
   showNavigationControls = false,
+  showErrorDetails = false,
   onMapReady,
 }: MatMoveMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -57,6 +59,7 @@ export default function MatMoveMap({
   const appliedTheme = useRef(theme);
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
+  const [diagnostic, setDiagnostic] = useState('');
 
   currentTheme.current = theme;
 
@@ -78,6 +81,7 @@ export default function MatMoveMap({
 
     setState('loading');
     setMessage('');
+    setDiagnostic('');
 
     try {
       registerPmtilesArchive(archiveUrl);
@@ -120,12 +124,11 @@ export default function MatMoveMap({
       instance.on('error', (event) => {
         if (!live || instance?.loaded()) return;
         const error = event.error;
+        const detail = error instanceof Error ? error.message : String(error ?? 'Unknown MapLibre error');
+        console.error('[MatMoveMap] MapLibre failed before the map loaded:', error ?? event);
+        setDiagnostic(detail);
         setState('error');
-        setMessage(
-          error instanceof Error
-            ? 'The MatMove map could not load. Check your connection and retry.'
-            : 'The MatMove map could not load. Check your connection and retry.',
-        );
+        setMessage('The MatMove map could not load. Check your connection and retry.');
       });
 
       const resize = () => {
@@ -148,7 +151,10 @@ export default function MatMoveMap({
         onMapReadyRef.current?.(null);
         instance?.remove();
       };
-    } catch {
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error ?? 'Unknown map startup error');
+      console.error('[MatMoveMap] Map startup failed:', error);
+      setDiagnostic(detail);
       setState('error');
       setMessage('The MatMove map could not start. Please retry.');
       return () => {
@@ -186,6 +192,12 @@ export default function MatMoveMap({
       {state === 'error' && (
         <div className="absolute inset-x-3 bottom-3 rounded-xl border border-rose-200 bg-white/95 px-3 py-2 text-xs text-rose-800 shadow-sm" role="alert">
           {message || 'The MatMove map is unavailable.'}
+          {showErrorDetails && diagnostic && (
+            <details className="mt-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-950">
+              <summary className="cursor-pointer font-semibold">Technical error details</summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words">{diagnostic}</pre>
+            </details>
+          )}
         </div>
       )}
     </div>
