@@ -51,7 +51,7 @@ test('six-digit passcodes privately migrate and persist rate limits without KYC 
   assert.equal((await lockStatus()).enabled,true);
   await pg.exec('reset role');
   const persisted=(await pg.query('select pin_hash,app_lock_enabled from matmove_customer_passcodes where user_id=$1',[uid])).rows[0];
-  assert.match(persisted.pin_hash,/^\\$2a\\$10\\$/);assert.equal(persisted.app_lock_enabled,true);
+  assert.match(persisted.pin_hash,/^\$2a\$10\$/);assert.equal(persisted.app_lock_enabled,true);
  });
  await t.test('new customers start with the app lock off and creating a passcode is an explicit opt-in',async()=>{
   await session(other);
