@@ -172,9 +172,9 @@ export default function WalletCards({
                     ? 'Creating...'
                     : 'Create USD wallet'}
                 </button>
-              ) : (
-                <p className="mt-4 text-sm text-white/85">{id ? 'Account ID shown below' : 'Wallet setup pending.'}</p>
-              )}
+              ) : !id ? (
+                <p className="mt-4 text-sm text-white/85">Wallet setup pending.</p>
+              ) : null}
             </article>
           );
         })}
@@ -210,6 +210,9 @@ export default function WalletCards({
           );
         })}
       </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {copiedCurrency ? `${copiedCurrency} account ID copied.` : ''}
+      </p>
       {copyError && <p role="status" aria-live="polite" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{copyError}</p>}
 
       <div className="mm-wallet-pagination" role="group" aria-label="Wallet pages">
