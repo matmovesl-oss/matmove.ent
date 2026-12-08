@@ -30,6 +30,8 @@ test('MatMove light and dark styles use valid Shortbread 1.0 layer names and ret
     'sites',
     'water_polygons',
     'water_lines',
+    'water_lines_labels',
+    'public_transport',
     'boundaries',
     'streets',
     'buildings',
@@ -59,4 +61,17 @@ test('MatMove attribution remains legible and clickable instead of being hidden'
   assert.match(component, /AttributionControl\(\{ compact: false \}\)/);
   assert.doesNotMatch(css, /display:\s*none/);
   assert.doesNotMatch(css, /opacity:\s*0/);
+});
+
+test('the visual map preview is explicitly gated by a branch-scoped Vercel flag', async () => {
+  const app = await read('../src/App.tsx');
+  const preview = await read('../src/pages/MapLibrePreviewPage.tsx');
+
+  assert.match(app, /VITE_MATMOVE_MAP_PREVIEW\s*===\s*["']1["']/);
+  assert.match(app, /\/_internal\/maplibre-preview/);
+  assert.match(preview, /MatMoveMap/);
+  assert.match(preview, /Freetown/);
+  assert.match(preview, /Bo/);
+  assert.match(preview, /Makeni/);
+  assert.match(preview, /OpenStreetMap/);
 });
