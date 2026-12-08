@@ -80,7 +80,7 @@ test('all customer dashboards automatically provision eligible USD wallets and v
   for (const role of ['Rider', 'Driver', 'Merchant']) {
     const source = await readFile(new URL(`../src/pages/${role}Dashboard.tsx`, import.meta.url), 'utf8');
     assert.match(source, /const hasUsdAccount = \/\^fac-/);
-    assert.match(source, /walletsLoaded &&[\\s\\S]{0,140}!hasUsdAccount/);
+    assert.match(source, /walletsLoaded &&[\s\S]{0,140}!hasUsdAccount/);
     assert.match(source, /walletFetch\('\/api\/create-usd-wallet'/);
     assert.match(source, /data\?\.wallet\?\.currency !== 'USD'/);
     assert.match(source, /finish\(\);/);
