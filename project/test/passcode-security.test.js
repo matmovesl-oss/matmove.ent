@@ -4,17 +4,17 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import {readFile} from 'node:fs/promises';
-const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',staff='33333333-3333-4333-8333-333333333333';
+const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',staff='33333333-3333-4333-8333-333333333333',fresh='44444444-4444-4444-8444-444444444444';
 test('six-digit passcodes privately migrate and persist rate limits without KYC or money changes',async t=>{
  const pg=new PGlite({extensions:{pgcrypto},postgresqlconf:['shared_buffers=16MB','max_connections=10','work_mem=1MB']});
  try{
  await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
  create function auth.uid() returns uuid language sql stable as $select$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $select$;
  create function auth.jwt() returns jsonb language sql stable as $select$ select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb) $select$;
- create table auth.users(id uuid primary key,recovery_sent_at timestamptz);insert into auth.users(id) values('${uid}'),('${other}'),('${staff}');
+ create table auth.users(id uuid primary key,recovery_sent_at timestamptz);insert into auth.users(id) values('${uid}'),('${other}'),('${staff}'),('${fresh}');
  create table auth.sessions(id uuid primary key,user_id uuid not null,created_at timestamptz not null,not_after timestamptz);
  create table profiles(id uuid primary key references auth.users(id),role text,passcode text,kyc_status text,full_name text);
- insert into profiles values('${uid}','rider','0123','approved','Verified Customer'),('${other}','merchant',null,'pending','Merchant'),('${staff}','driver',null,'approved','Staff');
+ insert into profiles values('${uid}','rider','0123','approved','Verified Customer'),('${other}','merchant',null,'pending','Merchant'),('${staff}','driver',null,'approved','Staff'),('${fresh}','rider',null,'pending','New Customer');
  create table user_roles(profile_id uuid,role text);insert into user_roles select id,role from profiles;
  create table matmove_staff_access(id uuid primary key,is_active boolean,removed_at timestamptz);insert into matmove_staff_access values('${staff}',true,null);
  create table wallets(user_id uuid,balance numeric);insert into wallets values('${uid}',42.50);
@@ -91,7 +91,7 @@ test('six-digit passcodes privately migrate and persist rate limits without KYC 
  await pg.query("update matmove_customer_passcodes set blocked_until=now()-interval '1 second' where user_id=$1",[uid]);await session(uid);assert.equal((await rpc('verify','112233')).ok,true);assert.equal((await rpc('status')).attemptsRemaining,5);
  });
  await t.test('new setup requires six digits and cannot reset an existing passcode',async()=>{
- await session(other);assert.equal((await rpc('status')).configured,false);await assert.rejects(rpc('create',null,'1234'),/6 and 9 digits/);
+ await session(fresh);assert.equal((await rpc('status')).configured,false);await assert.rejects(rpc('create',null,'1234'),/6 and 9 digits/);
  assert.equal((await rpc('create',null,'654321')).code,'saved');assert.equal((await rpc('create',null,'000000')).code,'already_configured');
  assert.equal((await rpc('change','999999','777777')).ok,false);assert.equal((await rpc('verify','654321')).ok,true);assert.equal((await rpc('change','654321','777777')).code,'saved');assert.equal((await rpc('verify','777777')).ok,true);
  });
