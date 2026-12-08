@@ -83,14 +83,14 @@ test('1% gross-up covers the exported receiving-side deduction for SLE2 and SLE5
 });
 test('automatic payout quotes are read-only for rider, driver and merchant; payout fees stay SLE101.58 per SLE100',async()=>{
  const {payoutAction,payoutFees}=await import('../server/payout-payments.js');assert.equal(payoutFees(10000).totalMinor,10158);
- const previous=process.env.MONIME_ESCROW_ACCOUNT_ID;process.env.MONIME_ESCROW_ACCOUNT_ID='fac-escrow';let balanceReads=0;
+ const previous={fee:process.env.MONIME_PLATFORM_FEE_ACCOUNT_ID,escrow:process.env.MONIME_ESCROW_ACCOUNT_ID};process.env.MONIME_PLATFORM_FEE_ACCOUNT_ID='fac-platform-fee';process.env.MONIME_ESCROW_ACCOUNT_ID='fac-escrow';let balanceReads=0;
  try{
  for(const role of ['rider','driver','merchant']){
-  const r=res();await payoutAction({body:{action:'quote',amount:'3',currency:'SLE',destinationPhone:'099123456',networkProvider:'afrimoney',idempotencyKey:'11111111-1111-4111-8111-111111111111'},matmove:{db:{rpc(){throw new Error('Quote must not run a money RPC');},from(){throw new Error('Quote must not prepare a withdrawal');}},user:{id:user},profile:{role,kyc_status:'approved',is_wallet_frozen:false},wallets:[{id:'wallet',currency:'SLE',is_frozen:false}]}},r,{verifyAccount:async()=>({id:'fac-user',currency:'SLE',balance:{available:{currency:'SLE',value:10000}}}),provider:async(path,options)=>{assert.equal(options?.method,undefined);assert.match(path,/financial-accounts\/fac-escrow/);balanceReads++;return {id:'fac-escrow',currency:'SLE'};}});
+  const r=res();await payoutAction({body:{action:'quote',amount:'3',currency:'SLE',destinationPhone:'099123456',networkProvider:'afrimoney',idempotencyKey:'11111111-1111-4111-8111-111111111111'},matmove:{db:{rpc(){throw new Error('Quote must not run a money RPC');},from(){throw new Error('Quote must not prepare a withdrawal');}},user:{id:user},profile:{role,kyc_status:'approved',is_wallet_frozen:false},wallets:[{id:'wallet',currency:'SLE',is_frozen:false}]}},r,{verifyAccount:async()=>({id:'fac-user',currency:'SLE',balance:{available:{currency:'SLE',value:10000}}}),provider:async(path,options)=>{assert.equal(options?.method,undefined);assert.match(path,/financial-accounts\/fac-escrow/);balanceReads++;return {id:'fac-platform-fee',currency:'SLE'};}});
   assert.equal(r.body.quote.totalMinor,305);assert.equal(r.body.quote.affordable,true);
  }
  assert.equal(balanceReads,3);
- }finally{if(previous===undefined)delete process.env.MONIME_ESCROW_ACCOUNT_ID;else process.env.MONIME_ESCROW_ACCOUNT_ID=previous;}
+ }finally{for(const [key,value] of [['MONIME_PLATFORM_FEE_ACCOUNT_ID',previous.fee],['MONIME_ESCROW_ACCOUNT_ID',previous.escrow]])if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
 
 
