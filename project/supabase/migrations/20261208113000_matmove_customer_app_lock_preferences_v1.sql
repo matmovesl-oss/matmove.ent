@@ -61,7 +61,7 @@ revoke all on function public.matmove_customer_passcode_lock_lifecycle()
 create or replace function public.matmove_customer_passcode_app_lock_status()
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = pg_catalog, public
 as $function$
