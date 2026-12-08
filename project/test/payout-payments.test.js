@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { payoutFees, runWithdrawalLeg } from '../server/payout-payments.js';
+import { platformFeeAccountId, payoutFees, runWithdrawalLeg } from '../server/payout-payments.js';
 
 const withdrawal = {
   id: 'withdrawal-test-1',
   source_account: 'fac-customer',
-  platform_account: 'fac-escrow',
+  platform_account: 'fac-platform-fee',
   amount_minor: 10000,
   monime_fee_minor: 100,
   platform_fee_minor: 58,
@@ -64,6 +64,37 @@ function newLeg(overrides = {}) {
     ...overrides
   };
 }
+
+
+test('withdrawal platform fee routes to the platform fee account, never escrow', () => {
+  assert.equal(
+    platformFeeAccountId('fac-customer', {
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'fac-platform-fee',
+      MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
+    }),
+    'fac-platform-fee'
+  );
+
+  assert.throws(
+    () => platformFeeAccountId('fac-customer', {
+      MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
+    }),
+    /MONIME_PLATFORM_FEE_ACCOUNT_ID/
+  );
+  assert.throws(
+    () => platformFeeAccountId('fac-customer', {
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'fac-customer',
+      MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
+    }),
+    /separate from the customer wallet/
+  );
+  assert.throws(
+    () => platformFeeAccountId('fac-customer', {
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'not-a-financial-account'
+    }),
+    /MONIME_PLATFORM_FEE_ACCOUNT_ID/
+  );
+});
 
 test('SLE payout fee arithmetic remains exact in minor units', () => {
   assert.deepEqual(payoutFees(10000), {
