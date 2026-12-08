@@ -247,7 +247,7 @@ export default function MatMoveMap({
     >
       <div
         ref={host}
-        className="absolute inset-0"
+        className="relative block h-full min-h-[220px] w-full"
         role="presentation"
         aria-label={ariaLabel}
       />
