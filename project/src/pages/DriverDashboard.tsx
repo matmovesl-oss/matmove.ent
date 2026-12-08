@@ -51,6 +51,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<any>(null);
+  const [walletsLoaded, setWalletsLoaded] = useState(false);
+  const usdSetupBusy = useRef(false);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
@@ -218,16 +220,16 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     setShowPolicy(false);
   };
 
-  const fetchLiveBalance = async () => {
+  const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
     setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
-
-      if (data.sleWallet) setSleWallet(data.sleWallet);
-      if (data.usdWallet) setUsdWallet(data.usdWallet);
+      setSleWallet(data.sleWallet ?? null);
+      setUsdWallet(data.usdWallet ?? null);
+      setWalletsLoaded(true);
       if (data.transactions) setTransactions(data.transactions);
       setWalletNotice(data.sleWallet?.balanceAvailable === false ? data.sleWallet.balanceError || 'Balance unavailable.' : (data.warnings || []).join(' '));
     } catch (err: any) {
@@ -237,7 +239,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       balanceBusy.current = false;
       setIsRefreshing(false);
     }
-  };
+  }, [profile?.id]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -276,7 +278,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
   useEffect(() => {
     void fetchLiveBalance();
-  }, [profile?.id]);
+  }, [fetchLiveBalance]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -335,18 +337,28 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
 
 
-  const handleCreateUsdWallet = async () => {
-    if (!canTransact || isCreatingUsd) { setWalletNotice('Approval pending or wallet unavailable.'); return; }
+  const hasUsdAccount = /^fac-[A-Za-z0-9_-]+$/i.test(String(usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id || ''));
+  const handleCreateUsdWallet = useCallback(async () => {
+    if (!canTransact || usdSetupBusy.current) { if (!canTransact) setWalletNotice('Approval pending or wallet unavailable.'); return; }
+    usdSetupBusy.current = true;
     setIsCreatingUsd(true);
     try {
       const { response, data, finish } = await walletFetch('/api/create-usd-wallet', {});
-      if (!response.ok) throw new Error(data.error || 'Unable to create USD wallet.');
-
+      const accountId = String(data?.wallet?.monime_account_id || data?.wallet?.metadata?.monime_account_id || '');
+      if (!response.ok || data?.wallet?.currency !== 'USD' || !/^fac-[A-Za-z0-9_-]+$/i.test(accountId)) {
+        throw new Error(data.error || 'USD wallet setup was not confirmed. Refresh and retry.');
+      }
       finish();
+      setUsdWallet({ ...data.wallet, monime_account_id: accountId, balance: null, balanceAvailable: false });
       await fetchLiveBalance();
-      setWalletNotice('USD wallet created successfully.');
-    } catch (err: any) { setWalletNotice(err.message || 'Unable to create USD wallet.'); } finally { setIsCreatingUsd(false); }
-  };
+      setWalletNotice('USD wallet is ready.');
+    } catch (err: any) { setWalletNotice(err.message || 'Unable to create USD wallet.'); }
+    finally { usdSetupBusy.current = false; setIsCreatingUsd(false); }
+  }, [canTransact, fetchLiveBalance]);
+
+  useEffect(() => {
+    if (walletsLoaded && canTransact && !hasUsdAccount) void handleCreateUsdWallet();
+  }, [walletsLoaded, canTransact, hasUsdAccount, handleCreateUsdWallet]);
 
   const activeTrackedTrip=activeRequests.find(r=>r.id===resumeTripId&&r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status))||activeRequests.find(r=>r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status));
   const pendingDispatchRequests=activeRequests.filter(item=>!item.driver_id&&['pending','pending_admin'].includes(item.status));
