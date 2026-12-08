@@ -113,6 +113,7 @@ const CustomerHome = lazy(() => import('@/components/CustomerHome'));
 const PortalGuide = lazy(() => import('@/components/PortalGuide'));
 const AccountProfile = lazy(() => import('@/components/AccountProfile'));
 const AccountIdentity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.AccountIdentity })));
+const PasskeySecurity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.PasskeySecurity })));
 const CustomerAppSecurity = lazy(() => import('@/components/CustomerAppSecurity'));
 const MerchantCheckout = lazy(() => import('@/components/MerchantCheckout'));
 const AccountPolicy = lazy(() => import('@/components/AccountPolicy').then(m => ({default: m.AccountPolicy})));
@@ -1486,6 +1487,11 @@ function AccountSection({
       <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading security settings…</div>}>
         <CustomerAppSecurity key={`security:${profile.id}`} userId={profile.id}/>
       </Suspense>
+      <div className="mt-4">
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading device passkeys…</div>}>
+          <PasskeySecurity key={profile.id} userId={profile.id}/>
+        </Suspense>
+      </div>
     </section>;
   }
 
