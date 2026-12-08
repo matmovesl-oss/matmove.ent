@@ -49,6 +49,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const balanceBusy = useRef(false);
   const setupBusy = useRef(false);
   const usdSetupAttempted = useRef<string | null>(null);
+  const createUsdWalletRef = useRef<() => Promise<void>>(async () => {});
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<any>(null);
@@ -290,11 +291,15 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
 
   useEffect(() => {
+    createUsdWalletRef.current = handleCreateUsdWallet;
+  }, [handleCreateUsdWallet]);
+
+  useEffect(() => {
     const accountId = usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id;
     if (!profile?.id || !canTransact || accountId || usdSetupAttempted.current === profile.id) return;
     usdSetupAttempted.current = profile.id;
-    void handleCreateUsdWallet();
-  }, [profile?.id, canTransact, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id, handleCreateUsdWallet]);
+    void createUsdWalletRef.current();
+  }, [profile?.id, canTransact, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const handleDispatchDelivery = async () => {
     if (tripLoading || tripError || activeBooking || !canCreateTrip || isRequesting) return;
     let recoveredSavedRequest = false;
