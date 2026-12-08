@@ -175,11 +175,10 @@ test('Account has one Notifications entry which opens the combined inbox and pre
  assert.match(app,/variant="page"/);
  assert.match(app,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
  assert.match(app,/NotificationPreferences key=\{\`notification-preferences-page:/);
- const actionMarker=app.indexOf("onOpenPage={()=>setActivePanel('notifications')}");
- const rowStart=app.lastIndexOf('<NotificationBell',actionMarker);
+ const rowStart=app.indexOf('<NotificationBell key={\`account-notifications:');
  const rowEnd=app.indexOf('/>',rowStart)+2;
  const accountRow=app.slice(rowStart,rowEnd);
- assert.ok(actionMarker>0&&rowStart>0&&rowEnd>rowStart);
+ assert.ok(rowStart>0&&rowEnd>rowStart);
  assert.match(accountRow,/variant="account"/);
  assert.match(accountRow,/onOpenPage=\{\(\)=>setActivePanel\('notifications'\)\}/);
  assert.equal((app.match(/NotificationPreferences key=\{/g)||[]).length,1);
