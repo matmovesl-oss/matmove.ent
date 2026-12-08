@@ -3754,7 +3754,7 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 
 
 /* Security settings share the app's glass language while preserving readable contrast. */
-.portal-shell .mm-security-page > section {
+.portal-shell .mm-security-page section {
   border:1px solid rgba(148,163,184,.22) !important;
   border-radius:1.25rem !important;
   background:rgba(255,255,255,.88) !important;
@@ -3770,7 +3770,7 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   outline:2px solid #087f68;
   outline-offset:2px;
 }
-:root[data-matmove-theme="dark"] .portal-shell .mm-security-page > section {
+:root[data-matmove-theme="dark"] .portal-shell .mm-security-page section {
   border-color:rgba(186,208,222,.2) !important;
   background:rgba(23,38,51,.94) !important;
   box-shadow:0 14px 36px rgba(0,0,0,.3) !important;
