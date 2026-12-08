@@ -87,4 +87,7 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
   assert.match(mapLibreLanding, /api\.mapbox\.com\/directions/);
   assert.match(mapLibreLanding, /names\.length !== 16/);
+  assert.match(mapLibreLanding, /current === 'error' \? 'error' : 'loading'/);
+  assert.match(mapLibreLanding, /zoom=\{fallbackZoom\}/);
+  assert.match(mapLibreLanding, /mm-sl-district-labels/);
 });
