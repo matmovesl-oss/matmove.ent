@@ -1,0 +1,30 @@
+.mm-maplibre .maplibregl-ctrl-attrib {
+  max-width: min(72vw, 360px);
+  border-radius: 8px 0 0 0;
+  padding: 2px 6px;
+  font-size: 9px;
+  line-height: 1.25;
+  box-shadow: 0 1px 6px rgb(15 23 42 / 12%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mm-maplibre .maplibregl-ctrl-attrib a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mm-maplibre[data-map-theme='dark'] .maplibregl-ctrl-attrib {
+  color: #d5e3e9;
+  background: rgb(15 31 41 / 88%);
+}
+
+.mm-maplibre[data-map-theme='dark'] .maplibregl-ctrl-attrib a {
+  color: #c5e8f0;
+}
+
+.mm-maplibre[data-map-theme='light'] .maplibregl-ctrl-attrib {
+  color: #52636b;
+  background: rgb(255 255 255 / 90%);
+}
