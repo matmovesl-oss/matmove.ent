@@ -217,9 +217,9 @@ export default function SierraLeoneMapLibre({
   }, [map, mapState]);
 
   useEffect(() => {
-    if (!map || mapState !== 'ready' || !districts.length) return;
+    if (!map || mapState !== 'ready') return;
     try {
-      if (!map.getSource('mm-sl-districts')) {
+      if (districts.length && !map.getSource('mm-sl-districts')) {
         map.addSource('mm-sl-districts', {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: districts } as any,
