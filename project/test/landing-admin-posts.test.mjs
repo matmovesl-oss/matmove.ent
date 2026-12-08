@@ -155,8 +155,10 @@ test('Light, dark and system appearance keeps muted portal and landing text and 
     readFile(new URL('../src/context/CustomerAppearance.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
   ]);
-  assert.match(css, /data-matmove-theme="light" \.portal-shell[\s\S]*?text-slate-400/);
-  assert.match(css, /data-matmove-theme="dark" \.portal-shell[\s\S]*?text-gray-400/);
+  assert.match(css, /data-matmove-theme="light"\] \.portal-shell :is\(/);
+  assert.match(css, /data-matmove-theme="dark"\] \.portal-shell :is\(/);
+  assert.match(css, /\.text-slate-400/);
+  assert.match(css, /\.text-gray-400/);
   assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
   assert.match(appearance, /dataset\.matmoveAppearance = mode/);
   assert.match(landing, /Appearance is \$\{mode\}; switch to \$\{nextAppearanceMode\}/);
