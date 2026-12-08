@@ -375,7 +375,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       const { response, data, finish } = await walletFetch('/api/create-usd-wallet', {});
       const accountId = String(data?.wallet?.monime_account_id || data?.wallet?.metadata?.monime_account_id || '');
       if (!response.ok || data?.wallet?.currency !== 'USD' || !/^fac-[A-Za-z0-9_-]+$/i.test(accountId)) {
-        throw new Error(data.error || 'USD wallet setup was not confirmed. Refresh and retry.');
+        throw new Error(data?.error || 'USD wallet setup was not confirmed. Refresh and retry.');
       }
       finish();
       setUsdWallet({ ...data.wallet, monime_account_id: accountId, balance: null, balanceAvailable: false });
