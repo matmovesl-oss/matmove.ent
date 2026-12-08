@@ -159,7 +159,7 @@ export default function SierraLeoneMapLibre({
 }: Props) {
   const preset = ROUTES[Math.max(0, Math.min(ROUTES.length - 1, routeIndex))];
   const origin = useMemo(() => findPlace(preset.from), [preset.from]);
-  const [selectedPlaceName, setSelectedPlaceName] = useState(preset.to);
+  const [selectedPlaceName, setSelectedPlaceName] = useState<string>(preset.to);
   const selectedPlace = useMemo(() => findPlace(selectedPlaceName), [selectedPlaceName]);
   const [districts, setDistricts] = useState<DistrictFeature[]>([]);
   const [districtError, setDistrictError] = useState('');
