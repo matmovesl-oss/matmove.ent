@@ -177,3 +177,24 @@ test('an Admin global notification deletion event refreshes the recipient inbox 
  assert.equal(after,before+1);
  assert.ok(h.calls.every(c=>c.name==='matmove_notifications'||c.name==='matmove_notification_read'));
 }));
+
+
+test('Account Security gives customers persistent app-lock controls and separate device biometrics',async()=>{
+ const app=await readFile('src/App.tsx','utf8');
+ const security=await readFile('src/components/CustomerAppSecurity.tsx','utf8');
+ const biometric=await readFile('src/components/AccountProfile.tsx','utf8');
+ const passcode=await readFile('src/lib/customerPasscode.ts','utf8');
+ assert.match(app,/activePanel === 'security'/);
+ assert.match(app,/<CustomerAppSecurity key=\{\`security:/);
+ assert.match(app,/<b>Security<\/b>/);
+ assert.match(security,/role="switch" aria-label="App passcode" aria-checked=\{status\.enabled\}/);
+ assert.match(security,/matmove_customer_passcode_app_lock_set/);
+ assert.match(security,/Your saved passcode will not be deleted/);
+ assert.match(security,/Save and enable passcode/);
+ assert.match(security,/Change passcode/);
+ assert.match(security,/<PasskeySecurity userId=\{userId\}\/\>/);
+ assert.match(biometric,/>Biometrics<\/b>/);
+ assert.match(biometric,/Face ID or fingerprint on this device/);
+ assert.match(passcode,/matmove_customer_passcode_app_lock_status/);
+ assert.match(passcode,/publishCustomerPasscodeStatus\(receipt\)/);
+});
