@@ -47,8 +47,8 @@ export default function MapLibrePreviewPage() {
             />
           </div>
           <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] ${theme === 'dark' ? 'text-slate-300' : 'text-slate-500'}`}>
-            <span>Preview only · Map data © OpenStreetMap contributors</span>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Map data licence</a>
+            <span>Preview only · Sierra Leone vector basemap</span>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Data licence</a>
           </div>
         </div>
       </section>
