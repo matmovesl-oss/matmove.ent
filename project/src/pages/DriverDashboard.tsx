@@ -49,6 +49,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const balanceBusy = useRef(false);
   const setupBusy = useRef(false);
   const usdSetupAttempted = useRef<string | null>(null);
+  const createUsdWalletRef = useRef<() => Promise<void>>(async () => {});
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<any>(null);
@@ -352,11 +353,15 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
 
   useEffect(() => {
+    createUsdWalletRef.current = handleCreateUsdWallet;
+  }, [handleCreateUsdWallet]);
+
+  useEffect(() => {
     const accountId = usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id;
     if (!profile?.id || !canTransact || accountId || usdSetupAttempted.current === profile.id) return;
     usdSetupAttempted.current = profile.id;
-    void handleCreateUsdWallet();
-  }, [profile?.id, canTransact, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id, handleCreateUsdWallet]);
+    void createUsdWalletRef.current();
+  }, [profile?.id, canTransact, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const activeTrackedTrip=activeRequests.find(r=>r.id===resumeTripId&&r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status))||activeRequests.find(r=>r.driver_id===profile.id&&['accepted','in_progress'].includes(r.status));
   const pendingDispatchRequests=activeRequests.filter(item=>!item.driver_id&&['pending','pending_admin'].includes(item.status));
   const requestAlertVisible=pendingDispatchRequests.length>0&&(!isWorkspaceVisible||activeSection!=='home');
