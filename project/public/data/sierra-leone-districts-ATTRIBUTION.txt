@@ -1,0 +1,7 @@
+Administrative boundaries: Government of Sierra Leone, configured and published by OCHA Field Information Services / Humanitarian Data Exchange.
+Dataset: Sierra Leone - Subnational Administrative Boundaries (COD-AB SLE), v02; Admin-2 district layer.
+Original resource used for the current validated public MatMove layer: OCHA / Humanitarian Data Exchange.
+Licence: Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO).
+MatMove modification: retained only the 16 Admin-2 district features and the display properties district_name, district_code and province_name; corrected the source spelling Fabala to Falaba. Geometry is not redrawn or simplified.
+
+The build stores this validated public copy locally so production builds do not depend on an expiring or replaced remote download URL.

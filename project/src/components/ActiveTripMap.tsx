@@ -99,9 +99,9 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
    loadedModule=module;mapboxModule.current=module;
    const mapbox=module.default;
    mapbox.accessToken=token;
-   const created=new mapbox.Map({container:host.current,style:'mapbox://styles/mapbox/streets-v12',center:[-13.2290,8.4808],zoom:13,attributionControl:true});
+   const created=new mapbox.Map({container:host.current,style:'mapbox://styles/mapbox/streets-v12',center:[-13.2290,8.4808],zoom:13,attributionControl:true,scrollZoom:true,touchZoomRotate:true,dragPan:true});
    instance=created;map.current=created;
-   created.addControl(new mapbox.NavigationControl({showCompass:true}),'top-right');
+   // Touch, trackpad and mouse gestures control zoom; no on-map zoom buttons are shown.
    created.once('load',()=>{if(live)setMapReady(true);});
    created.on('error',()=>{if(live&&!created.loaded())setMapError('Mapbox could not load the map. Check token permissions and allowed origins.');});
   }).catch(()=>{if(live)setMapError('Mapbox could not be loaded. Check your connection and retry the trip map.');});

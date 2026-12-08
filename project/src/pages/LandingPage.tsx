@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users, Sun, Moon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users, Sun, Moon, Monitor } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +18,7 @@ const journeys=[
 
 const ANDROID_RELEASE_BUCKET = 'matmove-app-releases';
 const ANDROID_RELEASE_PATH = 'android/MatMove.apk';
+type LandingInstallPlatform = 'android' | 'ios';
 
 type PublicCompetition = {
  id:string;
@@ -60,7 +61,7 @@ const vehicleShowcase=[
 export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
- const {resolvedMode,setMode}=useCustomerAppearance();
+ const {mode,setMode}=useCustomerAppearance();
  const [journey,setJourney]=useState(0);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
@@ -71,6 +72,7 @@ export function LandingPage(){
  const [sportsCompetitions,setSportsCompetitions]=useState<PublicCompetition[]>([]);
  const [androidDownloadUrl,setAndroidDownloadUrl]=useState('');
  const [androidReleaseState,setAndroidReleaseState]=useState<'checking'|'ready'|'missing'|'error'>('checking');
+ const [installCardPlatforms,setInstallCardPlatforms]=useState<LandingInstallPlatform[]>(['android','ios']);
  useEffect(()=>{
   const timer=window.setInterval(()=>setJourney(current=>(current+1)%journeys.length),30000);
   return()=>window.clearInterval(timer);
@@ -102,6 +104,32 @@ export function LandingPage(){
    window.clearInterval(timer);
    window.removeEventListener('focus',refreshOnFocus);
    document.removeEventListener('visibilitychange',refreshWhenVisible);
+  };
+ },[]);
+ useEffect(()=>{
+  let live=true;
+  const refreshInstallCards=async()=>{
+   try{
+    const {data,error}=await supabase.rpc('matmove_public_landing_install_cards');
+    if(error)throw error;
+    const platforms=Array.isArray(data)
+     ? data.filter((platform:unknown):platform is LandingInstallPlatform=>platform==='android'||platform==='ios')
+     : [];
+    if(live)setInstallCardPlatforms(platforms);
+   }catch{
+    // Keep the built-in cards visible if the public visibility setting is temporarily unavailable.
+   }
+  };
+  void refreshInstallCards();
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==='visible')void refreshInstallCards();
+  },60000);
+  const refreshOnFocus=()=>void refreshInstallCards();
+  window.addEventListener('focus',refreshOnFocus);
+  return()=>{
+   live=false;
+   window.clearInterval(timer);
+   window.removeEventListener('focus',refreshOnFocus);
   };
  },[]);
  useEffect(()=>{
@@ -145,6 +173,7 @@ export function LandingPage(){
  };
  const openShop=()=>navigate(session ? customerPath(session) : '/login');
  const slidesCount=7;
+ const nextAppearanceMode=mode==='system'?'light':mode==='light'?'dark':'system';
  useEffect(()=>{
   const track=slidesRef.current;
   if(!track)return;
@@ -193,7 +222,7 @@ export function LandingPage(){
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
-   <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>setMode(resolvedMode==='dark'?'light':'dark')} aria-label={`Switch to ${resolvedMode==='dark'?'light':'dark'} appearance`} title={`Switch to ${resolvedMode==='dark'?'light':'dark'} mode`} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white">{resolvedMode==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#0f9f75] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#087b5a]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
+   <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>setMode(nextAppearanceMode)} aria-label={`Appearance is ${mode}; switch to ${nextAppearanceMode}`} title={`Appearance: ${mode}. Switch to ${nextAppearanceMode}.`} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white">{mode==='system'?<Monitor size={18}/>:mode==='dark'?<Moon size={18}/>:<Sun size={18}/>}</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#087b5a] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#06694d]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
   <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
@@ -292,10 +321,10 @@ export function LandingPage(){
     <div className="mm-feature-slide-wrap mm-join-slide">
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Join MatMove</p><h2 id="mm-landing-join-title">Your next move starts here.</h2><p>Create your MatMove account, then choose the services you need.</p></div>
      <div className="mm-join-actions"><button type="button" onClick={()=>navigate('/signup')} className="mm-vehicle-book-button">Create Account <ArrowUpRight size={18}/></button><button type="button" onClick={()=>navigate('/signup')} className="mm-shop-secondary-button">Become a Driver <ArrowUpRight size={15}/></button><button type="button" onClick={()=>navigate('/login')} className="mm-shop-secondary-button">Already a member? Sign in</button></div>
-     <div id="install-matmove" className="mm-install-cards">
-      <article className="mm-install-card"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>ANDROID</small><h3>Install MatMove</h3></div></div><p>Download the official MatMove APK directly to your phone, open it, and follow Android's installation prompt. If Android asks, allow your browser or Files app to install this app, then return to the installer.</p>{androidDownloadUrl?<a href={androidDownloadUrl} download="MatMove.apk" className="mm-install-link"><Download size={16}/>Install MatMove for Android</a>:<p role="status" className="mm-install-wait">{androidReleaseState==='checking'?'Checking official Android release…':androidReleaseState==='error'?'Android release is temporarily unavailable.':'Android installer is being prepared.'}</p>}<small>Only install the APK from MatMove’s official download link. Keep Play Protect enabled.</small></article>
-      <article className="mm-install-card mm-install-card-ios"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>IPHONE / IPAD</small><h3>Add to Home Screen</h3></div></div><p>Open <b>Safari</b> or <b>Chrome</b> on your iPhone and visit <a href="https://matmove.space">matmove.space</a>, then Add MatMove to your Home Screen.</p><ol><li>Tap the Share button.</li><li>Choose Add to Home Screen.</li><li>Tap Add to finish.</li></ol><small>This creates a MatMove icon without an App Store download.</small></article>
-     </div>
+     {installCardPlatforms.length>0&&<div id="install-matmove" className={installCardPlatforms.length===1?'mm-install-cards is-single':'mm-install-cards'}>
+      {installCardPlatforms.includes('android')&&<article className="mm-install-card"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>ANDROID</small><h3>Install MatMove</h3></div></div><p>Download the official MatMove APK directly to your phone, open it, and follow Android's installation prompt. If Android asks, allow your browser or Files app to install this app, then return to the installer.</p>{androidDownloadUrl?<a href={androidDownloadUrl} download="MatMove.apk" className="mm-install-link"><Download size={16}/>Install MatMove for Android</a>:<p role="status" className="mm-install-wait">{androidReleaseState==='checking'?'Checking official Android release…':androidReleaseState==='error'?'Android release is temporarily unavailable.':'Android installer is being prepared.'}</p>}<small>Only install the APK from MatMove’s official download link. Keep Play Protect enabled.</small></article>}
+      {installCardPlatforms.includes('ios')&&<article className="mm-install-card mm-install-card-ios"><div className="mm-install-card-heading"><span><Smartphone size={20}/></span><div><small>IPHONE / IPAD</small><h3>Add to Home Screen</h3></div></div><p>Open <b>Safari</b> or <b>Chrome</b> on your iPhone and visit <a href="https://matmove.space">matmove.space</a>, then Add MatMove to your Home Screen.</p><ol><li>Tap the Share button.</li><li>Choose Add to Home Screen.</li><li>Tap Add to finish.</li></ol><small>This creates a MatMove icon without an App Store download.</small></article>}
+     </div>}
      <footer className="mm-landing-footer"><img src="/logo.jpg" alt="MatMove"/><span>Movement Made Easy · Sierra Leone</span><span>© {new Date().getFullYear()} MatMove</span></footer>
     </div>
    </section>
