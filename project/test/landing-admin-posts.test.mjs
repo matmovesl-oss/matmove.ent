@@ -159,6 +159,8 @@ test('Light, dark and system appearance keeps muted portal and landing text and 
   assert.match(css, /data-matmove-theme="dark"\] \.portal-shell :is\(/);
   assert.match(css, /\.text-slate-400/);
   assert.match(css, /\.text-gray-400/);
+  assert.match(css, /:root\[data-matmove-theme="light"\] :is\(/);
+  assert.match(css, /svg\.text-slate-400[\s\S]*?stroke: currentColor/);
   assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
   assert.match(appearance, /dataset\.matmoveAppearance = mode/);
   assert.match(landing, /Appearance is \$\{mode\}; switch to \$\{nextAppearanceMode\}/);
