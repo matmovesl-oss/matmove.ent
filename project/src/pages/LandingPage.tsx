@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users, Sun, Moon, Monitor } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
 import { useAuth, customerPath } from '@/context/AuthContext';
-import { useCustomerAppearance } from '@/context/CustomerAppearance';
 
 const journeys=[
  {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
@@ -222,7 +221,7 @@ export function LandingPage(){
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
-   <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>setMode(nextAppearanceMode)} aria-label={`Appearance is ${mode}; switch to ${nextAppearanceMode}`} title={`Appearance: ${mode}. Switch to ${nextAppearanceMode}.`} className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition hover:bg-white">{mode==='system'?<Monitor size={18}/>:mode==='dark'?<Moon size={18}/>:<Sun size={18}/>}</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-slate-700 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#087b5a] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#06694d]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
+   <div className="mm-landing-actions flex items-center gap-2"><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-emerald-800 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#087b5a] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#06694d]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
   <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
