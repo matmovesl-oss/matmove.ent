@@ -1,8 +1,8 @@
-import {useCallback,useEffect,useState} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useState} from 'react';
 import {KeyRound,LoaderCircle,LockKeyhole,ShieldCheck} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {customerPasscode,publishCustomerPasscodeStatus,type Receipt} from '@/lib/customerPasscode';
-import {PasskeySecurity} from '@/components/AccountProfile';
+const PasskeySecurity=lazy(()=>import('@/components/AccountProfile').then(module=>({default:module.PasskeySecurity})));
 
 type LockUpdate={
  userId:string;
