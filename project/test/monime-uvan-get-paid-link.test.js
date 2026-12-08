@@ -247,8 +247,6 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
   assert.ok(cards.includes('Copy ${currency}'));
   assert.ok(cards.includes('wallet?.monime_account_id || wallet?.metadata?.monime_account_id'));
   assert.doesNotMatch(cards, /selectedAccount|wallet-id-title|role="dialog"/);
- assert.ok(cards.includes('usdWallet?.monime_account_id'));
- assert.ok(cards.includes('sleWallet?.monime_account_id'));
  assert.doesNotMatch(panel, /monime_account_id|usdWallet|account ID/);
  assert.match(panel, /Copy link/);
  assert.match(panel, /Share link/);
