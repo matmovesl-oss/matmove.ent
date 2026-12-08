@@ -47,3 +47,22 @@ test('source alias Fabala is normalized to Falaba and invalid or missing geometr
  assert.throws(()=>validateDistrictFeatureCollection({type:'FeatureCollection',features:source.slice(1)}),/16-district/);
  assert.throws(()=>validateDistrictFeatureCollection({type:'FeatureCollection',features:source.map((f,i)=>i===0?{...f,geometry:null}:f)}),/invalid name or boundary/);
 });
+
+
+test('district validator accepts the already-normalized, verified public GeoJSON cache',()=>{
+  const normalized=names.map((name,index)=>{
+    const original=feature(name,index);
+    return {...original,properties:{
+      district_name:name,
+      district_code:'SL-CACHE-'+index,
+      province_name:'Cached Province '+index
+    }};
+  });
+  const validated=validateDistrictFeatureCollection({
+    type:'FeatureCollection',
+    name:'Sierra Leone official Admin-2 districts',
+    features:normalized
+  });
+  assert.equal(validated.features.length,16);
+  assert.equal(validated.features[0].properties.province_name,'Cached Province 0');
+});
