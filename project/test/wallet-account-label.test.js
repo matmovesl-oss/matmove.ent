@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { customerCapabilities } from '../shared/customer-access.js';
 import { monimeWalletDisplayName } from '../server/create-wallet.js';
 
 test('Monime account label includes the verified MatMove user name, every service role and currency', () => {
@@ -52,4 +54,35 @@ test('wallet refresh label reconciliation repairs every linked currency account 
     { id: 'fac-usd', name: 'Musa Kamara · @musa_k · Driver · USD' }
   ]);
   assert.deepEqual(result, { labelsUpdated: 2, pending: [] });
+});
+
+
+test('wallet provisioning eligibility keeps riders available and gates unapproved driver and merchant accounts', () => {
+  const rider = customerCapabilities({ role: 'rider', kyc_status: 'not_started' }, []);
+  assert.equal(rider.create, true);
+  assert.equal(rider.load, true);
+
+  for (const role of ['driver', 'merchant']) {
+    const pending = customerCapabilities({ role, kyc_status: 'submitted' }, []);
+    const approved = customerCapabilities({ role, kyc_status: 'approved' }, []);
+    assert.equal(pending.create, false);
+    assert.equal(pending.load, false);
+    assert.equal(approved.create, true);
+    assert.equal(approved.load, true);
+  }
+
+  const frozen = customerCapabilities({ role: 'rider', kyc_status: 'approved' }, [{ is_frozen: true }]);
+  assert.equal(frozen.create, false);
+  assert.equal(frozen.load, false);
+});
+
+test('all customer dashboards automatically provision eligible USD wallets and validate the returned FAC currency', async () => {
+  for (const role of ['Rider', 'Driver', 'Merchant']) {
+    const source = await readFile(new URL(`../src/pages/${role}Dashboard.tsx`, import.meta.url), 'utf8');
+    assert.match(source, /const hasUsdAccount = \/\^fac-/);
+    assert.match(source, /walletsLoaded &&[\\s\\S]{0,140}!hasUsdAccount/);
+    assert.match(source, /walletFetch\('\/api\/create-usd-wallet'/);
+    assert.match(source, /data\?\.wallet\?\.currency !== 'USD'/);
+    assert.match(source, /finish\(\);/);
+  }
 });
