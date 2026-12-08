@@ -354,7 +354,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
   useEffect(() => {
     createUsdWalletRef.current = handleCreateUsdWallet;
-  }, [handleCreateUsdWallet]);
+  });
 
   useEffect(() => {
     const accountId = usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id;
