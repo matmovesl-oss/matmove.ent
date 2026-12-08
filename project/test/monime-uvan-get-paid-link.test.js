@@ -74,7 +74,9 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.ok(cards.includes('<img src="/logo.jpg" alt="MatMove"'));
-  assert.match(cards, /Wallet ID/);
+  assert.ok(cards.includes('{currency} account ID'));
+  assert.ok(cards.includes('Copy ${currency}'));
+  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title/);
   assert.match(panel, /role="dialog"/);
   assert.match(panel, /Your MatMove payment link/);
   assert.match(panel, /Share your payment link with the person who is paying you/);
@@ -82,7 +84,7 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   assert.match(panel, /Share link/);
   assert.match(panel, /Open link/);
   assert.ok(panel.includes('https://pay.monime.io/'));
-  assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
+  assert.match(panel, /SLE and USD account IDs remain visible in Wallet Cards/);
   assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID|currency: 'USD'|currency: 'SLE'/);
 });
 
