@@ -162,6 +162,9 @@ test('Single-light appearance keeps muted portal and landing text and icons legi
   assert.match(css, /:root\[data-matmove-theme="light"\] :is\(/);
   assert.match(css, /svg\.text-slate-400[\s\S]*?stroke: currentColor/);
   assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-geo-map-topline h2[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-sierra-map-title[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing #install-matmove > div:first-child h2[\s\S]*?color: #087b5a !important/);
   assert.match(appearance, /root\.dataset\.matmoveTheme = 'light'/);
   assert.doesNotMatch(landing, /useCustomerAppearance|nextAppearanceMode|Appearance is|setMode/);
   assert.doesNotMatch(landing, /mode==='system'|<Monitor|<Sun|<Moon/);
