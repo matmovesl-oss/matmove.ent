@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('MatMove map foundation uses the self-hosted PMTiles archive and registers the protocol once', async () => {
+  const component = await read('../src/components/MatMoveMap.tsx');
+  const packageJson = JSON.parse(await read('../package.json'));
+
+  assert.match(component, /VITE_MATMOVE_PMTILES_URL/);
+  assert.match(component, /new Protocol\(\)/);
+  assert.match(component, /maplibregl\.addProtocol\('pmtiles'/);
+  assert.match(component, /pmtilesProtocol\.add\(new PMTiles\(url\)\)/);
+  assert.match(component, /cooperativeGestures: true/);
+  assert.match(component, /new maplibregl\.AttributionControl\(\{ compact: false \}\)/);
+  assert.equal(packageJson.dependencies['maplibre-gl'], '^6.21.0');
+  assert.equal(packageJson.dependencies.pmtiles, '^4.5.0');
+  assert.ok(packageJson.dependencies['mapbox-gl'], 'Mapbox remains while live screens are migrated in later stages');
+});
+
+test('MatMove light and dark styles use valid Shortbread 1.0 layer names and retain OSM credit', async () => {
+  const style = await read('../src/lib/matmoveMapStyle.ts');
+
+  for (const layer of [
+    'ocean',
+    'land',
+    'sites',
+    'water_polygons',
+    'water_lines',
+    'boundaries',
+    'streets',
+    'buildings',
+    'boundary_labels',
+    'water_polygons_labels',
+    'street_labels',
+    'place_labels',
+    'pois',
+  ]) {
+    assert.ok(style.includes(`'source-layer': '${layer}'`), `Missing Shortbread source layer: ${layer}`);
+  }
+
+  assert.match(style, /MatMove Light City Map/);
+  assert.match(style, /MatMove Dark City Map/);
+  assert.match(style, /OpenStreetMap contributors/);
+  assert.match(style, /https:\/\/www\.openstreetmap\.org\/copyright/);
+  assert.match(style, /target=\\"_blank\\"/);
+  assert.match(style, /'text-font': \['Arial'\]/);
+});
+
+test('MatMove attribution remains legible and clickable instead of being hidden', async () => {
+  const css = await read('../src/components/MatMoveMap.css');
+  const component = await read('../src/components/MatMoveMap.tsx');
+
+  assert.match(css, /font-size:\s*9px/);
+  assert.match(css, /text-decoration:\s*underline/);
+  assert.match(component, /AttributionControl\(\{ compact: false \}\)/);
+  assert.doesNotMatch(css, /display:\s*none/);
+  assert.doesNotMatch(css, /opacity:\s*0/);
+});
