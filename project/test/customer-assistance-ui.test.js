@@ -112,7 +112,7 @@ async function page(fn,{configured=true,digits=6,respond=null}={}){
  const dir=await mkdtemp(join(process.cwd(),'.pin-ui-')),out=join(dir,'ui.mjs');let i=0,dirty=true,tree,component;const slots=[],effects=[],calls=[],events={window:new Map(),document:new Map()};let sessionId=uid,logout=0,intervals=0;
  const originals={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage};
  const emit=(kind,name,event={})=>{for(const fn of [...(events[kind].get(name)||[])])fn(event);};
- const target=kind=>({addEventListener:(name,fn)=>{if(!events[kind].has(name))events[kind].set(name,new Set());events[kind].get(name).add(fn);},removeEventListener:(name,fn)=>events[kind].get(name)?.delete(fn)});
+ const target=kind=>({addEventListener:(name,fn)=>{if(!events[kind].has(name))events[kind].set(name,new Set());events[kind].get(name).add(fn);},removeEventListener:(name,fn)=>events[kind].get(name)?.delete(fn),dispatchEvent:event=>{emit(kind,event.type,event);return true;}});
  globalThis.window={...target('window'),setInterval:()=>{intervals++;return 1;},clearInterval(){}};globalThis.document={...target('document'),visibilityState:'visible'};
  // Any accidental PIN persistence fails the test, rather than being silently accepted.
  globalThis.localStorage=globalThis.sessionStorage={setItem(){throw Error('No PIN storage allowed');},getItem(){return null;},removeItem(){}};
