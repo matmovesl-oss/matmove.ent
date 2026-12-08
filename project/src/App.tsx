@@ -127,6 +127,7 @@ const VehicleSelectionPage = lazy(() => import('@/pages/OnboardingPages').then(m
 const ReviewPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.ReviewPage})));
 const SubmittedPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.SubmittedPage})));
 const VerificationPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.VerificationPage})));
+const MapLibrePreviewPage = lazy(() => import('@/pages/MapLibrePreviewPage'));
 
 type PortalSection =
   | 'home'
@@ -1720,6 +1721,7 @@ export default function App() {
   return (
     <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing the MatMove app…"/>}>
     <Routes>
+      {import.meta.env.VITE_MATMOVE_MAP_PREVIEW === "1" && <Route path="/_internal/maplibre-preview" element={<MapLibrePreviewPage />} />}
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/pay/complete" element={<ReceivePaymentCompletePage />} />
       <Route path="/pay/:slug" element={<ReceivePayLinkPage />} />
