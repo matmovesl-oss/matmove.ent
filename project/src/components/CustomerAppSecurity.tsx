@@ -1,8 +1,7 @@
-import {lazy,Suspense,useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import {KeyRound,LoaderCircle,LockKeyhole,ShieldCheck} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {customerPasscode,publishCustomerPasscodeStatus,type Receipt} from '@/lib/customerPasscode';
-const PasskeySecurity=lazy(()=>import('@/components/AccountProfile').then(module=>({default:module.PasskeySecurity})));
 
 type LockUpdate={
  userId:string;
@@ -198,6 +197,5 @@ export default function CustomerAppSecurity({userId}:{userId:string}){
    <p className="mt-3 text-[11px] leading-5 text-slate-500">Your account password, wallet verification and payment confirmations are unchanged when this app-lock setting is off.</p>
   </section>
 
-  <PasskeySecurity userId={userId}/>
  </div>;
 }
