@@ -27,6 +27,12 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.match(component, /Canvas CSS:/);
   assert.match(component, /getBoundingClientRect\(\)/);
   assert.match(component, /getComputedStyle\(canvas\)/);
+    assert.match(component, /className="relative block h-full min-h-\[220px\] w-full"/);
+    assert.doesNotMatch(component, /className="absolute inset-0"/);
+    assert.match(css, /\.mm-maplibre > \.maplibregl-map/);
+    assert.match(css, /height:\s*100%/);
+    assert.match(css, /\.maplibregl-canvas-container\s*\{/);
+    assert.match(css, /position:\s*absolute\s*!important/);
   assert.match(component, /instance\.on\('idle', updateSnapshot\)/);
   assert.ok(!component.includes('if (!live || instance?.loaded()) return'), 'Post-load resource errors must not be discarded');
   assert.match(component, /Technical diagnostics/);
