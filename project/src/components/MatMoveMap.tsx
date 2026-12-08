@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
+import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol, PMTiles } from 'pmtiles';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './MatMoveMap.css';
@@ -21,6 +23,10 @@ export type MatMoveMapProps = {
 };
 
 type MapLoadState = 'loading' | 'ready' | 'error';
+
+// MapLibre GL JS v6 ships its renderer in a separate worker file. Vite must
+// bundle that worker explicitly so the production asset URL is correct.
+setWorkerUrl(mapLibreWorkerUrl);
 
 let pmtilesProtocol: Protocol | null = null;
 const registeredArchives = new Set<string>();
