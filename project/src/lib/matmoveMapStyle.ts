@@ -143,7 +143,7 @@ export function createMatMoveMapStyle(
         layout: {
           'symbol-placement': 'line',
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': 10,
           'text-max-angle': 30,
           'text-allow-overlap': false,
@@ -275,7 +275,7 @@ export function createMatMoveMapStyle(
         minzoom: 3,
         layout: {
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 8, 13],
           'text-letter-spacing': 0.08,
           'text-transform': 'uppercase',
@@ -295,7 +295,7 @@ export function createMatMoveMapStyle(
         minzoom: 7,
         layout: {
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': 10,
           'text-max-width': 8,
           'text-allow-overlap': false,
@@ -315,7 +315,7 @@ export function createMatMoveMapStyle(
         layout: {
           'symbol-placement': 'line',
           'text-field': label('ref'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 14, 11],
           'text-max-angle': 30,
           'text-allow-overlap': false,
@@ -334,7 +334,7 @@ export function createMatMoveMapStyle(
         minzoom: 4,
         layout: {
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': [
             'interpolate',
             ['linear'],
@@ -376,7 +376,7 @@ export function createMatMoveMapStyle(
         filter: ['has', 'name'],
         layout: {
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': 10,
           'text-offset': [0, 0.9],
           'text-anchor': 'top',
@@ -411,7 +411,7 @@ export function createMatMoveMapStyle(
         filter: ['has', 'name'],
         layout: {
           'text-field': label('name'),
-          'text-font': ['Arial'],
+          'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
           'text-size': 10,
           'text-offset': [0, 0.9],
           'text-anchor': 'top',
