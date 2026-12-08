@@ -108,13 +108,14 @@ function districtPoint(point: Coordinate, bounds: ReturnType<typeof boundsOf>, w
 }
 
 function StaticDistrictFallback({
-  districts, selectedDistrict, onSelectDistrict, hoveredDistrict, onHoverDistrict,
+  districts, selectedDistrict, onSelectDistrict, hoveredDistrict, onHoverDistrict, zoom,
 }: {
   districts: DistrictFeature[];
   selectedDistrict: string;
   onSelectDistrict: (name: string) => void;
   hoveredDistrict: string | null;
   onHoverDistrict: (name: string | null) => void;
+  zoom: number;
 }) {
   const bounds = useMemo(() => districts.length ? boundsOf(districts) : null, [districts]);
   if (!bounds) return <div className="mm-sierra-map-empty" role="status">Loading the official Sierra Leone district boundaries…</div>;
@@ -122,7 +123,7 @@ function StaticDistrictFallback({
     <svg viewBox="0 0 440 470" role="img" aria-label="Official Sierra Leone administrative district boundaries" className="mm-sierra-fallback-svg">
       <rect width="440" height="470" rx="14" fill="#f1faf7"/>
       <text x="20" y="23" fontSize="9" fontWeight="800" letterSpacing="2" fill="#527184">SIERRA LEONE · 16 ADMINISTRATIVE DISTRICTS</text>
-      <g>
+      <g transform={'translate(' + (220 * (1 - zoom)) + ' ' + (235 * (1 - zoom)) + ') scale(' + zoom + ')'}>
         {districts.map((feature, index) => {
           const name = feature.properties.district_name;
           const path = rings(feature).map((ring) => ring.map((point, i) => {
@@ -288,7 +289,7 @@ export default function SierraLeoneMapLibre({
           source: 'mm-sl-places',
           layout: {
             'text-field': ['get', 'name'],
-            'text-font': ['Arial'],
+            'text-font': ['Arial', 'Roboto', 'Noto Sans', 'sans-serif'],
             'text-size': ['interpolate', ['linear'], ['zoom'], 4.5, 9, 8, 12],
             'text-offset': [0, 1.2],
             'text-anchor': 'top',
