@@ -17,6 +17,8 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.equal(packageJson.dependencies['maplibre-gl'], '^6.21.0');
   assert.equal(packageJson.dependencies.pmtiles, '^4.5.0');
   assert.ok(packageJson.dependencies['mapbox-gl'], 'Mapbox remains while live screens are migrated in later stages');
+  assert.ok(packageJson.scripts.build.includes('test/matmove-pmtiles-map.test.mjs'));
+  assert.ok(packageJson.scripts['test:release'].includes('test/matmove-pmtiles-map.test.mjs'));
 });
 
 test('MatMove light and dark styles use valid Shortbread 1.0 layer names and retain OSM credit', async () => {
@@ -44,7 +46,7 @@ test('MatMove light and dark styles use valid Shortbread 1.0 layer names and ret
   assert.match(style, /MatMove Dark City Map/);
   assert.match(style, /OpenStreetMap contributors/);
   assert.match(style, /https:\/\/www\.openstreetmap\.org\/copyright/);
-  assert.match(style, /target=\\"_blank\\"/);
+  assert.match(style, /target="_blank"/);
   assert.match(style, /'text-font': \['Arial'\]/);
 });
 
