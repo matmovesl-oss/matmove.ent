@@ -365,7 +365,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').then(() => {
       if (disposed || !mapContainer.current) return;
       googleMap.current = new google.maps.Map(mapContainer.current, {
-        mapId: import.meta.env.VITE_GOOGLE_MAP_ID || undefined,
+        mapId: import.meta.env.VITE_GOOGLE_MAP_ID?.trim() || undefined,
         center: { lat: 8.4808, lng: -13.2290 }, zoom: 14,
         disableDefaultUI: true, zoomControl: true, clickableIcons: false,
         gestureHandling: 'greedy'
