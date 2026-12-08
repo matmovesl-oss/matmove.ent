@@ -9,6 +9,8 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   const packageJson = JSON.parse(await read('../package.json'));
 
   assert.match(component, /VITE_MATMOVE_PMTILES_URL/);
+  assert.match(component, /setWorkerUrl\(mapLibreWorkerUrl\)/);
+  assert.match(component, /maplibre-gl-worker\.mjs\?worker&url/);
   assert.match(component, /new Protocol\(\)/);
   assert.match(component, /maplibregl\.addProtocol\('pmtiles'/);
   assert.match(component, /pmtilesProtocol\.add\(new PMTiles\(url\)\)/);
