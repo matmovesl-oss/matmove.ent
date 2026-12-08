@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import {
-  IdCard,
   RefreshCw,
   Plus,
-  Eye, EyeOff, ChevronLeft, ChevronRight, Check,
+  Eye, EyeOff, ChevronLeft, ChevronRight, Check, Copy,
 } from 'lucide-react';
 
 type Props = {
@@ -29,21 +28,25 @@ export default function WalletCards({
 }: Props) {
   const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(0);
-  const [selectedAccount, setSelectedAccount] = useState<{currency: 'SLE' | 'USD'; id: string} | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState('');
+  const [copiedCurrency, setCopiedCurrency] = useState<'SLE' | 'USD' | null>(null);
+  const [copyError, setCopyError] = useState('');
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartX = useRef<number | null>(null);
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
-  async function copyWalletId() {
-    if (!selectedAccount) return;
+  async function copyWalletId(currency: 'SLE' | 'USD', id: string) {
+    setCopyError('');
     try {
-      await navigator.clipboard.writeText(selectedAccount.id);
-      setCopyFeedback('Wallet ID copied successfully.');
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(id);
+      setCopiedCurrency(currency);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedCurrency(null), 1000);
     } catch {
-      setCopyFeedback('Copy is unavailable in this browser. Select the Wallet ID above to copy it.');
+      setCopiedCurrency(null);
+      setCopyError(`Copy is unavailable. Select the visible ${currency} account ID to copy it.`);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopyError(''), 2200);
     }
-    if (copyTimer.current) clearTimeout(copyTimer.current);
-    copyTimer.current = setTimeout(() => setCopyFeedback(''), 2600);
   }
   useEffect(() => { setVisible({}); }, [sleWallet?.monime_account_id, sleWallet?.metadata?.monime_account_id, usdWallet?.monime_account_id, usdWallet?.metadata?.monime_account_id]);
   const rail = useRef<HTMLDivElement>(null);
@@ -169,39 +172,45 @@ export default function WalletCards({
                     ? 'Creating...'
                     : 'Create USD wallet'}
                 </button>
-              ) : id && /^fac-/i.test(String(id)) ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedAccount({currency, id: String(id)})}
-                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/18 px-3 py-2 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.24)] hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  <IdCard size={17}/> Wallet ID
-                </button>
               ) : (
-                <p className="mt-4 text-sm text-white/85">Wallet setup pending.</p>
+                <p className="mt-4 text-sm text-white/85">{id ? 'Account ID shown below' : 'Wallet setup pending.'}</p>
               )}
             </article>
           );
         })}
       </div>
 
-      {selectedAccount && (
-        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={event => { if (event.target === event.currentTarget) setSelectedAccount(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="wallet-id-title" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MoneyMe financial account</p>
-                <h3 id="wallet-id-title" className="mt-1 text-xl font-black">{selectedAccount.currency} Wallet ID</h3>
+
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="SLE and USD account IDs">
+        {(['SLE', 'USD'] as const).map(currency => {
+          const wallet = currency === 'SLE' ? sleWallet : usdWallet;
+          const rawId = wallet?.monime_account_id || wallet?.metadata?.monime_account_id;
+          const id = typeof rawId === 'string' && /^fac-[A-Za-z0-9_-]+$/i.test(rawId.trim()) ? rawId.trim() : '';
+          const copied = copiedCurrency === currency;
+
+          return (
+            <div key={currency} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#d9ece7] bg-white/90 px-3 py-2.5 shadow-sm">
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#087b5a]">{currency} account ID</p>
+                <p title={id || undefined} className="mt-1 truncate font-mono text-xs font-bold text-[#426477]">
+                  {id || 'Wallet setup pending'}
+                </p>
               </div>
-              <button type="button" onClick={() => setSelectedAccount(null)} aria-label="Close wallet ID" className="rounded-xl bg-slate-100 p-2 text-slate-600">×</button>
+              <button
+                type="button"
+                disabled={!id}
+                onClick={() => void copyWalletId(currency, id)}
+                aria-label={`Copy ${currency} account ID`}
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#cde8e1] bg-[#f1faf7] px-3 text-xs font-extrabold text-[#087b5a] transition hover:bg-[#e3f6ee] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {copied ? <Check size={14}/> : <Copy size={14}/>}
+                {copied ? 'Copied' : `Copy ${currency}`}
+              </button>
             </div>
-            <p className="mt-3 text-sm text-slate-600">This is the original FAC ID returned by MoneyMe for your verified financial account.</p>
-            <p className="mt-4 break-all rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-base font-bold text-slate-900">{selectedAccount.id}</p>
-            {copyFeedback && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{copyFeedback}</p>}
-            <button type="button" onClick={() => void copyWalletId()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition active:scale-[.98]">{copyFeedback.startsWith('Wallet ID copied') ? <Check size={17}/> : <IdCard size={17}/>} {copyFeedback.startsWith('Wallet ID copied') ? 'Copied!' : 'Copy Wallet ID'}</button>
-          </section>
-        </div>
-      )}
+          );
+        })}
+      </div>
+      {copyError && <p role="status" aria-live="polite" className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{copyError}</p>}
 
       <div className="mm-wallet-pagination" role="group" aria-label="Wallet pages">
         {(['SLE','USD'] as const).map((currency,index)=><button type="button" key={currency} aria-label={`Show ${currency} wallet`} aria-current={active===index?'step':undefined} onClick={()=>move(index)} className={`mm-wallet-dot ${active===index?'is-active':''}`}><span className="sr-only">{currency} wallet</span></button>)}
