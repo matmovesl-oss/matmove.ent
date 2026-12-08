@@ -1,7 +1,5 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-export type MatMoveMapTheme = 'light' | 'dark';
-
 export const MATMOVE_OSM_ATTRIBUTION =
   'Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>';
 
@@ -18,56 +16,31 @@ const label = (field: string) => [
   field === 'ref' ? ['get', 'ref'] : '',
 ];
 
-export function createMatMoveMapStyle(
-  archiveUrl: string,
-  theme: MatMoveMapTheme,
-): StyleSpecification {
-  const dark = theme === 'dark';
-  const colors = dark
-    ? {
-        background: '#101b24',
-        land: '#172630',
-        forest: '#1d3b35',
-        park: '#1d4037',
-        site: '#253c3a',
-        ocean: '#102c3b',
-        water: '#16445a',
-        waterLine: '#28627a',
-        boundary: '#668493',
-        countryBoundary: '#b0c8d3',
-        roadCasing: '#192d3a',
-        roadMajor: '#e2c98f',
-        roadMinor: '#a9bac4',
-        roadText: '#e1ebf0',
-        placeText: '#f1f6f8',
-        halo: '#13232d',
-        building: '#304651',
-        poi: '#a8d9df',
-      }
-    : {
-        background: '#f4f8f7',
-        land: '#f2f5ee',
-        forest: '#dcebdc',
-        park: '#d8eddf',
-        site: '#e6efe7',
-        ocean: '#d9edf4',
-        water: '#b8dce9',
-        waterLine: '#82bfce',
-        boundary: '#a8b8bd',
-        countryBoundary: '#6c8991',
-        roadCasing: '#ffffff',
-        roadMajor: '#f4c96e',
-        roadMinor: '#ffffff',
-        roadText: '#566b75',
-        placeText: '#243a46',
-        halo: '#ffffff',
-        building: '#d8e1de',
-        poi: '#177d77',
-      };
+export function createMatMoveMapStyle(archiveUrl: string): StyleSpecification {
+  const colors = {
+    background: '#f4fbf8',
+    land: '#f5f8f3',
+    forest: '#dcefe3',
+    park: '#def3e8',
+    site: '#eaf5ef',
+    ocean: '#e8f6fb',
+    water: '#c8e7f0',
+    waterLine: '#78b8cc',
+    boundary: '#9bb6b5',
+    countryBoundary: '#6c8991',
+    roadCasing: '#ffffff',
+    roadMajor: '#9fd9ee',
+    roadMinor: '#ffffff',
+    roadText: '#426477',
+    placeText: '#174b5c',
+    halo: '#ffffff',
+    building: '#dcebe5',
+    poi: '#0f9f75',
+  };
 
   const style = {
     version: 8,
-    name: dark ? 'MatMove Dark City Map' : 'MatMove Light City Map',
+    name: 'MatMove Light City Map',
     sources: {
       matmove: source(archiveUrl),
     },
@@ -149,7 +122,7 @@ export function createMatMoveMapStyle(
           'text-allow-overlap': false,
         },
         paint: {
-          'text-color': dark ? '#a8cfdf' : '#4d8da2',
+          'text-color': '#4d8da2',
           'text-halo-color': colors.halo,
           'text-halo-width': 1.2,
         },
@@ -264,7 +237,7 @@ export function createMatMoveMapStyle(
         paint: {
           'fill-color': colors.building,
           'fill-opacity': 0.72,
-          'fill-outline-color': dark ? '#405966' : '#c1cfca',
+          'fill-outline-color': '#c1cfca',
         },
       },
       {
@@ -301,7 +274,7 @@ export function createMatMoveMapStyle(
           'text-allow-overlap': false,
         },
         paint: {
-          'text-color': dark ? '#a8cfdf' : '#4d8da2',
+          'text-color': '#4d8da2',
           'text-halo-color': colors.halo,
           'text-halo-width': 1,
         },
