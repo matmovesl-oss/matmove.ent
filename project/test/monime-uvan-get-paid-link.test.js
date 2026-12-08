@@ -242,7 +242,11 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
  }
- assert.ok(cards.includes('Wallet ID'));
+  assert.ok(cards.includes('SLE account ID'));
+  assert.ok(cards.includes('USD account ID'));
+  assert.ok(cards.includes('Copy ${currency}'));
+  assert.ok(cards.includes('wallet?.monime_account_id || wallet?.metadata?.monime_account_id'));
+  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title|role="dialog"/);
  assert.ok(cards.includes('usdWallet?.monime_account_id'));
  assert.ok(cards.includes('sleWallet?.monime_account_id'));
  assert.doesNotMatch(panel, /monime_account_id|usdWallet|account ID/);
@@ -255,9 +259,9 @@ test('SLE/USD account ID and Get Paid copy actions show accessible success feedb
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.match(cards, /copyWalletId/);
-  assert.match(cards, /Wallet ID copied successfully/);
+  assert.match(cards, /setCopiedCurrency\(currency\)/);
   assert.match(cards, /role="status"/);
-  assert.match(cards, /Copied!/);
+  assert.match(cards, /Copied/);
   assert.match(panel, /copiedLabel &&/);
   assert.match(panel, /copied successfully/);
   assert.match(panel, /role="status"/);
