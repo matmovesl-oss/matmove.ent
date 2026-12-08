@@ -7,18 +7,20 @@ const catalog = readFileSync(new URL('../src/components/ProductCatalog.tsx', imp
 const money = readFileSync(new URL('../src/lib/catalogMoney.ts', import.meta.url), 'utf8');
 const navigation = readFileSync(new URL('../src/lib/customerHelpNavigation.ts', import.meta.url), 'utf8');
 const recovery = readFileSync(new URL('../src/pages/UpdatePassword.tsx', import.meta.url), 'utf8');
+const security = readFileSync(new URL('../src/components/CustomerAppSecurity.tsx', import.meta.url), 'utf8');
 const passcode = readFileSync(new URL('../src/lib/customerPasscode.ts', import.meta.url), 'utf8');
 
 const lazyComponents = [
   'CustomerPasscode', 'InviteEarn', 'MatMoveHelp', 'SupportMediaPage', 'NotificationBell',
   'ReceivePayLinkPage', 'ReceivePaymentCompletePage', 'CustomerHome', 'PortalGuide',
-  'AccountProfile', 'PasskeySecurity', 'MerchantCheckout', 'AccountPolicy',
+  'AccountProfile', 'MerchantCheckout', 'AccountPolicy',
   'RoleSelectionPage', 'KycWorkspace', 'PersonalInfoPage', 'IdentityPage', 'DocumentsPage',
   'SelfiePage', 'VehicleSelectionPage', 'ReviewPage', 'SubmittedPage', 'VerificationPage'
 ];
 
 test('customer portal and onboarding modules load lazily behind a route fallback', () => {
   for (const name of lazyComponents) assert.ok(app.includes('const ' + name + ' = lazy('), name + ' should be lazy loaded');
+  assert.match(security,/const PasskeySecurity=lazy\(/);
   assert.ok(app.includes('<Suspense fallback='));
   assert.ok(app.includes('<Suspense fallback={null}><MatMoveHelp'));
   assert.match(app, /aria-label="Open your profile"/);
