@@ -52,7 +52,7 @@ test('MatMove light and dark styles use valid Shortbread 1.0 layer names and ret
   assert.match(style, /OpenStreetMap contributors/);
   assert.match(style, /https:\/\/www\.openstreetmap\.org\/copyright/);
   assert.match(style, /target="_blank"/);
-  assert.match(style, /'text-font': \['Arial'\]/);
+  assert.match(style, /'text-font': \['Arial', 'Roboto', 'Noto Sans', 'sans-serif'\]/);
 });
 
 test('MatMove attribution remains legible and clickable instead of being hidden', async () => {
