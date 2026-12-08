@@ -3434,3 +3434,22 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 .mm-geospatial-landing .mm-install-card :is(.text-slate-600, .text-slate-500, .text-gray-600) {
   color: #426477 !important;
 }
+
+
+/* Keep every public landing heading inside the MatMove brand palette. */
+.mm-geospatial-landing .mm-landing-actions button:first-child {
+  color: #176b9d !important;
+}
+.mm-geospatial-landing .mm-geo-map-topline h2,
+.mm-geospatial-landing .mm-sierra-map-title,
+.mm-geospatial-landing .mm-geo-how h2,
+.mm-geospatial-landing .mm-geo-destinations h2,
+.mm-geospatial-landing .mm-geo-join-card h2,
+.mm-geospatial-landing #install-matmove > div:first-child h2,
+.mm-geospatial-landing #install-matmove article h3 {
+  color: #087b5a !important;
+}
+.mm-geospatial-landing .mm-geo-map-shell .text-slate-300,
+.mm-geospatial-landing .mm-geo-map-shell .text-white {
+  color: #426477 !important;
+}
