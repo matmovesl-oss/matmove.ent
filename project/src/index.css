@@ -3682,3 +3682,19 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   background: #e7f0ed !important;
   opacity: 1 !important;
 }
+
+
+/* Global light-mode contrast floor for quiet utility text and monochrome icons. */
+:root[data-matmove-theme="light"] :is(
+  .text-slate-300,.text-gray-300,.text-zinc-300,.text-neutral-300,.text-stone-300,
+  .text-slate-400,.text-gray-400,.text-zinc-400,.text-neutral-400,.text-stone-400
+) {
+  color: #526b7b !important;
+}
+:root[data-matmove-theme="light"] :is(
+  svg.text-slate-300,svg.text-gray-300,svg.text-zinc-300,
+  svg.text-slate-400,svg.text-gray-400,svg.text-zinc-400
+) {
+  color: #526b7b !important;
+  stroke: currentColor;
+}
