@@ -52,6 +52,17 @@ function getMapSnapshot(instance: maplibregl.Map) {
     const visibleFeatures = instance.queryRenderedFeatures().length;
     const sourceLoaded = instance.isSourceLoaded('matmove');
     const tilesLoaded = instance.areTilesLoaded();
+    const mapContainer = instance.getContainer();
+    const canvas = instance.getCanvas();
+    const mapRect = mapContainer.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const canvasStyle = window.getComputedStyle(canvas);
+    const canvasParentStyle = canvas.parentElement
+      ? window.getComputedStyle(canvas.parentElement)
+      : null;
+    const px = (value: number) => Math.round(value);
+    const canvasGeometry = `Map box: ${px(mapRect.width)}×${px(mapRect.height)} · Canvas buffer: ${canvas.width}×${canvas.height} · Canvas display: ${px(canvasRect.width)}×${px(canvasRect.height)}`;
+    const canvasCss = `Canvas CSS: ${canvasStyle.display}/${canvasStyle.visibility} · opacity ${canvasStyle.opacity} · position ${canvasStyle.position} · z-index ${canvasStyle.zIndex} · parent ${canvasParentStyle?.position ?? 'none'}`;
 
     return [
       'Map engine: running',
@@ -59,6 +70,8 @@ function getMapSnapshot(instance: maplibregl.Map) {
       `PMTiles source: ${sourceLoaded ? 'loaded' : 'loading'}`,
       `Tiles: ${tilesLoaded ? 'settled' : 'loading'}`,
       `Rendered features: ${visibleFeatures}`,
+      canvasGeometry,
+      canvasCss,
     ].join(' · ');
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
