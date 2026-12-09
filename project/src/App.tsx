@@ -37,10 +37,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { resolveCustomerRole } from '../shared/customer-access.js';
 import { catalogMoney, catalogCheckoutAllowed } from '@/lib/catalogMoney';
-import { customerPasscode } from '@/lib/customerPasscode';
 import { customerHelpSection } from '@/lib/customerHelpNavigation';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
-import { useCustomerAppearance, type CustomerAppearanceMode } from '@/context/CustomerAppearance';
 
 import { LandingPage } from '@/pages/LandingPage';
 import {
@@ -51,7 +49,7 @@ import {
 import {
   UpdatePassword,
 } from '@/pages/UpdatePassword';
-import { ForgotPasswordPage, ForgotPasscodePage } from '@/pages/PasswordPages';
+import { ForgotPasswordPage } from '@/pages/PasswordPages';
 
 
 
@@ -79,9 +77,6 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
-  Sun,
-  Moon,
-  Monitor,
 } from 'lucide-react';
 
 
@@ -100,7 +95,6 @@ const ArcadeGames = lazy(() =>
 );
 const ActivityAnalytics = lazy(() => import('@/components/ActivityAnalytics'));
 const MerchantAnalytics = lazy(() => import('@/components/MerchantAnalytics'));
-const CustomerPasscode = lazy(() => import('@/components/CustomerPasscode'));
 const InviteEarn = lazy(() => import('@/components/InviteEarn'));
 const MatMoveHelp = lazy(() => import('@/components/MatMoveHelp'));
 const SupportMediaPage = lazy(() => import('@/components/SupportMediaPage'));
@@ -114,7 +108,6 @@ const PortalGuide = lazy(() => import('@/components/PortalGuide'));
 const AccountProfile = lazy(() => import('@/components/AccountProfile'));
 const AccountIdentity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.AccountIdentity })));
 const PasskeySecurity = lazy(() => import('@/components/AccountProfile').then(module => ({ default: module.PasskeySecurity })));
-const CustomerAppSecurity = lazy(() => import('@/components/CustomerAppSecurity'));
 const MerchantCheckout = lazy(() => import('@/components/MerchantCheckout'));
 const AccountPolicy = lazy(() => import('@/components/AccountPolicy').then(m => ({default: m.AccountPolicy})));
 const RoleSelectionPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.RoleSelectionPage})));
@@ -127,6 +120,7 @@ const VehicleSelectionPage = lazy(() => import('@/pages/OnboardingPages').then(m
 const ReviewPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.ReviewPage})));
 const SubmittedPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.SubmittedPage})));
 const VerificationPage = lazy(() => import('@/pages/OnboardingPages').then(m => ({default: m.VerificationPage})));
+const MapLibrePreviewPage = lazy(() => import('@/pages/MapLibrePreviewPage'));
 
 type PortalSection =
   | 'home'
@@ -158,7 +152,7 @@ type CustomerOrder = { id: string; status?: string | null; price?: number | stri
 type RiderOrderStatus = 'all' | 'pending' | 'completed' | 'cancelled';
 type CustomerBooking = { status?: string | null; fare_amount?: number | string | null; [key: string]: unknown };
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
-type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; onNavigate: (destination:string) => void; };
+type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onServices: () => void; onNavigate: (destination:string) => void; };
 
 function nextFreetownDayBoundary(value: string): string {
   // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
@@ -178,9 +172,20 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function PortalApp() {
-  const {session,signOut}=useAuth();
+  const {session}=useAuth();
+  useEffect(() => {
+    try {
+      localStorage.removeItem('matmove_pin');
+      localStorage.removeItem('matmove_last_active');
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('matmove:passcode-ui:v1:')) localStorage.removeItem(key);
+      }
+    } catch {
+      // The customer portal does not depend on browser storage.
+    }
+  }, [session?.user?.id]);
   if(!session?.user?.id)return <Navigate to="/login" replace/>;
-  return <CustomerPasscode key={session.user.id} userId={session.user.id} onLogout={signOut}>{lock=><PortalContent onPrivacyLock={lock}/>}</CustomerPasscode>;
+  return <PortalContent />;
 }
 
 function OfflineStatus(){
@@ -196,7 +201,7 @@ function OfflineStatus(){
  return <div role="status" className="mx-auto max-w-6xl px-4 pt-2"><p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Offline mode · saved information only. Wallet actions, new ride requests and ticket purchases need an internet connection.</p></div>;
 }
 
-function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
+function PortalContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const {session:portalSession}=useAuth();
@@ -227,7 +232,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
   const [portalError, setPortalError] =
     useState('');
 
-  // Restore the same portal tab and booking after a passcode lock, reload or app resume.
+  // Restore the same portal tab and booking after a reload or app resume.
   const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
     const driverHome: PortalSection = activeCustomerRole === 'driver' ? 'ride' : 'home';
@@ -395,8 +400,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); void supabase.removeChannel(channel); };
   }, [profile?.id]);
 
-  // The secure passcode gate mounts this screen before profile reads complete.
-  // Do not construct the guide, header or dashboards with a null profile.
+  // Wait until the customer profile is ready before constructing the guide, header or dashboards.
   if (loading || (!profile && !portalError)) {
     return <CustomerWorkspaceLoading fullScreen label="Checking your account and preparing your live workspace…"/>;
   }
@@ -475,7 +479,6 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
             wallet={wallet}
             loggingOut={loggingOut}
             onLogout={handleLogout}
-            onLock={onPrivacyLock}
             onBack={() =>
               setActiveSection('home')
             }
@@ -595,12 +598,10 @@ function AccountSection({
   loggingOut,
   onLogout,
   onBack,
-  onLock,
   onServices,
   onNavigate,
 }: AccountSectionProps) {
   const navigate = useNavigate();
-  const {mode, resolvedMode, setMode} = useCustomerAppearance();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [viewingGames, setViewingGames] = useState(false);
@@ -610,7 +611,6 @@ function AccountSection({
     setShowDeleteConfirm,
   ] = useState(false);
 
-  const [deletePin, setDeletePin] = useState('');
   const [deleteRequestBusy,setDeleteRequestBusy]=useState(false);
   const [deleteRequestError,setDeleteRequestError]=useState('');
   const [deleteRequestNotice,setDeleteRequestNotice]=useState('');
@@ -1006,16 +1006,15 @@ function AccountSection({
     if(deletionBusy.current||deleteRequestBusy)return;
     deletionBusy.current=true;setDeleteRequestBusy(true);setDeleteRequestError('');setDeleteRequestNotice('');
     try{
-      const receipt=await customerPasscode(profile.id,'verify',deletePin);
-      setDeletePin('');
-      if(!receipt.ok||receipt.digits<6||receipt.digits>9||receipt.code!=='verified')throw Error(receipt.code==='cooldown'?'Try again in '+receipt.retryAfterSeconds+' seconds.':'Incorrect passcode.');
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError||session?.user.id!==profile.id)throw new Error('Your sign-in changed. Sign in again before requesting account closure.');
       const result=await supabase.rpc('matmove_customer_request_account_deletion',{p_reason:'Customer requested account deletion from Account Settings.'});
       if(result.error)throw result.error;
-      if(result.data?.success!==true||typeof result.data.status!=='string')throw Error('MatMove did not confirm the deletion request. Check its status before retrying.');
+      if(result.data?.success!==true||typeof result.data.status!=='string')throw new Error('MatMove did not confirm the deletion request. Check its status before retrying.');
       setDeleteRequestStatus(result.data.status);
       setDeleteRequestNotice(result.data.alreadyRequested?'Your existing account deletion request is already recorded.':'Your account deletion request has been recorded. MatMove will review open trips, orders, wallet balances and payment records before completing the process.');
       setShowDeleteConfirm(false);
-    }catch(e){setDeletePin('');setDeleteRequestError(e instanceof Error?e.message:'Passcode verification failed.');}
+    }catch(e){setDeleteRequestError(e instanceof Error?e.message:'Your account deletion request could not be submitted.');}
     finally{deletionBusy.current=false;setDeleteRequestBusy(false);}
   };
 
@@ -1483,12 +1482,9 @@ function AccountSection({
   if (activePanel === 'security') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-security-page-title">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
-      <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 id="mm-security-page-title" className="mt-1 text-2xl font-bold text-slate-900">Security</h1><p className="mt-1 text-sm text-slate-600">Choose how you protect access to the MatMove app on this device.</p></div>
+      <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 id="mm-security-page-title" className="mt-1 text-2xl font-bold text-slate-900">Security</h1><p className="mt-1 text-sm text-slate-600">Manage secure sign-in with your password and registered device passkeys.</p></div>
       <div className="mm-security-page space-y-4">
-        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading security settings…</div>}>
-          <CustomerAppSecurity key={`security:${profile.id}`} userId={profile.id}/>
-        </Suspense>
-        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading biometric settings…</div>}>
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading passkey settings…</div>}>
           <PasskeySecurity key={profile.id} userId={profile.id}/>
         </Suspense>
       </div>
@@ -1527,28 +1523,6 @@ function AccountSection({
     return <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Opening Safety & Emergency…</div>}><SafetyEmergency userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/></Suspense>;
   }
 
-  if (activePanel === 'appearance') {
-    const options: {id: CustomerAppearanceMode; title: string; description: string; Icon: typeof Sun}[] = [
-      {id:'light',title:'Light',description:'Bright, clean MatMove surfaces',Icon:Sun},
-      {id:'dark',title:'Dark',description:'A calm, low-light appearance',Icon:Moon},
-      {id:'system',title:'System',description:'Follow this device appearance automatically',Icon:Monitor},
-    ];
-    return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-appearance-title">
-      <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      <p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">MatMove personalization</p>
-      <h1 id="mm-appearance-title" className="mt-1 text-2xl font-bold text-slate-900">Appearance</h1>
-      <p className="mt-2 text-sm text-slate-600">Choose how MatMove looks across your Rider, Driver or Merchant workspace on this device.</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {options.map(({id,title,description,Icon}) => <button key={id} type="button" aria-pressed={mode===id} onClick={() => setMode(id)} className={`mm-appearance-option flex min-h-36 flex-col items-start gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition ${mode===id?'is-selected':''}`}>
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Icon size={21}/></span>
-          <span className="block"><b className="block text-sm text-slate-900">{title}</b><small className="mt-1 block text-xs leading-5 text-slate-500">{description}</small></span>
-          <span className="mt-auto text-xs font-bold text-emerald-700">{mode===id?'Selected':'Choose '+title}</span>
-        </button>)}
-      </div>
-      <p role="status" className="mt-4 rounded-2xl bg-slate-100 p-3 text-xs text-slate-600">MatMove is currently using {resolvedMode} mode. Your preference is saved on this device; account-wide syncing can be added after the settings schema is reviewed.</p>
-    </section>;
-  }
-
   if (activePanel === 'invite') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
@@ -1570,9 +1544,6 @@ function AccountSection({
       <button type="button" onClick={onBack} aria-label="Back to portal" title="Portal" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Account & Profile</h1></div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={onLock} aria-label="Lock app" title="Lock app" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700"><LockKeyhole size={18}/></button>
-        </div>
       </div>
 
       <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1581,7 +1552,7 @@ function AccountSection({
       </div>
 
       <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
-        <button type="button" onClick={() => setActivePanel('security')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-emerald-50 text-emerald-800"><LockKeyhole size={19}/></span><span className="min-w-0 flex-1"><b>Security</b><small>App passcode, Face ID and fingerprint</small></span><ArrowRight size={18}/></button>
+        <button type="button" onClick={() => setActivePanel('security')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-emerald-50 text-emerald-800"><LockKeyhole size={19}/></span><span className="min-w-0 flex-1"><b>Security</b><small>Passkeys, Face ID and fingerprint</small></span><ArrowRight size={18}/></button>
       </div>
       <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
         <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove, chat with Support or report an incident</small></span><ArrowRight size={18}/></button>
@@ -1592,7 +1563,7 @@ function AccountSection({
         </Suspense>
       </div>
       <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
-        <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
+        
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
@@ -1615,9 +1586,8 @@ function AccountSection({
         {deleteRequestNotice&&<p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{deleteRequestNotice}</p>}
         {deleteRequestError&&<p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{deleteRequestError}</p>}
         {!showDeleteConfirm ? <button disabled={deleteRequestStatus==='requested'||deleteRequestStatus==='under_review'||deleteRequestBusy} onClick={() => {setDeleteRequestError('');setShowDeleteConfirm(true);}} className="min-h-11 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-50">{deleteRequestStatus==='requested'||deleteRequestStatus==='under_review'?'Deletion request already submitted':'Request Account Deletion'}</button> : <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="mb-3 text-sm font-bold text-red-800">Enter your 6–9 digit passcode to confirm the deletion request. This submits a request for review; it does not instantly erase your account.</p>
-          <div className="flex flex-wrap gap-2"><input type="password" maxLength={9} inputMode="numeric" autoComplete="off" value={deletePin} onChange={e => setDeletePin(e.target.value.replace(/[^0-9]/g,'').slice(0,9))} className="min-h-11 w-32 rounded-lg border border-red-300 bg-white p-2 text-center text-lg tracking-widest"/><button onClick={handleDeleteAccount} disabled={deleteRequestBusy||deletePin.length<6||deletePin.length>9} className="min-h-11 rounded-lg bg-red-600 px-4 font-bold text-white disabled:opacity-50">{deleteRequestBusy?'Submitting…':'Submit deletion request'}</button></div>
-          <button onClick={() => {setShowDeleteConfirm(false);setDeletePin('');}} className="mt-2 min-h-10 text-xs font-bold text-slate-500">Cancel</button>
+          <p className="mb-3 text-sm text-red-800">Please confirm that you want MatMove to review your account-closure request. This submits a request for review; it does not immediately erase your account or historical financial records.</p>
+          <div className="flex flex-wrap gap-2"><button onClick={handleDeleteAccount} disabled={deleteRequestBusy} className="min-h-11 rounded-lg bg-red-600 px-4 font-bold text-white disabled:opacity-50">{deleteRequestBusy?'Submitting…':'Confirm deletion request'}</button><button onClick={() => setShowDeleteConfirm(false)} disabled={deleteRequestBusy} className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 font-bold text-slate-700 disabled:opacity-50">Cancel</button></div>
         </div>}
       </section>
 
@@ -1720,6 +1690,7 @@ export default function App() {
   return (
     <Suspense fallback={<CustomerWorkspaceLoading fullScreen label="Preparing the MatMove app…"/>}>
     <Routes>
+      {import.meta.env.VITE_MATMOVE_MAP_PREVIEW === "1" && <Route path="/_internal/maplibre-preview" element={<MapLibrePreviewPage />} />}
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/pay/complete" element={<ReceivePaymentCompletePage />} />
       <Route path="/pay/:slug" element={<ReceivePayLinkPage />} />
@@ -1734,7 +1705,6 @@ export default function App() {
       />
 
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/forgot-passcode" element={<ForgotPasscodePage />} />
 
       <Route
         path="/signup"
@@ -1743,12 +1713,7 @@ export default function App() {
 
       <Route
         path="/reset-password"
-        element={<UpdatePassword mode="password" />}
-      />
-
-      <Route
-        path="/reset-passcode"
-        element={<UpdatePassword mode="passcode" />}
+        element={<UpdatePassword />}
       />
 
       <Route
