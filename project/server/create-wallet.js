@@ -48,9 +48,41 @@ export async function createWallet(
     wallets
   } = req.matmove;
 
-  const existing = wallets.find(
+  let existing = wallets.find(
     wallet => wallet.currency === currency
   );
+
+  // A profile can predate one of its currency wallet rows. Use the
+  // service-role-only database helper so the wallet and its ledger account
+  // are created together before linking a provider financial account.
+  if (!existing) {
+    const ensured = await db.rpc('ensure_matmove_wallets', {
+      p_profile_id: user.id
+    });
+
+    if (ensured.error) {
+      throw new HttpError(
+        503,
+        'Wallet records could not be prepared. Retry wallet setup.'
+      );
+    }
+
+    const prepared = await db
+      .from('wallets')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('currency', currency)
+      .single();
+
+    if (prepared.error || !prepared.data) {
+      throw new HttpError(
+        503,
+        'The wallet record could not be confirmed. Retry wallet setup.'
+      );
+    }
+
+    existing = prepared.data;
+  }
 
   if (
     existing?.monime_account_id ||
