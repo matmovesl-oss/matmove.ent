@@ -23,13 +23,41 @@ function ReferralSignupNotice({userId}:{userId:string}){
 }
 
 const KYC_DRAFT_KEYS = ['ob_personal','ob_identity','ob_docs','ob_selfie','ob_vehicle','ob_driver','ob_merchant'] as const;
+const LEGACY_IDENTITY_DRAFT_FIELDS = ['idNumber','nationalId','national_id','nin'] as const;
 const KycDraftContext = createContext({beforeSubmit: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
+
+function sanitizeIdentityDraft(value: unknown): {value: unknown; changed: boolean} {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {value, changed: false};
+  const sanitized = {...value as Record<string, unknown>};
+  let changed = false;
+  for (const field of LEGACY_IDENTITY_DRAFT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(sanitized, field)) {
+      delete sanitized[field];
+      changed = true;
+    }
+  }
+  return {value: sanitized, changed};
+}
+
 function readKycDraft(userId: string, role: string) {
   if (sessionStorage.getItem('ob_owner_id') !== userId) throw new Error('Your sign-in changed. Reload before editing verification.');
   const payload: Record<string, unknown> = {ob_role: role};
   for (const key of KYC_DRAFT_KEYS) {
     const raw = sessionStorage.getItem(key);
-    if (raw) { try { payload[key] = JSON.parse(raw); } catch { throw new Error('A browser draft could not be read. Load your saved draft to continue.'); } }
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (key === 'ob_identity') {
+          const identity = sanitizeIdentityDraft(parsed);
+          payload[key] = identity.value;
+          if (identity.changed) sessionStorage.setItem(key, JSON.stringify(identity.value));
+        } else {
+          payload[key] = parsed;
+        }
+      } catch {
+        throw new Error('A browser draft could not be read. Load your saved draft to continue.');
+      }
+    }
   }
   return payload;
 }
@@ -83,15 +111,29 @@ export function KycWorkspace({children}: {children: ReactNode}) {
       const serverTime = Date.parse(record.updatedAt || '') || 0;
       const hasLocal = priorLocalRole === role && KYC_DRAFT_KEYS.some(key => sessionStorage.getItem(key));
       const restore = reload > 0 || (!hasLocal && record.payload) || (serverTime > 0 && serverTime >= localTime);
+      let removedLegacyIdentityFields = false;
       if (!record.locked && restore) {
         for (const key of KYC_DRAFT_KEYS) {
-          if (record.payload && Object.prototype.hasOwnProperty.call(record.payload, key)) sessionStorage.setItem(key, JSON.stringify(record.payload[key]));
-          else sessionStorage.removeItem(key);
+          if (record.payload && Object.prototype.hasOwnProperty.call(record.payload, key)) {
+            let value = record.payload[key];
+            if (key === 'ob_identity') {
+              const identity = sanitizeIdentityDraft(value);
+              value = identity.value;
+              removedLegacyIdentityFields = identity.changed;
+            }
+            sessionStorage.setItem(key, JSON.stringify(value));
+          } else {
+            sessionStorage.removeItem(key);
+          }
         }
         sessionStorage.setItem('ob_local_updated_at', String(serverTime));
       }
       sessionStorage.setItem('ob_role', role);
-      savedDigest.current = restore ? JSON.stringify({step: record.step, payload: readKycDraft(userId, role)}) : '';
+      // Force a save when a legacy identity value was removed so the server
+      // draft is rewritten without the old National ID field.
+      savedDigest.current = restore && !removedLegacyIdentityFields
+        ? JSON.stringify({step: record.step, payload: readKycDraft(userId, role)})
+        : '';
       paused.current = record.locked === true;
       setSaveStatus(serverTime ? `Progress saved ${new Date(serverTime).toLocaleTimeString()}` : 'Your progress will save automatically.');
       setFormKey(key => key + 1); setReady(true);
