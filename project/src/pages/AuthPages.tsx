@@ -1,12 +1,12 @@
 
-import {normalizeReferralCode,prepareReferralSignup} from '@/services/referralSignup';
+import {prepareReferralSignup} from '@/services/referralSignup';
 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { CarFront, ArrowRight, Mail, Lock, Phone, Eye, EyeOff, ShieldCheck, Zap, Fingerprint } from 'lucide-react';
 import { AuthShell, AuthFormCard, AuthBackButton } from '@/components/AuthShell';
 import { useAuth, customerPath } from '@/context/AuthContext';
-import { signInWithGoogle, resendSignupConfirmation } from '@/services/authService';
+import { resendSignupConfirmation } from '@/services/authService';
 import { supabase } from '@/lib/supabase';
 import { hasVerifiedPasswordRecovery } from '@/services/authRecoveryState';
 
@@ -28,7 +28,7 @@ export function LoginPage() {
     setPasskeyBusy(true); setError('');
     try { await signInWithPasskey(); }
     catch (err: any) {
-      const message = err?.code === 'passkey_disabled' || /passkey_disabled/i.test(err?.message || '') ? 'Passkey sign-in is not enabled for MatMove yet. Use your password or Google sign-in instead.' : err?.name === 'AbortError' || err?.name === 'NotAllowedError' ? 'Passkey sign-in was cancelled or not completed. You can sign in with your password instead.' : (err?.message || 'Passkey sign-in could not be completed. Use your password or Google sign-in.');
+      const message = err?.code === 'passkey_disabled' || /passkey_disabled/i.test(err?.message || '') ? 'Passkey sign-in is not enabled for MatMove yet. Use your password instead.' : err?.name === 'AbortError' || err?.name === 'NotAllowedError' ? 'Passkey sign-in was cancelled or not completed. You can sign in with your password instead.' : (err?.message || 'Passkey sign-in could not be completed. Use your password instead.');
       setError(message);
     } finally { setPasskeyBusy(false); }
   };
@@ -50,9 +50,8 @@ export function LoginPage() {
       <AuthBackButton label="Back to welcome" onClick={() => navigate('/')} />
       <AuthFormCard title="Sign in" subtitle="Welcome back. Let's get you moving.">
         {recoveryLinkNotice && <p role="status" className="mb-4 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm leading-5 text-sky-900">That recovery link is no longer supported. Request a password reset or sign in with your registered passkey.</p>}
-        <GoogleButton disabled={busy || loading || passkeyBusy} />
-        <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-slate-200"/><span>OR USE YOUR DEVICE</span><span className="h-px flex-1 bg-slate-200"/></div>
-        {passkeySupported ? <button type="button" onClick={() => void handlePasskeySignIn()} disabled={passkeyBusy || busy || loading} className="mb-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"><Fingerprint size={19}/>{passkeyBusy ? 'Waiting for device verification…' : 'Sign in with a passkey'}</button> : <p className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">Passkey sign-in is not available in this browser or connection. Use your password or Google sign-in instead.</p>}
+        <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-slate-200"/><span>OR USE YOUR PASSKEY</span><span className="h-px flex-1 bg-slate-200"/></div>
+        {passkeySupported ? <button type="button" onClick={() => void handlePasskeySignIn()} disabled={passkeyBusy || busy || loading} className="mb-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"><Fingerprint size={19}/>{passkeyBusy ? 'Waiting for device verification…' : 'Sign in with a passkey'}</button> : <p className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">Passkey sign-in is not available in this browser or connection. Use your password instead.</p>}
         {authError && <p role="alert" className="mb-4 text-red-700">{authError}</p>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
@@ -135,7 +134,6 @@ export function SignupPage() {
       <AuthBackButton label="Back to welcome" onClick={() => navigate('/')} />
       <AuthFormCard title="Create your account" subtitle="Join MatMove in just a few steps.">
         <label className="mb-4 block text-sm font-semibold">Referral code (optional)<input aria-label="Signup referral code" value={referral} maxLength={30} autoComplete="off" onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="MM…" className="mt-1 min-h-11 w-full rounded-xl border p-3 text-base"/><span className="mt-1 block text-xs font-normal text-slate-500">Use a friend’s code when creating a new account. Rewards require verification and an active campaign.</span></label>{referral&&<button type="button" onClick={()=>setReferral('')} className="mb-3 min-h-11 text-sm font-semibold underline">Remove referral code</button>}
-        <GoogleButton disabled={busy || loading} referral={referral}/>
         {notice && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900"><p>{notice}</p><button type="button" onClick={() => void handleResendConfirmation()} disabled={resendBusy || !email.trim()} className="mt-3 min-h-10 rounded-lg border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 disabled:opacity-50">{resendBusy ? 'Sending confirmation…' : 'Resend confirmation email'}</button></div>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
@@ -166,46 +164,6 @@ export function SignupPage() {
     </AuthShell>
   );
 }
-function GoogleButton({ disabled, referral }: { disabled: boolean;referral?:string }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const startGoogleAuth = () => {
-    if (disabled || busy) return;
-    try {
-      if (referral !== undefined) prepareReferralSignup(normalizeReferralCode(referral), 'google');
-    } catch (err: any) {
-      setError(err?.message || 'The referral code could not be applied.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    void signInWithGoogle().catch((err: any) => {
-      setError(err?.message || 'Google sign-in is unavailable. Try email sign-in.');
-      setBusy(false);
-    });
-  };
-  return (
-    <div className="mb-5">
-      <button
-        type="button"
-        disabled={disabled || busy}
-        aria-label="Continue with Google"
-        onClick={startGoogleAuth}
-        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#184f9a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5 shrink-0" focusable="false">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.97 46.98 31.84 46.98 24.55Z"/>
-          <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19Z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
-        </svg>
-        <span>{busy ? 'Opening Google…' : 'Continue with Google'}</span>
-      </button>
-      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-    </div>
-  );
-}
-
 export function AuthCallbackPage() {
   const { refreshSession } = useAuth();
   const navigate = useNavigate();
