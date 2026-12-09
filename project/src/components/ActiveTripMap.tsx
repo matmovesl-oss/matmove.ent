@@ -1,7 +1,6 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
 import {supabase} from '@/lib/supabase';
-import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
 const MatMoveMap=lazy(()=>import('@/components/MatMoveMap'));
@@ -10,7 +9,7 @@ type TripMapMarker=import('maplibre-gl').Marker;
 const loadMapLibre=async():Promise<MapLibreModule>=>import('maplibre-gl');
 type Point={lat:number;lng:number};
 type Snapshot={bookingId:string;viewerId:string;riderId:string;driverId:string;status:'accepted'|'in_progress';pickup:Point|null;destination:Point|null;position:(Point&{accuracy:number;observedAt:string;receivedAt:string})|null;locationState:'fresh'|'waiting'|'stale';serverTime:string};
-const pageVisible=(userId?:string)=>document.visibilityState!=='hidden'&&(!userId||portalIsUnlocked(userId));
+const pageVisible=()=>document.visibilityState!=='hidden';
 
 const point=(p:any)=>p&&typeof p.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&typeof p.lng==='number'&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;
 function makeTripMarker(kind:'pickup'|'destination'|'driver'|'customer'){
@@ -58,20 +57,19 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  snapshotNow.current=snapshot;
  const acceptSnapshot=(d:Snapshot)=>setSnapshot(old=>!old||Date.parse(d.serverTime)>=Date.parse(old.serverTime)?d:old);
  useEffect(()=>{let live=true,busy=false,epoch=0;setSnapshot(null);setError('');setLoading(true);setSharing(false);wantsSharing.current=false;setGpsError('');setCustomerSnapshot(null);setCustomerLocationError('');
-  async function read(){if(!live||!pageVisible(userId))return;setSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);setCustomerSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);if(busy)return;busy=true;const ownEpoch=epoch;
-   try{const d=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read'),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible(userId)){acceptSnapshot(d);setError('');}
-    if(!live||epoch!==ownEpoch||!pageVisible(userId))return;
-    try{const customer=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read',undefined,undefined,true),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible(userId)){setCustomerSnapshot(customer);setCustomerLocationError('');}}catch{if(live&&epoch===ownEpoch){setCustomerSnapshot(null);setCustomerLocationError('Customer location is unavailable. Check the customer tracking setup or retry.');}}}
+  async function read(){if(!live||!pageVisible())return;setSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);setCustomerSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);if(busy)return;busy=true;const ownEpoch=epoch;
+   try{const d=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read'),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible()){acceptSnapshot(d);setError('');}
+    if(!live||epoch!==ownEpoch||!pageVisible())return;
+    try{const customer=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read',undefined,undefined,true),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible()){setCustomerSnapshot(customer);setCustomerLocationError('');}}catch{if(live&&epoch===ownEpoch){setCustomerSnapshot(null);setCustomerLocationError('Customer location is unavailable. Check the customer tracking setup or retry.');}}}
    catch(e){if(live){setSnapshot(null);setError(e instanceof Error?e.message:'Trip location unavailable.');}}
    finally{busy=false;if(live)setLoading(false);}
   }
-  const visibility=()=>{if(!pageVisible(userId)){epoch++;setSnapshot(null);setCustomerSnapshot(null);setSharing(false);}else{void read();if(wantsSharing.current)setSharing(true);}};
-  const stopPrivacy=onPortalPrivacyChange(id=>{if(id===userId)visibility();});
+  const visibility=()=>{if(!pageVisible()){epoch++;setSnapshot(null);setCustomerSnapshot(null);setSharing(false);}else{void read();if(wantsSharing.current)setSharing(true);}};
   void read();const interval=window.setInterval(()=>void read(),5000);document.addEventListener('visibilitychange',visibility);
-  return()=>{live=false;stopPrivacy();window.clearInterval(interval);document.removeEventListener('visibilitychange',visibility);};
+  return()=>{live=false;window.clearInterval(interval);document.removeEventListener('visibilitychange',visibility);};
  },[userId,bookingId,driver,retry]);
  useEffect(()=>{if(!sharing)return;let live=true,watch:number|undefined,publishing=false,lastSent=0,shareKey:string|undefined;setGpsError('');
-  const valid=()=>live&&pageVisible(userId)&&latest.current.userId===userId&&latest.current.bookingId===bookingId;
+  const valid=()=>live&&pageVisible()&&latest.current.userId===userId&&latest.current.bookingId===bookingId;
   const fail=(message:string)=>{if(live){wantsSharing.current=false;setGpsError(message);setSharing(false);}};
   if(!navigator.geolocation){fail('Live GPS is unavailable. You can still use the saved trip pins.');return;}
   void(async()=>{
@@ -115,7 +113,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   const maplibre=mapLibreModule.current;
   const trip=snapshot,position=trip?.locationState==='fresh'?trip.position:null;
   const target=trip?.status==='accepted'?trip.pickup:trip?.destination;
-  if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
+  if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible()){
    routeAttempt.current++;routeController.current?.abort();routeController.current=null;if(routeTimer.current)clearTimeout(routeTimer.current);
    if(map.current?.getSource('matmove-active-route')){map.current.removeLayer('matmove-active-route');map.current.removeSource('matmove-active-route');}
    lastRoute.current={key:'',time:0};setRouteSteps([]);
@@ -132,7 +130,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   routeController.current?.abort();const controller=new AbortController();routeController.current=controller;
   routeTimer.current=setTimeout(()=>{controller.abort();if(routeAttempt.current===attempt){routeAttempt.current++;setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');}},15000);
   void fetch(url,{signal:controller.signal}).then(async response=>{if(!response.ok)throw new Error('Route request failed');return response.json();}).then(data=>{
-   if(routeAttempt.current!==attempt||latest.current.userId!==userId||latest.current.bookingId!==bookingId||!pageVisible(userId)||snapshotNow.current?.status!==trip.status)return;
+   if(routeAttempt.current!==attempt||latest.current.userId!==userId||latest.current.bookingId!==bookingId||!pageVisible()||snapshotNow.current?.status!==trip.status)return;
    if(routeTimer.current)clearTimeout(routeTimer.current);if(routeController.current===controller)routeController.current=null;
    const route=data?.routes?.[0],leg=route?.legs?.[0],coordinates=route?.geometry?.coordinates;
    if(!route||!leg||!Array.isArray(coordinates)||coordinates.length<2)throw new Error('No route returned');
