@@ -21,6 +21,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const passkeySupported = typeof window !== 'undefined' && window.isSecureContext && typeof window.PublicKeyCredential !== 'undefined' && !!navigator.credentials;
+  const recoveryLinkNotice = new URLSearchParams(location.search).get('notice') === 'recovery-link-unavailable';
 
   const handlePasskeySignIn = async () => {
     if (!passkeySupported || passkeyBusy || busy || loading) return;
@@ -48,6 +49,7 @@ export function LoginPage() {
     <AuthShell>
       <AuthBackButton label="Back to welcome" onClick={() => navigate('/')} />
       <AuthFormCard title="Sign in" subtitle="Welcome back. Let's get you moving.">
+        {recoveryLinkNotice && <p role="status" className="mb-4 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm leading-5 text-sky-900">That recovery link is no longer supported. Request a password reset or sign in with your registered passkey.</p>}
         <GoogleButton disabled={busy || loading || passkeyBusy} />
         <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-slate-200"/><span>OR USE YOUR DEVICE</span><span className="h-px flex-1 bg-slate-200"/></div>
         {passkeySupported ? <button type="button" onClick={() => void handlePasskeySignIn()} disabled={passkeyBusy || busy || loading} className="mb-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"><Fingerprint size={19}/>{passkeyBusy ? 'Waiting for device verification…' : 'Sign in with a passkey'}</button> : <p className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">Passkey sign-in is not available in this browser or connection. Use your password or Google sign-in instead.</p>}
@@ -68,9 +70,8 @@ export function LoginPage() {
             </div>
           </label>
           
-          <div className="flex flex-wrap items-center justify-between gap-3 -mt-2">
+          <div className="-mt-2 flex justify-end">
             <button type="button" onClick={() => navigate('/forgot-password', { state: { email } })} className="min-h-10 text-sm font-semibold text-[#184f9a] hover:underline">Forgot password?</button>
-            <button type="button" onClick={() => navigate('/forgot-passcode', { state: { email } })} className="min-h-10 text-sm font-semibold text-[#184f9a] hover:underline">Forgot passcode?</button>
           </div>
           {error && <div role="alert" className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">{error}</div>}
           <button className="primary-button full-button" type="submit" disabled={loading || busy}>
@@ -224,8 +225,11 @@ export function AuthCallbackPage() {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const providerError = params.get('error_description') || fragment.get('error_description');
     const requestedNext = params.get('next');
-    const recoveryNext = requestedNext === '/reset-passcode' ? '/reset-passcode' : '/reset-password';
-    const recovery = params.get('type') === 'recovery' || requestedNext === '/reset-password' || requestedNext === '/reset-passcode';
+    if (params.get('type') === 'recovery' && requestedNext && requestedNext !== '/reset-password') {
+      navigate('/login?notice=recovery-link-unavailable', {replace:true});
+      return () => { mounted = false; };
+    }
+    const recovery = params.get('type') === 'recovery' || requestedNext === '/reset-password';
 
     if (providerError) {
       setError(providerError);
@@ -233,7 +237,7 @@ export function AuthCallbackPage() {
     }
 
     if (recovery) {
-      const destination = `${recoveryNext}?type=recovery`;
+      const destination = '/reset-password?type=recovery';
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if (!mounted || event !== 'PASSWORD_RECOVERY' || !session?.user) return;
         navigate(destination, { replace: true });
