@@ -345,7 +345,7 @@ export function RoleSelectionPage() {
       aria-invalid={!!phoneValidationMessage} aria-describedby="customer-phone-help"
       className={'input-field ' + (phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '')}
       value={phone} onChange={e => { setPhone(e.target.value); setError(''); }}
-      onBlur={() => { setPhoneTouched(true); setPhone(current => formatSierraLeonePhone(current)); }}
+      onBlur={() => { setPhoneTouched(true); setPhone(current => formatInternationalPhone(current)); }}
       placeholder="+232 76 000 000"
     /></label>}
     <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your international mobile number with its country calling code, for example +232 76 000 000 or +1 202 555 0100. Spaces are optional.'}</p>
