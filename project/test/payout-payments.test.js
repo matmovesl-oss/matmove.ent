@@ -86,7 +86,7 @@ test('withdrawal platform fee routes to the platform fee account, never escrow',
       MONIME_PLATFORM_FEE_ACCOUNT_ID: 'fac-customer',
       MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
     }),
-    /separate from the customer wallet/
+    /separate from both the customer wallet and escrow account/
   );
   assert.throws(
     () => platformFeeAccountId('fac-customer', {
