@@ -10,7 +10,7 @@ interface AuthContextValue {
   loading: boolean;
   authError: string;
   refreshSession: () => Promise<AuthSession | null>;
-  signUp: (email: string, phone: string, password: string) => Promise<boolean>;
+  signUp: (email: string, phone: string, password: string) => Promise<auth.CustomerSignupStatus>;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithPasskey: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -28,6 +28,10 @@ export function customerPath(session: AuthSession): string {
     ? session.activeRole : session.roles.length === 1 ? session.roles[0] : null;
   return active && session.user.phone ? `/customer/${active}` : '/select-role';
 }
+
+export function customerPostAuthPath(session: AuthSession): Promise<string> {
+  return auth.customerResumePath(session);
+}
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,13 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const revision = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
-  const postAuthDestination = (current: AuthSession) => {
+  const postAuthDestination = async (current: AuthSession) => {
     let requestedRide = new URLSearchParams(location.search).get('next') === 'ride';
     try {
       if (localStorage.getItem('matmove:post-auth-section') === 'ride') requestedRide = true;
-      if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
-    } catch { /* The sign-in query still preserves the selected booking destination. */ }
-    return requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current);
+    } catch { /* Saved onboarding state remains available from the authenticated server. */ }
+    const destination = await auth.customerResumePath(current);
+    if (requestedRide && destination.startsWith('/customer/')) {
+      try { localStorage.removeItem('matmove:post-auth-section'); } catch { /* Optional navigation hint only. */ }
+      return `${destination}?section=ride`;
+    }
+    return destination;
   };
   const refreshSession = useCallback(async () => {
     const version = ++revision.current;
@@ -70,13 +78,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { mounted = false; revision.current++; subscription.unsubscribe(); };
   }, [refreshSession]);
   const signUp = async (email: string, phone: string, password: string) => {
-    const current = await auth.signUp(email, phone, password);
-    setSession(current);
-    if (current) navigate(postAuthDestination(current));
-    return !!current;
+    const result = await auth.signUp(email, phone, password);
+    if (result.status === 'authenticated' && result.session) {
+      setSession(result.session);
+      navigate(await postAuthDestination(result.session));
+    }
+    return result.status;
   };
   const signIn = async (email: string, password: string) => {
-    const current = await auth.signIn(email, password); setSession(current); navigate(postAuthDestination(current));
+    const current = await auth.signIn(email, password); setSession(current); navigate(await postAuthDestination(current));
   };
   const signInWithPasskey = async () => {
     const { error } = await supabase.auth.signInWithPasskey();
@@ -84,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = await auth.getCustomerSession();
     if (!current) throw new Error('Passkey authentication was not confirmed. Use your existing sign-in method.');
     setSession(current);
-    navigate(postAuthDestination(current));
+    navigate(await postAuthDestination(current));
   };
   const signOut = async () => { await auth.signOut(); revision.current++; setSession(null); navigate('/'); };
   const saveAccount = async (role: UserRole, phone: string) => {
