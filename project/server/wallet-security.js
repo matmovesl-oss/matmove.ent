@@ -338,7 +338,8 @@ export async function authorize(
     await Promise.all([
       db
         .from('profiles')
-        .select('*')
+        // Keep the service-role authorization context to the fields its consumers use.
+        .select('id,role,kyc_status,is_wallet_frozen,full_name,first_name,last_name,phone,phone_number,business_name,vehicle_type')
         .eq('id', user.id)
         .single(),
 

@@ -36,7 +36,7 @@ export async function transferHandler(req, res) {
 
   const match = await db
     .from('wallets')
-    .select('*')
+    .select('id,user_id,currency,monime_account_id,metadata')
     .or(`monime_account_id.eq.${recipientId},metadata->>monime_account_id.eq.${recipientId}`);
 
   if (match.error) throw new HttpError(503, 'Unable to verify recipient.');
@@ -49,9 +49,10 @@ export async function transferHandler(req, res) {
     throw new HttpError(409, 'Transfers must use matching currencies: USD to USD or SLE to SLE.', 'CURRENCY_MISMATCH');
   }
 
+  // Recipient authorization needs only role, KYC and freeze state—not the full profile.
   const [profileResult, walletsResult] = await Promise.all([
-    db.from('profiles').select('*').eq('id', recipient.user_id).single(),
-    db.from('wallets').select('*').eq('user_id', recipient.user_id),
+    db.from('profiles').select('role,kyc_status,is_wallet_frozen').eq('id', recipient.user_id).single(),
+    db.from('wallets').select('is_frozen').eq('user_id', recipient.user_id),
   ]);
 
   if (profileResult.error || walletsResult.error) {
