@@ -90,9 +90,23 @@ test('withdrawal platform fee routes to the platform fee account, never escrow',
   );
   assert.throws(
     () => platformFeeAccountId('fac-customer', {
-      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'not-a-financial-account'
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'not-a-financial-account',
+      MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
     }),
     /MONIME_PLATFORM_FEE_ACCOUNT_ID/
+  );
+  assert.throws(
+    () => platformFeeAccountId('fac-customer', {
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'fac-escrow',
+      MONIME_ESCROW_ACCOUNT_ID: 'fac-escrow'
+    }),
+    /separate from both the customer wallet and escrow account/
+  );
+  assert.throws(
+    () => platformFeeAccountId('fac-customer', {
+      MONIME_PLATFORM_FEE_ACCOUNT_ID: 'fac-platform-fee'
+    }),
+    /separate from both the customer wallet and escrow account/
   );
 });
 
