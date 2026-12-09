@@ -22,9 +22,13 @@ test('Account exposes its dedicated notification inbox row without a header dupl
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
-  assert.ok(account.includes('variant="account"'));
+  assert.equal((account.match(/variant="account"/g) || []).length, 1, 'Account should have one Notifications entry');
+  const notificationRow = account.indexOf('<NotificationBell');
+  const accountList = account.lastIndexOf('divide-y divide-slate-100', notificationRow);
+  assert.ok(notificationRow > 0 && accountList > 0, 'Notifications should be inside the shared Account list, not a standalone card');
   assert.match(account, /aria-label="Lock app"/);
   assert.match(account, /Account & Profile/);
+  assert.match(account, /if \(activePanel === 'notifications'\)[\s\S]*?<NotificationBell[\s\S]*?<NotificationPreferences/);
 });
 
 test('Account keeps one Support Media entry and removes the legacy Customer Support card', async () => {
