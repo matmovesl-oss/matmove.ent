@@ -9,7 +9,8 @@ export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const { resetPassword } = useAuth();
   const routeEmail = (location.state as { email?: unknown } | null)?.email;
-  const [email, setEmail] = useState(typeof routeEmail === 'string' ? routeEmail : '');
+  const queryEmail = new URLSearchParams(location.search).get('email');
+  const [email, setEmail] = useState(typeof routeEmail === 'string' ? routeEmail : queryEmail || '');
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
