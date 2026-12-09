@@ -270,3 +270,14 @@ test('passcode keypad renders and accepts local entry while server status is loa
  assert.match(source,/setPin\(value=>value\.length<limit\?value\+digit:value\)/);
  assert.match(source,/setNext\(value=>value\|\|pin\.slice\(0,9\)\)/);
 });
+
+test('customer portal profile reads use an explicit allowlist without the legacy passcode column',async()=>{
+ const source=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+ const columns=source.match(/const CUSTOMER_PROFILE_COLUMNS = '([^']+)'/)?.[1]||'';
+ assert.ok(columns);
+ assert.ok(columns.split(',').includes('id'));
+ assert.ok(columns.split(',').includes('is_wallet_frozen'));
+ assert.equal(columns.split(',').includes('passcode'),false);
+ assert.equal((source.match(/\.from\('profiles'\)\s*\.select\(CUSTOMER_PROFILE_COLUMNS\)/g)||[]).length,2);
+ assert.doesNotMatch(source,/\.from\('profiles'\)\s*\.select\('\*'\)/);
+});
