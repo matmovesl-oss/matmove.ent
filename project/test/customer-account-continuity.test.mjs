@@ -21,6 +21,13 @@ test('repeat signup is recognised from Supabase duplicate-account responses with
   assert.match(authPages, /Reset password/);
 });
 
+test('duplicate-account state is confined to signup and does not leak into the login form', () => {
+  const login = authPages.slice(authPages.indexOf('export function LoginPage()'), authPages.indexOf('export function SignupPage()'));
+  const signup = authPages.slice(authPages.indexOf('export function SignupPage()'), authPages.indexOf('export function AuthCallbackPage()'));
+  assert.doesNotMatch(login, /setExistingAccount|setNotice/);
+  assert.match(signup, /setExistingAccount\(false\); setNotice\(''\)/);
+});
+
 test('existing-account actions carry the entered email into sign-in and password recovery', () => {
   assert.match(authPages, /\/login\?email=\$\{encodeURIComponent\(email\.trim\(\)\.toLowerCase\(\)\)\}/);
   assert.match(authPages, /\/forgot-password\?email=\$\{encodeURIComponent\(email\.trim\(\)\.toLowerCase\(\)\)\}/);
