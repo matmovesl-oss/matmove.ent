@@ -23,7 +23,7 @@ test('Account exposes its dedicated notification inbox row without a header dupl
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
   assert.equal((account.match(/variant="account"/g) || []).length, 1, 'Account should have one Notifications entry');
-  const notificationRow = account.indexOf('<NotificationBell');
+  const notificationRow = account.indexOf('variant="account"');
   const accountList = account.lastIndexOf('divide-y divide-slate-100', notificationRow);
   assert.ok(notificationRow > 0 && accountList > 0, 'Notifications should be inside the shared Account list, not a standalone card');
   assert.match(account, /aria-label="Lock app"/);
