@@ -225,7 +225,7 @@ export function AuthCallbackPage() {
       };
     }
 
-    // Signup confirmation and Google sign-in still use the normal customer session.
+    // Email confirmation completes through the normal customer session callback.
     void refreshSession().then(current => {
       if (!mounted) return;
       if (!current) throw new Error('Sign-in was not confirmed. Please return to sign in.');
