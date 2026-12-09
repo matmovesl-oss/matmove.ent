@@ -41,9 +41,10 @@ test('the callback keeps password recovery separate from signup confirmation and
   assert.ok(authPages.includes('navigate(destination, { replace: true })'));
 });
 
-test('signup confirmation explains the automatic callback and never asks for a second sign-in', () => {
-  assert.match(authPages, /Open the confirmation link in the newest MatMove email/);
-  assert.match(authPages, /return you to MatMove automatically/);
-  assert.match(authPages, /No second sign-in is needed/);
+test('signup confirmation explains its pending state and automatically resumes the server-backed account flow', () => {
+  assert.match(authPages, /Check your inbox and spam folder for the newest MatMove confirmation email/);
+  assert.match(authPages, /MatMove will return you to the next step in your account setup/);
+  assert.match(authPages, /await customerPostAuthPath\(current\)/);
+  assert.match(authPages, /navigate\(destination, \{replace:true\}\)/);
   assert.doesNotMatch(authPages, /then return to sign in/);
 });
