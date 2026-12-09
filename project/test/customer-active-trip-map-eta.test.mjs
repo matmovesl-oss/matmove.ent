@@ -9,9 +9,11 @@ test('active trip map renders a distinct driver car and passenger person marker'
  assert.match(map,/makeTripMarker\(kind:'pickup'\|'destination'\|'driver'\|'customer'\)/);
  assert.match(map,/Assigned driver vehicle/);
  assert.match(map,/Passenger location/);
- assert.match(map,/new mapbox\.Marker\(\{element:makeTripMarker\(name\)/);
+ assert.match(map,/new maplibre\.Marker\(\{element:makeTripMarker\(name\)/);
  assert.match(map,/mm-trip-marker-driver/);
  assert.match(map,/mm-trip-marker-customer/);
+ assert.match(map,/new maplibre\.Popup/);
+ assert.match(map,/new maplibre\.LngLatBounds/);
 });
 
 test('customer ETA uses the latest fresh GPS and route duration for pickup and destination estimates',()=>{
@@ -23,6 +25,9 @@ test('customer ETA uses the latest fresh GPS and route duration for pickup and d
  assert.match(map,/ETA \$\{etaClock\}/);
  assert.match(map,/Waiting for the driver to share a fresh GPS location/);
  assert.match(map,/Arrival times are estimates from the latest fresh GPS location/);
+ assert.match(map,/api\.mapbox\.com\/directions\/v5\/mapbox\/driving/);
+ assert.match(map,/matmove-active-route/);
+ assert.match(map,/mm-place-labels/);
 });
 
 test('active trip markers and ETA respect dark theme and reduced motion',()=>{

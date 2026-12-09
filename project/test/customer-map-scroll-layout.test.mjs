@@ -6,7 +6,12 @@ test('map-first ride location picker participates in page flow and leaves the ma
   const source = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   assert.match(source, /relative z-10 w-full min-w-0 bg-\[#e9eef1\]/);
   assert.match(source, /h-\[min\(56dvh,520px\)\]/);
-  assert.match(source, /gestureHandling: 'greedy'/);
+  assert.match(source, /MatMoveMap/, 'the picker uses the shared MatMove renderer');
+  const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /scrollZoom: true/);
+  assert.match(map, /touchZoomRotate: true/);
+  assert.match(map, /dragPan: true/);
+  assert.match(map, /cooperativeGestures: true/);
   assert.doesNotMatch(source, /mapFirst\?"fixed inset-0/);
   assert.doesNotMatch(source, /fixed inset-x-0 bottom-\[calc\(64px/);
   assert.doesNotMatch(source, /fixed bottom-\[calc\(82px/);
@@ -31,7 +36,10 @@ test('merchant ride booking panel stays in normal page flow and map keeps one-fi
   assert.match(merchant, /relative z-30 mx-auto w-full max-w-5xl min-w-0/, 'merchant booking details should be inline');
   assert.doesNotMatch(merchant, /fixed inset-x-0 bottom-\[calc\(76px/, 'merchant booking details must not be fixed over the map');
   assert.doesNotMatch(merchant, /Drag or tap to expand or collapse ride booking panel/, 'merchant booking panel must not trap page scrolling');
-  assert.match(picker, /gestureHandling: 'greedy'/, 'map should pan with a single finger');
+  assert.match(picker, /MatMoveMap/, 'merchant booking uses the shared MatMove renderer');
+  const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /touchZoomRotate: true/, 'MapLibre touch gestures remain enabled');
+  assert.match(map, /dragPan: true/, 'MapLibre panning remains enabled');
 });
 
 test('all rider, merchant and driver map surfaces show a scroll cue that scrolls the page down', async () => {

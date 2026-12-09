@@ -44,7 +44,11 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(ride,/bookingSheetExpanded/);
  assert.match(ride,/onPointerDown/);
  assert.match(ride,/onPointerUp/);
- assert.match(map,/keyboardShortcuts: false/);
+ assert.match(map,/MatMoveMap/,'the ride picker renders the MatMove map');
+ assert.match(map,/onMapReady=\{handleMapReady\}/,'the picker binds its map lifecycle');
+ assert.doesNotMatch(map,/new google\.maps\.Map/,'Google is not the visible map renderer');
+ assert.match(map,/new google\.maps\.DirectionsService\(\)\.route/,'Google remains the road directions service');
+ assert.match(map,/new google\.maps\.Geocoder/,'Google remains the geocoding service');
 });
 
 
@@ -56,7 +60,8 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  ]);
  assert.match(picker,/relative z-10 w-full min-w-0 bg-\[#e9eef1\]/,'map section should be inline and full width');
  assert.match(picker,/h-\[min\(56dvh,520px\)\]/,'map viewport should be bounded to a responsive height');
- assert.match(picker,/gestureHandling: 'greedy'/,'map should accept one-finger pan gestures');
+ assert.match(picker,/MatMoveMap/,'pickup and destination use the MatMove map renderer');
+ assert.doesNotMatch(picker,/new google\\.maps\\.Map/,'Google Maps remains a service provider, not the visible map renderer');
  assert.doesNotMatch(picker,/mapFirst\?"fixed inset-0/,'map must not be fixed over the full viewport');
  assert.doesNotMatch(picker,/fixed inset-x-0 bottom-\[calc\(64px/,'location form must not be a fixed overlay');
  assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
@@ -78,9 +83,10 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
  assert.match(ride,/Choose \$\{label\}/);
  assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
  assert.match(ride,/Who is travelling\?/);
- assert.match(picker,/markerSvg/);
- assert.match(picker,/data:image\/svg\+xml/);
- assert.match(picker,/draggable: true/);
+ assert.match(picker,/markerSvg/,'pickup and destination use branded SVG pins');
+ assert.match(picker,/element\.innerHTML = markerSvg/,'the branded SVG is mounted into the MapLibre marker element');
+ assert.match(picker,/new maplibre\.Marker\(\{ element, anchor: 'bottom', draggable: true \}\)/,'both location pins remain draggable');
+ assert.match(picker,/target === 'pickup' \? '#059669' : '#0f172a'/,'pickup and destination pins remain visually distinct');
 });
 
 test('homepage post storage upload allowlist grants only the named admin permission',async()=>{
@@ -136,15 +142,22 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/Pickup & destination/);
 });
 test('booking and active trip maps use touch gestures instead of zoom buttons',async()=>{
- const [picker,active]=await Promise.all([
+ const [picker,active,matmoveMap]=await Promise.all([
   read('../src/components/RideLocationPicker.tsx'),
-  read('../src/components/ActiveTripMap.tsx')
+  read('../src/components/ActiveTripMap.tsx'),
+  read('../src/components/MatMoveMap.tsx')
  ]);
- assert.match(picker,/zoomControl: false/);
- assert.match(picker,/gestureHandling: 'greedy'/);
- assert.doesNotMatch(picker,/zoomControlOptions/);
+ assert.match(picker,/MatMoveMap/);
+ assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
+ assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
  assert.doesNotMatch(active,/NavigationControl/);
- assert.match(active,/scrollZoom:true,touchZoomRotate:true,dragPan:true/);
+ assert.match(matmoveMap,/scrollZoom: true/);
+ assert.match(matmoveMap,/touchZoomRotate: true/);
+ assert.match(matmoveMap,/dragPan: true/);
+ assert.match(matmoveMap,/cooperativeGestures: true/);
+ assert.match(matmoveMap,/AttributionControl\(\{ compact: false \}\)/);
+ assert.match(matmoveMap,/showNavigationControls = false/);
+ assert.doesNotMatch(active,/showNavigationControls/);
 });
 test('ride booking sheet height tracks the drag handle and snaps smoothly on release',async()=>{
  const page=await read('../src/pages/RiderDashboard.tsx');
