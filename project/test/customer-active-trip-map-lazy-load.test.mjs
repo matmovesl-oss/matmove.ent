@@ -10,8 +10,8 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
     'src/pages/DriverDashboard.tsx',
     'src/pages/MerchantDashboard.tsx',
   ];
-  const [map, matmoveMap, rider, driver, merchant] = await Promise.all(
-    paths.map(path => readFile(path, 'utf8'))
+  const [map, matmoveMap, rider, driver, merchant, mapStyle] = await Promise.all(
+    [...paths, 'src/lib/matmoveMapStyle.ts'].map(path => readFile(path, 'utf8'))
   );
 
   assert.match(map, /lazy\(\(\)\s*=>\s*import\(['"]@\/components\/MatMoveMap['"]\)\)/);
@@ -23,6 +23,10 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(matmoveMap, /VITE_MATMOVE_PMTILES_URL/);
   assert.match(matmoveMap, /onMapReady\?:/);
   assert.match(matmoveMap, /onMapError\?:/);
+  assert.match(mapStyle, /name: 'MatMove Light City Map'/);
+  assert.match(mapStyle, /Map data &copy;.*openstreetmap\.org\/copyright/);
+  assert.match(mapStyle, /#f4fbf8/);
+  assert.match(matmoveMap, /createMatMoveMapStyle\(archiveUrl\)/);
   assert.match(map, /VITE_MAPBOX_TOKEN/);
   assert.match(map, /api\.mapbox\.com\/directions\/v5\/mapbox\/driving/,
     'Mapbox is retained only for road directions and ETA, not the map renderer');
