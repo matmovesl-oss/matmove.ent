@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { resetPasscode } from '@/services/authService';
 import { AuthBackButton, AuthFormCard, AuthShell } from '@/components/AuthShell';
 import { ArrowRight, CheckCircle2, Mail } from 'lucide-react';
 
-type RecoveryCredential = 'password' | 'passcode';
-
-function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }) {
+export function ForgotPasswordPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { resetPassword } = useAuth();
@@ -16,7 +13,6 @@ function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
-  const isPasscode = credential === 'passcode';
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -29,11 +25,10 @@ function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }
     setBusy(true);
     setError('');
     try {
-      if (isPasscode) await resetPasscode(normalizedEmail);
-      else await resetPassword(normalizedEmail);
+      await resetPassword(normalizedEmail);
       setSubmitted(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'The recovery email could not be requested. Please try again.');
+      setError(err instanceof Error ? err.message : 'The password recovery email could not be requested. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -43,10 +38,8 @@ function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }
     <AuthShell>
       <AuthBackButton label="Back to sign in" onClick={() => navigate('/login')} />
       <AuthFormCard
-        title={isPasscode ? 'Forgot your passcode?' : 'Forgot your password?'}
-        subtitle={isPasscode
-          ? 'Verify your email to receive a secure link for creating a new MatMove passcode.'
-          : 'Verify your email to receive a secure link for creating a new MatMove account password.'}
+        title="Forgot your password?"
+        subtitle="Enter your account email and MatMove will send you a secure password-reset link."
       >
         {submitted ? (
           <div className="space-y-4" role="status" aria-live="polite">
@@ -55,13 +48,8 @@ function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }
             </div>
             <h2 className="text-lg font-extrabold text-slate-900">Check your email</h2>
             <p className="text-sm leading-6 text-slate-600">
-              If a MatMove account exists for <strong>{email.trim()}</strong>, we have requested a secure recovery link.
+              If a MatMove account exists for <strong>{email.trim()}</strong>, we have requested a secure password-reset link.
               Check your inbox and spam folder. The link can only be used once.
-            </p>
-            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-              {isPasscode
-                ? 'This link changes your MatMove passcode only. Your account password will stay the same.'
-                : 'This link changes your account password only. Your MatMove passcode will stay the same.'}
             </p>
             <button type="button" onClick={() => setSubmitted(false)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">
               Send another recovery link
@@ -97,12 +85,4 @@ function ForgotCredentialPage({ credential }: { credential: RecoveryCredential }
       </AuthFormCard>
     </AuthShell>
   );
-}
-
-export function ForgotPasswordPage() {
-  return <ForgotCredentialPage credential="password" />;
-}
-
-export function ForgotPasscodePage() {
-  return <ForgotCredentialPage credential="passcode" />;
 }
