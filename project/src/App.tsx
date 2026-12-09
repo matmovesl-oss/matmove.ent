@@ -1713,7 +1713,7 @@ export default function App() {
 
       <Route
         path="/reset-password"
-        element={<UpdatePassword mode="password" />}
+        element={<UpdatePassword />}
       />
 
       <Route
