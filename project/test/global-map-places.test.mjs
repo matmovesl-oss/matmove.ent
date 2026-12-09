@@ -7,10 +7,12 @@ test('Google Places autocomplete searches globally and uses the visible map view
  assert.doesNotMatch(source,/includedRegionCodes/);
  assert.doesNotMatch(source,/componentRestrictions:\s*\{\s*country:\s*['"]SL/);
  assert.doesNotMatch(source,/region:\s*['"]SL['"]/);
- assert.match(source,/const viewport=map\.current\?\.getBounds\(\)/);
+ assert.match(source,/const bounds = map\.current\?\.getBounds\(\)/);
+ assert.match(source,/new google\.maps\.LatLngBounds/);
+ const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
  assert.match(source,/request\.locationBias=viewport/);
  assert.match(source,/geocoder\.current\.geocode\(request/);
- assert.match(source,/minZoom:\s*2/);
+ assert.match(map,/minZoom:\s*4/);
  assert.match(source,/Global place search/);
 });
 
@@ -22,7 +24,7 @@ test('customer picker reads only active MatMove-curated places and refreshes the
  assert.match(source,/table:'matmove_map_places'/);
  assert.match(source,/MatMove verified places/);
  assert.match(source,/chooseMatMovePlace/);
- assert.match(source,/map\.current\?\.panTo\(position\)/);
+ assert.match(source,/map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
 });
 
 test('MatMove places migration publishes active-only locations while requiring dispatch permission for changes',async()=>{
