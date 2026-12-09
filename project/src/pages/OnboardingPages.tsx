@@ -278,6 +278,13 @@ export function RoleSelectionPage() {
     const actor=session.user.id;proceeding.current=true;setBusy(true);setError('');
     try {
       if (alreadyLinked) {
+        // Repair older linked accounts that predate mandatory phone capture.
+        // The RPC fills a missing number without changing an existing one or
+        // creating another profile, role, wallet or customer identity.
+        if (!phoneLocked) {
+          const current = await saveAccount(selected, normalizedPhone);
+          if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
+        }
         if (awaitingReview) {
           const active = session.activeRole || session.roles[0] || selected;
           navigate('/customer/' + active, {replace:true});
