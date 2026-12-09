@@ -42,3 +42,19 @@ test('ride page back returns Home while map back reopens pickup and destination'
     assert.match(source, /isLoadModalOpen, isPayoutModalOpen, isTransferModalOpen/);
   }
 });
+
+test('pickup and destination use the MatMove MapLibre renderer while Google remains the places and routing service', () => {
+  assert.match(picker, /MatMoveMap/);
+  assert.match(picker, /onMapReady=\{handleMapReady\}/);
+  assert.match(picker, /new maplibre\.Marker/);
+  assert.match(picker, /draggable: true/);
+  assert.match(picker, /new google\.maps\.Geocoder/);
+  assert.match(picker, /new google\.maps\.DirectionsService\(\)\.route/);
+  assert.match(picker, /googleViewportBounds/);
+  assert.match(picker, /mm-ride-preview-route/);
+  assert.match(picker, /mm-place-labels/);
+  assert.match(picker, /fitBounds\(bounds/);
+  assert.doesNotMatch(picker, /new google\.maps\.Map/);
+  assert.doesNotMatch(picker, /new google\.maps\.Marker/);
+  assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
+});
