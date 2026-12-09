@@ -96,10 +96,14 @@ test('missing currency wallet rows are prepared with their ledger accounts befor
 });
 
 
-test('wallet ID presentation stays MatMove branded and clears copy feedback after one second', async () => {
+test('wallet IDs are visible as separate SLE/USD rows with one-second copy feedback', async () => {
   const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
-  assert.match(source, /MatMove financial account/);
-  assert.match(source, /official FAC ID for your verified MatMove wallet/);
-  assert.match(source, /setTimeout\(\(\) => setCopyFeedback\(''\), 1000\)/);
-  assert.doesNotMatch(source, /MoneyMe/);
+  assert.match(source, /SLE and USD account IDs/);
+  assert.match(source, /\{currency\} account ID/);
+  assert.match(source, /Copy \$\{currency\}/);
+  assert.match(source, /setCopiedCurrency\(null\), 1000/);
+  assert.match(source, /disabled=\{!id\}/);
+  assert.match(source, /Wallet setup pending/);
+  assert.match(source, /Copy is unavailable/);
+  assert.doesNotMatch(source, /MoneyMe|selectedAccount|wallet-id-title/);
 });
