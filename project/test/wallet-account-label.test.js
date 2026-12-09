@@ -86,3 +86,11 @@ test('all customer dashboards automatically provision eligible USD wallets and v
     assert.match(source, /finish\(\);/);
   }
 });
+
+
+test('missing currency wallet rows are prepared with their ledger accounts before Monime linking', async () => {
+  const source = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(!existing\)[\s\S]{0,500}db\.rpc\('ensure_matmove_wallets'/);
+  assert.match(source, /\.from\('wallets'\)[\s\S]{0,180}\.eq\('user_id', user\.id\)[\s\S]{0,100}\.eq\('currency', currency\)/);
+  assert.match(source, /Wallet records could not be prepared/);
+});
