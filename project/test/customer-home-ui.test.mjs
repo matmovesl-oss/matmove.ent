@@ -150,7 +150,8 @@ test('booking and active trip maps use touch gestures instead of zoom buttons',a
  assert.match(matmoveMap,/dragPan: true/);
  assert.match(matmoveMap,/cooperativeGestures: true/);
  assert.match(matmoveMap,/AttributionControl\(\{ compact: false \}\)/);
- assert.doesNotMatch(matmoveMap,/new maplibregl\.NavigationControl/);
+ assert.match(matmoveMap,/showNavigationControls = false/);
+ assert.doesNotMatch(active,/showNavigationControls/);
 });
 test('ride booking sheet height tracks the drag handle and snaps smoothly on release',async()=>{
  const page=await read('../src/pages/RiderDashboard.tsx');
