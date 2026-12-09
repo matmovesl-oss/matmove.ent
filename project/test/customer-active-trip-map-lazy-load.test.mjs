@@ -30,6 +30,6 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {
     assert.match(source, /ActiveTripMap/, name + ' keeps the active trip map');
     assert.doesNotMatch(source, /^import\s+maplibre-gl/m,
-      name + ' must not eagerly import MapLibre with the dashboard');
+    assert.doesNotMatch(source, /^import\s+.*from\s+['"]maplibre-gl['"]/m,
   }
 });
