@@ -344,7 +344,9 @@ test('vehicle booking selection survives sign-in and opens the current role work
   read('../src/pages/RiderDashboard.tsx'),read('../src/pages/MerchantDashboard.tsx')
  ]);
  assert.match(auth,/postAuthDestination/);
- assert.match(auth,/customerPath\(current\)\}\?section=ride/);
+ assert.match(auth,/const destination = await auth\.customerResumePath\(current\)/);
+ assert.match(auth,/requestedRide && destination\.startsWith\('\/customer\/'\)/);
+ assert.match(auth,/return \`\$\{destination\}\?section=ride\`/);
  assert.match(authPages,/signup\?next=ride/);
  assert.match(app,/get\('section'\) as PortalSection/);
  assert.match(app,/params\.delete\('section'\)/);
