@@ -9,6 +9,7 @@ test('active trip map renders a distinct driver car and passenger person marker'
  assert.match(map,/makeTripMarker\(kind:'pickup'\|'destination'\|'driver'\|'customer'\)/);
  assert.match(map,/Assigned driver vehicle/);
  assert.match(map,/Passenger location/);
+ assert.match(map,/new maplibre\\.Marker\\(\\{element:makeTripMarker\\(name\\)/);
  assert.match(map,/mm-trip-marker-driver/);
  assert.match(map,/mm-trip-marker-customer/);
  assert.match(map,/new maplibre\.Popup/);
