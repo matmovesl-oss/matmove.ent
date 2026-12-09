@@ -44,7 +44,11 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(ride,/bookingSheetExpanded/);
  assert.match(ride,/onPointerDown/);
  assert.match(ride,/onPointerUp/);
- assert.match(map,/keyboardShortcuts: false/);
+ assert.match(map,/MatMoveMap/,'the ride picker renders the MatMove map');
+ assert.match(map,/onMapReady=\{handleMapReady\}/,'the picker binds its map lifecycle');
+ assert.doesNotMatch(map,/new google\.maps\.Map/,'Google is not the visible map renderer');
+ assert.match(map,/new google\.maps\.DirectionsService\(\)\.route/,'Google remains the road directions service');
+ assert.match(map,/new google\.maps\.Geocoder/,'Google remains the geocoding service');
 });
 
 
@@ -79,9 +83,10 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
  assert.match(ride,/Choose \$\{label\}/);
  assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
  assert.match(ride,/Who is travelling\?/);
- assert.match(picker,/markerSvg/);
- assert.match(picker,/data:image\/svg\+xml/);
- assert.match(picker,/draggable: true/);
+ assert.match(picker,/markerSvg/,'pickup and destination use branded SVG pins');
+ assert.match(picker,/element\.innerHTML = markerSvg/,'the branded SVG is mounted into the MapLibre marker element');
+ assert.match(picker,/new maplibre\.Marker\(\{ element, anchor: 'bottom', draggable: true \}\)/,'both location pins remain draggable');
+ assert.match(picker,/target === 'pickup' \? '#059669' : '#0f172a'/,'pickup and destination pins remain visually distinct');
 });
 
 test('homepage post storage upload allowlist grants only the named admin permission',async()=>{
