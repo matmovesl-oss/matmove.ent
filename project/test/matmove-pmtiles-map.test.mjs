@@ -19,6 +19,9 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.match(component, /onMapReady\?: \(map: maplibregl\.Map \| null\) => void/);
   assert.match(component, /onMapReadyRef\.current\?\.\(instance!\)/);
   assert.match(component, /onMapReadyRef\.current\?\.\(null\)/);
+  assert.match(component, /onMapError\?: \(message: string\) => void/);
+  assert.match(component, /onMapErrorRef\.current\?\.\(detail\)/);
+  assert.match(component, /onMapErrorRef\.current\?\.\('MatMove map data is not configured\.'/);
   assert.match(component, /showErrorDetails\?: boolean/);
   assert.match(component, /console\.error\('\[MatMoveMap\] MapLibre resource error:/);
   assert.match(component, /Map engine: running/);
