@@ -15,14 +15,17 @@ const uuid =
 
 export function platformFeeAccountId(customerAccountId, env = process.env) {
   const platform = env.MONIME_PLATFORM_FEE_ACCOUNT_ID;
+  const escrow = env.MONIME_ESCROW_ACCOUNT_ID;
 
   if (
     !/^fac-[A-Za-z0-9_-]+$/.test(String(platform || '')) ||
-    platform === customerAccountId
+    !/^fac-[A-Za-z0-9_-]+$/.test(String(escrow || '')) ||
+    platform === customerAccountId ||
+    platform === escrow
   ) {
     throw new HttpError(
       503,
-      'Set MONIME_PLATFORM_FEE_ACCOUNT_ID to the platform SLE fee account, separate from the customer wallet.'
+      'Set MONIME_PLATFORM_FEE_ACCOUNT_ID to a valid SLE fee account separate from both the customer wallet and escrow account.'
     );
   }
 
