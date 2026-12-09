@@ -1,57 +1,42 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-export type CustomerAppearanceMode = 'light' | 'dark' | 'system';
+export type CustomerAppearanceMode = 'light';
 type CustomerAppearanceContextValue = {
-  mode: CustomerAppearanceMode;
-  resolvedMode: 'light' | 'dark';
-  setMode: (mode: CustomerAppearanceMode) => void;
+  mode: 'light';
+  resolvedMode: 'light';
+  setMode: (mode: 'light') => void;
 };
 
-const STORAGE_KEY = 'matmove:appearance:v1';
-const CustomerAppearanceContext = createContext<CustomerAppearanceContextValue | null>(null);
+const CustomerAppearanceContext = createContext<CustomerAppearanceContextValue>({
+  mode: 'light',
+  resolvedMode: 'light',
+  setMode: () => {},
+});
 
-function readSavedMode(): CustomerAppearanceMode {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
-  } catch {
-    return 'system';
-  }
-}
-
+/**
+ * MatMove now uses one consistent light appearance. Clear any older saved
+ * dark/system preference so it cannot re-enable a retired theme on this device.
+ */
 export function CustomerAppearanceProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<CustomerAppearanceMode>(readSavedMode);
-  const [systemDark, setSystemDark] = useState(false);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const update = () => setSystemDark(query.matches);
-    update();
-    query.addEventListener?.('change', update);
-    return () => query.removeEventListener?.('change', update);
-  }, []);
-
-  const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.matmoveTheme = resolvedMode;
-    root.dataset.matmoveAppearance = mode;
-    root.style.colorScheme = resolvedMode;
+    root.dataset.matmoveTheme = 'light';
+    root.dataset.matmoveAppearance = 'light';
+    root.style.colorScheme = 'light';
     try {
-      window.localStorage.setItem(STORAGE_KEY, mode);
+      window.localStorage.removeItem('matmove:appearance:v1');
     } catch {
-      // Appearance remains available for this session when storage is blocked.
+      // The light appearance remains active even when storage is unavailable.
     }
-  }, [mode, resolvedMode]);
+  }, []);
 
-  const value = useMemo(() => ({ mode, resolvedMode, setMode }), [mode, resolvedMode]);
-  return <CustomerAppearanceContext.Provider value={value}>{children}</CustomerAppearanceContext.Provider>;
+  return (
+    <CustomerAppearanceContext.Provider value={{ mode: 'light', resolvedMode: 'light', setMode: () => {} }}>
+      {children}
+    </CustomerAppearanceContext.Provider>
+  );
 }
 
 export function useCustomerAppearance() {
-  const value = useContext(CustomerAppearanceContext);
-  if (!value) throw new Error('useCustomerAppearance must be used inside CustomerAppearanceProvider.');
-  return value;
+  return useContext(CustomerAppearanceContext);
 }
