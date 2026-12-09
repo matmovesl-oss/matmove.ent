@@ -13,6 +13,25 @@ import {
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function platformFeeAccountId(customerAccountId, env = process.env) {
+  const platform = env.MONIME_PLATFORM_FEE_ACCOUNT_ID;
+  const escrow = env.MONIME_ESCROW_ACCOUNT_ID;
+
+  if (
+    !/^fac-[A-Za-z0-9_-]+$/.test(String(platform || '')) ||
+    !/^fac-[A-Za-z0-9_-]+$/.test(String(escrow || '')) ||
+    String(platform || '').toLowerCase() === String(customerAccountId || '').toLowerCase() ||
+    String(platform || '').toLowerCase() === String(escrow || '').toLowerCase()
+  ) {
+    throw new HttpError(
+      503,
+      'Set MONIME_PLATFORM_FEE_ACCOUNT_ID to a valid SLE fee account separate from both the customer wallet and escrow account.'
+    );
+  }
+
+  return platform;
+}
+
 export function payoutFees(amount) {
   if (
     !Number.isSafeInteger(amount) ||
@@ -656,21 +675,9 @@ export async function payoutAction(
 
   const available = balance(account);
 
-  // MatMove's payout fee goes strictly to escrow.
-  const platform =
-    process.env.MONIME_ESCROW_ACCOUNT_ID;
-
-  if (
-    !/^fac-[A-Za-z0-9_-]+$/.test(
-      String(platform || '')
-    ) ||
-    platform === account.id
-  ) {
-    throw new HttpError(
-      503,
-      'Set MONIME_ESCROW_ACCOUNT_ID to the platform SLE escrow account, separate from the customer wallet.'
-    );
-  }
+  // MatMove's 0.58% payout fee is routed to the platform fee account,
+  // separately from the ride/payment escrow account.
+  const platform = platformFeeAccountId(account.id);
 
   const platformAccount = await provider(
     `financial-accounts/${encodeURIComponent(platform)}?withBalance=true`
