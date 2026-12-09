@@ -302,3 +302,14 @@ test('role-scoped KYC drafts and review audit are RLS-isolated with no direct cl
   }
  }
 }));
+
+test('legacy National ID fields are removed from customer KYC drafts before local caching and saving', async () => {
+  const source = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  assert.match(source, /LEGACY_IDENTITY_DRAFT_FIELDS = \['idNumber','nationalId','national_id','nin'\]/);
+  assert.match(source, /function sanitizeIdentityDraft\(value: unknown\)/);
+  assert.match(source, /delete sanitized\[field\]/);
+  assert.match(source, /if \(key === 'ob_identity'\)/);
+  assert.match(source, /sessionStorage\.setItem\(key, JSON\.stringify\(identity\.value\)\)/);
+  assert.match(source, /removedLegacyIdentityFields/);
+  assert.match(source, /savedDigest\.current = restore && !removedLegacyIdentityFields/);
+});
