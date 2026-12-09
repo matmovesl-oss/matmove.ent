@@ -30,7 +30,7 @@ test('customer sign-in uses Supabase verified passkeys and keeps password fallba
   assert.match(profile, /supabase\.auth\.registerPasskey\(\)/);
   assert.match(profile, /supabase\.auth\.passkey\.list\(\)/);
   assert.match(profile, /supabase\.auth\.passkey\.delete\(/);
-  assert.match(profile, /Biometrics/);
+  assert.match(profile, /Passkeys/);
   assert.match(profile, /Face ID or fingerprint on this device/);
   assert.match(profile, /min-h-\[48px\]/);
   assert.doesNotMatch(profile, /Supabase Auth/);
@@ -39,14 +39,6 @@ test('customer sign-in uses Supabase verified passkeys and keeps password fallba
   assert.match(client, /experimental:\s*\{\s*passkey:\s*true\s*\}/);
   assert.match(client, /VITE_SUPABASE_ANON_KEY/);
   assert.doesNotMatch(client, /SERVICE_ROLE|SECRET_KEY/i);
-});
-
-test('passcode keypad appends digits locally and only verifies after submission', async () => {
-  const keypad = await readFile('src/components/CustomerPasscode.tsx', 'utf8');
-  assert.match(keypad, /const appendDigit=/);
-  assert.match(keypad, /setPin\(value=>value\.length<limit\?value\+digit:value\)/);
-  assert.match(keypad, /appendDigit\(digit\)/);
-  assert.match(keypad, /customerPasscode\(id,creating\?'create':changing\?'change':'verify'/);
 });
 
 test('wallet cards use the actual MatMove brand logo instead of a generic wallet icon', async () => {
@@ -102,17 +94,16 @@ test('customer account uses compact arrow rows and focused profile, referral and
   assert.match(profile, /<PasskeySecurity userId=\{userId\}\/>/);
 });
 
-test('biometrics and app passcode live together on the dedicated Account Security page', async () => {
+test('Account Security uses registered passkeys with password fallback and has no app-lock controls', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
-  const security = await readFile('src/components/CustomerAppSecurity.tsx', 'utf8');
   const profile = await readFile('src/components/AccountProfile.tsx', 'utf8');
   assert.ok(app.includes("activePanel === 'security'"));
-  assert.ok(app.includes('<CustomerAppSecurity key={'));
-  assert.ok(app.includes('<b>Security</b>'));
-  assert.ok(security.includes('role="switch" aria-label="App passcode"'));
+  assert.ok(!app.includes('<CustomerAppSecurity'));
   assert.ok(app.includes('<PasskeySecurity key={profile.id} userId={profile.id}/>'));
   assert.ok(app.includes('const PasskeySecurity = lazy('));
   assert.ok(profile.includes('export function PasskeySecurity'));
+  assert.ok(profile.includes('You can still sign in with your MatMove account password'));
+  assert.doesNotMatch(app + profile, /App passcode|CustomerPasscode|Lock app/);
   assert.ok(app.includes('showPasskey={false}'));
 });
 
@@ -150,13 +141,6 @@ test('production passkey domain, global place-search map label and receipt close
   assert.ok(biometricGuide.includes('Relying Party ID to matmove.space'));
   assert.ok(biometricGuide.includes('https://matmove.space and https://www.matmove.space'));
   assert.ok(biometricGuide.includes('preview hostname'));
-});
-
-test('passcode keypad uses equal circular keys with a clear black border', async () => {
-  const pin = await readFile('src/components/CustomerPasscode.tsx', 'utf8');
-  assert.match(pin, /grid w-fit grid-cols-3 gap-3/);
-  assert.match(pin, /h-16 w-16[^"]*rounded-full border-2 border-black/);
-  assert.match(pin, /aria-label="Passcode keypad"/);
 });
 
 
