@@ -50,7 +50,10 @@ function readKycDraft(userId: string, role: string) {
         if (key === 'ob_identity') {
           const identity = sanitizeIdentityDraft(parsed);
           payload[key] = identity.value;
-          if (identity.changed) sessionStorage.setItem(key, JSON.stringify(identity.value));
+          if (identity.changed) {
+            try { sessionStorage.setItem(key, JSON.stringify(identity.value)); }
+            catch { /* Keep the sensitive field out of the outgoing payload even if local cache cleanup fails. */ }
+          }
         } else {
           payload[key] = parsed;
         }
