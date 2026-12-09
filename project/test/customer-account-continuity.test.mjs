@@ -52,7 +52,7 @@ test('all successful authentication methods use one server-backed account-resume
 });
 
 test('older linked customer roles save a missing international phone before continuing', () => {
-  const linkedRoleBranch = onboarding.slice(onboarding.indexOf('if (alreadyLinked)'), onboarding.indexOf('const current = await saveAccount(selected, normalizedPhone)'));
+  const linkedRoleBranch = onboarding.slice(onboarding.indexOf('if (alreadyLinked)'), onboarding.indexOf("sessionStorage.setItem('ob_role', selected)"));
   assert.match(linkedRoleBranch, /if \(!phoneLocked\)/);
   assert.match(linkedRoleBranch, /saveAccount\(selected, normalizedPhone\)/);
   assert.match(linkedRoleBranch, /current\.user\.id!==actor/);
