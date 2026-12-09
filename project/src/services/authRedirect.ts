@@ -32,7 +32,7 @@ export function resolveCustomerAuthOrigin(
 
 /**
  * Build the redirect used by Supabase Auth for signup confirmation, password
- * reset and passcode recovery. Auth secrets and tokens remain with Supabase.
+ * reset. Auth secrets and tokens remain with Supabase.
  */
 export function customerAuthRedirect(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
