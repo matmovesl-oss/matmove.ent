@@ -55,7 +55,7 @@ export function LoginPage() {
         {authError && <p role="alert" className="mb-4 text-red-700">{authError}</p>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
-            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setExistingAccount(false); setNotice(''); }} placeholder="you@email.com" /></div>
+            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
           </label>
           
           <label className="field">
@@ -145,7 +145,7 @@ export function SignupPage() {
         {notice && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900"><p>{notice}</p><button type="button" onClick={() => void handleResendConfirmation()} disabled={resendBusy || !email.trim()} className="mt-3 min-h-10 rounded-lg border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 disabled:opacity-50">{resendBusy ? 'Sending confirmation…' : 'Resend confirmation email'}</button></div>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
-            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
+            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setExistingAccount(false); setNotice(''); }} placeholder="you@email.com" /></div>
           </label>
           <label className="field"><span>Phone number</span>
             <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000 or +1 202 555 0100" /></div><span className="mt-1 block text-xs font-normal text-slate-500">Use your international mobile number with its country calling code. Spaces are optional.</span>
