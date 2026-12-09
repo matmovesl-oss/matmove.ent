@@ -14,7 +14,7 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
     paths.map(path => readFile(path, 'utf8'))
   );
 
-  assert.match(map, /lazy\(\(\) => import\(['"]@\/components\/MatMoveMap['"]\)\)/);
+  assert.match(map, /lazy\(\(\)\s*=>\s*import\(['"]@\/components\/MatMoveMap['"]\)\)/);
   assert.match(map, /void loadMapLibre\(\)\.then|loadMapLibre\(\)\.then/);
   assert.match(map, /import\(['"]maplibre-gl['"]\)/);
   assert.match(map, /onMapReady=\{handleMapReady\}/);
@@ -29,7 +29,6 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
 
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {
     assert.match(source, /ActiveTripMap/, name + ' keeps the active trip map');
-    assert.doesNotMatch(source, /^import\s+maplibre-gl/m,
     assert.doesNotMatch(source, /^import\s+.*from\s+['"]maplibre-gl['"]/m,
   }
 });
