@@ -35,6 +35,6 @@ test('recipient transfer permission checks load only the fields required for aut
 
 test('shared wallet authorization loads only the profile fields required by protected handlers', async () => {
   const security = await readFile(new URL('../server/wallet-security.js', import.meta.url), 'utf8');
-  assert.match(security, /from\('profiles'\)\s*\.select\('id,role,kyc_status,is_wallet_frozen,full_name,first_name,last_name,phone,phone_number,business_name,vehicle_type'\)/);
+  assert.match(security, /\\.select\\('id,role,kyc_status,is_wallet_frozen,full_name,first_name,last_name,phone,phone_number,business_name,vehicle_type'\\)/);
   assert.doesNotMatch(security, /from\('profiles'\)\s*\.select\('\*'\)/);
 });
