@@ -16,15 +16,16 @@ test('customer header keeps notifications on Home and exposes a dedicated Accoun
   assert.match(header, /<MatMoveHelp/);
 });
 
-test('Account exposes its dedicated notification inbox row without a header duplicate', async () => {
+test('Account exposes its dedicated notification inbox row without an app-lock control', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function AccountSection(');
   const nextSection = app.indexOf('function PortalNavigation', start);
   assert.ok(start >= 0 && nextSection > start);
   const account = app.slice(start, nextSection);
   assert.ok(account.includes('variant="account"'));
-  assert.match(account, /aria-label="Lock app"/);
+  assert.doesNotMatch(account, /aria-label="Lock app"|onLock/);
   assert.match(account, /Account & Profile/);
+  assert.match(account, /<b>Security<\/b><small>Passkeys, Face ID and fingerprint<\/small>/);
 });
 
 test('Account keeps one Support Media entry and removes the legacy Customer Support card', async () => {
