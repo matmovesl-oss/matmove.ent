@@ -56,7 +56,8 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  ]);
  assert.match(picker,/relative z-10 w-full min-w-0 bg-\[#e9eef1\]/,'map section should be inline and full width');
  assert.match(picker,/h-\[min\(56dvh,520px\)\]/,'map viewport should be bounded to a responsive height');
- assert.match(picker,/gestureHandling: 'greedy'/,'map should accept one-finger pan gestures');
+ assert.match(picker,/MatMoveMap/,'pickup and destination use the MatMove map renderer');
+ assert.doesNotMatch(picker,/new google\\.maps\\.Map/,'Google Maps remains a service provider, not the visible map renderer');
  assert.doesNotMatch(picker,/mapFirst\?"fixed inset-0/,'map must not be fixed over the full viewport');
  assert.doesNotMatch(picker,/fixed inset-x-0 bottom-\[calc\(64px/,'location form must not be a fixed overlay');
  assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
@@ -136,15 +137,15 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/Pickup & destination/);
 });
 test('booking and active trip maps use touch gestures instead of zoom buttons',async()=>{
- const [picker,active]=await Promise.all([
+ const [picker,active,matmoveMap]=await Promise.all([
   read('../src/components/RideLocationPicker.tsx'),
-  read('../src/components/ActiveTripMap.tsx')
+  read('../src/components/ActiveTripMap.tsx'),
+  read('../src/components/MatMoveMap.tsx')
  ]);
- assert.match(picker,/zoomControl: false/);
- assert.match(picker,/gestureHandling: 'greedy'/);
- assert.doesNotMatch(picker,/zoomControlOptions/);
+ assert.match(picker,/MatMoveMap/);
+ assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
+ assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
  assert.doesNotMatch(active,/NavigationControl/);
- const matmoveMap=await read('../src/components/MatMoveMap.tsx');
  assert.match(matmoveMap,/scrollZoom: true/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
  assert.match(matmoveMap,/dragPan: true/);
