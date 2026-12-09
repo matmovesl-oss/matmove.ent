@@ -128,9 +128,11 @@ export async function customerResumePath(current: AuthSession): Promise<string> 
     return '/customer/rider';
   }
 
-  // Starting at the shell lets KycWorkspace load the authoritative server draft
-  // and route to personal, identity, documents, selfie, vehicle or review as saved.
-  return '/onboarding/personal?resume=1';
+  // Accept only real onboarding routes from the server. KycWorkspace reloads the
+  // authoritative payload and checks the same step before it renders the form.
+  const allowedSteps = ['personal','identity','documents','selfie','vehicle','review'];
+  const resumeStep = allowedSteps.includes(String(record.step)) ? String(record.step) : 'personal';
+  return `/onboarding/${resumeStep}?resume=1`;
 }
 
 export async function resendSignupConfirmation(email: string): Promise<void> {
