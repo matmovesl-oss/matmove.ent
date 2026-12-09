@@ -60,7 +60,7 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
   captureReferralIdentity(session.user);
   // A Google OAuth session without a Customer profile is a valid new signup.
   // Route it to role selection and prefill verified provider identity data;
-  // the customer must still enter and save their Sierra Leone phone number.
+  // the customer must still enter and save an internationally formatted mobile number.
   return { user: { id: session.user.id, email: session.user.email || '',
     phone: session.user.phone || metadata.phone || '', firstName: metadataFirstName, lastName: metadataLastName },
     roles: [], kycStatus: 'not_started' };
