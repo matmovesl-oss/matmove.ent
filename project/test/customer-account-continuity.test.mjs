@@ -51,6 +51,13 @@ test('all successful authentication methods use one server-backed account-resume
   assert.match(onboarding, /resumeStep/);
 });
 
+test('older linked customer roles save a missing international phone before continuing', () => {
+  const linkedRoleBranch = onboarding.slice(onboarding.indexOf('if (alreadyLinked)'), onboarding.indexOf('const current = await saveAccount(selected, normalizedPhone)'));
+  assert.match(linkedRoleBranch, /if \(!phoneLocked\)/);
+  assert.match(linkedRoleBranch, /saveAccount\(selected, normalizedPhone\)/);
+  assert.match(linkedRoleBranch, /current\.user\.id!==actor/);
+});
+
 test('pending and confirmed signup states are kept separate and resend copy does not claim delivery', () => {
   assert.match(service, /status: 'confirmation_pending'/);
   assert.match(authPages, /Check your inbox and spam folder for the newest MatMove confirmation email/);
