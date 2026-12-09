@@ -208,7 +208,7 @@ function normalizePhone(value: string): string {
   return value.trim().replace(/[^\d+]/g, '');
 }
 
-function formatSierraLeonePhone(value: string): string {
+function formatInternationalPhone(value: string): string {
   try {
     const normalized = normalizeCustomerPhone(value);
     if (normalized.startsWith('+232') && normalized.length === 12) {
