@@ -47,7 +47,7 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
     const customer=result.data as AuthSession;
     const activeRole = (customer.activeRole && customer.roles.includes(customer.activeRole))
       ? customer.activeRole : customer.roles[0] || null;
-    // Keep Google/email profile data available to onboarding without creating a
+    // Keep verified Auth profile metadata available to onboarding without creating a
     // second profile or overwriting any existing customer record.
     return {...customer,activeRole,roleStatuses:customer.roleStatuses||{},user:{
       ...customer.user,
