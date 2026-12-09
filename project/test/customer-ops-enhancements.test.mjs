@@ -83,7 +83,7 @@ test('Customer account closure creates a reviewed request rather than deleting f
   assert.match(app,/matmove_customer_request_account_deletion/);
   assert.match(app,/matmove_customer_account_deletion_status/);
   assert.match(app,/does not immediately erase your account/);
-  assert.match(app,/Submit deletion request/);
+  assert.match(app,/Confirm deletion request/);
 });
 
 
