@@ -54,6 +54,10 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.match(picker, /mm-ride-preview-route/);
   assert.match(picker, /mm-place-labels/);
   assert.match(picker, /fitBounds\(bounds/);
+  assert.match(picker, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
+  assert.match(picker, /new maplibre\.Marker/);
+  assert.match(picker, /draggable: true/);
+  assert.match(picker, /element\.innerHTML = markerSvg/);
   assert.doesNotMatch(picker, /new google\.maps\.Map/);
   assert.doesNotMatch(picker, /new google\.maps\.Marker/);
   assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
