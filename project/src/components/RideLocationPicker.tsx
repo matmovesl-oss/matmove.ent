@@ -1,10 +1,17 @@
 import {locationVoiceAvailable,startLocationVoice} from '@/lib/voiceLocation';
 
 
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { Map as MapLibreMap, GeoJSONSource, MapMouseEvent } from 'maplibre-gl';
 import MapScrollCue from '@/components/MapScrollCue';
 import { Home, Briefcase, Check, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+
+const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
+type MapLibreModule = typeof import('maplibre-gl');
+type RideMapMarker = import('maplibre-gl').Marker;
+const ROUTE_SOURCE_ID = 'mm-ride-preview-route';
+const ROUTE_LAYER_ID = 'mm-ride-preview-route';
 
 type Point = { coords: [number, number]; address: string };
 type Target = 'pickup' | 'destination';
@@ -16,7 +23,8 @@ export type TripLocations = { pickup: Point | null; destination: Point | null; d
 const CENTER = { lat: 8.4808, lng: -13.2290 };
 let sdkPromise: Promise<void> | null = null;
 
-// Shared by the booking map and driver radar: never inject competing SDK scripts.
+// Google Maps is retained for Places, geocoding and Directions services only.
+// MatMoveMap owns the visible map renderer and loads MapLibre/PMTiles separately.
 export function loadGoogleMaps(apiKey: string): Promise<void> {
   if (window.google?.maps?.Map && window.google.maps.Geocoder) return Promise.resolve();
   if (sdkPromise) return sdkPromise;
@@ -48,11 +56,13 @@ export function loadGoogleMaps(apiKey: string): Promise<void> {
 }
 
 export function RideLocationPicker({ onChange, userId, layout = 'default', onBack, hasSelectedRoute = false, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; layout?: 'default' | 'map-first'; onBack?: () => void; hasSelectedRoute?: boolean; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
-  const mapElement = useRef<HTMLDivElement>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const markers = useRef<Partial<Record<Target, google.maps.Marker>>>({});
-  const renderer = useRef<google.maps.DirectionsRenderer | null>(null);
+  const map = useRef<MapLibreMap | null>(null);
+  const mapLibreModule = useRef<MapLibreModule | null>(null);
+  const mapClickHandler = useRef<((event: MapMouseEvent) => void) | null>(null);
+  const markers = useRef<Partial<Record<Target, RideMapMarker>>>({});
   const geocoder = useRef<google.maps.Geocoder | null>(null);
+  const mapCanvasReady = useRef(false);
+  const googleServicesReady = useRef(false);
   const onChangeRef = useRef(onChange); onChangeRef.current = onChange;
   const value = useRef<TripLocations>({ pickup: null, destination: null, distanceKm: null });
   const generation = useRef(0);
@@ -99,6 +109,61 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
 
   const emit = () => onChangeRef.current({ ...value.current });
 
+  const googleViewportBounds = () => {
+    const bounds = map.current?.getBounds();
+    if (!bounds || !window.google?.maps?.LatLngBounds) return undefined;
+    return new google.maps.LatLngBounds(
+      { lat: bounds.getSouth(), lng: bounds.getWest() },
+      { lat: bounds.getNorth(), lng: bounds.getEast() },
+    );
+  };
+
+  const removeRouteOverlay = () => {
+    const instance = map.current;
+    if (!instance) return;
+    if (instance.getLayer(ROUTE_LAYER_ID)) instance.removeLayer(ROUTE_LAYER_ID);
+    if (instance.getSource(ROUTE_SOURCE_ID)) instance.removeSource(ROUTE_SOURCE_ID);
+  };
+
+  const handleMapReady = (instance: MapLibreMap | null) => {
+    if (!instance) {
+      removeRouteOverlay();
+      mapCanvasReady.current = false;
+      map.current = null;
+      mapLibreModule.current = null;
+      mapClickHandler.current = null;
+      for (const marker of Object.values(markers.current)) marker?.remove();
+      markers.current = {};
+      setReady(false);
+      return;
+    }
+
+    map.current = instance;
+    void import('maplibre-gl').then(module => {
+      if (map.current !== instance) return;
+      mapLibreModule.current = module;
+      const clickHandler = (event: MapMouseEvent) => {
+        if (map.current !== instance || !pinRef.current) return;
+        const target = pinRef.current;
+        selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
+        pinRef.current = null;
+        setPinTarget(null);
+        setMessage('Pin selected. Your route previews automatically once both pins are selected.');
+      };
+      mapClickHandler.current = clickHandler;
+      instance.on('click', clickHandler);
+      mapCanvasReady.current = true;
+      setReady(googleServicesReady.current);
+    }).catch(() => {
+      if (map.current === instance) {
+        mapLibreModule.current = null;
+        mapCanvasReady.current = false;
+        setReady(false);
+        setMapError('MatMove map tools could not start. Retry when connected.');
+      }
+    });
+  };
+
   useEffect(()=>{
     let live=true,busy=false;
     const load=async()=>{
@@ -129,7 +194,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const clearRoute = () => {
     if(automaticRoute.current!==null){window.clearTimeout(automaticRoute.current);timers.current.delete(automaticRoute.current);automaticRoute.current=null;}
     tokens.current.route++; value.current.distanceKm = null;
-    setDistance(null); setRouting(false); renderer.current?.setMap(null);
+    setDistance(null); setRouting(false); removeRouteOverlay();
   };
   const invalidate = (target: Target, text: string) => {
     stopVoice();
@@ -141,14 +206,13 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     tokens.current[target]++; value.current[target] = null;
     textsRef.current[target] = text;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null);
-    markers.current[target]?.setMap(null); clearRoute(); emit();
+    markers.current[target]?.remove(); delete markers.current[target]; clearRoute(); emit();
   };
   function chooseMatMovePlace(target:Target,place:MatMovePlace){
     const position={lat:Number(place.latitude),lng:Number(place.longitude)};
     const coords:[number,number]=[position.lng,position.lat];
     if(!validCoords(coords)){setMessage('This official MatMove place has invalid coordinates. Choose another result.');return;}
-    map.current?.panTo(position);
-    map.current?.setZoom(Math.max(map.current?.getZoom()||0,15));
+    map.current?.easeTo({ center: [position.lng, position.lat], zoom: Math.max(map.current?.getZoom()||0,15), duration: 350 });
     const address=[place.address,place.city,place.region,place.country_code].filter(Boolean).join(', ');
     putPoint(target,{coords,address:address||place.name});
     setMessage(`${place.name} selected from MatMove's verified places. Your route previews automatically once both locations are selected.`);
@@ -168,28 +232,37 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     value.current[target] = point; textsRef.current[target] = point.address;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null); clearRoute();
     const position = { lat: point.coords[1], lng: point.coords[0] };
-    if (!markers.current[target]) {
-      const markerColour = target === 'pickup' ? '#059669' : '#0f172a';
-      const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60"><defs><filter id="s" x="-40%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".24"/></filter></defs><path filter="url(#s)" d="M26 2C12.75 2 2 12.75 2 26c0 17 24 32 24 32s24-15 24-32C50 12.75 39.25 2 26 2Z" fill="${markerColour}" stroke="#fff" stroke-width="3"/><circle cx="26" cy="25" r="10" fill="#fff"/><circle cx="26" cy="25" r="4" fill="${markerColour}"/></svg>`;
-      const marker = new google.maps.Marker({
-        map: map.current,
-        position,
-        draggable: true,
-        title: target === 'pickup' ? 'Pickup location' : 'Destination location',
-        icon: {
-          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(markerSvg),
-          scaledSize: new google.maps.Size(44, 52),
-          anchor: new google.maps.Point(22, 49)
-        },
-        zIndex: target === 'destination' ? 20 : 10
-      });
-      const ownGeneration = generation.current;
-      marker.addListener('dragend', (event: google.maps.MapMouseEvent) => {
-        if (generation.current === ownGeneration && event.latLng) selectCoordinates(target, [event.latLng.lng(), event.latLng.lat()]);
-      });
-      markers.current[target] = marker;
-    } else { markers.current[target]!.setMap(map.current); markers.current[target]!.setPosition(position); }
-    map.current?.panTo(position); emit();
+    const maplibre = mapLibreModule.current;
+    if (map.current && maplibre) {
+      if (!markers.current[target]) {
+        const markerColour = target === 'pickup' ? '#059669' : '#0f172a';
+        const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60"><defs><filter id="s" x="-40%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".24"/></filter></defs><path filter="url(#s)" d="M26 2C12.75 2 2 12.75 2 26c0 17 24 32 24 32s24-15 24-32C50 12.75 39.25 2 26 2Z" fill="${markerColour}" stroke="#fff" stroke-width="3"/><circle cx="26" cy="25" r="10" fill="#fff"/><circle cx="26" cy="25" r="4" fill="${markerColour}"/></svg>`;
+        const element = document.createElement('div');
+        element.setAttribute('role', 'img');
+        element.setAttribute('aria-label', target === 'pickup' ? 'Pickup location pin' : 'Destination location pin');
+        element.style.width = '44px';
+        element.style.height = '52px';
+        element.style.cursor = 'grab';
+        element.innerHTML = markerSvg;
+        element.firstElementChild?.setAttribute('width', '100%');
+        element.firstElementChild?.setAttribute('height', '100%');
+        const marker = new maplibre.Marker({ element, anchor: 'bottom', draggable: true })
+          .setLngLat([point.coords[0], point.coords[1]])
+          .addTo(map.current);
+        marker.getElement().style.zIndex = target === 'destination' ? '20' : '10';
+        const ownGeneration = generation.current;
+        marker.on('dragend', () => {
+          if (generation.current !== ownGeneration || !map.current) return;
+          const dragged = marker.getLngLat();
+          selectCoordinates(target, [dragged.lng, dragged.lat]);
+        });
+        markers.current[target] = marker;
+      } else {
+        markers.current[target]!.addTo(map.current).setLngLat([point.coords[0], point.coords[1]]);
+      }
+      map.current.easeTo({ center: [point.coords[0], point.coords[1]], duration: 300 });
+    }
+    emit();
     if(value.current.pickup&&value.current.destination){
       const ownGeneration=generation.current,token=tokens.current.route;
       const id=window.setTimeout(()=>{timers.current.delete(id);automaticRoute.current=null;if(generation.current===ownGeneration&&tokens.current.route===token)previewRoute();},400);
@@ -281,7 +354,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   useEffect(()=>{
     if(!map.current||layout!=='map-first')return;
     const center=map.current.getCenter();
-    google.maps.event.trigger(map.current,'resize');
+    map.current.resize();
     if(center)map.current.setCenter(center);
   },[bookingReady,bookingSheetExpanded,editingRoute,layout]);
 
@@ -295,36 +368,46 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   }
 
   useEffect(() => {
-    const ownGeneration = ++generation.current;
     let disposed = false;
-    setReady(false); setMapError('');
+    setReady(false);
+    setMapError('');
+    googleServicesReady.current = false;
+
     loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').then(() => {
-      if (disposed || !mapElement.current) return;
-      map.current = new google.maps.Map(mapElement.current, { center: CENTER, zoom: 13, minZoom: 2, maxZoom: 21, disableDefaultUI: true, zoomControl: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, keyboardShortcuts: false, clickableIcons: false, gestureHandling: 'greedy', backgroundColor: '#e8eef2' });
+      if (disposed) return;
       geocoder.current = new google.maps.Geocoder();
-      renderer.current = new google.maps.DirectionsRenderer({ suppressMarkers: true, polylineOptions: { strokeColor: '#14765d', strokeWeight: 5 } });
-      map.current.addListener('click', (event: google.maps.MapMouseEvent) => {
-        if (generation.current !== ownGeneration || !pinRef.current || !event.latLng) return;
-        selectCoordinates(pinRef.current, [event.latLng.lng(), event.latLng.lat()]);
-        pinRef.current = null; setPinTarget(null); setMessage('Pin selected. Your route previews automatically once both pins are selected.');
-      });
-      // Recreate existing selections after an explicit map retry.
-      for (const target of ['pickup','destination'] as Target[]) if (value.current[target]) putPoint(target, value.current[target]!);
-      setReady(true);
-      if (!value.current.pickup && !textsRef.current.pickup) locate(false);
-    }).catch(error => { if (!disposed) setMapError(error.message || 'Could not load the map. Retry when connected.'); });
+      googleServicesReady.current = true;
+      if (mapCanvasReady.current) setReady(true);
+    }).catch(error => {
+      if (!disposed) setMapError(error.message || 'Place search could not load. Retry when connected.');
+    });
+
     return () => {
       voiceCancel.current?.();voiceCancel.current=null;
       disposed = true; generation.current++;
       tokens.current.pickup++; tokens.current.destination++; tokens.current.route++;
       for (const timer of timers.current) window.clearTimeout(timer); timers.current.clear();
-      renderer.current?.setMap(null); renderer.current = null;
-      for (const marker of Object.values(markers.current)) if (marker) { google.maps.event.clearInstanceListeners(marker); marker.setMap(null); }
-      if (map.current) google.maps.event.clearInstanceListeners(map.current);
-      markers.current = {}; geocoder.current = null; map.current = null;
+      removeRouteOverlay();
+      for (const marker of Object.values(markers.current)) marker?.remove();
+      markers.current = {};
+      if (map.current && mapClickHandler.current) map.current.off('click', mapClickHandler.current);
+      mapClickHandler.current = null;
+      map.current = null;
+      mapLibreModule.current = null;
+      mapCanvasReady.current = false;
+      geocoder.current = null;
+      googleServicesReady.current = false;
       sessions.current={};setSuggestions(null);setSearching(null);
     };
   }, [retry]);
+
+  useEffect(() => {
+    if (!ready || !map.current || !mapLibreModule.current) return;
+    for (const target of ['pickup','destination'] as Target[]) {
+      if (value.current[target]) putPoint(target, value.current[target]!);
+    }
+    if (!value.current.pickup && !textsRef.current.pickup) locate(false);
+  }, [ready]);
 
   useEffect(() => {
     let disposed = false;
@@ -357,7 +440,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         if(completed||!valid())return;
         sessions.current[target]??=new lib.AutocompleteSessionToken();
         const request:google.maps.places.AutocompleteRequest={input:query.trim(),sessionToken:sessions.current[target],language:'en'};
-        const viewport=map.current?.getBounds();
+        const viewport=googleViewportBounds();
         if(viewport)request.locationBias=viewport;
         const {suggestions:found}=await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
         if(completed||!valid())return;
@@ -408,7 +491,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       if (generation.current === ownGeneration && tokens.current[target] === token) { completed = true; setSearching(null); setMessage('Address search timed out. Retry or place a map pin.'); }
     });
     const request:google.maps.GeocoderRequest={address:query};
-    const viewport=map.current?.getBounds();
+    const viewport=googleViewportBounds();
     if(viewport)request.bounds=viewport;
     geocoder.current.geocode(request, (items, status) => {
       stopTimeout();
@@ -447,7 +530,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   }
   function previewRoute() {
     const { pickup, destination } = value.current;
-    if (!map.current || !renderer.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
+    if (!map.current || !mapLibreModule.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
     clearRoute(); emit(); const token = tokens.current.route, ownGeneration = generation.current;
     setRouting(true); setMessage('Previewing your driving route…'); let completed = false;
     const stopTimeout = later(() => {
@@ -459,7 +542,33 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       completed = true; setRouting(false);
       const meters = result?.routes?.[0]?.legs?.[0]?.distance?.value;
       if (status === 'OK' && result && typeof meters === 'number' && Number.isFinite(meters) && meters > 0) {
-        renderer.current?.setMap(map.current); renderer.current?.setDirections(result);
+        const overview = result.routes?.[0]?.overview_path || [];
+        const coordinates = overview.map(point => [point.lng(), point.lat()] as [number,number])
+          .filter(([lng,lat]) => Number.isFinite(lng) && Number.isFinite(lat) && validCoords([lng,lat]));
+        if (coordinates.length < 2 || !map.current || !mapLibreModule.current) {
+          setMessage('The route service returned no usable road geometry. Check both pins and retry.');
+          return;
+        }
+        const feature = {
+          type: 'Feature' as const,
+          properties: {},
+          geometry: { type: 'LineString' as const, coordinates },
+        };
+        const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
+        if (existing) existing.setData(feature as any);
+        else map.current.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature as any });
+        if (!map.current.getLayer(ROUTE_LAYER_ID)) {
+          map.current.addLayer({
+            id: ROUTE_LAYER_ID,
+            type: 'line',
+            source: ROUTE_SOURCE_ID,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#14765d', 'line-width': 5, 'line-opacity': 0.92 },
+          }, 'mm-place-labels');
+        }
+        const bounds = new mapLibreModule.current.LngLatBounds(coordinates[0], coordinates[0]);
+        coordinates.slice(1).forEach(coordinate => bounds.extend(coordinate));
+        map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
         value.current.distanceKm = meters / 1000;
         setDistance(meters / 1000);
         setMessage('Route preview ready. Check both pins and the fare before requesting.');
@@ -472,7 +581,11 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
 
   const mapFirst = layout === 'map-first';
   return <section className={mapFirst?"relative z-10 w-full min-w-0 bg-[#e9eef1]":"w-full min-w-0 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} aria-label="Trip locations">
-    {mapFirst&&<div className="relative h-[min(56dvh,520px)] min-h-[340px] w-full overflow-hidden bg-[#e9eef1]"><div ref={mapElement} aria-label="Choose pickup and destination on the map" style={{height:'min(56dvh,520px)',minHeight:340,width:'100%'}} className="h-full w-full bg-[#e9eef1]"/><MapScrollCue/><div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+14px)] whitespace-nowrap rounded-full border border-white/70 bg-white/95 px-3 py-2 text-[11px] font-extrabold tracking-wide text-slate-700 shadow-md"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500"/>SIERRA LEONE · LIVE MAP</div></div>}
+    {mapFirst&&<div className="relative h-[min(56dvh,520px)] min-h-[340px] w-full overflow-hidden bg-[#e9eef1]">
+      <Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
+        <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[-13.2290,8.4808]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
+      </Suspense>
+      <MapScrollCue/><div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+14px)] whitespace-nowrap rounded-full border border-white/70 bg-white/95 px-3 py-2 text-[11px] font-extrabold tracking-wide text-slate-700 shadow-md"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500"/>SIERRA LEONE · LIVE MAP</div></div>}
     {mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection&&<button type="button" onClick={()=>{setEditingRoute(true);onRouteEditingChange?.(true);onBackToSelection();}} aria-label="Back to plan your ride" title="Change pickup and destination" className="absolute left-4 top-[calc(env(safe-area-inset-top)+24px)] z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-white/90 bg-white text-slate-900 shadow-lg transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="absolute left-16 right-4 top-[calc(env(safe-area-inset-top)+24px)] z-20 mx-auto max-w-xl rounded-2xl border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur"><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Route selected</p><p className="truncate text-xs font-bold text-slate-800">From: {textsRef.current.pickup||'Pickup selected'}</p><p className="truncate text-xs text-slate-500">To: {textsRef.current.destination||'Destination selected'}</p></div></div>}
     {(!mapFirst||!bookingReady||editingRoute)&&<div id={mapFirst?'mm-ride-location-sheet':undefined} data-snap-state={mapFirst?locationSheetSnap:undefined} className={mapFirst?'mm-ride-location-sheet fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-5xl min-w-0 overflow-y-auto overscroll-contain rounded-t-[2rem] border border-white/80 bg-white/95 px-4 pb-5 pt-2 shadow-[0_-18px_50px_rgba(15,23,42,.22)] backdrop-blur-2xl sm:px-6':"relative z-20 space-y-3"} style={mapFirst?{height:locationSheetDragging?'clamp(164px,calc('+locationDragStartHeight.current+'px - '+locationDragDelta+'px),min(72dvh,720px))':locationSheetSnap==='expanded'?'min(72dvh,720px)':locationSheetSnap==='half'?'min(48dvh,480px)':'164px',maxHeight:'min(72dvh,720px)',transition:locationSheetDragging?'none':'height 380ms cubic-bezier(.22,1,.36,1)',willChange:'height'}:undefined}>
@@ -497,6 +610,10 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     {mapError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{mapError} <button type="button" className="min-h-10 px-2 font-bold underline" onClick={() => setRetry(n => n+1)}>Retry map</button></p> : !ready && <p role="status" className="p-3 text-sm text-slate-600">Loading map…</p>}
     </div>}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="relative z-20 mx-auto my-3 max-w-xl px-4 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-xs font-bold text-slate-700 shadow-md"><span className="h-2 w-2 rounded-full bg-emerald-500"/>{distance!==null?`Route ready · ${distance.toFixed(1)} km`:'Route selected'} · Review your fare below</span></div>}
-    {!mapFirst&&<div ref={mapElement} aria-label="Choose pickup and destination on the map" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}} className="w-full rounded-xl bg-slate-100"/>}
+    {!mapFirst&&<div style={{height:'clamp(260px,42dvh,440px)',minHeight:260}} className="w-full overflow-hidden rounded-xl bg-slate-100">
+      <Suspense fallback={<div role="status" className="flex h-full items-center justify-center text-sm text-slate-500">Loading MatMove map…</div>}>
+        <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[-13.2290,8.4808]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
+      </Suspense>
+    </div>}
   </section>;
 }
