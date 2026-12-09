@@ -32,7 +32,8 @@ test('all successful authentication methods use one server-backed account-resume
   assert.match(service, /supabase\.rpc\('matmove_customer_kyc_draft', \{p_role: role\}\)/);
   assert.match(service, /record\.updatedAt/);
   assert.match(service, /record\.step/);
-  assert.match(service, /\/onboarding\/personal\?resume=1/);
+  assert.match(service, /allowedSteps = \['personal','identity','documents','selfie','vehicle','review'\]/);
+  assert.match(service, /\/onboarding\/\$\{resumeStep\}\?resume=1/);
   assert.match(service, /\/customer\/rider/);
   assert.match(context, /auth\.customerResumePath\(current\)/);
   assert.match(context, /navigate\(await postAuthDestination\(current\)\)/);
