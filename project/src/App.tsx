@@ -172,7 +172,18 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function PortalApp() {
-  const {session,signOut}=useAuth();
+  const {session}=useAuth();
+  useEffect(() => {
+    try {
+      localStorage.removeItem('matmove_pin');
+      localStorage.removeItem('matmove_last_active');
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('matmove:passcode-ui:v1:')) localStorage.removeItem(key);
+      }
+    } catch {
+      // The customer portal does not depend on browser storage.
+    }
+  }, [session?.user?.id]);
   if(!session?.user?.id)return <Navigate to="/login" replace/>;
   return <PortalContent />;
 }
