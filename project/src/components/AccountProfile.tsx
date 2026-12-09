@@ -106,7 +106,7 @@ export function PasskeySecurity({userId}:{userId:string}) {
    const {data,error:listError}=await supabase.auth.passkey.list();
    if(listError)throw listError;
    setPasskeys(Array.isArray(data)?data as PasskeyEntry[]:[]);
-  }catch(err:any){if(err?.code==='passkey_disabled'||/passkey_disabled/i.test(err?.message||'')){setPasskeyDisabled(true);setError('');setNotice('Device passkeys are not enabled for MatMove yet. Password and Google sign-in remain available.');}else setError(err?.message||'Registered passkeys could not be loaded.');}
+  }catch(err:any){if(err?.code==='passkey_disabled'||/passkey_disabled/i.test(err?.message||'')){setPasskeyDisabled(true);setError('');setNotice('Device passkeys are not enabled for MatMove yet. Your MatMove account password remains available.');}else setError(err?.message||'Registered passkeys could not be loaded.');}
   finally{setLoading(false);setLoaded(true);}
  },[userId]);
 
@@ -121,7 +121,7 @@ export function PasskeySecurity({userId}:{userId:string}) {
    if(registerError)throw registerError;
    await reload();
    setPasskeyDisabled(false);setNotice(data?.friendly_name?'Passkey registered: '+data.friendly_name+'. You can now use your device to sign in.':'Passkey registered. You can now use your device to sign in.');
-  }catch(err:any){if(err?.code==='passkey_disabled'||/passkey_disabled/i.test(err?.message||'')){setPasskeyDisabled(true);setError('');setNotice('Device passkeys are not enabled for MatMove yet. Password and Google sign-in remain available.');}else setError(err?.name==='NotAllowedError'||err?.name==='AbortError'?'Device verification was cancelled. No passkey was added.':(err?.message||'This device could not register a passkey.'));}
+  }catch(err:any){if(err?.code==='passkey_disabled'||/passkey_disabled/i.test(err?.message||'')){setPasskeyDisabled(true);setError('');setNotice('Device passkeys are not enabled for MatMove yet. Your MatMove account password remains available.');}else setError(err?.name==='NotAllowedError'||err?.name==='AbortError'?'Device verification was cancelled. No passkey was added.':(err?.message||'This device could not register a passkey.'));}
   finally{setBusy(false);}
  };
 
