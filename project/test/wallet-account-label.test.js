@@ -94,3 +94,12 @@ test('missing currency wallet rows are prepared with their ledger accounts befor
   assert.match(source, /\.from\('wallets'\)[\s\S]{0,180}\.eq\('user_id', user\.id\)[\s\S]{0,100}\.eq\('currency', currency\)/);
   assert.match(source, /Wallet records could not be prepared/);
 });
+
+
+test('wallet ID presentation stays MatMove branded and clears copy feedback after one second', async () => {
+  const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+  assert.match(source, /MatMove financial account/);
+  assert.match(source, /official FAC ID for your verified MatMove wallet/);
+  assert.match(source, /setTimeout\(\(\) => setCopyFeedback\(''\), 1000\)/);
+  assert.doesNotMatch(source, /MoneyMe/);
+});
