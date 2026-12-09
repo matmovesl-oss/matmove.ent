@@ -20,8 +20,8 @@ export function platformFeeAccountId(customerAccountId, env = process.env) {
   if (
     !/^fac-[A-Za-z0-9_-]+$/.test(String(platform || '')) ||
     !/^fac-[A-Za-z0-9_-]+$/.test(String(escrow || '')) ||
-    platform === customerAccountId ||
-    platform === escrow
+    String(platform || '').toLowerCase() === String(customerAccountId || '').toLowerCase() ||
+    String(platform || '').toLowerCase() === String(escrow || '').toLowerCase()
   ) {
     throw new HttpError(
       503,
