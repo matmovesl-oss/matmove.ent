@@ -346,7 +346,7 @@ export function RoleSelectionPage() {
       className={'input-field ' + (phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '')}
       value={phone} onChange={e => { setPhone(e.target.value); setError(''); }}
       onBlur={() => { setPhoneTouched(true); setPhone(current => formatInternationalPhone(current)); }}
-      placeholder="+232 76 000 000"
+      placeholder="+232 76 000 000 or +1 202 555 0100"
     /></label>}
     <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your international mobile number with its country calling code, for example +232 76 000 000 or +1 202 555 0100. Spaces are optional.'}</p>
     {phoneValidationMessage && <p role="alert" className="mt-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{phoneValidationMessage}</p>}
