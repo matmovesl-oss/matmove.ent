@@ -105,6 +105,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [isSettingUpWallet, setIsSettingUpWallet] = useState(false);
   const [walletSetupError, setWalletSetupError] = useState('');
   const [usdWallet, setUsdWallet] = useState<WalletRecord | null>(null);
+  const [walletsLoaded, setWalletsLoaded] = useState(false);
+  const usdSetupBusy = useRef(false);
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([]);
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -306,8 +308,9 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
 
-      if (data.sleWallet) setSleWallet(data.sleWallet);
-      if (data.usdWallet) setUsdWallet(data.usdWallet);
+      setSleWallet(data.sleWallet ?? null);
+      setUsdWallet(data.usdWallet ?? null);
+      setWalletsLoaded(true);
       if (data.transactions) setTransactions(data.transactions);
       setWalletNotice(data.sleWallet?.balanceAvailable === false ? data.sleWallet.balanceError || 'Balance unavailable.' : (data.warnings || []).join(' '));
     } catch (err: unknown) {
@@ -362,23 +365,33 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
     void fetchLiveBalance();
   }, [fetchLiveBalance]);
 
-  const handleCreateUsdWallet = async () => {
+  const hasUsdAccount = /^fac-[A-Za-z0-9_-]+$/i.test(String(usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id || ''));
+  const handleCreateUsdWallet = useCallback(async () => {
     if (!networkOnline) { setWalletNotice('Connect to the internet before creating a wallet.'); return; }
-    if (!canLoad || isCreatingUsd) { setWalletNotice('Wallet access is unavailable.'); return; }
+    if (!canLoad || usdSetupBusy.current) { if (!canLoad) setWalletNotice('Wallet access is unavailable.'); return; }
+    usdSetupBusy.current = true;
     setIsCreatingUsd(true);
     try {
       const { response, data, finish } = await walletFetch('/api/create-usd-wallet', {});
-      if (!response.ok) throw new Error(data.error || 'Unable to create USD wallet.');
-
+      const accountId = String(data?.wallet?.monime_account_id || data?.wallet?.metadata?.monime_account_id || '');
+      if (!response.ok || data?.wallet?.currency !== 'USD' || !/^fac-[A-Za-z0-9_-]+$/i.test(accountId)) {
+        throw new Error(data?.error || 'USD wallet setup was not confirmed. Refresh and retry.');
+      }
       finish();
-      setWalletNotice('USD wallet created successfully.');
-      fetchLiveBalance();
+      setUsdWallet({ ...data.wallet, monime_account_id: accountId, balance: null, balanceAvailable: false });
+      await fetchLiveBalance();
+      setWalletNotice('USD wallet is ready.');
     } catch (err: unknown) {
       setWalletNotice(errorMessage(err, 'Unable to create USD wallet.'));
     } finally {
+      usdSetupBusy.current = false;
       setIsCreatingUsd(false);
     }
-  };
+  }, [networkOnline, canLoad, fetchLiveBalance]);
+
+  useEffect(() => {
+    if (walletsLoaded && networkOnline && canLoad && !hasUsdAccount) void handleCreateUsdWallet();
+  }, [walletsLoaded, networkOnline, canLoad, hasUsdAccount, handleCreateUsdWallet]);
 
   const handleRequest = async () => {
     if (!networkOnline) { setRideNotice('You are offline. Your ride request has not been sent. Reconnect and try again.'); return; }

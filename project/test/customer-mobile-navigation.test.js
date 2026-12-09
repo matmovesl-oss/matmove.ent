@@ -167,7 +167,7 @@ test('Get Paid keeps receiving details private in-app and uses the direct provid
   assert.match(panel, /SLE payment link/);
   assert.match(panel, /Copy link/);
   assert.match(panel, /Share link/);
-  assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
+  assert.match(panel, /SLE and USD account IDs remain visible in Wallet Cards/);
   assert.doesNotMatch(panel, /monime_account_id|usdWallet|receiving account|Copy account ID/);
   assert.match(panel, /https:\/\/pay\.monime\.io/);
   assert.match(panel, /navigator\.clipboard\.writeText\(value\)/);
