@@ -96,6 +96,7 @@ export function useWalletAccess(userId: string) {
         schema: 'public',
         table: 'profiles',
         filter: 'id=eq.' + userId,
+        select: ['id'],
       }, refreshWhenActive)
       .subscribe();
 
