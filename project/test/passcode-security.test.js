@@ -285,6 +285,6 @@ test('customer portal profile reads use an explicit allowlist without the legacy
 test('customer profile realtime subscriptions request only the row id',async()=>{
  const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const walletAccess=await readFile(new URL('../src/lib/useWalletAccess.ts',import.meta.url),'utf8');
- assert.match(app,/table:'profiles',filter:`id=eq\.\$\{userId\}`,select:\['id'\]/);
+ assert.match(app,/table:'profiles',\s*filter:`id=eq\.\$\{userId\}`,\s*select:\['id'\]/);
  assert.match(walletAccess,/table:'profiles',[\s\S]{0,100}select:\s*\['id'\]/);
 });
