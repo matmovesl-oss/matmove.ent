@@ -8,7 +8,7 @@ import FareNegotiation from '@/components/FareNegotiation';
 import { readRideFares, type FareSnapshot } from '@/services/fareNegotiationService';
 import { applyRideFare, assertDriverFare, mergeRideRow } from '@/lib/useRideNegotiation';
 import { attachTripContacts } from '@/lib/tripContacts';
-import { loadGoogleMaps } from '@/components/RideLocationPicker';
+import { loadGoogleMaps } from '@/lib/googleMapsLoader';
 
 
 import WalletCardsView from '@/components/WalletCards';
