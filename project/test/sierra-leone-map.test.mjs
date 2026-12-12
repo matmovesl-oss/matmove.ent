@@ -80,3 +80,21 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing :is\(h1, h2, h3, h4, h5, h6\)[\s\S]*?color: #087b5a !important/);
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
+
+test('MapLibre landing routes use the shared Google Maps Directions service and the configured Google key', async () => {
+  const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
+  const loader = await readFile(new URL('../src/lib/googleMapsLoader.ts', import.meta.url), 'utf8');
+  const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
+  const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
+  assert.match(map, /loadGoogleMaps\(apiKey\)/);
+  assert.match(map, /VITE_GOOGLE_MAPS_API_KEY/);
+  assert.match(map, /new google\.maps\.DirectionsService\(\)/);
+  assert.match(map, /google\.maps\.TravelMode\.DRIVING/);
+  assert.match(map, /overview_path/);
+  assert.match(map, /Google Maps Directions driving route/);
+  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
+  assert.match(loader, /maps\.googleapis\.com\/maps\/api\/js/);
+  assert.match(picker, /@\/lib\/googleMapsLoader/);
+  assert.match(driver, /@\/lib\/googleMapsLoader/);
+  assert.doesNotMatch(picker, /export function loadGoogleMaps/);
+});
