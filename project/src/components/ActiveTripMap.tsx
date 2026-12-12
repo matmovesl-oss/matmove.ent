@@ -1,20 +1,15 @@
-import {useEffect,useRef,useState} from 'react';
-import type mapboxgl from 'mapbox-gl';
+import {lazy,Suspense,useEffect,useRef,useState} from 'react';
+import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
 import {supabase} from '@/lib/supabase';
-import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
-type MapboxModule = typeof import('mapbox-gl');
-const loadMapbox = async (): Promise<MapboxModule> => {
- const [module] = await Promise.all([
-  import('mapbox-gl'),
-  import('mapbox-gl/dist/mapbox-gl.css'),
- ]);
- return module;
-};
+const MatMoveMap=lazy(()=>import('@/components/MatMoveMap'));
+type MapLibreModule=typeof import('maplibre-gl');
+type TripMapMarker=import('maplibre-gl').Marker;
+const loadMapLibre=async():Promise<MapLibreModule>=>import('maplibre-gl');
 type Point={lat:number;lng:number};
 type Snapshot={bookingId:string;viewerId:string;riderId:string;driverId:string;status:'accepted'|'in_progress';pickup:Point|null;destination:Point|null;position:(Point&{accuracy:number;observedAt:string;receivedAt:string})|null;locationState:'fresh'|'waiting'|'stale';serverTime:string};
-const pageVisible=(userId?:string)=>document.visibilityState!=='hidden'&&(!userId||portalIsUnlocked(userId));
+const pageVisible=()=>document.visibilityState!=='hidden';
 
 const point=(p:any)=>p&&typeof p.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&typeof p.lng==='number'&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;
 function makeTripMarker(kind:'pickup'|'destination'|'driver'|'customer'){
@@ -58,24 +53,23 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routeController=useRef<AbortController|null>(null),lastRoute=useRef({key:'',time:0});
  const snapshotNow=useRef<Snapshot|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[sharing,setSharing]=useState(false),[gpsError,setGpsError]=useState(''),[mapError,setMapError]=useState(''),[mapReady,setMapReady]=useState(false),[mapRetry,setMapRetry]=useState(0);
- const host=useRef<HTMLDivElement>(null),map=useRef<mapboxgl.Map|null>(null),mapboxModule=useRef<MapboxModule|null>(null),markers=useRef<Record<string,mapboxgl.Marker>>({}),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
+ const map=useRef<MapLibreMap|null>(null),mapLibreModule=useRef<MapLibreModule|null>(null),markers=useRef<Record<string,TripMapMarker>>({}),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
  snapshotNow.current=snapshot;
  const acceptSnapshot=(d:Snapshot)=>setSnapshot(old=>!old||Date.parse(d.serverTime)>=Date.parse(old.serverTime)?d:old);
  useEffect(()=>{let live=true,busy=false,epoch=0;setSnapshot(null);setError('');setLoading(true);setSharing(false);wantsSharing.current=false;setGpsError('');setCustomerSnapshot(null);setCustomerLocationError('');
-  async function read(){if(!live||!pageVisible(userId))return;setSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);setCustomerSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);if(busy)return;busy=true;const ownEpoch=epoch;
-   try{const d=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read'),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible(userId)){acceptSnapshot(d);setError('');}
-    if(!live||epoch!==ownEpoch||!pageVisible(userId))return;
-    try{const customer=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read',undefined,undefined,true),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible(userId)){setCustomerSnapshot(customer);setCustomerLocationError('');}}catch{if(live&&epoch===ownEpoch){setCustomerSnapshot(null);setCustomerLocationError('Customer location is unavailable. Check the customer tracking setup or retry.');}}}
+  async function read(){if(!live||!pageVisible())return;setSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);setCustomerSnapshot(old=>old?.position&&Date.now()-Date.parse(old.position.receivedAt)>45000?{...old,position:null,locationState:'stale'}:old);if(busy)return;busy=true;const ownEpoch=epoch;
+   try{const d=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read'),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible()){acceptSnapshot(d);setError('');}
+    if(!live||epoch!==ownEpoch||!pageVisible())return;
+    try{const customer=validateTripSnapshot(await tripLocationRpc(userId,bookingId,'read',undefined,undefined,true),userId,bookingId,driver);if(live&&epoch===ownEpoch&&pageVisible()){setCustomerSnapshot(customer);setCustomerLocationError('');}}catch{if(live&&epoch===ownEpoch){setCustomerSnapshot(null);setCustomerLocationError('Customer location is unavailable. Check the customer tracking setup or retry.');}}}
    catch(e){if(live){setSnapshot(null);setError(e instanceof Error?e.message:'Trip location unavailable.');}}
    finally{busy=false;if(live)setLoading(false);}
   }
-  const visibility=()=>{if(!pageVisible(userId)){epoch++;setSnapshot(null);setCustomerSnapshot(null);setSharing(false);}else{void read();if(wantsSharing.current)setSharing(true);}};
-  const stopPrivacy=onPortalPrivacyChange(id=>{if(id===userId)visibility();});
+  const visibility=()=>{if(!pageVisible()){epoch++;setSnapshot(null);setCustomerSnapshot(null);setSharing(false);}else{void read();if(wantsSharing.current)setSharing(true);}};
   void read();const interval=window.setInterval(()=>void read(),5000);document.addEventListener('visibilitychange',visibility);
-  return()=>{live=false;stopPrivacy();window.clearInterval(interval);document.removeEventListener('visibilitychange',visibility);};
+  return()=>{live=false;window.clearInterval(interval);document.removeEventListener('visibilitychange',visibility);};
  },[userId,bookingId,driver,retry]);
  useEffect(()=>{if(!sharing)return;let live=true,watch:number|undefined,publishing=false,lastSent=0,shareKey:string|undefined;setGpsError('');
-  const valid=()=>live&&pageVisible(userId)&&latest.current.userId===userId&&latest.current.bookingId===bookingId;
+  const valid=()=>live&&pageVisible()&&latest.current.userId===userId&&latest.current.bookingId===bookingId;
   const fail=(message:string)=>{if(live){wantsSharing.current=false;setGpsError(message);setSharing(false);}};
   if(!navigator.geolocation){fail('Live GPS is unavailable. You can still use the saved trip pins.');return;}
   void(async()=>{
@@ -91,35 +85,35 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   })();
   return()=>{live=false;if(watch!==undefined)navigator.geolocation.clearWatch(watch);if(shareKey)void tripLocationRpc(userId,bookingId,'clear',undefined,shareKey,!driver).catch(()=>{});};
  },[userId,bookingId,driver,sharing]);
- useEffect(()=>{let live=true,instance:mapboxgl.Map|null=null,loadedModule:MapboxModule|null=null;setMapReady(false);setMapError('');centered.current=false;mapboxModule.current=null;
-  const token=import.meta.env.VITE_MAPBOX_TOKEN||'';
-  if(!token){setMapError('Mapbox is not configured for this deployment.');return()=>{live=false;};}
-  void loadMapbox().then(module=>{
-   if(!live||!host.current)return;
-   loadedModule=module;mapboxModule.current=module;
-   const mapbox=module.default;
-   mapbox.accessToken=token;
-   const created=new mapbox.Map({container:host.current,style:'mapbox://styles/mapbox/streets-v12',center:[-13.2290,8.4808],zoom:13,attributionControl:true,scrollZoom:true,touchZoomRotate:true,dragPan:true});
-   instance=created;map.current=created;
-   // Touch, trackpad and mouse gestures control zoom; no on-map zoom buttons are shown.
-   created.once('load',()=>{if(live)setMapReady(true);});
-   created.on('error',()=>{if(live&&!created.loaded())setMapError('Mapbox could not load the map. Check token permissions and allowed origins.');});
-  }).catch(()=>{if(live)setMapError('Mapbox could not be loaded. Check your connection and retry the trip map.');});
-  return()=>{live=false;for(const m of Object.values(markers.current))m.remove();markers.current={};routeAttempt.current++;routeController.current?.abort();routeController.current=null;if(routeTimer.current)clearTimeout(routeTimer.current);if(map.current===instance)map.current=null;if(mapboxModule.current===loadedModule)mapboxModule.current=null;instance?.remove();};
- },[bookingId,mapRetry]);
- useEffect(()=>{const mapbox=mapboxModule.current?.default;if(!map.current||!mapReady||!mapbox)return;
+ const handleMapReady=(instance:MapLibreMap|null)=>{
+  if(!instance){
+   routeAttempt.current++;routeController.current?.abort();routeController.current=null;
+   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+   for(const marker of Object.values(markers.current))marker.remove();
+   markers.current={};map.current=null;mapLibreModule.current=null;centered.current=false;setMapReady(false);
+   return;
+  }
+  map.current=instance;centered.current=false;setMapError('');
+  void loadMapLibre().then(module=>{
+   if(map.current!==instance)return;
+   mapLibreModule.current=module;setMapReady(true);
+  }).catch(()=>{
+   if(map.current===instance){mapLibreModule.current=null;setMapReady(false);setMapError('Map tools could not start. Retry the trip map.');}
+  });
+ };
+ useEffect(()=>{const maplibre=mapLibreModule.current;if(!map.current||!mapReady||!maplibre)return;
   const positions:Record<string,Point|null>={pickup:snapshot?.pickup||null,destination:snapshot?.destination||null,driver:snapshot?.position||null,customer:customerSnapshot?.position||null};
   for(const name of Object.keys(positions) as Array<'pickup'|'destination'|'driver'|'customer'>){const p=positions[name];if(!p){markers.current[name]?.remove();delete markers.current[name];continue;}
-   if(!markers.current[name])markers.current[name]=new mapbox.Marker({element:makeTripMarker(name),anchor:'center'}).setLngLat([p.lng,p.lat]).setPopup(new mapbox.Popup({offset:26}).setText(name==='driver'?'Assigned driver vehicle':name==='customer'?'Passenger location':name==='pickup'?'Pickup':'Destination')).addTo(map.current);
+   if(!markers.current[name])markers.current[name]=new maplibre.Marker({element:makeTripMarker(name),anchor:'center'}).setLngLat([p.lng,p.lat]).setPopup(new maplibre.Popup({offset:26}).setText(name==='driver'?'Assigned driver vehicle':name==='customer'?'Passenger location':name==='pickup'?'Pickup':'Destination')).addTo(map.current);
    else markers.current[name].setLngLat([p.lng,p.lat]);
   }
   if(snapshot&&!centered.current){const p=snapshot.position||snapshot.pickup||snapshot.destination;if(p){map.current.easeTo({center:[p.lng,p.lat],duration:500});centered.current=true;}}
  },[snapshot,customerSnapshot,mapReady]);
  useEffect(()=>{
-  const mapbox=mapboxModule.current?.default;
+  const maplibre=mapLibreModule.current;
   const trip=snapshot,position=trip?.locationState==='fresh'?trip.position:null;
   const target=trip?.status==='accepted'?trip.pickup:trip?.destination;
-  if(!trip||!mapbox||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
+  if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible()){
    routeAttempt.current++;routeController.current?.abort();routeController.current=null;if(routeTimer.current)clearTimeout(routeTimer.current);
    if(map.current?.getSource('matmove-active-route')){map.current.removeLayer('matmove-active-route');map.current.removeSource('matmove-active-route');}
    lastRoute.current={key:'',time:0};setRouteSteps([]);
@@ -131,17 +125,18 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   lastRoute.current={key,time:Date.now()};const attempt=++routeAttempt.current;
   if(routeTimer.current)clearTimeout(routeTimer.current);setRouteText(driver?'Loading route guidance…':'Updating the driver’s arrival estimate…');
   const token=import.meta.env.VITE_MAPBOX_TOKEN||'';
+  if(!token){if(map.current?.getLayer('matmove-active-route'))map.current.removeLayer('matmove-active-route');if(map.current?.getSource('matmove-active-route'))map.current.removeSource('matmove-active-route');setRouteSteps([]);setRouteText('Road directions are not configured. Saved trip locations remain visible on the map.');return;}
   const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${position.lng},${position.lat};${target.lng},${target.lat}?alternatives=false&geometries=geojson&overview=full&steps=true&access_token=${encodeURIComponent(token)}`;
   routeController.current?.abort();const controller=new AbortController();routeController.current=controller;
   routeTimer.current=setTimeout(()=>{controller.abort();if(routeAttempt.current===attempt){routeAttempt.current++;setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');}},15000);
   void fetch(url,{signal:controller.signal}).then(async response=>{if(!response.ok)throw new Error('Route request failed');return response.json();}).then(data=>{
-   if(routeAttempt.current!==attempt||latest.current.userId!==userId||latest.current.bookingId!==bookingId||!pageVisible(userId)||snapshotNow.current?.status!==trip.status)return;
+   if(routeAttempt.current!==attempt||latest.current.userId!==userId||latest.current.bookingId!==bookingId||!pageVisible()||snapshotNow.current?.status!==trip.status)return;
    if(routeTimer.current)clearTimeout(routeTimer.current);if(routeController.current===controller)routeController.current=null;
    const route=data?.routes?.[0],leg=route?.legs?.[0],coordinates=route?.geometry?.coordinates;
    if(!route||!leg||!Array.isArray(coordinates)||coordinates.length<2)throw new Error('No route returned');
    const feature={type:'Feature',properties:{},geometry:{type:'LineString',coordinates}} as const;
-   if(map.current?.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as mapboxgl.GeoJSONSource).setData(feature as any);
-   else if(map.current){map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});map.current.addLayer({id:'matmove-active-route',type:'line',source:'matmove-active-route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}});}
+   if(map.current?.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
+   else if(map.current){map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});map.current.addLayer({id:'matmove-active-route',type:'line',source:'matmove-active-route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}},'mm-place-labels');}
    const etaMinutes=Math.max(1,Math.round(route.duration/60));
    const etaClock=new Date(Date.now()+route.duration*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
    const routeKm=(route.distance/1000).toFixed(1);
@@ -151,7 +146,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
       ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
       : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
    setRouteSteps(driver?(leg.steps||[]).slice(0,30).map((step:any)=>String(step.maneuver?.instruction||step.name||'').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
-   const bounds=coordinates.reduce((b:any,c:any)=>b.extend(c),new mapbox.LngLatBounds(coordinates[0],coordinates[0]));
+   const bounds=coordinates.reduce((b:any,c:any)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
    map.current?.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
   }).catch(()=>{if(routeTimer.current)clearTimeout(routeTimer.current);if(routeController.current===controller)routeController.current=null;if(routeAttempt.current===attempt)setRouteText('Mapbox route unavailable. Check connection, token permissions and Directions API access.');});
  },[navigating,driver,mapReady,snapshot,userId,bookingId]);
@@ -168,9 +163,11 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   {destination&&<button type="button" onClick={()=>{setNavigating(v=>!v);lastRoute.current={key:'',time:0};if(!navigating){wantsSharing.current=true;setSharing(true);}}} className="min-h-11 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white">{navigating?'Stop in-app navigation':`Navigate inside MatMove to ${snapshot?.status==='accepted'?'pickup':'destination'}`}</button>}
   {(navigating||(!driver&&fresh))&&<div className="mm-trip-eta rounded-xl bg-blue-50 p-3 text-sm"><p role="status" className="font-bold text-blue-900">{routeText}</p>{driver&&routeSteps.length>0&&<details className="mt-2"><summary className="cursor-pointer font-bold">Route instructions</summary><ol className="mt-2 list-decimal space-y-2 pl-5">{routeSteps.map((step,i)=><li key={i}>{step}</li>)}</ol></details>}<p className="mt-2 text-xs text-slate-600">Arrival times are estimates from the latest fresh GPS location and road route. Conditions can change.</p></div>}
   <p className="text-xs text-slate-500">A = pickup · B = destination · D = assigned driver · C = customer (when shared). GPS is supplied by the driver’s device and does not authorize a fare or payment.</p>
-  {mapError?<p role="alert" className="text-sm text-red-700">{mapError}<button type="button" onClick={()=>setMapRetry(n=>n+1)} className="min-h-11 px-2 font-bold underline">Retry trip map</button></p>:!mapReady&&<p role="status" className="text-sm">Loading map…</p>}
-  <div className="relative">
-   <div ref={host} aria-label="Assigned trip pickup, destination and driver map" className="w-full rounded-xl bg-slate-100" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}}/>
+  {mapError?<p role="alert" className="text-sm text-red-700">{mapError}<button type="button" onClick={()=>{setMapError('');setMapRetry(n=>n+1);}} className="min-h-11 px-2 font-bold underline">Retry trip map</button></p>:!mapReady&&<p role="status" className="text-sm">Loading MatMove map…</p>}
+  <div className="relative" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}}>
+   <Suspense fallback={<div role="status" className="flex h-full items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
+    <MatMoveMap key={`active-trip-map:${bookingId}:${mapRetry}`} center={[-13.2290,8.4808]} zoom={13} className="rounded-xl bg-slate-100" ariaLabel="Assigned trip pickup, destination and driver map" onMapReady={handleMapReady} onMapError={()=>setMapError('MatMove map resources are unavailable. Retry the trip map.')} />
+   </Suspense>
    <MapScrollCue/>
   </div>
   {safetyOpen&&<div role="dialog" aria-modal="true" aria-label="Safety and Emergency support" className="fixed inset-0 z-[120] overflow-y-auto bg-slate-950/55 p-2 pt-[calc(env(safe-area-inset-top)+.5rem)] backdrop-blur-md sm:p-5"><div className="mx-auto min-h-full max-w-4xl rounded-3xl bg-slate-50 shadow-2xl"><SafetyEmergency userId={userId} role={driver?'driver':'rider'} onBack={()=>setSafetyOpen(false)}/></div></div>}
