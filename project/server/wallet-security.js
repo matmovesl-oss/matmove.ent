@@ -363,7 +363,12 @@ export async function authorize(
 
   const role=resolveCustomerRole(profileResult.data,rolesResult.data||[]);
   if(!role)throw new HttpError(403,'Customer account required. Complete your account setup.','CUSTOMER_SETUP_REQUIRED');
-  profileResult.data={...profileResult.data,role,roles:[...new Set((rolesResult.data||[]).map(row=>row.role))]};
+  profileResult.data={
+    ...profileResult.data,
+    role,
+    roles:[...new Set((rolesResult.data||[]).map(row=>row.role))],
+    username: String(user.user_metadata?.username || user.user_metadata?.user_name || '').trim() || null
+  };
 
   assertAllowed(
     profileResult.data,
