@@ -160,6 +160,8 @@ type CustomerBooking = { status?: string | null; fare_amount?: number | string |
 type AnalyticsSummary = { primaryMetric: number; completed: number; pending: number; totalCount: number };
 type AccountSectionProps = { profile: CustomerProfile; wallet: CustomerWallet | null; loggingOut: boolean; onLogout: () => void; onBack: () => void; onLock: () => void; onServices: () => void; onNavigate: (destination:string) => void; };
 
+const CUSTOMER_PROFILE_COLUMNS = 'id,first_name,last_name,phone,email,date_of_birth,nationality,country,residential_address,city,kyc_status,created_at,updated_at,full_name,phone_number,address,role,vehicle_type,plate_number,driver_license_no,business_name,business_type,tax_id,id_card_url,selfie_url,license_doc_url,business_doc_url,operating_region,id_card_back_url,is_wallet_frozen,customer_onboarding_role,customer_account_started_at,kyc_rejection_reason,kyc_reviewed_at,kyc_reviewed_by,kyc_review_version,is_payroll_staff,account_deletion_requested_at';
+
 function nextFreetownDayBoundary(value: string): string {
   // Africa/Freetown is UTC+0; the exclusive next-day boundary keeps date filters correct at local midnight.
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -322,7 +324,7 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
           error: profileError,
         } = await supabase
           .from('profiles')
-          .select('*')
+          .select(CUSTOMER_PROFILE_COLUMNS)
           .eq('id', userId)
           .maybeSingle();
 
@@ -386,10 +388,10 @@ function PortalContent({onPrivacyLock}:{onPrivacyLock:()=>void}) {
     if (!userId) return;
     let active = true;
     const refresh = async () => {
-      const {data, error} = await supabase.from('profiles').select('*').eq('id', userId).single();
+      const {data, error} = await supabase.from('profiles').select(CUSTOMER_PROFILE_COLUMNS).eq('id', userId).single();
       if (active && !error && data) setProfile(old => old?.id === userId ? { ...old, ...data } as CustomerProfile : old);
     };
-    const channel = supabase.channel(`customer-kyc-status:${userId}`).on('postgres_changes', {event:'UPDATE', schema:'public', table:'profiles', filter:`id=eq.${userId}`}, () => void refresh()).subscribe();
+    const channel = supabase.channel(`customer-kyc-status:${userId}`).on('postgres_changes', {event:'UPDATE', schema:'public', table:'profiles', filter:`id=eq.${userId}`, select:['id']}, () => void refresh()).subscribe();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 15000);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); void supabase.removeChannel(channel); };
@@ -1586,12 +1588,10 @@ function AccountSection({
       <div className="mb-3 overflow-hidden rounded-2xl bg-white shadow-sm">
         <button type="button" onClick={() => setActivePanel('safety')} className="mm-account-row w-full text-left"><span className="mm-account-link-icon bg-rose-50 text-rose-700"><ShieldAlert size={19}/></span><span className="min-w-0 flex-1"><b>Safety & Emergency</b><small>Call MatMove, chat with Support or report an incident</small></span><ArrowRight size={18}/></button>
       </div>
-      <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm">
+      <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
         <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
           <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} variant="account" onNavigate={onNavigate} onOpenPage={()=>setActivePanel('notifications')}/>
         </Suspense>
-      </div>
-      <div className="mb-4 overflow-hidden rounded-2xl bg-white shadow-sm divide-y divide-slate-100">
         <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Light, dark or follow your device</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => navigate('/select-role')} className="mm-account-row"><span className="mm-account-link-icon bg-emerald-50 text-emerald-700"><Users size={19}/></span><span className="min-w-0 flex-1"><b>Manage roles & services</b><small>Switch between approved Rider, Driver and Merchant access or apply for another role</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
