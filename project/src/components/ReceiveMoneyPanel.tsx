@@ -83,7 +83,7 @@ export default function ReceiveMoneyPanel({ sleWallet, onClose }: {
             <button type="button" onClick={() => void copy(monimePaymentUrl, 'Payment link')} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700"><Copy size={15}/>{copiedLabel === 'Payment link' ? 'Copied ✓' : 'Copy link'}</button>
             <button type="button" onClick={() => void shareMonimeLink()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3 py-2 text-sm font-bold text-white"><Share2 size={15}/>Share link</button>
           </div>
-        </article> : <article className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-bold">Payment link not available yet</p><p className="mt-1 leading-5">Your SLE wallet does not currently have a verified Monime payment link. Your separate Wallet ID remains available in Wallet Cards.</p></article>}
+        </article> : <article className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-bold">Payment link not available yet</p><p className="mt-1 leading-5">Your SLE wallet does not currently have a verified Monime payment link. SLE and USD account IDs remain visible in Wallet Cards.</p></article>}
 
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       </section>

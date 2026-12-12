@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { customerCapabilities } from '../shared/customer-access.js';
 import { monimeWalletDisplayName } from '../server/create-wallet.js';
 
 test('Monime account label includes the verified MatMove user name, every service role and currency', () => {
@@ -52,4 +54,67 @@ test('wallet refresh label reconciliation repairs every linked currency account 
     { id: 'fac-usd', name: 'Musa Kamara · @musa_k · Driver · USD' }
   ]);
   assert.deepEqual(result, { labelsUpdated: 2, pending: [] });
+});
+
+
+test('wallet provisioning eligibility keeps riders available and gates unapproved driver and merchant accounts', () => {
+  const rider = customerCapabilities({ role: 'rider', kyc_status: 'not_started' }, []);
+  assert.equal(rider.create, true);
+  assert.equal(rider.load, true);
+
+  for (const role of ['driver', 'merchant']) {
+    const pending = customerCapabilities({ role, kyc_status: 'submitted' }, []);
+    const approved = customerCapabilities({ role, kyc_status: 'approved' }, []);
+    assert.equal(pending.create, false);
+    assert.equal(pending.load, false);
+    assert.equal(approved.create, true);
+    assert.equal(approved.load, true);
+  }
+
+  const frozen = customerCapabilities({ role: 'rider', kyc_status: 'approved' }, [{ is_frozen: true }]);
+  assert.equal(frozen.create, false);
+  assert.equal(frozen.load, false);
+});
+
+test('all customer dashboards automatically provision eligible USD wallets and validate the returned FAC currency', async () => {
+  for (const role of ['Rider', 'Driver', 'Merchant']) {
+    const source = await readFile(new URL(`../src/pages/${role}Dashboard.tsx`, import.meta.url), 'utf8');
+    assert.match(source, /const hasUsdAccount = \/\^fac-/);
+    assert.match(source, /walletsLoaded &&[\s\S]{0,140}!hasUsdAccount/);
+    assert.match(source, /walletFetch\('\/api\/create-usd-wallet'/);
+    assert.match(source, /data\?\.wallet\?\.currency !== 'USD'/);
+    assert.match(source, /finish\(\);/);
+  }
+});
+
+
+test('missing currency wallet rows are prepared with their ledger accounts before Monime linking', async () => {
+  const source = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(!existing\)[\s\S]{0,500}db\.rpc\('ensure_matmove_wallets'/);
+  assert.match(source, /\.from\('wallets'\)[\s\S]{0,180}\.eq\('user_id', user\.id\)[\s\S]{0,100}\.eq\('currency', currency\)/);
+  assert.match(source, /Wallet records could not be prepared/);
+});
+
+
+test('wallet IDs are visible as separate SLE/USD rows with one-second copy feedback', async () => {
+  const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+  assert.match(source, /SLE and USD account IDs/);
+  assert.match(source, /\{currency\} account ID/);
+  assert.match(source, /Copy \$\{currency\}/);
+  assert.match(source, /setCopiedCurrency\(null\), 1000/);
+  assert.match(source, /disabled=\{!id\}/);
+  assert.match(source, /Wallet setup pending/);
+  assert.match(source, /Copy is unavailable/);
+  assert.doesNotMatch(source, /MoneyMe|selectedAccount|wallet-id-title/);
+});
+test('USD account creation is authenticated, role-gated and idempotent before provider provisioning', async () => {
+  const endpoint = await readFile(new URL('../api/create-usd-wallet.js', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
+  assert.match(endpoint, /protectedWallet\(\s*'create'/);
+  assert.match(endpoint, /createWallet\(req, res, 'USD'\)/);
+  assert.match(service, /assertMonimeEnvironment\(\)/);
+  assert.ok(service.includes(String.fromCharCode(96) + 'usd_${user.id}' + String.fromCharCode(96)));
+  assert.ok(service.includes(String.fromCharCode(96) + 'wallet-${user.id}-${currency}' + String.fromCharCode(96)));
+  assert.match(service, /matches\.length > 1[\s\S]{0,100}Wallet reference is duplicated/);
+  assert.match(service, /found\s*\|\|\s*await monime\(/);
 });

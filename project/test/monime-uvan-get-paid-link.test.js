@@ -74,7 +74,9 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.ok(cards.includes('<img src="/logo.jpg" alt="MatMove"'));
-  assert.match(cards, /Wallet ID/);
+  assert.ok(cards.includes('{currency} account ID'));
+  assert.ok(cards.includes('Copy ${currency}'));
+  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title/);
   assert.match(panel, /role="dialog"/);
   assert.match(panel, /Your MatMove payment link/);
   assert.match(panel, /Share your payment link with the person who is paying you/);
@@ -82,7 +84,7 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   assert.match(panel, /Share link/);
   assert.match(panel, /Open link/);
   assert.ok(panel.includes('https://pay.monime.io/'));
-  assert.match(panel, /Your separate Wallet ID remains available in Wallet Cards/);
+  assert.match(panel, /SLE and USD account IDs remain visible in Wallet Cards/);
   assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID|currency: 'USD'|currency: 'SLE'/);
 });
 
@@ -242,22 +244,24 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
  }
- assert.ok(cards.includes('Wallet ID'));
- assert.ok(cards.includes('usdWallet?.monime_account_id'));
- assert.ok(cards.includes('sleWallet?.monime_account_id'));
- assert.doesNotMatch(panel, /monime_account_id|usdWallet|account ID/);
+  assert.ok(cards.includes('{currency} account ID'));
+   assert.ok(cards.includes("(['SLE', 'USD'] as const).map(currency"));
+  assert.ok(cards.includes('Copy ${currency}'));
+  assert.ok(cards.includes('wallet?.monime_account_id || wallet?.metadata?.monime_account_id'));
+  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title|role="dialog"/);
+  assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID/);
  assert.match(panel, /Copy link/);
  assert.match(panel, /Share link/);
  assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} onClose=/);
 });
 
-test('Wallet ID and Get Paid copy actions show accessible success feedback', async () => {
+test('SLE/USD account ID and Get Paid copy actions show accessible success feedback', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.match(cards, /copyWalletId/);
-  assert.match(cards, /Wallet ID copied successfully/);
+  assert.match(cards, /setCopiedCurrency\(currency\)/);
   assert.match(cards, /role="status"/);
-  assert.match(cards, /Copied!/);
+  assert.match(cards, /Copied/);
   assert.match(panel, /copiedLabel &&/);
   assert.match(panel, /copied successfully/);
   assert.match(panel, /role="status"/);

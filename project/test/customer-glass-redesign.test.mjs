@@ -98,7 +98,9 @@ test('wallet balances use an overlapping swipe deck with accessible card state a
   assert.match(wallet,/createUsd\(\)/);
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
-  assert.match(wallet,/selectedAccount/);
+  assert.match(wallet,/SLE and USD account IDs/);
+  assert.match(wallet,/Copy \$\{currency\}/);
+  assert.doesNotMatch(wallet,/selectedAccount|wallet-id-title/);
   assert.doesNotMatch(wallet,/Choose wallet/);
 });
 
