@@ -107,3 +107,14 @@ test('wallet IDs are visible as separate SLE/USD rows with one-second copy feedb
   assert.match(source, /Copy is unavailable/);
   assert.doesNotMatch(source, /MoneyMe|selectedAccount|wallet-id-title/);
 });
+test('USD account creation is authenticated, role-gated and idempotent before provider provisioning', async () => {
+  const endpoint = await readFile(new URL('../api/create-usd-wallet.js', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
+  assert.match(endpoint, /protectedWallet\(\s*'create'/);
+  assert.match(endpoint, /createWallet\(req, res, 'USD'\)/);
+  assert.match(service, /assertMonimeEnvironment\(\)/);
+  assert.ok(service.includes(String.fromCharCode(96) + 'usd_${user.id}' + String.fromCharCode(96)));
+  assert.ok(service.includes(String.fromCharCode(96) + 'wallet-${user.id}-${currency}' + String.fromCharCode(96)));
+  assert.match(service, /matches\.length > 1[\s\S]{0,100}Wallet reference is duplicated/);
+  assert.match(service, /found\s*\|\|\s*await monime\(/);
+});
