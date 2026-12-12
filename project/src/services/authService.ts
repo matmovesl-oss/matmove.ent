@@ -47,7 +47,7 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
     const customer=result.data as AuthSession;
     const activeRole = (customer.activeRole && customer.roles.includes(customer.activeRole))
       ? customer.activeRole : customer.roles[0] || null;
-    // Keep Google/email profile data available to onboarding without creating a
+    // Keep verified Auth profile metadata available to onboarding without creating a
     // second profile or overwriting any existing customer record.
     return {...customer,activeRole,roleStatuses:customer.roleStatuses||{},user:{
       ...customer.user,
@@ -58,22 +58,81 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
     }};
   }
   captureReferralIdentity(session.user);
-  // A Google OAuth session without a Customer profile is a valid new signup.
-  // Route it to role selection and prefill verified provider identity data;
-  // the customer must still enter and save their Sierra Leone phone number.
+  // An email-confirmed session without a Customer profile is a valid new signup.
+  // Route it to role selection and prefill any verified Auth identity data;
+  // the customer must still enter and save an internationally formatted mobile number.
   return { user: { id: session.user.id, email: session.user.email || '',
     phone: session.user.phone || metadata.phone || '', firstName: metadataFirstName, lastName: metadataLastName },
     roles: [], kycStatus: 'not_started' };
 }
 
-export async function signUp(email: string, phone: string, password: string): Promise<AuthSession | null> {
+export type CustomerSignupStatus = 'authenticated' | 'confirmation_pending' | 'existing_account';
+
+export async function signUp(email: string, phone: string, password: string): Promise<{status: CustomerSignupStatus; session?: AuthSession}> {
   const normalizedPhone = normalizeCustomerPhone(phone);
   if (!email.trim() || !normalizedPhone || password.length < 8) throw new Error('Enter an email, valid phone number and password of at least 8 characters.');
   const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password,
     options: { data: { phone: normalizedPhone, ...emailReferralMetadata(email) }, emailRedirectTo: customerAuthRedirect('/auth/callback') } });
-  if (error) throw error;
-  // Email confirmation must finish before any customer session is created.
-  return data.session ? getCustomerSession() : null;
+  if (error) {
+    // Older Supabase Auth configurations return this explicit duplicate response.
+    // Keep the UI wording generic so signup never becomes an account-enumeration API.
+    if (/user already registered/i.test(error.message || '')) return {status: 'existing_account'};
+    throw error;
+  }
+  if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+    // With email confirmation enabled, GoTrue can return an obfuscated user for
+    // an address already registered. No second account or confirmation email exists.
+    return {status: 'existing_account'};
+  }
+  if (data.session) {
+    const session = await getCustomerSession();
+    return session ? {status: 'authenticated', session} : {status: 'confirmation_pending'};
+  }
+  return {status: 'confirmation_pending'};
+}
+
+export async function customerResumePath(current: AuthSession): Promise<string> {
+  const role = current.activeRole && current.roles.includes(current.activeRole)
+    ? current.activeRole : current.roles[0] || null;
+  if (!role || !current.user.phone) return '/select-role';
+
+  const currentStatus = current.roleStatuses?.[role]
+    || (current.activeRole === role ? current.kycStatus : 'not_started');
+  if (['approved','pending','submitted','under_review'].includes(currentStatus)) {
+    return `/customer/${role}`;
+  }
+
+  // The server is the source of truth for the last completed onboarding step.
+  // KycWorkspace restores the saved payload and advances to its stored step.
+  const result = await supabase.rpc('matmove_customer_kyc_draft', {p_role: role});
+  if (result.error) throw new Error(customerSessionErrorMessage(result.error.message));
+  const record = result.data as {
+    role?: string;
+    status?: string;
+    locked?: boolean;
+    step?: string;
+    payload?: Record<string, unknown> | null;
+    updatedAt?: string | null;
+  } | null;
+  if (!record || record.role !== role) throw new Error('MatMove could not confirm your saved onboarding progress. Reload your account and try again.');
+
+  const savedStatus = String(record.status || currentStatus || 'not_started');
+  if (record.locked === true || ['approved','pending','submitted','under_review'].includes(savedStatus)) {
+    return `/customer/${role}`;
+  }
+
+  const hasServerProgress = !!record.updatedAt && !!record.payload && Object.keys(record.payload).length > 0;
+  // Riders may use the core service without KYC. Do not force a returning Rider
+  // who deliberately skipped verification into an empty onboarding form.
+  if (role === 'rider' && savedStatus === 'not_started' && !hasServerProgress) {
+    return '/customer/rider';
+  }
+
+  // Accept only real onboarding routes from the server. KycWorkspace reloads the
+  // authoritative payload and checks the same step before it renders the form.
+  const allowedSteps = ['personal','identity','documents','selfie','vehicle','review'];
+  const resumeStep = allowedSteps.includes(String(record.step)) ? String(record.step) : 'personal';
+  return `/onboarding/${resumeStep}?resume=1`;
 }
 
 export async function resendSignupConfirmation(email: string): Promise<void> {
@@ -93,12 +152,6 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
   const session = await getCustomerSession();
   if (!session) throw new Error('Sign-in was not confirmed. Please try again.');
   return session;
-}
-
-export async function signInWithGoogle(): Promise<void> {
-  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google',
-    options: { redirectTo: customerAuthRedirect('/auth/callback') } });
-  if (error) throw error;
 }
 
 export async function saveCustomerAccount(role: UserRole, phone: string): Promise<AuthSession> {
@@ -121,11 +174,5 @@ export async function signOut(): Promise<void> {
 export async function resetPassword(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
     redirectTo: customerAuthRedirect('/auth/callback?type=recovery&next=%2Freset-password') });
-  if (error) throw error;
-}
-
-export async function resetPasscode(email: string): Promise<void> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo: customerAuthRedirect('/auth/callback?type=recovery&next=%2Freset-passcode') });
   if (error) throw error;
 }

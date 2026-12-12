@@ -5,7 +5,7 @@ export function normalizeCustomerPhone(value) {
  if (/^0\d{8}$/.test(phone)) phone='+232'+phone.slice(1);
  else if (/^\d{8}$/.test(phone)) phone='+232'+phone;
  else if (/^232\d{8}$/.test(phone)) phone='+'+phone;
- if (!/^\+[1-9]\d{7,14}$/.test(phone) || (phone.startsWith('+232')&&!/^\+232\d{8}$/.test(phone))) throw new Error('Enter a valid phone number, for example +232 76 000 000.');
+ if (!/^\+[1-9]\d{7,14}$/.test(phone) || (phone.startsWith('+232')&&!/^\+232\d{8}$/.test(phone))) throw new Error('Enter a valid international mobile number with its country calling code, for example +232 76 000 000 or +1 202 555 0100.');
  return phone;
 }
 export function resolveCustomerRole(profile,roleRows=[]) {

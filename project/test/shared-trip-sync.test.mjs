@@ -274,11 +274,19 @@ test('Driver radar only displays its initial loading state and keeps cards stabl
  assert.match(driver,/}, 10000\)/);
 });
 
-test('MatMove passcode remains available without a visible in-app biometric or passkey control',async()=>{
- const passcode=await read('../src/components/CustomerPasscode.tsx');
- assert.match(passcode,/Enter your passcode to continue/);
- assert.match(passcode,/6–9 digit passcode/);
- assert.doesNotMatch(passcode,/platformPasskeyAvailable|registerPasskey|signInWithPasskey|passkey\.list|Face ID|Touch ID|Set up.*biometric|Unlock with.*biometric/i);
+test('MatMove customer security uses password and optional registered passkeys without a local lock',async()=>{
+ const [app,auth,profile]=await Promise.all([
+  read('../src/App.tsx'),
+  read('../src/pages/AuthPages.tsx'),
+  read('../src/components/AccountProfile.tsx')
+ ]);
+ assert.match(app,/return <PortalContent \/>/);
+ assert.doesNotMatch(app,/CustomerPasscode|CustomerAppSecurity|customerPasscode|Lock app/);
+ assert.match(auth,/signInWithPasskey/);
+ assert.match(auth,/Password/);
+ assert.doesNotMatch(auth,/GoogleButton|Forgot passcode|passcode/i);
+ assert.match(profile,/registerPasskey/);
+ assert.match(profile,/Face ID or fingerprint on this device/);
 });
 
 test('Rider, Merchant and Driver label digital ride settlement as escrow-backed',async()=>{

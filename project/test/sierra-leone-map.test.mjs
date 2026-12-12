@@ -65,22 +65,18 @@ test('district and service exploration are accessible and five requested routes 
   assert.match(map, /SERVICE_DETAILS\[activeService\]/);
 });
 
-test('landing and authentication screens preserve map sizing and dark-mode text contrast', async () => {
+test('landing and authentication screens preserve map sizing and light-mode contrast', async () => {
   const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
   const auth = await readFile(new URL('../src/components/AuthShell.tsx', import.meta.url), 'utf8');
   assert.match(css, /\.mm-geospatial-landing \.mm-sierra-map-canvas\s*\{[^}]*width:\s*100%\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-landing-brand span\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-landing-actions > button:nth-child\(2\)\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-topline h2\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
   const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   assert.match(landing, /mm-geo-hero-badge/);
   assert.match(landing, /mm-geo-map-status-label/);
   assert.match(landing, /mm-geo-map-district-prompt/);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-hero-copy p\.mm-geo-hero-badge\s*\{[^}]*color:\s*#9fe7ca\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-status-label\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-district-prompt\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
   assert.match(auth, /mm-auth-brand-mobile/);
   assert.match(auth, /mm-auth-back-button/);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-auth-shell \.mm-auth-brand-mobile p:first-child\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-auth-shell \.mm-auth-back-button\s*\{[^}]*color:\s*#c1d0da\s*!important/s);
+  assert.doesNotMatch(auth, /useCustomerAppearance|resolvedMode|setMode|Switch to .*appearance|<Sun|<Moon/);
+  assert.doesNotMatch(css, /data-matmove-theme=\"dark\"/);
+  assert.match(css, /\.mm-geospatial-landing :is\(h1, h2, h3, h4, h5, h6\)[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });

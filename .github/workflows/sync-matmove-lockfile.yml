@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/production-ride-redispatch
+      - feat/matmove-branded-maplibre
     paths:
       - "project/package.json"
       - ".github/workflows/sync-matmove-lockfile.yml"

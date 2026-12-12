@@ -97,81 +97,10 @@ test('header keeps its notification bell on Home and Account exposes its dedicat
  assert.match(header,/<NotificationBell/);
  assert.ok(!header.includes("activeSection==='account'&&("));
  assert.ok(header.includes("activeSection==='home'&&("));
- assert.match(app,/<CustomerPasscode key=\{session.user.id\}/);
- assert.match(app,/<PortalContent onPrivacyLock=\{lock\}/);
+ assert.match(app,/return <PortalContent \/>/);
+ assert.doesNotMatch(app,/CustomerPasscode|CustomerAppSecurity|customerPasscode|onPrivacyLock|Lock app/);
 });
 
-// Privacy lock regressions share this existing assistance test file.
-{
-const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
-const receipt=(overrides={})=>({userId:uid,configured:true,digits:6,ok:false,code:'status',attemptsRemaining:5,retryAfterSeconds:0,...overrides});
-const allNodes=n=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(allNodes):[n,...allNodes(n.props?.children)];
-const nodes=n=>!n||typeof n!=='object'||n.props?.hidden||n.props?.['aria-hidden']===true?[]:Array.isArray(n)?n.flatMap(nodes):[n,...nodes(n.props?.children)];
-const text=n=>n==null||typeof n==='boolean'||n?.props?.hidden||n?.props?.['aria-hidden']===true?'':typeof n!=='object'?String(n):Array.isArray(n)?n.map(text).join(''):text(n.props?.children);
-async function page(fn,{configured=true,digits=6,respond=null}={}){
- const dir=await mkdtemp(join(process.cwd(),'.pin-ui-')),out=join(dir,'ui.mjs');let i=0,dirty=true,tree,component;const slots=[],effects=[],calls=[],events={window:new Map(),document:new Map()};let sessionId=uid,logout=0,intervals=0,currentConfigured=configured,currentDigits=digits,currentEnabled=configured;
- const originals={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage};
- const emit=(kind,name,event={})=>{for(const fn of [...(events[kind].get(name)||[])])fn(event);};
- const target=kind=>({addEventListener:(name,fn)=>{if(!events[kind].has(name))events[kind].set(name,new Set());events[kind].get(name).add(fn);},removeEventListener:(name,fn)=>events[kind].get(name)?.delete(fn),dispatchEvent:event=>{emit(kind,event.type,event);return true;}});
- globalThis.window={...target('window'),setInterval:()=>{intervals++;return 1;},clearInterval(){}};globalThis.document={...target('document'),visibilityState:'visible'};
- // Any accidental PIN persistence fails the test, rather than being silently accepted.
- globalThis.localStorage=globalThis.sessionStorage={setItem(){throw Error('No PIN storage allowed');},getItem(){return null;},removeItem(){}};
- const changed=(a,b)=>!a||a.length!==b?.length||a.some((v,j)=>!Object.is(v,b[j]));
- globalThis.__pin={hooks:{useState(initial){const n=i++;if(!(n in slots))slots[n]={v:typeof initial==='function'?initial():initial};return[slots[n].v,v=>{slots[n].v=typeof v==='function'?v(slots[n].v):v;dirty=true;}];},useRef(initial){const n=i++;if(!(n in slots))slots[n]={current:initial};return slots[n];},useEffect(fn,deps){const n=i++,old=slots[n];if(!old||changed(old.deps,deps)){const next={deps,cleanup:old?.cleanup};slots[n]=next;effects.push(()=>{next.cleanup?.();next.cleanup=fn();});}}},db:{auth:{getSession:async()=>({data:{session:{user:{id:sessionId},access_token:'captured-token'}}})},rpc(name,args){const call={name,args,headers:{}};calls.push(call);return{setHeader(k,v){call.headers[k]=v;return this;},abortSignal(signal){call.signal=signal;return this;},then(resolve,reject){return Promise.resolve().then(()=>name==='matmove_customer_passcode_app_lock_status'?{data:{userId:uid,configured:currentConfigured,digits:currentDigits,enabled:currentEnabled},error:null}:name==='matmove_customer_passcode'?(respond?respond(call):{data:receipt({configured:currentConfigured,digits:currentDigits,ok:args?.p_action!=='status',code:args?.p_action==='status'?'status':currentDigits===4?'upgrade_required':'verified'})}):{error:{message:'Unexpected RPC in passcode test: '+name}}).then(result=>{if(name==='matmove_customer_passcode'&&result?.data?.ok&&result.data.code==='saved'){currentConfigured=result.data.configured;currentDigits=result.data.digits;currentEnabled=true;}resolve(result);},reject);}}}}};
- try{
- await build({entryPoints:['src/components/CustomerPasscode.tsx'],outfile:out,tsconfig:'tsconfig.app.json',bundle:true,platform:'node',format:'esm',jsx:'automatic',external:['react/*'],plugins:[{name:'pin',setup(b){b.onResolve({filter:/^react$/},()=>({path:'hooks',namespace:'mock'}));b.onResolve({filter:/^react-router-dom$/},()=>({path:'router',namespace:'mock'}));b.onResolve({filter:/^@\/lib\/supabase$/},()=>({path:'db',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:a.path==='hooks'?'export const {useState,useRef,useEffect}=globalThis.__pin.hooks;export const useLayoutEffect=useEffect;':a.path==='db'?'export const supabase=globalThis.__pin.db;':'export const useNavigate=()=>()=>{};'}));}}]});
- const mod=await import(pathToFileURL(out));component=mod.default;
- async function settle(){for(let n=0;n<25;n++){if(dirty){i=0;dirty=false;tree=component({userId:uid,onLogout:()=>{logout++;},children:lock=>({type:'div',props:{children:'PRIVATE DASHBOARD',onLock:lock}})});for(const n of allNodes(tree))if(n.type==='dialog'&&n.ref&&!n.ref.current)n.ref.current={open:false,showModal(){this.open=true;},close(){this.open=false;}};while(effects.length)effects.shift()();}await new Promise(r=>setImmediate(r));}}
- const h={calls,get pinCalls(){return calls.filter(call=>call.name==='matmove_customer_passcode');},mod,settle,get tree(){return tree;},get retainedNodes(){return allNodes(tree);},get text(){return text(tree);},get logout(){return logout;},get intervals(){return intervals;},session(id){sessionId=id;},input(label,value){const n=nodes(tree).find(n=>n.type==='input'&&n.props['aria-label']===label);assert.ok(n,`Missing ${label}: ${text(tree)}`);n.props.onChange({target:{value}});},async submit(){const n=nodes(tree).find(n=>n.type==='form');assert.ok(n);n.props.onSubmit({preventDefault(){}});await settle();},async click(label){const n=nodes(tree).find(n=>n.type==='button'&&text(n)===label);assert.ok(n);assert.ok(!n.props.disabled);n.props.onClick();await settle();},async event(kind,name,event={}){emit(kind,name,event);await settle();},async hide(){globalThis.document.visibilityState='hidden';emit('document','visibilitychange');await settle();},unmount(){for(const s of slots)s?.cleanup?.();}};
- await settle();await fn(h);
- }finally{for(const s of slots)s?.cleanup?.();for(const[k,v]of Object.entries(originals)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}delete globalThis.__pin;await rm(dir,{recursive:true,force:true});}
-}
-test('existing six-digit PIN unlocks only after one server-verified receipt with the captured identity',()=>page(async h=>{
- assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);h.input('Current 6-digit passcode','012345');await h.settle();const form=nodes(h.tree).find(n=>n.type==='form');form.props.onSubmit({preventDefault(){}});form.props.onSubmit({preventDefault(){}});await h.settle();
- assert.match(h.text,/PRIVATE DASHBOARD/);const writes=h.pinCalls.filter(c=>c.args.p_action==='verify');assert.equal(writes.length,1);assert.equal(writes[0].headers.Authorization,'Bearer captured-token');assert.equal(writes[0].args.p_pin,'012345');assert.equal(h.intervals,0);
-}));
-test('disabled app lock opens the app normally and Security offers explicit 6–9 digit opt-in',async()=>page(async h=>{
- assert.match(h.text,/PRIVATE DASHBOARD/);
- assert.equal(h.pinCalls.filter(c=>c.args.p_action==='verify').length,0);
- const security=await readFile('src/components/CustomerAppSecurity.tsx','utf8');
- assert.match(security,/role="switch" aria-label="App passcode"/);
- assert.match(security,/Create your app passcode/);
- assert.match(security,/Save and enable passcode/);
- assert.match(security,/Choose a private 6–9 digit PIN/);
- assert.match(security,/Your saved passcode will not be deleted/);
- assert.match(security,/Change app passcode/);
- assert.match(security,/matmove_customer_passcode_app_lock_set/);
-},{configured:false}));
-test('a verified legacy four-digit PIN cannot unlock until an explicit 6–9 digit upgrade is confirmed',()=>page(async h=>{
- h.input('Current 4-digit passcode','0123');await h.settle();await h.submit();assert.match(h.text,/Upgrade to 6–9 digits/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
- h.input('New passcode (6–9 digits)','000123');h.input('Confirm passcode','000123');await h.settle();await h.submit();assert.equal(h.pinCalls.at(-1).args.p_action,'change');assert.equal(h.pinCalls.at(-1).args.p_pin,'0123');assert.match(h.text,/PRIVATE DASHBOARD/);
-},{digits:4,respond:call=>({data:receipt(call.args.p_action==='status'?{digits:4}:call.args.p_action==='verify'?{digits:4,ok:true,code:'upgrade_required'}:{digits:6,ok:true,code:'saved'})})}));
-test('wrong guesses and cooldown receipts stay locked and cannot claim a local successful PIN match',()=>page(async h=>{
- h.input('Current 6-digit passcode','999999');await h.settle();await h.submit();assert.match(h.text,/Try again in 300 seconds/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
-},{respond:call=>({data:receipt(call.args.p_action==='status'?{}:{code:'cooldown',attemptsRemaining:0,retryAfterSeconds:300})})}));
-test('hiding or leaving the page clears secrets and locks immediately; visible-page inactivity has no lock timer',()=>page(async h=>{
- h.input('Current 6-digit passcode','012345');await h.settle();await h.submit();assert.match(h.text,/PRIVATE DASHBOARD/);assert.equal(h.intervals,0);await h.hide();assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
- assert.ok(nodes(h.tree).filter(n=>n.type==='input').every(n=>n.props.value===''));
- assert.ok(h.retainedNodes.some(n=>n.props?.children==='PRIVATE DASHBOARD'),'Verified workspace must remain mounted behind the privacy lock');
- assert.ok(h.retainedNodes.some(n=>n.props?.hidden===true&&n.props?.style?.display==='none'),'Locked workspace must be visually hidden');
- assert.equal(h.pinCalls.filter(c=>c.args.p_action==='verify').length,1);await h.event('window','pageshow',{persisted:true});assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
-}));
-test('changed sessions, cross-user receipts and malformed success never unlock',async()=>{
- await page(async h=>{h.input('Current 6-digit passcode','012345');await h.settle();h.session(other);await h.submit();assert.equal(h.pinCalls.length,1);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);assert.match(h.text,/sign-in changed/);});
- for(const bad of [{userId:other,ok:true,code:'verified'},{ok:true,code:'status'},{ok:true,configured:false,code:'verified'},{ok:true,digits:4,code:'verified'}])await page(async h=>{h.input('Current 6-digit passcode','012345');await h.settle();await h.submit();assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);},{respond:c=>({data:receipt(c.args.p_action==='status'?{}:bad)})});
-});
-test('failed status reads give Reload and never fabricate a new passcode setup',()=>page(async h=>{
- assert.match(h.text,/not confirmed/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);assert.ok(nodes(h.tree).some(n=>n.type==='button'&&text(n)==='Reload passcode setup'));
-},{respond:()=>({error:{message:'Database unavailable'}})}));
-test('a delayed verification after backgrounding cannot reopen the dashboard',async()=>{
- let release;await page(async h=>{h.input('Current 6-digit passcode','012345');await h.settle();const form=nodes(h.tree).find(n=>n.type==='form');form.props.onSubmit({preventDefault(){}});await h.settle();await h.hide();release({data:receipt({ok:true,code:'verified'})});await h.settle();assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
- },{respond:c=>c.args.p_action==='status'?{data:receipt()}:new Promise(r=>{release=r;})});
-});
-test('existing Portal routes, Account tools and deletion request use the shared gate without plaintext comparisons',async()=>{
- const app=await readFile('src/App.tsx','utf8');assert.match(app,/<CustomerPasscode key=\{session.user.id\}/);assert.match(app,/onLock=\{onPrivacyLock\}/);assert.match(app,/customerPasscode\(profile.id,'verify',deletePin\)/);assert.doesNotMatch(app,/profile\.passcode|IDLE_LOCK_MS|IDLE_LOGOUT_MS|enteredPin ===/);for(const name of ['NotificationBell','InviteEarn','PortalGuide','KycWorkspace','ArcadeGames'])assert.ok(app.includes(name));const rider=await readFile('src/pages/RiderDashboard.tsx','utf8');assert.ok(rider.includes('@/components/ProductCatalog'),'Product catalog must remain integrated through the Rider dashboard');
-});
-
-}
 test('an Admin global notification deletion event refreshes the recipient inbox from the shared message RPC',()=>page('NotificationBell',async h=>{
  const channel=h.channels.find(c=>c.events.some(e=>e.filter.table==='matmove_notification_messages'));
  assert.ok(channel,'shared message realtime subscription missing');
@@ -187,22 +116,13 @@ test('an Admin global notification deletion event refreshes the recipient inbox 
 }));
 
 
-test('Account Security gives customers persistent app-lock controls and separate device biometrics',async()=>{
+test('Account Security exposes registered device passkeys and no app-lock controls',async()=>{
  const app=await readFile('src/App.tsx','utf8');
- const security=await readFile('src/components/CustomerAppSecurity.tsx','utf8');
- const biometric=await readFile('src/components/AccountProfile.tsx','utf8');
- const passcode=await readFile('src/lib/customerPasscode.ts','utf8');
+ const profile=await readFile('src/components/AccountProfile.tsx','utf8');
  assert.match(app,/activePanel === 'security'/);
- assert.match(app,/<CustomerAppSecurity key=\{\`security:/);
- assert.match(app,/<b>Security<\/b>/);
- assert.match(security,/role="switch" aria-label="App passcode" aria-checked=\{status\.enabled\}/);
- assert.match(security,/matmove_customer_passcode_app_lock_set/);
- assert.match(security,/Your saved passcode will not be deleted/);
- assert.match(security,/Save and enable passcode/);
- assert.match(security,/Change passcode/);
  assert.match(app,/<PasskeySecurity key=\{profile\.id\} userId=\{profile\.id\}\/\>/);
- assert.match(biometric,/>Biometrics<\/b>/);
- assert.match(biometric,/Face ID or fingerprint on this device/);
- assert.match(passcode,/matmove_customer_passcode_app_lock_status/);
- assert.match(passcode,/publishCustomerPasscodeStatus\(receipt\)/);
+ assert.doesNotMatch(app,/CustomerAppSecurity|CustomerPasscode|customerPasscode|App passcode|Lock app/);
+ assert.match(app,/<b>Security<\/b><small>Passkeys, Face ID and fingerprint<\/small>/);
+ assert.match(profile,/>Passkeys<\/b>/);
+ assert.match(profile,/You can still sign in with your MatMove account password/);
 });
