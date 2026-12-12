@@ -109,7 +109,13 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
   assert.match(mapLibreLanding, /mm-sl-place-labels/);
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
-  assert.match(mapLibreLanding, /api\.mapbox\.com\/directions/);
+  assert.match(mapLibreLanding, /loadGoogleMaps\(apiKey\)/);
+  assert.match(mapLibreLanding, /VITE_GOOGLE_MAPS_API_KEY/);
+  assert.match(mapLibreLanding, /new google\.maps\.DirectionsService\(\)/);
+  assert.match(mapLibreLanding, /google\.maps\.TravelMode\.DRIVING/);
+  assert.match(mapLibreLanding, /overview_path/);
+  assert.match(mapLibreLanding, /Google Maps Directions driving route/);
+  assert.doesNotMatch(mapLibreLanding, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
   assert.match(mapLibreLanding, /names\.length !== 16/);
   assert.match(mapLibreLanding, /current === 'error' \? 'error' : 'loading'/);
   assert.match(mapLibreLanding, /zoom=\{fallbackZoom\}/);
