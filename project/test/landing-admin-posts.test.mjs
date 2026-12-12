@@ -149,22 +149,25 @@ test('landing slide seven keeps its account actions while platform install cards
   assert.match(migration, /set enabled = true/i);
 });
 
-test('Light, dark and system appearance keeps muted portal and landing text and icons legible', async () => {
+test('Single-light appearance keeps muted portal and landing text and icons legible', async () => {
   const [css, appearance, landing] = await Promise.all([
     readFile(new URL('../src/index.css', import.meta.url), 'utf8'),
     readFile(new URL('../src/context/CustomerAppearance.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
   ]);
   assert.match(css, /data-matmove-theme="light"\] \.portal-shell :is\(/);
-  assert.match(css, /data-matmove-theme="dark"\] \.portal-shell :is\(/);
+  assert.doesNotMatch(css, /data-matmove-theme="dark"/);
   assert.match(css, /\.text-slate-400/);
   assert.match(css, /\.text-gray-400/);
   assert.match(css, /:root\[data-matmove-theme="light"\] :is\(/);
   assert.match(css, /svg\.text-slate-400[\s\S]*?stroke: currentColor/);
   assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
-  assert.match(appearance, /dataset\.matmoveAppearance = mode/);
-  assert.match(landing, /Appearance is \$\{mode\}; switch to \$\{nextAppearanceMode\}/);
-  assert.match(landing, /mode==='system'\?<Monitor/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-geo-map-topline h2[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-sierra-map-title[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing #install-matmove > div:first-child h2[\s\S]*?color: #087b5a !important/);
+  assert.match(appearance, /root\.dataset\.matmoveTheme = 'light'/);
+  assert.doesNotMatch(landing, /useCustomerAppearance|nextAppearanceMode|Appearance is|setMode/);
+  assert.doesNotMatch(landing, /mode==='system'|<Monitor|<Sun|<Moon/);
 });
 
 
