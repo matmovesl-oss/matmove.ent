@@ -88,6 +88,13 @@ test('MapLibre landing routes use the shared Google Maps Directions service and 
   const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
   assert.match(map, /loadGoogleMaps\(apiKey\)/);
   assert.match(map, /VITE_GOOGLE_MAPS_API_KEY/);
+  const sdkLoad = map.indexOf('void loadGoogleMaps(apiKey).then(() => {');
+  const request = map.indexOf('const request: google.maps.DirectionsRequest = {');
+  const travelMode = map.indexOf('travelMode: google.maps.TravelMode.DRIVING');
+  const directionsService = map.indexOf('new google.maps.DirectionsService()');
+  assert.ok(sdkLoad >= 0 && request > sdkLoad && travelMode > sdkLoad && directionsService > sdkLoad,
+    'Google Maps runtime objects and enums must be accessed only after the SDK loader resolves');
+  assert.equal(map.slice(0, sdkLoad).includes('google.maps.TravelMode'), false);
   assert.match(map, /new google\.maps\.DirectionsService\(\)/);
   assert.match(map, /google\.maps\.TravelMode\.DRIVING/);
   assert.match(map, /overview_path/);
