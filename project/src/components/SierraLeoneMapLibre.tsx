@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import MatMoveMap from '@/components/MatMoveMap';
+import { loadGoogleMaps } from '@/lib/googleMapsLoader';
 
 type Coordinate = [number, number];
 type Place = { name: string; region: string; coordinates: Coordinate };
@@ -368,7 +369,7 @@ export default function SierraLeoneMapLibre({
 
   useEffect(() => {
     if (!map || mapState !== 'ready' || !map.getSource('mm-sl-road-route')) return;
-    const token = import.meta.env.VITE_MAPBOX_TOKEN || '';
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
     const controller = new AbortController();
     routeRequest.current?.abort();
     routeRequest.current = controller;
@@ -379,7 +380,7 @@ export default function SierraLeoneMapLibre({
     setRouteState('loading');
     setRouteMessage('');
 
-    if (!token) {
+    if (!apiKey) {
       setRouteState('error');
       setRouteMessage('Road directions are not configured. Districts and places remain available.');
       return () => controller.abort();
@@ -390,45 +391,52 @@ export default function SierraLeoneMapLibre({
       return () => controller.abort();
     }
 
-    const coordinates = origin.coordinates.join(',') + ';' + selectedPlace.coordinates.join(',');
-    const query = new URLSearchParams({
-      alternatives: 'false', geometries: 'geojson', overview: 'full',
-      steps: 'false', access_token: token,
-    });
-    const url = 'https://api.mapbox.com/directions/v5/mapbox/driving/' + coordinates + '?' + query.toString();
-    void fetch(url, { signal: controller.signal }).then(async (response) => {
-      if (!response.ok) throw new Error('Directions request was not accepted.');
-      return response.json();
-    }).then((body) => {
-      if (controller.signal.aborted || !map.getSource('mm-sl-road-route') || !validLine(body?.routes?.[0]?.geometry?.coordinates)) {
-        if (!controller.signal.aborted) throw new Error('No verified road route was returned.');
-        return;
-      }
-      const line = body.routes[0].geometry.coordinates as Coordinate[];
-      routeCoordinates.current = line;
-      (map.getSource('mm-sl-road-route') as maplibregl.GeoJSONSource).setData({
-        type: 'FeatureCollection',
-        features: [{ type: 'Feature', properties: { source: 'Mapbox Directions driving route', verifiedRoadGeometry: true }, geometry: { type: 'LineString', coordinates: line } }],
-      } as any);
-      const markerElement = document.createElement('div');
-      markerElement.className = 'mm-sl-route-vehicle';
-      markerElement.dataset.vehicle = 'car';
-      markerElement.dataset.illustrative = 'true';
-      markerElement.setAttribute('aria-label', 'Animated car preview following a verified road route, not live tracking');
-      markerElement.innerHTML = vehicleMarkup;
-      vehicleMarker.current = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
-        .setLngLat(line[0]).addTo(map);
-      if (!lockViewport) {
-        const countryBounds = new maplibregl.LngLatBounds([-13.42, 6.95], [-10.18, 10.02]);
-        map.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
-      }
-      setRouteState('ready');
-    }).catch((error) => {
+    const request: google.maps.DirectionsRequest = {
+      origin: { lat: origin.coordinates[1], lng: origin.coordinates[0] },
+      destination: { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
+      travelMode: google.maps.TravelMode.DRIVING,
+      provideRouteAlternatives: false,
+    };
+
+    void loadGoogleMaps(apiKey).then(() => {
+      if (controller.signal.aborted) return;
+      const service = new google.maps.DirectionsService();
+      service.route(request, (result, status) => {
+        if (controller.signal.aborted) return;
+        const route = result?.routes?.[0];
+        const line = route?.overview_path?.map(point => [point.lng(), point.lat()] as Coordinate) ?? [];
+        if (status !== google.maps.DirectionsStatus.OK || !validLine(line)) {
+          setRouteState('error');
+          setRouteMessage('Verified road directions are unavailable. Districts and places remain available.');
+          return;
+        }
+        routeCoordinates.current = line;
+        (map.getSource('mm-sl-road-route') as maplibregl.GeoJSONSource).setData({
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            properties: { source: 'Google Maps Directions driving route', verifiedRoadGeometry: true },
+            geometry: { type: 'LineString', coordinates: line },
+          }],
+        } as any);
+        const markerElement = document.createElement('div');
+        markerElement.className = 'mm-sl-route-vehicle';
+        markerElement.dataset.vehicle = 'car';
+        markerElement.dataset.illustrative = 'true';
+        markerElement.setAttribute('aria-label', 'Animated car preview following a verified road route, not live tracking');
+        markerElement.innerHTML = vehicleMarkup;
+        vehicleMarker.current = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
+          .setLngLat(line[0]).addTo(map);
+        if (!lockViewport) {
+          const countryBounds = new maplibregl.LngLatBounds([-13.42, 6.95], [-10.18, 10.02]);
+          map.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
+        }
+        setRouteState('ready');
+      });
+    }).catch(() => {
       if (!controller.signal.aborted) {
         setRouteState('error');
-        setRouteMessage(error instanceof Error && error.message.toLowerCase().includes('directions')
-          ? 'Road directions are unavailable. Check that this token allows Directions API access.'
-          : 'A verified road route could not be loaded. Map locations remain available.');
+        setRouteMessage('Google Maps road directions could not be loaded. Check Directions API access.');
       }
     });
 
