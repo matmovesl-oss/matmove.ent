@@ -6,6 +6,7 @@ import type { Map as MapLibreMap, GeoJSONSource, MapMouseEvent } from 'maplibre-
 import MapScrollCue from '@/components/MapScrollCue';
 import { Home, Briefcase, Check, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { loadGoogleMaps } from '@/lib/googleMapsLoader';
 
 const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
 type MapLibreModule = typeof import('maplibre-gl');
@@ -21,40 +22,6 @@ const validCoords=(coords:[number,number])=>Number.isFinite(coords[0])&&Number.i
 type SavedPlace = { kind: 'home' | 'work'; address: string; latitude: number | null; longitude: number | null; version: number };
 export type TripLocations = { pickup: Point | null; destination: Point | null; distanceKm: number | null };
 const CENTER = { lat: 8.4808, lng: -13.2290 };
-let sdkPromise: Promise<void> | null = null;
-
-// Google Maps is retained for Places, geocoding and Directions services only.
-// MatMoveMap owns the visible map renderer and loads MapLibre/PMTiles separately.
-export function loadGoogleMaps(apiKey: string): Promise<void> {
-  if (window.google?.maps?.Map && window.google.maps.Geocoder) return Promise.resolve();
-  if (sdkPromise) return sdkPromise;
-  if (!apiKey) return Promise.reject(new Error('Map setup is incomplete. Contact MatMove support.'));
-  sdkPromise = new Promise<void>((resolve, reject) => {
-    let done = false;
-    let script = document.querySelector<HTMLScriptElement>('script[src^="https://maps.googleapis.com/maps/api/js"]');
-    if (script?.dataset.matmoveFailed === 'true') { script.remove(); script = null; }
-    const element = script || document.createElement('script');
-    const finish = (error?: Error) => {
-      if (done) return;
-      done = true; window.clearTimeout(timeout); window.clearInterval(check);
-      element.removeEventListener('load', loaded); element.removeEventListener('error', failed);
-      if (error) { element.dataset.matmoveFailed = 'true'; reject(error); } else resolve();
-    };
-    const loaded = () => { if (window.google?.maps?.Map && window.google.maps.Geocoder) finish(); };
-    const failed = () => finish(new Error('Could not load the map. Check your connection and retry.'));
-    const timeout = window.setTimeout(failed, 15000);
-    const check = window.setInterval(loaded, 100);
-    element.addEventListener('load', loaded); element.addEventListener('error', failed);
-    if (!script) {
-      element.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&loading=async`;
-      element.async = true; element.defer = true;
-      document.head.appendChild(element);
-    }
-    loaded();
-  }).catch(error => { sdkPromise = null; throw error; });
-  return sdkPromise;
-}
-
 export function RideLocationPicker({ onChange, userId, layout = 'default', onBack, hasSelectedRoute = false, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; layout?: 'default' | 'map-first'; onBack?: () => void; hasSelectedRoute?: boolean; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
   const map = useRef<MapLibreMap | null>(null);
   const mapLibreModule = useRef<MapLibreModule | null>(null);
