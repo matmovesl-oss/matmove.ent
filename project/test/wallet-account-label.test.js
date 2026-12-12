@@ -159,5 +159,6 @@ test('Monime wallet create and repair requests attach metadata and preserve exis
 test('wallet authorization forwards only an Auth-supplied username metadata field', async () => {
   const source = await readFile(new URL('../server/wallet-security.js', import.meta.url), 'utf8');
   assert.match(source, /username:\s*String\(user\.user_metadata\?\.username \|\| user\.user_metadata\?\.user_name \|\| ''\)/);
+  assert.match(source, /if\(!assignedRoles\.includes\(role\)\)assignedRoles\.push\(role\)/);
   assert.doesNotMatch(source, /username:[\s\S]{0,100}user\.email/);
 });
