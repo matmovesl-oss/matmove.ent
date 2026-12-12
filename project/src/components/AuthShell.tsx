@@ -1,8 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package, Sun, Moon } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { useCustomerAppearance } from '@/context/CustomerAppearance';
 
 function AuthJourneyVisual(){
  return <div className="mm-auth-map relative mt-9 overflow-hidden rounded-[2rem] border border-white/15 bg-[#0b263c]/80 p-4 shadow-2xl backdrop-blur-sm">
@@ -29,7 +28,6 @@ function AuthJourneyVisual(){
 }
 
 export function AuthShell({ children }: { children: ReactNode }) {
-  const {resolvedMode,setMode}=useCustomerAppearance();
   return (
     <div className="mm-auth-shell min-h-screen flex font-sans bg-[#f7faf9]">
       <aside className="relative hidden overflow-hidden bg-[#0c2740] p-10 text-white lg:flex lg:w-[48%] lg:flex-col lg:justify-between xl:p-14">
@@ -49,9 +47,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className="relative z-10 text-xs font-medium text-slate-400">© 2026 MatMove · Sierra Leone</div>
       </aside>
       <section className="relative flex min-h-screen flex-1 flex-col justify-center overflow-hidden px-5 py-12 sm:px-8 lg:px-12 xl:px-20">
-        <button type="button" onClick={()=>setMode(resolvedMode==='dark'?'light':'dark')} aria-label={`Switch to ${resolvedMode==='dark'?'light':'dark'} appearance`} title={`Switch to ${resolvedMode==='dark'?'light':'dark'} mode`} className="absolute right-5 top-5 z-30 flex h-11 w-11 items-center justify-center rounded-xl bg-white/75 text-slate-700 shadow-sm backdrop-blur-xl transition hover:bg-white">
-          {resolvedMode==='dark'?<Sun size={18}/>:<Moon size={18}/>}
-        </button>
         <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-36 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl"/>
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-sky-100/70 blur-3xl"/>
         <div className="relative z-10 mx-auto w-full max-w-md">

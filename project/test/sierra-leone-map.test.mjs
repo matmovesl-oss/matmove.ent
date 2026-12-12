@@ -65,22 +65,43 @@ test('district and service exploration are accessible and five requested routes 
   assert.match(map, /SERVICE_DETAILS\[activeService\]/);
 });
 
-test('landing and authentication screens preserve map sizing and dark-mode text contrast', async () => {
+test('landing and authentication screens preserve map sizing and light-mode contrast', async () => {
   const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
   const auth = await readFile(new URL('../src/components/AuthShell.tsx', import.meta.url), 'utf8');
   assert.match(css, /\.mm-geospatial-landing \.mm-sierra-map-canvas\s*\{[^}]*width:\s*100%\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-landing-brand span\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-landing-actions > button:nth-child\(2\)\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-topline h2\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
   const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   assert.match(landing, /mm-geo-hero-badge/);
   assert.match(landing, /mm-geo-map-status-label/);
   assert.match(landing, /mm-geo-map-district-prompt/);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-hero-copy p\.mm-geo-hero-badge\s*\{[^}]*color:\s*#9fe7ca\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-status-label\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-geospatial-landing \.mm-geo-map-district-prompt\s*\{[^}]*color:\s*#b5c7d2\s*!important/s);
   assert.match(auth, /mm-auth-brand-mobile/);
   assert.match(auth, /mm-auth-back-button/);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-auth-shell \.mm-auth-brand-mobile p:first-child\s*\{[^}]*color:\s*#eef5fa\s*!important/s);
-  assert.match(css, /:root\[data-matmove-theme="dark"\] \.mm-auth-shell \.mm-auth-back-button\s*\{[^}]*color:\s*#c1d0da\s*!important/s);
+  assert.doesNotMatch(auth, /useCustomerAppearance|resolvedMode|setMode|Switch to .*appearance|<Sun|<Moon/);
+  assert.doesNotMatch(css, /data-matmove-theme=\"dark\"/);
+  assert.match(css, /\.mm-geospatial-landing :is\(h1, h2, h3, h4, h5, h6\)[\s\S]*?color: #087b5a !important/);
+  assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
+});
+
+test('MapLibre landing routes use the shared Google Maps Directions service and the configured Google key', async () => {
+  const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
+  const loader = await readFile(new URL('../src/lib/googleMapsLoader.ts', import.meta.url), 'utf8');
+  const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
+  const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
+  assert.match(map, /loadGoogleMaps\(apiKey\)/);
+  assert.match(map, /VITE_GOOGLE_MAPS_API_KEY/);
+  const sdkLoad = map.indexOf('void loadGoogleMaps(apiKey).then(() => {');
+  const request = map.indexOf('const request: google.maps.DirectionsRequest = {');
+  const travelMode = map.indexOf('travelMode: google.maps.TravelMode.DRIVING');
+  const directionsService = map.indexOf('new google.maps.DirectionsService()');
+  assert.ok(sdkLoad >= 0 && request > sdkLoad && travelMode > sdkLoad && directionsService > sdkLoad,
+    'Google Maps runtime objects and enums must be accessed only after the SDK loader resolves');
+  assert.equal(map.slice(0, sdkLoad).includes('google.maps.TravelMode'), false);
+  assert.match(map, /new google\.maps\.DirectionsService\(\)/);
+  assert.match(map, /google\.maps\.TravelMode\.DRIVING/);
+  assert.match(map, /overview_path/);
+  assert.match(map, /Google Maps Directions driving route/);
+  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
+  assert.match(loader, /maps\.googleapis\.com\/maps\/api\/js/);
+  assert.match(picker, /@\/lib\/googleMapsLoader/);
+  assert.match(driver, /@\/lib\/googleMapsLoader/);
+  assert.doesNotMatch(picker, /export function loadGoogleMaps/);
 });
