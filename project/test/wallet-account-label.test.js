@@ -151,7 +151,7 @@ test('Monime wallet metadata refuses an invented username and requires an authen
 test('Monime wallet create and repair requests attach metadata and preserve existing provider metadata', async () => {
   const source = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
   assert.match(source, /metadata:\s*monimeWalletMetadata\(req\.matmove\.profile, currency\)/);
-  assert.match(source, /\.\.\.account\?\.metadata[\s\S]{0,180}\.\.\.monimeWalletMetadata\(profile, currency\)/);
+  assert.match(source, /\.\.\.\(account\?\.metadata[\s\S]{0,180}\.\.\.monimeWalletMetadata\(profile, currency\)/);
   assert.match(source, /body: JSON\.stringify\(\{ name, metadata \}\)/);
   assert.match(source, /Object\.entries\(metadata\)\.every/);
 });
