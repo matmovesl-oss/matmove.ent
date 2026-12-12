@@ -391,15 +391,16 @@ export default function SierraLeoneMapLibre({
       return () => controller.abort();
     }
 
-    const request: google.maps.DirectionsRequest = {
-      origin: { lat: origin.coordinates[1], lng: origin.coordinates[0] },
-      destination: { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
-      travelMode: google.maps.TravelMode.DRIVING,
-      provideRouteAlternatives: false,
-    };
-
     void loadGoogleMaps(apiKey).then(() => {
       if (controller.signal.aborted) return;
+      // Runtime Google Maps objects and enums must not be touched until the
+      // asynchronous SDK loader has resolved. Type annotations are erased.
+      const request: google.maps.DirectionsRequest = {
+        origin: { lat: origin.coordinates[1], lng: origin.coordinates[0] },
+        destination: { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
+        travelMode: google.maps.TravelMode.DRIVING,
+        provideRouteAlternatives: false,
+      };
       const service = new google.maps.DirectionsService();
       service.route(request, (result, status) => {
         if (controller.signal.aborted) return;
