@@ -137,13 +137,19 @@ begin
       end if;
 
       -- The stored transfer must still be addressed to the recorded driver
-      -- from the recorded escrow account. Normal releases must also match
-      -- the ledger's 85% driver amount; refund dispute-award legs can differ.
+      -- from the recorded escrow account. Normal releases must match the
+      -- ledger's 85% driver amount. The 50/5/45 dispute split must match the
+      -- 5% award derived from the fare ledger; never trust the transfer row's
+      -- amount as its own authority.
       if t.source_account is distinct from p.escrow_account
         or t.destination_account is distinct from p.driver_account
         or (
           p.state = 'releasing'
           and t.amount_minor is distinct from p.driver_minor
+        )
+        or (
+          p.state = 'refunding'
+          and t.amount_minor is distinct from floor(p.fare_minor::numeric * 0.05)::bigint
         )
       then
         raise exception
