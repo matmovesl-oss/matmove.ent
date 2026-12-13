@@ -140,7 +140,7 @@ async function makeDb({
   `);
 
   const draft = await readFile(
-    new URL('../docs/ride-payout-freeze-serialization-migration-draft.sql', import.meta.url),
+    new URL('../supabase/migrations/20261213174511_matmove_ride_payout_freeze_serialization_v1.sql', import.meta.url),
     'utf8'
   );
   await db.exec(draft);
