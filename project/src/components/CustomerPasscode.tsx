@@ -43,7 +43,7 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
  
  async function load(){if(mutex.current)return;mutex.current=true;const n=++revision.current,id=userId;const cached=readPasscodeUiCache(id);setLoadingStatus(true);setError('');clear();unlockedNow.current=false;setUnlocked(false);setUpgrade(false);setForgotMode(false);
   if(cached&&valid(id,n))setStatus(cached);
-  try{const d=await customerPasscode(id,'status');if(valid(id,n)){if(cached&&(cached.configured!==d.configured||cached.enabled!==d.enabled||cached.digits!==d.digits))clear();setStatus(d);writePasscodeUiCache(d);if(!d.enabled){setPortalUnlocked(id,true);unlockedNow.current=true;setEnteredUser(id);setUnlocked(true);}else{setPortalUnlocked(id,false);unlockedNow.current=false;setUnlocked(false);}}}
+  try{const d=await customerPasscode(id,'status');if(valid(id,n)){if(cached&&(cached.configured!==d.configured||cached.enabled!==d.enabled||cached.digits!==d.digits))clear();setStatus(d);writePasscodeUiCache(d);if(d.configured&&!d.enabled){setPortalUnlocked(id,true);unlockedNow.current=true;setEnteredUser(id);setUnlocked(true);}else{setPortalUnlocked(id,false);unlockedNow.current=false;setEnteredUser('');setUnlocked(false);}}}
   catch(e){if(valid(id,n)){if(!cached)setStatus(null);setError(e instanceof Error?e.message:'Passcode service unavailable.');}}
   finally{if(valid(id,n)){mutex.current=false;setLoadingStatus(false);}}
  }
@@ -54,7 +54,7 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
    const stopStatus=listenCustomerPasscodeStatus(next=>{
     if(next.userId!==userId||!mounted.current)return;
     statusNow.current=next;setStatus(next);writePasscodeUiCache(next);
-    if(!next.enabled&&!unlockedNow.current){
+    if(next.configured&&!next.enabled&&!unlockedNow.current){
      setPortalUnlocked(userId,true);unlockedNow.current=true;setEnteredUser(userId);setUnlocked(true);
     }
    });
@@ -94,7 +94,7 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
   finally{if(valid(id,n)){mutex.current=false;setBusy(false);}}
  }
  
- const allowed=unlocked&&status?.userId===userId&&(!status.enabled||(status.configured&&status.digits>=6));
+ const allowed=unlocked&&status?.configured===true&&status.userId===userId&&(!status.enabled||status.digits>=6);
  useLayoutEffect(()=>{
   const dialog=privacyDialog.current,root=workspace.current;
   if(root){if(allowed)root.removeAttribute('inert');else root.setAttribute('inert','');}
