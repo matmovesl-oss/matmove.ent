@@ -138,6 +138,20 @@ begin
           'ACCOUNT_CHANGED: The booking driver no longer matches the payment driver.';
       end if;
 
+      -- The stored transfer must still be addressed to the recorded driver
+      -- from the recorded escrow account. Normal releases must also match
+      -- the ledger's 85% driver amount; refund dispute-award legs can differ.
+      if t.source_account is distinct from p.escrow_account
+        or t.destination_account is distinct from p.driver_account
+        or (
+          p.state = 'releasing'
+          and t.amount_minor is distinct from p.driver_minor
+        )
+      then
+        raise exception
+          'ACCOUNT_CHANGED: Driver transfer amount or financial-account pair no longer matches the ride ledger.';
+      end if;
+
       select *
       into v_driver_profile
       from public.profiles
