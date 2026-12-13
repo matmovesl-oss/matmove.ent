@@ -15,11 +15,12 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => new URLSearchParams(location.search).get('email') || '');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const existingAccountNotice = new URLSearchParams(location.search).get('notice') === 'existing-account';
   const passkeySupported = typeof window !== 'undefined' && window.isSecureContext && typeof window.PublicKeyCredential !== 'undefined' && !!navigator.credentials;
 
   const handlePasskeySignIn = async () => {
@@ -48,6 +49,7 @@ export function LoginPage() {
     <AuthShell>
       <AuthBackButton label="Back to welcome" onClick={() => navigate('/')} />
       <AuthFormCard title="Sign in" subtitle="Welcome back. Let's get you moving.">
+        {existingAccountNotice && <p role="status" className="mb-4 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm leading-5 text-sky-900">Continue with the sign-in method already connected to your MatMove account. You can use your password, Google sign-in or a registered passkey.</p>}
         <GoogleButton disabled={busy || loading || passkeyBusy} />
         <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-slate-200"/><span>OR USE YOUR DEVICE</span><span className="h-px flex-1 bg-slate-200"/></div>
         {passkeySupported ? <button type="button" onClick={() => void handlePasskeySignIn()} disabled={passkeyBusy || busy || loading} className="mb-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 disabled:opacity-50"><Fingerprint size={19}/>{passkeyBusy ? 'Waiting for device verification…' : 'Sign in with a passkey'}</button> : <p className="mb-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">Passkey sign-in is not available in this browser or connection. Use your password or Google sign-in instead.</p>}
@@ -88,8 +90,10 @@ export function SignupPage() {
   const [referral,setReferral]=useState(()=>{try{return new URLSearchParams(window.location.search).get('ref')||'';}catch{return '';}});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [existingAccount, setExistingAccount] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const navigate = useNavigate();
+  const returnToRide = new URLSearchParams(window.location.search).get('next') === 'ride';
   const [email, setEmail] = useState(() => { try { return new URLSearchParams(window.location.search).get('email') || ''; } catch { return ''; } });
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -103,11 +107,18 @@ export function SignupPage() {
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
     setError('');
+    setNotice('');
+    setExistingAccount(false);
     setBusy(true);
     try {
       prepareReferralSignup(referral,'email',email);
-      const signedIn = await signUp(email, phone, password);
-      if (!signedIn) setNotice('Open the confirmation link in the newest MatMove email. We will return you to MatMove automatically to choose your account type and finish setting up your profile. No second sign-in is needed.');
+      const result = await signUp(email, phone, password);
+      if (result.status === 'confirmation_pending') {
+        setNotice('Open the confirmation link in the newest MatMove email. We will return you to MatMove automatically to choose your account type and finish setting up your profile. No second sign-in is needed.');
+      } else if (result.status === 'existing_account') {
+        try { sessionStorage.removeItem('matmove-referral-signup:v1'); } catch { /* Optional referral state must not block sign-in. */ }
+        setExistingAccount(true);
+      }
     } catch (err: any) {
       setError(err.message || 'An error occurred during sign up. Please try again.');
     } finally { setBusy(false); }
@@ -134,10 +145,11 @@ export function SignupPage() {
       <AuthFormCard title="Create your account" subtitle="Join MatMove in just a few steps.">
         <label className="mb-4 block text-sm font-semibold">Referral code (optional)<input aria-label="Signup referral code" value={referral} maxLength={30} autoComplete="off" onChange={e=>setReferral(e.target.value.toUpperCase())} placeholder="MM…" className="mt-1 min-h-11 w-full rounded-xl border p-3 text-base"/><span className="mt-1 block text-xs font-normal text-slate-500">Use a friend’s code when creating a new account. Rewards require verification and an active campaign.</span></label>{referral&&<button type="button" onClick={()=>setReferral('')} className="mb-3 min-h-11 text-sm font-semibold underline">Remove referral code</button>}
         <GoogleButton disabled={busy || loading} referral={referral}/>
+        {existingAccount && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-950"><p className="text-sm font-semibold">Use your existing MatMove account.</p><p className="mt-1 text-sm">MatMove could not start a second account with this email. Your existing wallet, rides and saved verification remain linked to the original account.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/login?email=${encodeURIComponent(email.trim().toLowerCase())}&notice=existing-account${returnToRide ? '&next=ride' : ''}`)} className="min-h-10 rounded-lg bg-sky-900 px-4 text-sm font-bold text-white">Continue to sign in</button><button type="button" onClick={() => navigate('/forgot-password', { state: { email } })} className="min-h-10 rounded-lg border border-sky-300 bg-white px-4 text-sm font-bold text-sky-900">Reset password</button></div></div>}
         {notice && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900"><p>{notice}</p><button type="button" onClick={() => void handleResendConfirmation()} disabled={resendBusy || !email.trim()} className="mt-3 min-h-10 rounded-lg border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900 disabled:opacity-50">{resendBusy ? 'Sending confirmation…' : 'Resend confirmation email'}</button></div>}
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="field"><span>Email address</span>
-            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
+            <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setExistingAccount(false); setNotice(''); }} placeholder="you@email.com" /></div>
           </label>
           <label className="field"><span>Phone number</span>
             <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000 or +1 202 555 0100" /></div><span className="mt-1 block text-xs font-normal text-slate-500">Use your international mobile number with its country calling code. Spaces are optional.</span>
