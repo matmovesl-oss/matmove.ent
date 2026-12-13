@@ -142,53 +142,50 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
    if(!isCurrent())return;
    if(!routesLibrary.current)routesLibrary.current=google.maps.importLibrary('routes') as Promise<google.maps.RoutesLibrary>;
    return routesLibrary.current;
-  }).then(library=>{
+  }).then(async library=>{
    if(!library||!isCurrent())return;
-   const service=new library.DirectionsService();
-   service.route({
+   const response=await library.Route.computeRoutes({
     origin:{lat:position.lat,lng:position.lng},
     destination:{lat:target.lat,lng:target.lng},
-    travelMode:google.maps.TravelMode.DRIVING
-   },(result,status)=>{
-    if(!isCurrent())return;
-    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-    const route=result?.routes?.[0],leg=route?.legs?.[0];
-    const meters=leg?.distance?.value,durationSeconds=leg?.duration?.value;
-    if(status!=='OK'||!route||!leg||typeof meters!=='number'||!Number.isFinite(meters)||meters<=0||typeof durationSeconds!=='number'||!Number.isFinite(durationSeconds)||durationSeconds<=0){
-     setRouteText(status==='REQUEST_DENIED'
-      ?'Road directions are unavailable. Check the Google Maps Routes API configuration; saved trip pins remain visible.'
-      :'Could not calculate the road route. Saved trip pins remain visible; retry navigation when connected.');
-     return;
-    }
-    const coordinates=(route.overview_path||[])
-     .map(point=>[point.lng(),point.lat()] as [number,number])
-     .filter(([lng,lat])=>Number.isFinite(lng)&&Number.isFinite(lat)&&Math.abs(lng)<=180&&Math.abs(lat)<=90);
-    if(coordinates.length<2||!map.current){
-     setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
-     return;
-    }
-    const feature={type:'Feature',properties:{},geometry:{type:'LineString',coordinates}} as const;
-    if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
-    else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
-    if(!map.current.getLayer('matmove-active-route')){
-     map.current.addLayer({
-      id:'matmove-active-route',type:'line',source:'matmove-active-route',
-      layout:{'line-join':'round','line-cap':'round'},
-      paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}
-     },'mm-place-labels');
-    }
-    const etaMinutes=Math.max(1,Math.round(durationSeconds/60));
-    const etaClock=new Date(Date.now()+durationSeconds*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    const routeKm=(meters/1000).toFixed(1);
-    setRouteText(driver
-     ? `${routeKm} km · about ${etaMinutes} min · ETA ${etaClock}`
-     : trip.status==='accepted'
-      ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
-      : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
-    setRouteSteps(driver?(leg.steps||[]).slice(0,30).map(step=>String(step.instructions||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
-    const bounds=coordinates.reduce((b,c)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
-    map.current.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
+    travelMode:'DRIVING',
+    fields:['path','distanceMeters','durationMillis','legs.steps.instructions']
    });
+   if(!isCurrent())return;
+   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+   const route=response.routes?.[0];
+   const meters=route?.distanceMeters,durationMillis=route?.durationMillis;
+   if(!route||typeof meters!=='number'||!Number.isFinite(meters)||meters<=0||typeof durationMillis!=='number'||!Number.isFinite(durationMillis)||durationMillis<=0){
+    setRouteText('Could not calculate the road route. Saved trip pins remain visible; retry navigation when connected.');
+    return;
+   }
+   const coordinates=(route.path||[])
+    .map(point=>[point.lng,point.lat] as [number,number])
+    .filter(([lng,lat])=>Number.isFinite(lng)&&Number.isFinite(lat)&&Math.abs(lng)<=180&&Math.abs(lat)<=90);
+   if(coordinates.length<2||!map.current){
+    setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
+    return;
+   }
+   const feature={type:'Feature',properties:{},geometry:{type:'LineString',coordinates}} as const;
+   if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
+   else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
+   if(!map.current.getLayer('matmove-active-route')){
+    map.current.addLayer({
+     id:'matmove-active-route',type:'line',source:'matmove-active-route',
+     layout:{'line-join':'round','line-cap':'round'},
+     paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}
+    },'mm-place-labels');
+   }
+   const etaMinutes=Math.max(1,Math.round(durationMillis/60000));
+   const etaClock=new Date(Date.now()+durationMillis).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+   const routeKm=(meters/1000).toFixed(1);
+   setRouteText(driver
+    ? `${routeKm} km · about ${etaMinutes} min · ETA ${etaClock}`
+    : trip.status==='accepted'
+     ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
+     : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
+   setRouteSteps(driver?(route.legs||[]).flatMap(leg=>leg.steps||[]).slice(0,30).map(step=>String(step.instructions||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
+   const bounds=coordinates.reduce((b,c)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
+   map.current.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
   }).catch(()=>{
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    routesLibrary.current=null;
