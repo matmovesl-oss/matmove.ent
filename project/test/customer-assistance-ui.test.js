@@ -108,8 +108,8 @@ const receipt=(overrides={})=>({userId:uid,configured:true,digits:6,ok:false,cod
 const allNodes=n=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(allNodes):[n,...allNodes(n.props?.children)];
 const nodes=n=>!n||typeof n!=='object'||n.props?.hidden||n.props?.['aria-hidden']===true?[]:Array.isArray(n)?n.flatMap(nodes):[n,...nodes(n.props?.children)];
 const text=n=>n==null||typeof n==='boolean'||n?.props?.hidden||n?.props?.['aria-hidden']===true?'':typeof n!=='object'?String(n):Array.isArray(n)?n.map(text).join(''):text(n.props?.children);
-async function page(fn,{configured=true,digits=6,respond=null}={}){
- const dir=await mkdtemp(join(process.cwd(),'.pin-ui-')),out=join(dir,'ui.mjs');let i=0,dirty=true,tree,component;const slots=[],effects=[],calls=[],events={window:new Map(),document:new Map()};let sessionId=uid,logout=0,intervals=0,currentConfigured=configured,currentDigits=digits,currentEnabled=configured;
+async function page(fn,{configured=true,digits=6,respond=null,enabled=configured}={}){
+ const dir=await mkdtemp(join(process.cwd(),'.pin-ui-')),out=join(dir,'ui.mjs');let i=0,dirty=true,tree,component;const slots=[],effects=[],calls=[],events={window:new Map(),document:new Map()};let sessionId=uid,logout=0,intervals=0,currentConfigured=configured,currentDigits=digits,currentEnabled=enabled;
  const originals={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage};
  const emit=(kind,name,event={})=>{for(const fn of [...(events[kind].get(name)||[])])fn(event);};
  const target=kind=>({addEventListener:(name,fn)=>{if(!events[kind].has(name))events[kind].set(name,new Set());events[kind].get(name).add(fn);},removeEventListener:(name,fn)=>events[kind].get(name)?.delete(fn),dispatchEvent:event=>{emit(kind,event.type,event);return true;}});
@@ -153,6 +153,14 @@ test('a verified legacy four-digit PIN cannot unlock until an explicit 6–9 dig
  h.input('Current 4-digit passcode','0123');await h.settle();await h.submit();assert.match(h.text,/Upgrade to 6–9 digits/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
  h.input('New passcode (6–9 digits)','000123');h.input('Confirm passcode','000123');await h.settle();await h.submit();assert.equal(h.pinCalls.at(-1).args.p_action,'change');assert.equal(h.pinCalls.at(-1).args.p_pin,'0123');assert.match(h.text,/PRIVATE DASHBOARD/);
 },{digits:4,respond:call=>({data:receipt(call.args.p_action==='status'?{digits:4}:call.args.p_action==='verify'?{digits:4,ok:true,code:'upgrade_required'}:{digits:6,ok:true,code:'saved'})})}));
+test('a legacy four-digit passcode with app lock disabled must still be upgraded before portal access',()=>page(async h=>{
+ assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
+ h.input('Current 4-digit passcode','0123');await h.settle();await h.submit();
+ assert.match(h.text,/Upgrade to 6–9 digits/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
+ h.input('New passcode (6–9 digits)','654321');h.input('Confirm passcode','654321');await h.settle();await h.submit();
+ assert.match(h.text,/PRIVATE DASHBOARD/);
+ assert.equal(h.pinCalls.at(-1).args.p_action,'change');
+},{configured:true,digits:4,enabled:false,respond:call=>({data:receipt(call.args.p_action==='status'?{digits:4,ok:false,code:'status'}:call.args.p_action==='verify'?{digits:4,ok:true,code:'upgrade_required'}:{digits:6,ok:true,code:'saved'})})}));
 test('wrong guesses and cooldown receipts stay locked and cannot claim a local successful PIN match',()=>page(async h=>{
  h.input('Current 6-digit passcode','999999');await h.settle();await h.submit();assert.match(h.text,/Try again in 300 seconds/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
 },{respond:call=>({data:receipt(call.args.p_action==='status'?{}:{code:'cooldown',attemptsRemaining:0,retryAfterSeconds:300})})}));
