@@ -130,9 +130,16 @@ test('existing six-digit PIN unlocks only after one server-verified receipt with
  assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);h.input('Current 6-digit passcode','012345');await h.settle();const form=nodes(h.tree).find(n=>n.type==='form');form.props.onSubmit({preventDefault(){}});form.props.onSubmit({preventDefault(){}});await h.settle();
  assert.match(h.text,/PRIVATE DASHBOARD/);const writes=h.pinCalls.filter(c=>c.args.p_action==='verify');assert.equal(writes.length,1);assert.equal(writes[0].headers.Authorization,'Bearer captured-token');assert.equal(writes[0].args.p_pin,'012345');assert.equal(h.intervals,0);
 }));
-test('disabled app lock opens the app normally and Security offers explicit 6–9 digit opt-in',async()=>page(async h=>{
- assert.match(h.text,/PRIVATE DASHBOARD/);
+test('a customer without a saved passcode must create one even while optional app lock is off',async()=>page(async h=>{
+ assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
+ assert.match(h.text,/Create passcode/);
  assert.equal(h.pinCalls.filter(c=>c.args.p_action==='verify').length,0);
+ h.input('New passcode (6–9 digits)','654321');
+ h.input('Confirm passcode','654321');
+ await h.settle();await h.submit();
+ assert.match(h.text,/PRIVATE DASHBOARD/);
+ assert.equal(h.pinCalls.at(-1).args.p_action,'create');
+ assert.equal(h.pinCalls.at(-1).args.p_new_pin,'654321');
  const security=await readFile('src/components/CustomerAppSecurity.tsx','utf8');
  assert.match(security,/role="switch" aria-label="App passcode"/);
  assert.match(security,/Create your app passcode/);
@@ -141,7 +148,7 @@ test('disabled app lock opens the app normally and Security offers explicit 6–
  assert.match(security,/Your saved passcode will not be deleted/);
  assert.match(security,/Change app passcode/);
  assert.match(security,/matmove_customer_passcode_app_lock_set/);
-},{configured:false}));
+},{configured:false,respond:call=>({data:receipt(call.args.p_action==='status'?{configured:false,ok:false,code:'status'}:{configured:true,digits:6,ok:true,code:'saved'})})}));
 test('a verified legacy four-digit PIN cannot unlock until an explicit 6–9 digit upgrade is confirmed',()=>page(async h=>{
  h.input('Current 4-digit passcode','0123');await h.settle();await h.submit();assert.match(h.text,/Upgrade to 6–9 digits/);assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
  h.input('New passcode (6–9 digits)','000123');h.input('Confirm passcode','000123');await h.settle();await h.submit();assert.equal(h.pinCalls.at(-1).args.p_action,'change');assert.equal(h.pinCalls.at(-1).args.p_pin,'0123');assert.match(h.text,/PRIVATE DASHBOARD/);
