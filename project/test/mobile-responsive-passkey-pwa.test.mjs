@@ -208,3 +208,32 @@ test('Rider ride header stays out of the Home booking flow and all customer sect
   assert.equal(app.split('<OfflineStatus />').length - 1, 2);
   assert.match(app, /Offline mode · saved information only/);
 });
+
+
+test('PWA manifest declares correctly sized MatMove icons for Android installation', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const manifestText = await readFile(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest"\s*\/>/);
+  assert.equal(manifest.name, 'MatMove');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.id);
+  const icon192 = manifest.icons.find(icon => icon.sizes === '192x192');
+  const icon512 = manifest.icons.find(icon => icon.sizes === '512x512');
+  assert.ok(icon192, 'a 192x192 install icon must be declared');
+  assert.ok(icon512, 'a 512x512 install icon must be declared');
+  assert.equal(icon192.type, 'image/svg+xml');
+  assert.equal(icon512.type, 'image/svg+xml');
+  assert.match(icon192.purpose, /maskable/);
+  assert.match(icon512.purpose, /maskable/);
+  const [svg192, svg512] = await Promise.all([
+    readFile(new URL('../public/icons/matmove-192.svg', import.meta.url), 'utf8'),
+    readFile(new URL('../public/icons/matmove-512.svg', import.meta.url), 'utf8'),
+  ]);
+  assert.match(svg192, /width="192" height="192"/);
+  assert.match(svg512, /width="512" height="512"/);
+  assert.match(svg192, /data:image\/jpeg;base64,/);
+  assert.match(svg512, /data:image\/jpeg;base64,/);
+});
+
