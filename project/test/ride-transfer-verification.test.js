@@ -172,3 +172,37 @@ test('terminal transfer legs are read-only and make no provider request', async 
     assert.equal(calls[0].name, 'claim_ride_transfer');
   }
 });
+
+test('unresolved driver payout freeze conflict returns HTTP 409 before any provider request', async () => {
+  let providerCalls = 0;
+  const db = {
+    async rpc(name, args) {
+      assert.equal(name, 'claim_ride_transfer');
+      assert.deepEqual(args, {
+        p_booking_id: bookingId,
+        p_kind: 'driver'
+      });
+      return {
+        data: null,
+        error: {
+          code: 'P0001',
+          message: 'PAYOUT_RECONCILIATION_REQUIRED: Reconcile the Monime result before freezing this wallet.'
+        }
+      };
+    }
+  };
+
+  await assert.rejects(
+    () => runLeg(db, bookingId, 'driver', async () => {
+      providerCalls++;
+      throw new Error('Provider must not be called for a rejected payout claim');
+    }),
+    error => {
+      assert.equal(error.status, 409);
+      assert.match(error.message, /Reconcile the Monime result/);
+      return true;
+    }
+  );
+
+  assert.equal(providerCalls, 0);
+});
