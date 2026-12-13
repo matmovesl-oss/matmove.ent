@@ -111,17 +111,17 @@ async function makeDb({
   await db.exec(`
     create function public.claim_ride_transfer(p_booking_id uuid, p_kind text)
     returns jsonb language sql
-    as $ select null::jsonb $;
+    as 'select null::jsonb';
 
     create function public.matmove_admin_set_wallet_frozen(
       p_wallet_id uuid, p_is_frozen boolean, p_reason text
     ) returns jsonb language sql security definer
-    as $ select '{}'::jsonb $;
+    as 'select ''{}''::jsonb';
 
     create function public.admin_set_wallet_active(
       p_wallet_id uuid, p_is_active boolean, p_reason text
     ) returns jsonb language sql security definer
-    as $ select '{}'::jsonb $;
+    as 'select ''{}''::jsonb';
 
     revoke all on function public.claim_ride_transfer(uuid, text)
       from PUBLIC, anon, authenticated;
