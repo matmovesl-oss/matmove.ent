@@ -161,117 +161,8 @@ test('six-digit passcodes privately migrate and persist rate limits without KYC 
 });
 
  
-test('credential recovery screens are separate and each updates only its selected credential',async()=>{
- const app=await readFile('src/App.tsx','utf8');
- const callback=await readFile('src/pages/AuthPages.tsx','utf8');
- const screen=await readFile('src/pages/UpdatePassword.tsx','utf8');
- const lock=await readFile('src/components/CustomerPasscode.tsx','utf8');
- const authService=await readFile('src/services/authService.ts','utf8');
- assert.ok(app.includes('path="/reset-password"') && app.includes('mode="password"'));
- assert.ok(app.includes('path="/reset-passcode"') && app.includes('mode="passcode"'));
- assert.ok(callback.includes("requestedNext === '/reset-passcode'"));
- assert.match(authService,/next=%2Freset-passcode/);
- assert.match(lock,/Your account password will not change/);
- assert.ok(lock.includes("navigate('/forgot-passcode')"));
- assert.doesNotMatch(lock,/setForgotMode\(true\)/);
- assert.doesNotMatch(lock,/requestAccountPasswordReset/);
- const operationStart=screen.indexOf("if (mode === 'password') {\n        const { error: updateError }");
- const operationElse=screen.indexOf("} else {",operationStart);
- const operationEnd=screen.indexOf("localStorage.removeItem",operationElse);
- const passwordBranch=screen.slice(operationStart,operationElse);
- const passcodeBranch=screen.slice(operationElse,operationEnd);
- assert.ok(operationStart>=0 && operationElse>operationStart && operationEnd>operationElse);
- assert.match(passwordBranch,/supabase\.auth\.updateUser\(\{ password \}\)/);
- assert.doesNotMatch(passwordBranch,/customerPasscode|newPin/);
- assert.match(passcodeBranch,/customerPasscode\(userId, 'recover', null, newPin\)/);
- assert.doesNotMatch(passcodeBranch,/updateUser|password/);
-});
 
-test('new passcodes use six through nine digits and preserve legacy verification',async()=>{
- const migration=await readFile('supabase/migrations/20261122224429_matmove_customer_passcode_new_pin_six_to_nine_digits_v1.sql','utf8');
- const service=await readFile('src/lib/customerPasscode.ts','utf8');
- const screen=await readFile('src/pages/UpdatePassword.tsx','utf8');
- assert.match(migration,/digits between 6 and 10/);
- assert.match(migration,/\^\[0-9\]\{6,9\}\$/);
- assert.match(migration,/recovery_session_id = session_id/);
- assert.match(migration,/auth\.sessions/);
- assert.match(migration,/recovery_sent_at/);
- assert.doesNotMatch(migration,/auth\.jwt\(\)->'amr'/);
- assert.match(service,/\^\\d\{6,9\}\$/);
- assert.match(service,/\[0-9\]\{6,10\}/); // existing ten-digit credentials remain verifiable
- assert.match(screen,/pattern="\[0-9\]\{6,9\}"/);
- assert.match(screen,/maxLength=\{9\}/);
- assert.match(screen,/slice\(0, 9\)/);
-});
-
-
-test('customer passcode keypad accepts numeric keys and rejects non-digits',async()=>{
- const component=await readFile('src/components/CustomerPasscode.tsx','utf8');
- assert.match(component,/if\(busy\|\|digit\.length!==1\|\|digit<'0'\|\|digit>'9'\)return/);
- assert.match(component,/setPin\(value=>value\.length<limit\?value\+digit:value\)/);
- assert.match(component,/value\.slice\(0,-1\)/);
- assert.match(component,/setPin\(''\)|setNext\(''\)|setConfirm\(''\)/);
- const isDigit=/^\d$/;
- for(const digit of ['0','1','2','3','4','5','6','7','8','9'])assert.equal(isDigit.test(digit),true);
- for(const value of ['','a','12',' 1','١'])assert.equal(isDigit.test(value),false);
-});
-
-
-test('customer keypad appends digits using explicit numeric bounds and functional state updates',async()=>{
- const component=await readFile('src/components/CustomerPasscode.tsx','utf8');
- assert.match(component,/digit\.length!==1\|\|digit<'0'\|\|digit>'9'/);
- assert.match(component,/setPin\(value=>value\.length<limit\?value\+digit:value\)/);
- assert.match(component,/setNext\(value=>value\.length<9\?value\+digit:value\)/);
- assert.match(component,/setConfirm\(value=>value\.length<9\?value\+digit:value\)/);
- assert.match(component,/onClick=\{event=>\{event\.preventDefault\(\);appendDigit\(digit\);\}\}/);
-});
-
-test('passcode supports hardware keyboard entry and leaves device biometric prompts to the operating system',async()=>{
- const source=await readFile(new URL('../src/components/CustomerPasscode.tsx',import.meta.url),'utf8');
- assert.match(source,/window\.addEventListener\('keydown',onKeyDown\)/);
- assert.match(source,/event\.key==='Backspace'\|\|event\.key==='Delete'/);
- assert.match(source,/event\.key==='Enter'/);
- assert.doesNotMatch(source,/registerPasskey\(\)|signInWithPasskey\(\)|passkey\.list|Face ID|Touch ID|Unlock with.*biometric/i);
-});
-
-test('passcode physical keyboard handles the actual focused PIN field and numeric keypad codes',async()=>{
- const source=await readFile(new URL('../src/components/CustomerPasscode.tsx',import.meta.url),'utf8');
- assert.match(source,/inputMode="none"/);
- assert.match(source,/ref=\{key===activePinField\?pinEntryRef:null\}/);
- assert.match(source,/onChange=\{e=>set\(e\.target\.value\.replace\(\/\[\^0-9\]\/g,''\)\.slice\(0,length\)\)\}/);
- assert.match(source,/Numpad\[0-9\]/);
- assert.match(source,/pinEntryRef\.current\?\.focus/);
-});
-
-test('MatMove does not add an in-app biometric enrollment or unlock control',async()=>{
- const source=await readFile(new URL('../src/components/CustomerPasscode.tsx',import.meta.url),'utf8');
- assert.match(source,/customerPasscode\(id,'status'\)/);
- assert.match(source,/customerPasscode\(id,creating\?'create':changing\?'change':'verify'/);
- assert.doesNotMatch(source,/setPasskeyCount|registerPasskey|signInWithPasskey|passkeyCheckError|biometricSupported|Face ID|Touch ID/i);
-});
-
-test('passcode unlock uses clear unlock wording while preserving server verification',async()=>{
- const source=await readFile(new URL('../src/components/CustomerPasscode.tsx',import.meta.url),'utf8');
- assert.match(source,/'Save passcode':'Unlock'/);
- assert.match(source,/customerPasscode\(id,creating\?'create':changing\?'change':'verify'/);
- assert.doesNotMatch(source,/Checking…|Unlocking…/);
-});
-
-test('passcode keypad renders and accepts local entry while server status is loading',async()=>{
- const source=await readFile('src/components/CustomerPasscode.tsx','utf8');
- const statusStart=source.indexOf('{status&&<>');
- const statusEnd=source.indexOf('               </>}',statusStart);
- const keypad=source.indexOf('{keypad}',statusEnd);
- const submit=source.indexOf('<button type="submit" disabled={busy||loadingStatus||!status}',keypad);
- assert.ok(statusStart>=0&&statusEnd>statusStart&&keypad>statusEnd&&submit>keypad);
- assert.match(source,/!status&&pinField\('Passcode',pin,'pin',9\)/);
- assert.match(source,/!status&&pinMirror\('Passcode',pin,'pin',setPin,9\)/);
- assert.match(source,/disabled=\{busy\|\|loadingStatus\|\|!status\}/);
- assert.match(source,/setPin\(value=>value\.length<limit\?value\+digit:value\)/);
- assert.match(source,/setNext\(value=>value\|\|pin\.slice\(0,9\)\)/);
-});
-
-test('customer portal profile reads use an explicit allowlist without the legacy passcode column',async()=>{
+test('customer portal profile reads keep an explicit allowlist without the legacy passcode column',async()=>{
  const source=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const columns=source.match(/const CUSTOMER_PROFILE_COLUMNS = '([^']+)'/)?.[1]||'';
  assert.ok(columns);
@@ -289,16 +180,17 @@ test('customer profile realtime subscriptions request only the row id',async()=>
  assert.match(walletAccess,/table:\s*'profiles',[\s\S]{0,150}select:\s*\['id'\]/);
 });
 
-
-test('a customer with no saved passcode cannot bypass setup because app-lock preference defaults off',async()=>{
- const component=await readFile('src/components/CustomerPasscode.tsx','utf8');
- const loadStart=component.indexOf('async function load()');
- const loadEnd=component.indexOf('useEffect(()=>{',loadStart);
- const load=component.slice(loadStart,loadEnd);
- assert.ok(loadStart>=0&&loadEnd>loadStart);
- assert.match(load,/if\(d\.configured&&d\.digits>=6&&!d\.enabled\)/);
- assert.match(load,/setPortalUnlocked\(id,false\)/);
- assert.match(component,/if\(next\.configured&&next\.digits>=6&&!next\.enabled&&!unlockedNow\.current\)/);
- assert.match(component,/const allowed=unlocked&&status\?\.configured===true&&status\.digits>=6/);
- assert.match(component,/if\(!current\?\.configured\|\|current\.digits<6\|\|current\.enabled\)lock\(\)/);
+test('customer portal does not mount numeric app passcode controls or recovery routes',async()=>{
+ const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+ const auth=await readFile(new URL('../src/pages/AuthPages.tsx',import.meta.url),'utf8');
+ const recovery=await readFile(new URL('../src/pages/PasswordPages.tsx',import.meta.url),'utf8');
+ const update=await readFile(new URL('../src/pages/UpdatePassword.tsx',import.meta.url),'utf8');
+ const service=await readFile(new URL('../src/services/authService.ts',import.meta.url),'utf8');
+ assert.match(app,/return <PortalContent \/>/);
+ assert.doesNotMatch(app,/CustomerPasscode|CustomerAppSecurity|customerPasscode|deletePin|forgot-passcode|reset-passcode|Lock app/i);
+ assert.doesNotMatch(auth,/Forgot passcode|forgot-passcode|reset-passcode/i);
+ assert.doesNotMatch(recovery,/passcode|Passcode/i);
+ assert.doesNotMatch(update,/customerPasscode|passcode|Passcode/i);
+ assert.doesNotMatch(service,/resetPasscode|reset-passcode/);
+ assert.match(app,/<PasskeySecurity key=\{profile\.id\} userId=\{profile\.id\}\/\>/);
 });
