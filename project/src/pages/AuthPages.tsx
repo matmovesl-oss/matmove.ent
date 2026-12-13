@@ -70,7 +70,6 @@ export function LoginPage() {
           
           <div className="flex flex-wrap items-center justify-between gap-3 -mt-2">
             <button type="button" onClick={() => navigate('/forgot-password', { state: { email } })} className="min-h-10 text-sm font-semibold text-[#184f9a] hover:underline">Forgot password?</button>
-            <button type="button" onClick={() => navigate('/forgot-passcode', { state: { email } })} className="min-h-10 text-sm font-semibold text-[#184f9a] hover:underline">Forgot passcode?</button>
           </div>
           {error && <div role="alert" className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">{error}</div>}
           <button className="primary-button full-button" type="submit" disabled={loading || busy}>
@@ -224,8 +223,7 @@ export function AuthCallbackPage() {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const providerError = params.get('error_description') || fragment.get('error_description');
     const requestedNext = params.get('next');
-    const recoveryNext = requestedNext === '/reset-passcode' ? '/reset-passcode' : '/reset-password';
-    const recovery = params.get('type') === 'recovery' || requestedNext === '/reset-password' || requestedNext === '/reset-passcode';
+    const recovery = params.get('type') === 'recovery' || requestedNext === '/reset-password';
 
     if (providerError) {
       setError(providerError);
@@ -233,7 +231,7 @@ export function AuthCallbackPage() {
     }
 
     if (recovery) {
-      const destination = `${recoveryNext}?type=recovery`;
+      const destination = '/reset-password?type=recovery';
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if (!mounted || event !== 'PASSWORD_RECOVERY' || !session?.user) return;
         navigate(destination, { replace: true });
