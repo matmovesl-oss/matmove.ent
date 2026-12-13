@@ -13,7 +13,7 @@ The earlier 2026-11-22 recovery restored 124 applied versions. Since then, the C
 
 The 26 missing SQL files below were recovered from the parallel `matmovesl-oss/matmove-admin` repository's `project/supabase/migrations` history. These are historical source files, not newly designed migrations. All 26 restored Git blob IDs were verified to be byte-for-byte identical to their source-repository blob IDs.
 
-For the 13 timestamp aliases, the restored path uses the version recorded in Production while the SQL bytes are copied unchanged from the original Admin-repository file. The four already-tracked aliases at the end of this document are path-only renames: their existing blob contents are preserved.
+For the 13 timestamp aliases, the restored path uses the version recorded in Production while the SQL bytes are copied unchanged from the original Admin-repository file. The five already-tracked filename aliases at the end of this document are path-only renames: their existing blob contents are preserved.
 
 | Production version and canonical filename | Original source filename in `matmove-admin` | Source history |
 |---|---|---|
@@ -38,7 +38,7 @@ For the 13 timestamp aliases, the restored path uses the version recorded in Pro
 | `20261130190430_matmove_admin_report_insights_metric_permission_fix_v1.sql` | `20261130190430_matmove_admin_report_insights_metric_permission_fix_v1.sql` | Admin PR #78 |
 | `20261202141208_matmove_sports_competition_delete_player_edit_v1.sql` | `20261202141208_matmove_sports_competition_delete_player_edit_v1.sql` | Admin PR #80 |
 | `20261202165907_matmove_event_homepage_visibility_v1.sql` | `20261202165907_matmove_event_homepage_visibility_v1.sql` | Admin PR #81 |
-| `20261202170027_matmove_event_homepage_republish_fix_v1.sql` | `20261202170400_matmove_event_homepage_republish_fix_v1.sql` | Admin PR #81 |
+| `20261202170027_matmove_event_homepage_visibility_republish_fix_v1.sql` | `20261202170400_matmove_event_homepage_republish_fix_v1.sql` | Admin PR #81 |
 | `20261202170144_matmove_event_homepage_artwork_upload_permission_v1.sql` | `20261202171000_matmove_event_homepage_artwork_permission_v1.sql` | Admin PR #81 |
 | `20261203065308_20261203070000_matmove_sports_homepage_visibility_v1.sql` | `20261203070000_matmove_sports_homepage_visibility_v1.sql` | Admin PR #82 |
 | `20261203182419_matmove_admin_commerce_travel_exports_v1.sql` | `20261203182000_matmove_admin_commerce_travel_exports_v1.sql` | Admin PR #89 |
@@ -46,7 +46,7 @@ For the 13 timestamp aliases, the restored path uses the version recorded in Pro
 
 The Sports homepage visibility row intentionally preserves the doubled timestamp in the recorded migration name: Production records version `20261203065308` with name `20261203070000_matmove_sports_homepage_visibility_v1`.
 
-## Four existing timestamp aliases normalized
+## Five existing filename aliases normalized (four timestamp aliases plus one name alias)
 
 These files already existed in the Customer repository. Their SQL contents were retained unchanged and the filenames were aligned to the applied Production versions:
 
@@ -56,6 +56,9 @@ These files already existed in the Customer repository. Their SQL contents were 
 | `20261207211532_matmove_driver_dispatch_rls_lockdown_v1.sql` | `20261207204000_matmove_driver_dispatch_rls_lockdown_v1.sql` |
 | `20261208072712_matmove_landing_install_cards_admin_v1.sql` | `20261208100000_matmove_landing_install_cards_admin_v1.sql` |
 | `20261208072715_matmove_customer_app_lock_preferences_v1.sql` | `20261208113000_matmove_customer_app_lock_preferences_v1.sql` |
+| `20261126133518_matmove_efootball_gala_review_after_close_fix_v1.sql` | `20261126133518_matmove_efootball_gala_review_after_close_v1.sql` |
+
+The eFootball row is a name-only mismatch: its 14-digit version was already correct, but the tracked filename omitted the final `fix` token present in Production's migration name. The SQL blob is preserved unchanged.
 
 ## Safety and operating rules
 
