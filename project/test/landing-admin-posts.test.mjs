@@ -132,7 +132,7 @@ test('public landing header stays contained on narrow iPhone widths and refreshe
 test('landing slide seven keeps its account actions while platform install cards are Admin-managed', async () => {
   const [landing, migration] = await Promise.all([
     readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../supabase/migrations/20261208100000_matmove_landing_install_cards_admin_v1.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../supabase/migrations/20261208072712_matmove_landing_install_cards_admin_v1.sql', import.meta.url), 'utf8'),
   ]);
   assert.match(landing, /supabase\.rpc\('matmove_public_landing_install_cards'\)/);
   assert.match(landing, /const slidesCount=7/);
