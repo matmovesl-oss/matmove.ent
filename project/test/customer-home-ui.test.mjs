@@ -47,7 +47,8 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(map,/MatMoveMap/,'the ride picker renders the MatMove map');
  assert.match(map,/onMapReady=\{handleMapReady\}/,'the picker binds its map lifecycle');
  assert.doesNotMatch(map,/new google\.maps\.Map/,'Google is not the visible map renderer');
- assert.match(map,/new google\.maps\.DirectionsService\(\)\.route/,'Google remains the road directions service');
+ assert.match(map,/google\.maps\.importLibrary\('routes'\)/,'the Routes library is loaded on demand');
+ assert.match(map,/library\.Route\.computeRoutes\(/,'Google Routes computes road directions and ETA');
  assert.match(map,/new google\.maps\.Geocoder/,'Google remains the geocoding service');
 });
 
