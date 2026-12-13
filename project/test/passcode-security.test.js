@@ -296,8 +296,8 @@ test('a customer with no saved passcode cannot bypass setup because app-lock pre
  const loadEnd=component.indexOf('useEffect(()=>{',loadStart);
  const load=component.slice(loadStart,loadEnd);
  assert.ok(loadStart>=0&&loadEnd>loadStart);
- assert.match(load,/if\(d\.configured&&!d\.enabled\)/);
+ assert.match(load,/if\(d\.configured&&d\.digits>=6&&!d\.enabled\)/);
  assert.match(load,/setPortalUnlocked\(id,false\)/);
- assert.match(component,/if\(next\.configured&&!next\.enabled&&!unlockedNow\.current\)/);
- assert.match(component,/const allowed=unlocked&&status\?\.configured===true/);
+ assert.match(component,/if\(next\.configured&&next\.digits>=6&&!next\.enabled&&!unlockedNow\.current\)/);
+ assert.match(component,/const allowed=unlocked&&status\?\.configured===true&&status\.digits>=6/);
 });
