@@ -114,7 +114,7 @@ export function SignupPage() {
       prepareReferralSignup(referral,'email',email);
       const result = await signUp(email, phone, password);
       if (result.status === 'confirmation_pending') {
-        setNotice('Check your inbox and spam folder for the newest MatMove confirmation email. Once you confirm, MatMove will return you to the next step in your account setup.');
+        setNotice('Open the confirmation link in the newest MatMove email. We will return you to MatMove automatically to choose your account type and finish setting up your profile. No second sign-in is needed.');
       } else if (result.status === 'existing_account') {
         try { sessionStorage.removeItem('matmove-referral-signup:v1'); } catch { /* Optional referral state must not block sign-in. */ }
         setExistingAccount(true);
