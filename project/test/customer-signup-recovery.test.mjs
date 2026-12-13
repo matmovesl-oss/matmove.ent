@@ -36,16 +36,17 @@ test('expired confirmation callback gives users a route back to resend recovery'
 });
 
 
+
 test('duplicate email signup returns the customer to the existing account without creating another profile', () => {
   assert.match(auth, /export type CustomerSignupResult/);
   assert.match(auth, /user already registered/i);
-  assert.match(auth, /data\\.user\\.identities/);
+  assert.match(auth, /data\.user\.identities/);
   assert.match(auth, /status: 'existing_account'/);
-  assert.match(context, /result\\.status === 'authenticated'/);
-  assert.match(context, /Promise<auth\\.CustomerSignupResult>/);
-  assert.match(pages, /result\\.status === 'existing_account'/);
+  assert.match(context, /result\.status === 'authenticated'/);
+  assert.match(context, /Promise<auth\.CustomerSignupResult>/);
+  assert.match(pages, /result\.status === 'existing_account'/);
   assert.match(pages, /Continue to sign in/);
-  assert.match(pages, /\\/login\\?email=/);
+  assert.match(pages, /\/login\?email=/);
   assert.match(pages, /notice=existing-account/);
   assert.match(pages, /returnToRide/);
   assert.match(pages, /Reset password/);
@@ -53,11 +54,11 @@ test('duplicate email signup returns the customer to the existing account withou
 });
 
 test('the sign-in form pre-fills the duplicate account email and keeps password recovery', () => {
-  assert.match(pages, /new URLSearchParams\\(location\\.search\\)\\.get\\('email'\\)/);
+  assert.match(pages, /new URLSearchParams\(location\.search\)\.get\('email'\)/);
   assert.match(pages, /existingAccountNotice/);
-  assert.match(pages, /Forgot password\\?/);
+  assert.match(pages, /Forgot password\?/);
   assert.match(pages, /signInWithGoogle/);
-  assert.doesNotMatch(pages, /Forgot passcode\\?/);
+  assert.doesNotMatch(pages, /Forgot passcode\?/);
   assert.doesNotMatch(app, /forgot-passcode|reset-passcode/);
   assert.doesNotMatch(auth, /resetPasscode/);
 });
