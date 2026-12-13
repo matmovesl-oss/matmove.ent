@@ -52,6 +52,7 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.match(picker, /google\.maps\.importLibrary\('routes'\)/);
   assert.match(picker, /new DirectionsService\(\)\.route/);
   assert.doesNotMatch(picker, /new google\.maps\.DirectionsService/);
+  assert.match(picker, /routesLibrary\.current = null/);
   assert.match(picker, /googleViewportBounds/);
   assert.match(picker, /mm-ride-preview-route/);
   assert.match(picker, /mm-place-labels/);
