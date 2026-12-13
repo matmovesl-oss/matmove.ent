@@ -29,7 +29,8 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(matmoveMap, /createMatMoveMapStyle\(archiveUrl\)/);
   assert.match(map, /loadGoogleMaps\(import\.meta\.env\.VITE_GOOGLE_MAPS_API_KEY/);
   assert.match(map, /google\.maps\.importLibrary\('routes'\)/);
-  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
+  assert.match(map, /library\.Route\.computeRoutes/);
+  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions|DirectionsService/);
 
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {
     assert.match(source, /ActiveTripMap/, name + ' keeps the active trip map');
