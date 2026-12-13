@@ -43,10 +43,14 @@ function makeSampleMarker(kind: SampleMarkerKind) {
 
 export default function MapLibrePreviewPage() {
   const [placeId, setPlaceId] = useState<(typeof places)[number]['id']>('country');
-  const [mode, setMode] = useState<'basemap' | 'trip'>('basemap');
+  const [mode, setMode] = useState<'basemap' | 'trip' | 'picker'>('basemap');
   const selected = places.find((place) => place.id === placeId) ?? places[0];
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Array<import('maplibre-gl').Marker>>([]);
+  const pickerMapRef = useRef<MapLibreMap | null>(null);
+  const pickerMarkersRef = useRef<Array<import('maplibre-gl').Marker>>([]);
+  const [pickerPickup, setPickerPickup] = useState<[number, number]>([-13.2390, 8.4840]);
+  const [pickerDestination, setPickerDestination] = useState<[number, number]>([-13.2180, 8.4890]);
 
   const handleTripMapReady = (instance: MapLibreMap | null) => {
     for (const marker of markersRef.current) marker.remove();
@@ -88,6 +92,71 @@ export default function MapLibrePreviewPage() {
     });
   };
 
+  const handlePickerMapReady = (instance: MapLibreMap | null) => {
+    for (const marker of pickerMarkersRef.current) marker.remove();
+    pickerMarkersRef.current = [];
+    const previous = pickerMapRef.current;
+    if (previous?.getLayer('mm-location-picker-preview-line')) previous.removeLayer('mm-location-picker-preview-line');
+    if (previous?.getSource('mm-location-picker-preview-line')) previous.removeSource('mm-location-picker-preview-line');
+    pickerMapRef.current = instance;
+    if (!instance) return;
+
+    void import('maplibre-gl').then(({ Marker, Popup, LngLatBounds }) => {
+      if (pickerMapRef.current !== instance) return;
+      let pickup = pickerPickup;
+      let destination = pickerDestination;
+      const drawLine = () => {
+        const feature = {
+          type: 'Feature' as const,
+          properties: { previewOnly: true },
+          geometry: { type: 'LineString' as const, coordinates: [pickup, destination] },
+        };
+        const existing = instance.getSource('mm-location-picker-preview-line') as any;
+        if (existing) existing.setData(feature);
+        else instance.addSource('mm-location-picker-preview-line', { type: 'geojson', data: feature });
+        if (!instance.getLayer('mm-location-picker-preview-line')) {
+          instance.addLayer({
+            id: 'mm-location-picker-preview-line',
+            type: 'line',
+            source: 'mm-location-picker-preview-line',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#14765d', 'line-width': 4, 'line-opacity': 0.76, 'line-dasharray': [2, 2] },
+          }, 'mm-place-labels');
+        }
+      };
+
+      const pickupMarker = new Marker({ element: makeSampleMarker('pickup'), anchor: 'center', draggable: true })
+        .setLngLat(pickup)
+        .setPopup(new Popup({ offset: 26 }).setText('Sample pickup · drag to move'))
+        .addTo(instance);
+      pickupMarker.on('dragend', () => {
+        const point = pickupMarker.getLngLat();
+        pickup = [point.lng, point.lat];
+        setPickerPickup(pickup);
+        drawLine();
+      });
+
+      const destinationMarker = new Marker({ element: makeSampleMarker('destination'), anchor: 'center', draggable: true })
+        .setLngLat(destination)
+        .setPopup(new Popup({ offset: 26 }).setText('Sample destination · drag to move'))
+        .addTo(instance);
+      destinationMarker.on('dragend', () => {
+        const point = destinationMarker.getLngLat();
+        destination = [point.lng, point.lat];
+        setPickerDestination(destination);
+        drawLine();
+      });
+
+      pickerMarkersRef.current = [pickupMarker, destinationMarker];
+      drawLine();
+      const bounds = new LngLatBounds(pickup, pickup).extend(destination);
+      instance.fitBounds(bounds, { padding: 80, duration: 450, maxZoom: 15 });
+    }).catch(() => {
+      // The basemap remains usable if the local marker overlay cannot be drawn.
+    });
+  };
+
+  const formatPickerPoint = (point: [number, number]) => point[1].toFixed(5) + ', ' + point[0].toFixed(5);
   return (
     <main className="min-h-screen bg-[#f3f8f7] text-[#426477]">
       <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
@@ -100,6 +169,7 @@ export default function MapLibrePreviewPage() {
           <div className="flex rounded-xl border border-[#d9ece7] bg-white p-1" role="group" aria-label="Map preview type">
             <button type="button" aria-pressed={mode === 'basemap'} onClick={() => setMode('basemap')} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${mode === 'basemap' ? 'bg-[#087b5a] text-white' : 'text-[#426477]'}`}>Basemap</button>
             <button type="button" aria-pressed={mode === 'trip'} onClick={() => { setMode('trip'); setPlaceId('freetown'); }} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${mode === 'trip' ? 'bg-[#087b5a] text-white' : 'text-[#426477]'}`}>Active trip sample</button>
+            <button type="button" aria-pressed={mode === 'picker'} onClick={() => { setMode('picker'); setPlaceId('freetown'); }} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${mode === 'picker' ? 'bg-[#087b5a] text-white' : 'text-[#426477]'}`}>Pickup & destination sample</button>
           </div>
           {mode === 'basemap' && <>
             <label className="sr-only" htmlFor="mm-map-preview-place">Map area</label>
@@ -110,6 +180,14 @@ export default function MapLibrePreviewPage() {
         </div>
       </header>
       <section className="mx-auto max-w-7xl px-3 pb-4 sm:px-6 sm:pb-6">
+        {mode === 'picker' && <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900">
+          <strong>Sample only.</strong> Drag either pin to update its coordinates. This preview uses local MapLibre markers only; it does not use GPS, Google Places, Google Routes, address lookup, road-distance calculation, fare estimates, booking or payment.
+          <div className="mt-2 grid gap-1 font-semibold sm:grid-cols-2" aria-live="polite">
+            <span>Pickup: {formatPickerPoint(pickerPickup)}</span>
+            <span>Destination: {formatPickerPoint(pickerDestination)}</span>
+          </div>
+          <p className="mt-1 text-[11px] font-normal">The dashed line only connects the sample pins; it is not a road route and must not be used for distance or fare.</p>
+        </div>}
         {mode === 'trip' && <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900">
           <strong>Sample only.</strong> This illustrates pickup, destination, driver and passenger markers with a drawn sample line. It does not use live GPS, calculate road directions, create a ride, or request payment. The line is not a road route and must not be used for distance or fare estimates.
         </div>}
@@ -124,6 +202,16 @@ export default function MapLibrePreviewPage() {
                 showErrorDetails
                 ariaLabel="MatMove active trip sample map with pickup destination driver and passenger markers"
                 onMapReady={handleTripMapReady}
+              />
+            ) : mode === 'picker' ? (
+              <MatMoveMap
+                key="location-picker-sample"
+                center={[-13.229, 8.484]}
+                zoom={13}
+                showNavigationControls
+                showErrorDetails
+                ariaLabel="MatMove pickup and destination sample with draggable map pins"
+                onMapReady={handlePickerMapReady}
               />
             ) : (
               <MatMoveMap
