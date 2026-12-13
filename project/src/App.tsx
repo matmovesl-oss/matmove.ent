@@ -1479,7 +1479,7 @@ function AccountSection({
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
       <div className="mb-5"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">MatMove account</p><h1 id="mm-security-page-title" className="mt-1 text-2xl font-bold text-slate-900">Security</h1><p className="mt-1 text-sm text-slate-600">Manage secure sign-in methods for your MatMove account.</p></div>
       <div className="mm-security-page space-y-4">
-        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading biometric settings…</div>}>
+        <Suspense fallback={<div role="status" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading passkey settings…</div>}>
           <PasskeySecurity key={profile.id} userId={profile.id}/>
         </Suspense>
       </div>
