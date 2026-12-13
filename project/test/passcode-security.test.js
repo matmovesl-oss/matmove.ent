@@ -288,3 +288,16 @@ test('customer profile realtime subscriptions request only the row id',async()=>
  assert.match(app,/table:'profiles',\s*filter:`id=eq\.\$\{userId\}`,\s*select:\['id'\]/);
  assert.match(walletAccess,/table:\s*'profiles',[\s\S]{0,150}select:\s*\['id'\]/);
 });
+
+
+test('a customer with no saved passcode cannot bypass setup because app-lock preference defaults off',async()=>{
+ const component=await readFile('src/components/CustomerPasscode.tsx','utf8');
+ const loadStart=component.indexOf('async function load()');
+ const loadEnd=component.indexOf('useEffect(()=>{',loadStart);
+ const load=component.slice(loadStart,loadEnd);
+ assert.ok(loadStart>=0&&loadEnd>loadStart);
+ assert.match(load,/if\(d\.configured&&!d\.enabled\)/);
+ assert.match(load,/setPortalUnlocked\(id,false\)/);
+ assert.match(component,/if\(next\.configured&&!next\.enabled&&!unlockedNow\.current\)/);
+ assert.match(component,/const allowed=unlocked&&status\?\.configured===true/);
+});
