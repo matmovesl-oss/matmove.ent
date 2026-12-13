@@ -26,7 +26,7 @@ test('Account exposes its dedicated notification inbox row without a header dupl
   const notificationRow = account.indexOf('variant="account"');
   const accountList = account.lastIndexOf('divide-y divide-slate-100', notificationRow);
   assert.ok(notificationRow > 0 && accountList > 0, 'Notifications should be inside the shared Account list, not a standalone card');
-  assert.match(account, /aria-label="Lock app"/);
+  assert.doesNotMatch(account, /Lock app|CustomerAppSecurity|CustomerPasscode/);
   assert.match(account, /Account & Profile/);
   assert.match(account, /if \(activePanel === 'notifications'\)[\s\S]*?<NotificationBell[\s\S]*?<NotificationPreferences/);
 });
