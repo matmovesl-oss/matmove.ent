@@ -61,6 +61,7 @@ async function makeDb({
       payer_id uuid not null,
       driver_id uuid not null,
       state text not null,
+      fare_minor bigint not null,
       driver_minor bigint not null,
       escrow_account text not null,
       driver_account text not null
@@ -166,8 +167,8 @@ async function makeDb({
 
   await db.query('insert into public.bookings(id, driver_id) values($1, $2)', [bookingId, driverId]);
   await db.query(
-    'insert into public.ride_payments(booking_id, payer_id, driver_id, state, driver_minor, escrow_account, driver_account) values($1, $2, $3, $4, $5, $6, $7)',
-    [bookingId, adminId, driverId, 'releasing', 8500, 'fac-escrow', 'fac-driver']
+    'insert into public.ride_payments(booking_id, payer_id, driver_id, state, fare_minor, driver_minor, escrow_account, driver_account) values($1, $2, $3, $4, $5, $6, $7, $8)',
+    [bookingId, adminId, driverId, 'releasing', 10000, 8500, 'fac-escrow', 'fac-driver']
   );
   await db.query(
     "insert into public.ride_payment_transfers(booking_id, kind, status) values($1, 'driver', 'ready')",
@@ -400,17 +401,35 @@ test('driver claim rejects tampered source, destination or normal release amount
   }
 });
 
-test('refund driver-award leg may use its approved split amount but must retain the recorded account pair', async () => {
+test('refund driver-award leg must match the approved 5% fare split', async () => {
   const db = await makeDb();
   try {
     await db.query("update public.ride_payments set state = 'refunding' where booking_id = $1", [bookingId]);
     await db.query(
-      "update public.ride_payment_transfers set amount_minor = 4000 where booking_id = $1 and kind = 'driver'",
+      "update public.ride_payment_transfers set amount_minor = 500 where booking_id = $1 and kind = 'driver'",
       [bookingId]
     );
     const claimed = await claimDriver(db);
     assert.equal(claimed.can_create, true);
     assert.equal(claimed.status, 'pending');
+  } finally {
+    await db.close();
+  }
+});
+
+test('refund driver-award claim rejects a tampered amount outside the 5% fare split', async () => {
+  const db = await makeDb();
+  try {
+    await db.query("update public.ride_payments set state = 'refunding' where booking_id = $1", [bookingId]);
+    await db.query(
+      "update public.ride_payment_transfers set amount_minor = 501 where booking_id = $1 and kind = 'driver'",
+      [bookingId]
+    );
+    await assert.rejects(
+      () => claimDriver(db),
+      /ACCOUNT_CHANGED: Driver transfer amount or financial-account pair/
+    );
+    assert.equal((await getLeg(db)).attempted_at, null);
   } finally {
     await db.close();
   }
