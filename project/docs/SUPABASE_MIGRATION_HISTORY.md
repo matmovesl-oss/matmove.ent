@@ -60,6 +60,12 @@ These files already existed in the Customer repository. Their SQL contents were 
 
 The eFootball row is a name-only mismatch: its 14-digit version was already correct, but the tracked filename omitted the final `fix` token present in Production's migration name. The SQL blob is preserved unchanged.
 
+## Automated migration-manifest guard
+
+`project/supabase/migration-manifest.json` records the read-only Production version/name snapshot captured on 2026-12-13. The manifest's `applied_count` is the number applied at capture time. Future repository migrations must also be added to the manifest; entries not yet applied at the capture point should set `applied_at_capture: false` until they are confirmed in Production.
+
+The `check:supabase-migrations` test runs in the release CI job. It rejects malformed SQL filenames, duplicate 14-digit versions, duplicate manifest versions, missing or untracked migration files, and any filename/version/name mismatch with the committed manifest. It does not connect to Supabase or change a database.
+
 ## Safety and operating rules
 
 - This reconciliation restores historical source files and normalizes filenames only. It does **not** execute SQL, alter the Production schema, or insert/update/delete rows in Supabase migration history.
