@@ -44,6 +44,7 @@ CREATE TABLE public.ride_payments (
   payer_id uuid NOT NULL,
   driver_id uuid NOT NULL,
   state text NOT NULL,
+  fare_minor bigint NOT NULL,
   driver_minor bigint NOT NULL,
   escrow_account text NOT NULL,
   driver_account text NOT NULL
