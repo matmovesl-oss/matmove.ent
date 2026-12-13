@@ -57,13 +57,13 @@ export default function MapLibrePreviewPage() {
     mapRef.current = instance;
     if (!instance) return;
 
-    void import('maplibre-gl').then(({ Marker, LngLatBounds }) => {
+    void import('maplibre-gl').then(({ Marker, Popup, LngLatBounds }) => {
       if (mapRef.current !== instance) return;
       for (const point of samplePoints) {
         markersRef.current.push(
           new Marker({ element: makeSampleMarker(point.kind), anchor: 'center' })
             .setLngLat(point.coords)
-            .setPopup(new (requireMapPopup())({ offset: 26 }).setText(point.label))
+            .setPopup(new Popup({ offset: 26 }).setText(point.label))
             .addTo(instance)
         );
       }
