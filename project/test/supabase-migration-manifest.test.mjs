@@ -11,6 +11,15 @@ const manifestPath = fileURLToPath(
 );
 const filenamePattern = /^(\d{14})_([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$/;
 
+function validatePendingMigrationFilename(filename, latestAppliedVersion) {
+  const match = filename.match(filenamePattern);
+  assert.ok(match, `Malformed pending migration filename: ${filename}`);
+  assert.ok(
+    match[1] > latestAppliedVersion,
+    `Unmanifested migration must be newer than the Production snapshot: ${filename}`
+  );
+}
+
 async function loadMigrationState() {
   const [manifestText, entries] = await Promise.all([
     readFile(manifestPath, 'utf8'),
@@ -54,6 +63,31 @@ test('every SQL migration filename is canonical and versions are unique', async 
   }
 });
 
+test('pending migration files must be canonical and newer than the Production snapshot', () => {
+  assert.doesNotThrow(() =>
+    validatePendingMigrationFilename(
+      '20261213174511_matmove_ride_payout_freeze_serialization_v1.sql',
+      '20261212205259'
+    )
+  );
+
+  assert.throws(
+    () => validatePendingMigrationFilename(
+      '20261212205258_older_unmanifested_change.sql',
+      '20261212205259'
+    ),
+    /must be newer than the Production snapshot/
+  );
+
+  assert.throws(
+    () => validatePendingMigrationFilename(
+      'not-a-migration.sql',
+      '20261212205259'
+    ),
+    /Malformed pending migration filename/
+  );
+});
+
 test('applied migration files match the manifest and only later pending migrations may be extra', async () => {
   const { manifest, files } = await loadMigrationState();
   const rows = manifest.migrations;
@@ -86,12 +120,7 @@ test('applied migration files match the manifest and only later pending migratio
   const pendingFiles = files.filter(filename => !expected.has(filename));
 
   for (const filename of pendingFiles) {
-    const match = filename.match(filenamePattern);
-    assert.ok(match, `Malformed pending migration filename: ${filename}`);
-    assert.ok(
-      match[1] > latestAppliedVersion,
-      `Unmanifested migration must be newer than the Production snapshot: ${filename}`
-    );
+    validatePendingMigrationFilename(filename, latestAppliedVersion);
   }
 
   const appliedAtCapture = rows.filter(row => row.applied_at_capture !== false).length;
