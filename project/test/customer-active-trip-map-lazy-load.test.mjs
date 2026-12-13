@@ -6,11 +6,12 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   const paths = [
     'src/components/ActiveTripMap.tsx',
     'src/components/MatMoveMap.tsx',
+    'src/pages/MapLibrePreviewPage.tsx',
     'src/pages/RiderDashboard.tsx',
     'src/pages/DriverDashboard.tsx',
     'src/pages/MerchantDashboard.tsx',
   ];
-  const [map, matmoveMap, rider, driver, merchant, mapStyle] = await Promise.all(
+  const [map, matmoveMap, previewPage, rider, driver, merchant, mapStyle] = await Promise.all(
     [...paths, 'src/lib/matmoveMapStyle.ts'].map(path => readFile(path, 'utf8'))
   );
 
@@ -20,6 +21,16 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(map, /onMapReady=\{handleMapReady\}/);
   assert.match(map, /onMapError=/);
   assert.doesNotMatch(map, /mapbox-gl|mapboxgl|loadMapbox/);
+  assert.match(previewPage, /Active trip sample/);
+  assert.match(previewPage, /Sample only/);
+  assert.match(previewPage, /does not use live GPS, calculate road directions, create a ride, or request payment/);
+  assert.match(previewPage, /mm-active-trip-preview-route/);
+  assert.match(previewPage, /Sample pickup/);
+  assert.match(previewPage, /Sample destination/);
+  assert.match(previewPage, /Sample driver vehicle/);
+  assert.match(previewPage, /Sample passenger/);
+  assert.doesNotMatch(previewPage, /Route\.computeRoutes|DirectionsService|api\.mapbox\.com/);
+
   assert.match(matmoveMap, /VITE_MATMOVE_PMTILES_URL/);
   assert.match(matmoveMap, /onMapReady\?:/);
   assert.match(matmoveMap, /onMapError\?:/);
