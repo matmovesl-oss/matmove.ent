@@ -30,6 +30,15 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(previewPage, /Sample driver vehicle/);
   assert.match(previewPage, /Sample passenger/);
   assert.doesNotMatch(previewPage, /Route\.computeRoutes|DirectionsService|api\.mapbox\.com/);
+  assert.match(previewPage, /Pickup & destination sample/);
+  assert.match(previewPage, /new Marker\(\{ element: makeSampleMarker\('pickup'\), anchor: 'center', draggable: true \}\)/);
+  assert.match(previewPage, /new Marker\(\{ element: makeSampleMarker\('destination'\), anchor: 'center', draggable: true \}\)/);
+  assert.match(previewPage, /pickupMarker\.on\('dragend'/);
+  assert.match(previewPage, /destinationMarker\.on\('dragend'/);
+  assert.match(previewPage, /formatPickerPoint\(pickerPickup\)/);
+  assert.match(previewPage, /formatPickerPoint\(pickerDestination\)/);
+  assert.match(previewPage, /does not use GPS, Google Places, Google Routes, address lookup, road-distance calculation, fare estimates, booking or payment/);
+  assert.match(previewPage, /mm-location-picker-preview-line/);
 
   assert.match(matmoveMap, /VITE_MATMOVE_PMTILES_URL/);
   assert.match(matmoveMap, /onMapReady\?:/);
