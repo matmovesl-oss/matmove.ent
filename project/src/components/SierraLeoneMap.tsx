@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type mapboxgl from 'mapbox-gl';
 
 type MapboxModule = typeof import('mapbox-gl');
@@ -148,7 +148,7 @@ export type SierraLeoneMapProps = {
   activeService?: MatMoveMapService;
 };
 
-export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false, lockViewport = false, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides' }: SierraLeoneMapProps) {
+function LegacySierraLeoneMap({ routeIndex = 0, playing = true, compact = false, lockViewport = false, heightClassName = 'h-[280px] sm:h-[360px]', activeService = 'Rides' }: SierraLeoneMapProps) {
   const preset = SIERRA_LEONE_ROUTE_PRESETS[Math.max(0, Math.min(SIERRA_LEONE_ROUTE_PRESETS.length - 1, routeIndex))];
   const origin = useMemo(() => findPlace(preset.from), [preset.from]);
   const [selectedPlaceName, setSelectedPlaceName] = useState(preset.to);
@@ -607,6 +607,20 @@ export function SierraLeoneMap({ routeIndex = 0, playing = true, compact = false
       </div>}
     </div>
   );
+}
+
+
+const LazySierraLeoneMapLibre = lazy(() => import('./SierraLeoneMapLibre'));
+
+export function SierraLeoneMap(props: SierraLeoneMapProps) {
+  if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1') {
+    return (
+      <Suspense fallback={<div className="mm-sierra-map-empty" role="status">Loading MatMove map…</div>}>
+        <LazySierraLeoneMapLibre {...props} />
+      </Suspense>
+    );
+  }
+  return <LegacySierraLeoneMap {...props} />;
 }
 
 export default SierraLeoneMap;
