@@ -9,7 +9,7 @@ const migrationDirectory = fileURLToPath(
 const manifestPath = fileURLToPath(
   new URL('../supabase/migration-manifest.json', import.meta.url)
 );
-const filenamePattern = /^(\\d{14})_([a-z0-9]+(?:_[a-z0-9]+)*)\\.sql$/;
+const filenamePattern = /^(\d{14})_([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$/;
 
 async function loadMigrationState() {
   const [manifestText, entries] = await Promise.all([
@@ -32,7 +32,7 @@ test('Supabase migration manifest has a valid Production snapshot header', async
   assert.equal(manifest.schema_version, 1);
   assert.equal(manifest.project, 'MatMove.Ent');
   assert.equal(manifest.project_ref, 'jjqtpnrnfzlwhnvhbsdy');
-  assert.match(manifest.captured_at, /^2026-\\d{2}-\\d{2}$/);
+  assert.match(manifest.captured_at, /^2026-\d{2}-\d{2}$/);
   assert.equal(manifest.source, 'read-only Supabase Production migration history');
   assert.ok(Array.isArray(manifest.migrations));
   assert.ok(Number.isInteger(manifest.applied_count));
@@ -61,7 +61,7 @@ test('tracked migration files exactly match the committed manifest', async () =>
   const expectedFiles = [];
 
   for (const row of rows) {
-    assert.match(row.version, /^\\d{14}$/);
+    assert.match(row.version, /^\d{14}$/);
     assert.match(row.name, /^[a-z0-9]+(?:_[a-z0-9]+)*$/);
     assert.ok(!versions.has(row.version), `Duplicate manifest version: ${row.version}`);
     versions.add(row.version);
