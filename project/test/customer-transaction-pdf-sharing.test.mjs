@@ -32,7 +32,7 @@ test('transaction PDF embeds the bundled MatMove JPEG without a runtime network 
   const helper = await read('../src/lib/pdfReceipt.ts');
   const encoded = logoSource.match(/MATMOVE_LOGO_JPEG_BASE64\s*=\s*'([A-Za-z0-9+/=]+)'/);
   assert.ok(encoded, 'the bundled MatMove logo must be a base64 JPEG asset');
-  const image = Buffer.from(encoded[1], 'base64');
+  const image = Buffer.from(bundledLogo[1], 'base64');
   assert.ok(image.length > 1000, 'the bundled logo must contain the real image bytes');
   assert.deepEqual([...image.subarray(0, 2)], [0xff, 0xd8], 'logo must be a JPEG');
   assert.deepEqual([...image.subarray(-2)], [0xff, 0xd9], 'logo JPEG must be complete');
@@ -50,6 +50,8 @@ test('generated transaction PDF contains the real MatMove JPEG XObject with netw
 
   const tempDir = await mkdtemp(join(process.cwd(), '.receipt-pdf-test-'));
   const output = join(tempDir, 'pdfReceipt.mjs');
+  const bundledLogo = logoSource.match(/MATMOVE_LOGO_JPEG_BASE64\s*=\s*'([A-Za-z0-9+/=]+)'/);
+  assert.ok(bundledLogo, 'the bundled MatMove logo must be available to the runtime PDF test');
   const originals = Object.fromEntries(
     ['File', 'navigator', 'fetch'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)])
   );
