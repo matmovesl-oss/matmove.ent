@@ -556,6 +556,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       });
     }).catch(() => {
       stopTimeout();
+      routesLibrary.current = null;
       if (completed || !isCurrent()) return;
       completed = true;
       setRouting(false);
