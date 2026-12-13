@@ -223,7 +223,7 @@ begin
 
   return to_jsonb(t) ||
     jsonb_build_object('can_create', can_create);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.matmove_admin_set_wallet_frozen(p_wallet_id uuid, p_is_frozen boolean, p_reason text DEFAULT 'Admin wallet freeze'::text)
  RETURNS jsonb
@@ -322,7 +322,7 @@ BEGIN
     'user_id', owner_id
   );
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_set_wallet_active(p_wallet_id uuid, p_is_active boolean, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -448,4 +448,4 @@ BEGIN
     'is_frozen', v_frozen
   );
 END;
-$function$
+$function$;
