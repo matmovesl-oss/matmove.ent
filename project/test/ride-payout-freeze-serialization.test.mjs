@@ -62,6 +62,7 @@ async function makeDb({
       driver_id uuid not null,
       state text not null,
       driver_minor bigint not null,
+      escrow_account text not null,
       driver_account text not null
     );
 
@@ -165,8 +166,8 @@ async function makeDb({
 
   await db.query('insert into public.bookings(id, driver_id) values($1, $2)', [bookingId, driverId]);
   await db.query(
-    'insert into public.ride_payments(booking_id, payer_id, driver_id, state, driver_minor, driver_account) values($1, $2, $3, $4, $5, $6)',
-    [bookingId, adminId, driverId, 'releasing', 8500, 'fac-driver']
+    'insert into public.ride_payments(booking_id, payer_id, driver_id, state, driver_minor, escrow_account, driver_account) values($1, $2, $3, $4, $5, $6, $7)',
+    [bookingId, adminId, driverId, 'releasing', 8500, 'fac-escrow', 'fac-driver']
   );
   await db.query(
     "insert into public.ride_payment_transfers(booking_id, kind, status) values($1, 'driver', 'ready')",
