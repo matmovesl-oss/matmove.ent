@@ -104,6 +104,40 @@ async function makeDb({
     );
   `);
 
+  // Model the current Production ACLs before CREATE OR REPLACE. The migration
+  // must preserve the service_role-only claim and the two authenticated Admin
+  // functions rather than accidentally granting PUBLIC execution.
+  await db.exec(`
+    create function public.claim_ride_transfer(p_booking_id uuid, p_kind text)
+    returns jsonb language sql
+    as $ select null::jsonb $;
+
+    create function public.matmove_admin_set_wallet_frozen(
+      p_wallet_id uuid, p_is_frozen boolean, p_reason text
+    ) returns jsonb language sql security definer
+    as $ select '{}'::jsonb $;
+
+    create function public.admin_set_wallet_active(
+      p_wallet_id uuid, p_is_active boolean, p_reason text
+    ) returns jsonb language sql security definer
+    as $ select '{}'::jsonb $;
+
+    revoke all on function public.claim_ride_transfer(uuid, text)
+      from PUBLIC, anon, authenticated;
+    grant execute on function public.claim_ride_transfer(uuid, text)
+      to service_role;
+
+    revoke all on function public.matmove_admin_set_wallet_frozen(uuid, boolean, text)
+      from PUBLIC, anon;
+    grant execute on function public.matmove_admin_set_wallet_frozen(uuid, boolean, text)
+      to authenticated, service_role;
+
+    revoke all on function public.admin_set_wallet_active(uuid, boolean, text)
+      from PUBLIC, anon;
+    grant execute on function public.admin_set_wallet_active(uuid, boolean, text)
+      to authenticated, service_role;
+  `);
+
   const draft = await readFile(
     new URL('../docs/ride-payout-freeze-serialization-migration-draft.sql', import.meta.url),
     'utf8'
@@ -376,6 +410,44 @@ test('refund driver-award leg may use its approved split amount but must retain 
     const claimed = await claimDriver(db);
     assert.equal(claimed.can_create, true);
     assert.equal(claimed.status, 'pending');
+  } finally {
+    await db.close();
+  }
+});
+
+test('function security modes and execution grants remain unchanged', async () => {
+  const db = await makeDb();
+  try {
+    const result = await db.query(`
+      select
+        p.proname,
+        p.prosecdef,
+        has_function_privilege('anon', p.oid, 'EXECUTE') as anon_exec,
+        has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_exec,
+        has_function_privilege('service_role', p.oid, 'EXECUTE') as service_exec
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+        and p.proname in (
+          'claim_ride_transfer',
+          'matmove_admin_set_wallet_frozen',
+          'admin_set_wallet_active'
+        )
+      order by p.proname
+    `);
+    const byName = Object.fromEntries(result.rows.map(row => [row.proname, row]));
+
+    assert.equal(byName.claim_ride_transfer.prosecdef, false);
+    assert.equal(byName.claim_ride_transfer.anon_exec, false);
+    assert.equal(byName.claim_ride_transfer.authenticated_exec, false);
+    assert.equal(byName.claim_ride_transfer.service_exec, true);
+
+    for (const name of ['matmove_admin_set_wallet_frozen', 'admin_set_wallet_active']) {
+      assert.equal(byName[name].prosecdef, true);
+      assert.equal(byName[name].anon_exec, false);
+      assert.equal(byName[name].authenticated_exec, true);
+      assert.equal(byName[name].service_exec, true);
+    }
   } finally {
     await db.close();
   }
