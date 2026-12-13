@@ -80,7 +80,8 @@ export default function MapLibrePreviewPage() {
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#14765d', 'line-width': 5, 'line-opacity': 0.92 },
       }, 'mm-place-labels');
-      const bounds = sampleRoute.reduce((value, coordinate) => value.extend(coordinate), new LngLatBounds(sampleRoute[0], sampleRoute[0]));
+      const visibleCoordinates = [...sampleRoute, ...samplePoints.map(point => point.coords)];
+      const bounds = visibleCoordinates.reduce((value, coordinate) => value.extend(coordinate), new LngLatBounds(visibleCoordinates[0], visibleCoordinates[0]));
       instance.fitBounds(bounds, { padding: 72, duration: 450, maxZoom: 14 });
     }).catch(() => {
       // The basemap remains usable if the optional sample overlay cannot be drawn.
