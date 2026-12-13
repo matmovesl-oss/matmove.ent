@@ -99,7 +99,7 @@ fi
 wait "$freeze_pid"
 grep -q "FORBIDDEN: Driver approval and an unfrozen profile are required" "$LOG_DIR/freeze-first-claim.log"
 assert_value "ready:true" "SELECT status || ':' || (attempted_at IS NULL)::text FROM public.ride_payment_transfers WHERE booking_id = '$BOOKING_ID' AND kind = 'driver';"
-assert_value "true" "SELECT p.is_wallet_frozen AND w.is_frozen FROM public.profiles p JOIN public.wallets w ON w.user_id = p.id WHERE p.id = '$DRIVER_ID';"
+assert_value "t" "SELECT p.is_wallet_frozen AND w.is_frozen FROM public.profiles p JOIN public.wallets w ON w.user_id = p.id WHERE p.id = '$DRIVER_ID';"
 echo "PASS: freeze-first two-session race rejects the payout before attempt."
 
 reset_rows
@@ -133,6 +133,6 @@ fi
 wait "$payout_pid"
 grep -q "PAYOUT_RECONCILIATION_REQUIRED" "$LOG_DIR/payout-first-freeze.log"
 assert_value "pending:false" "SELECT status || ':' || (attempted_at IS NULL)::text FROM public.ride_payment_transfers WHERE booking_id = '$BOOKING_ID' AND kind = 'driver';"
-assert_value "false" "SELECT p.is_wallet_frozen OR w.is_frozen FROM public.profiles p JOIN public.wallets w ON w.user_id = p.id WHERE p.id = '$DRIVER_ID';"
+assert_value "f" "SELECT p.is_wallet_frozen OR w.is_frozen FROM public.profiles p JOIN public.wallets w ON w.user_id = p.id WHERE p.id = '$DRIVER_ID';"
 echo "PASS: payout-first two-session race keeps the wallet unfrozen pending reconciliation."
 echo "PASS: both race outcomes verified using separate real PostgreSQL sessions."
