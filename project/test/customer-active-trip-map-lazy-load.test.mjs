@@ -27,9 +27,9 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(mapStyle, /Map data &copy;.*openstreetmap\.org\/copyright/);
   assert.match(mapStyle, /#f4fbf8/);
   assert.match(matmoveMap, /createMatMoveMapStyle\(archiveUrl\)/);
-  assert.match(map, /VITE_MAPBOX_TOKEN/);
-  assert.match(map, /api\.mapbox\.com\/directions\/v5\/mapbox\/driving/,
-    'Mapbox is retained only for road directions and ETA, not the map renderer');
+  assert.match(map, /loadGoogleMaps\(import\.meta\.env\.VITE_GOOGLE_MAPS_API_KEY/);
+  assert.match(map, /google\.maps\.importLibrary\('routes'\)/);
+  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
 
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {
     assert.match(source, /ActiveTripMap/, name + ' keeps the active trip map');
