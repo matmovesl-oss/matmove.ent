@@ -50,7 +50,11 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.match(picker, /draggable: true/);
   assert.match(picker, /new google\.maps\.Geocoder/);
   assert.match(picker, /google\.maps\.importLibrary\('routes'\)/);
-  assert.match(picker, /new DirectionsService\(\)\.route/);
+  assert.match(picker, /library\.Route\.computeRoutes\(/);
+  assert.match(picker, /fields: \['path', 'distanceMeters'\]/);
+  assert.match(picker, /route\.path/);
+  assert.match(picker, /distanceMeters/);
+  assert.doesNotMatch(picker, /DirectionsService/);
   assert.doesNotMatch(picker, /new google\.maps\.DirectionsService/);
   assert.match(picker, /routesLibrary\.current = null/);
   assert.match(picker, /googleViewportBounds/);
