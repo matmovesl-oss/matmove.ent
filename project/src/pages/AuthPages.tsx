@@ -107,6 +107,8 @@ export function SignupPage() {
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
     setError('');
+    setNotice('');
+    setExistingAccount(false);
     setBusy(true);
     try {
       prepareReferralSignup(referral,'email',email);
