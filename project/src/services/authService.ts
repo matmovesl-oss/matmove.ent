@@ -66,14 +66,47 @@ export async function getCustomerSession(): Promise<AuthSession | null> {
     roles: [], kycStatus: 'not_started' };
 }
 
-export async function signUp(email: string, phone: string, password: string): Promise<AuthSession | null> {
+export type CustomerSignupResult =
+  | { status: 'authenticated'; session: AuthSession }
+  | { status: 'confirmation_pending' | 'existing_account' };
+
+export async function signUp(email: string, phone: string, password: string): Promise<CustomerSignupResult> {
   const normalizedPhone = normalizeCustomerPhone(phone);
-  if (!email.trim() || !normalizedPhone || password.length < 8) throw new Error('Enter an email, valid phone number and password of at least 8 characters.');
-  const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password,
-    options: { data: { phone: normalizedPhone, ...emailReferralMetadata(email) }, emailRedirectTo: customerAuthRedirect('/auth/callback') } });
-  if (error) throw error;
-  // Email confirmation must finish before any customer session is created.
-  return data.session ? getCustomerSession() : null;
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedPhone || password.length < 8) {
+    throw new Error('Enter an email, valid phone number and password of at least 8 characters.');
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email: normalizedEmail,
+    password,
+    options: {
+      data: { phone: normalizedPhone, ...emailReferralMetadata(normalizedEmail) },
+      emailRedirectTo: customerAuthRedirect('/auth/callback')
+    }
+  });
+
+  if (error) {
+    // Some Supabase Auth configurations return a direct duplicate response.
+    // Never create a second profile or replace the existing customer's data.
+    if (/user already registered/i.test(error.message || '')) {
+      return { status: 'existing_account' };
+    }
+    throw error;
+  }
+
+  // With email confirmation enabled, GoTrue can return an obfuscated user
+  // without identities for an address that is already registered.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { status: 'existing_account' };
+  }
+
+  if (data.session) {
+    const session = await getCustomerSession();
+    if (session) return { status: 'authenticated', session };
+  }
+
+  // Email confirmation must finish before a customer profile or role is selected.
+  return { status: 'confirmation_pending' };
 }
 
 export async function resendSignupConfirmation(email: string): Promise<void> {
