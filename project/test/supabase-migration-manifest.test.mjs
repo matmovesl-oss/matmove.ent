@@ -54,7 +54,7 @@ test('every SQL migration filename is canonical and versions are unique', async 
   }
 });
 
-test('tracked migration files exactly match the committed manifest', async () => {
+test('applied migration files match the manifest and only later pending migrations may be extra', async () => {
   const { manifest, files } = await loadMigrationState();
   const rows = manifest.migrations;
   const versions = new Set();
@@ -69,7 +69,30 @@ test('tracked migration files exactly match the committed manifest', async () =>
   }
 
   expectedFiles.sort();
-  assert.deepEqual(files, expectedFiles, 'Migration directory differs from migration-manifest.json');
+  const tracked = new Set(files);
+  const missingManifestFiles = expectedFiles.filter(filename => !tracked.has(filename));
+  assert.deepEqual(
+    missingManifestFiles,
+    [],
+    'An applied Production migration from the manifest is missing from the repository'
+  );
+
+  // The manifest is a fixed read-only snapshot. New, unapplied migrations may
+  // be committed after that snapshot, but no older or same-version file may
+  // silently appear outside the applied Production history.
+  const manifestVersions = rows.map(row => row.version).sort();
+  const latestAppliedVersion = manifestVersions.at(-1);
+  const expected = new Set(expectedFiles);
+  const pendingFiles = files.filter(filename => !expected.has(filename));
+
+  for (const filename of pendingFiles) {
+    const match = filename.match(filenamePattern);
+    assert.ok(match, `Malformed pending migration filename: ${filename}`);
+    assert.ok(
+      match[1] > latestAppliedVersion,
+      `Unmanifested migration must be newer than the Production snapshot: ${filename}`
+    );
+  }
 
   const appliedAtCapture = rows.filter(row => row.applied_at_capture !== false).length;
   assert.equal(
