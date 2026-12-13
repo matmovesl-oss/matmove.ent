@@ -1602,9 +1602,9 @@ function AccountSection({
         {deleteRequestNotice&&<p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{deleteRequestNotice}</p>}
         {deleteRequestError&&<p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{deleteRequestError}</p>}
         {!showDeleteConfirm ? <button disabled={deleteRequestStatus==='requested'||deleteRequestStatus==='under_review'||deleteRequestBusy} onClick={() => {setDeleteRequestError('');setShowDeleteConfirm(true);}} className="min-h-11 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-50">{deleteRequestStatus==='requested'||deleteRequestStatus==='under_review'?'Deletion request already submitted':'Request Account Deletion'}</button> : <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="mb-3 text-sm font-bold text-red-800">Enter your 6–9 digit passcode to confirm the deletion request. This submits a request for review; it does not instantly erase your account.</p>
-          <div className="flex flex-wrap gap-2"><input type="password" maxLength={9} inputMode="numeric" autoComplete="off" value={deletePin} onChange={e => setDeletePin(e.target.value.replace(/[^0-9]/g,'').slice(0,9))} className="min-h-11 w-32 rounded-lg border border-red-300 bg-white p-2 text-center text-lg tracking-widest"/><button onClick={handleDeleteAccount} disabled={deleteRequestBusy||deletePin.length<6||deletePin.length>9} className="min-h-11 rounded-lg bg-red-600 px-4 font-bold text-white disabled:opacity-50">{deleteRequestBusy?'Submitting…':'Submit deletion request'}</button></div>
-          <button onClick={() => {setShowDeleteConfirm(false);setDeletePin('');}} className="mt-2 min-h-10 text-xs font-bold text-slate-500">Cancel</button>
+          <p className="mb-3 text-sm font-bold text-red-800">Confirm that you want to submit an account deletion request. You must be signed in to your MatMove account. This submits a request for review; it does not instantly erase your account or financial history.</p>
+          <div className="flex flex-wrap gap-2"><button onClick={handleDeleteAccount} disabled={deleteRequestBusy} className="min-h-11 rounded-lg bg-red-600 px-4 font-bold text-white disabled:opacity-50">{deleteRequestBusy?'Submitting…':'Submit deletion request'}</button></div>
+          <button onClick={() => setShowDeleteConfirm(false)} className="mt-2 min-h-10 text-xs font-bold text-slate-500">Cancel</button>
         </div>}
       </section>
 
