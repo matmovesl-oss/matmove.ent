@@ -134,6 +134,9 @@ test('a customer without a saved passcode must create one even while optional ap
  assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
  assert.match(h.text,/Create passcode/);
  assert.equal(h.pinCalls.filter(c=>c.args.p_action==='verify').length,0);
+ h.input('New passcode (6–9 digits)','654');await h.settle();await h.hide();
+ assert.doesNotMatch(h.text,/PRIVATE DASHBOARD/);
+ assert.ok(nodes(h.tree).filter(n=>n.type==='input').every(n=>n.props.value===''),'Backgrounding must clear incomplete passcode setup digits');
  h.input('New passcode (6–9 digits)','654321');
  h.input('Confirm passcode','654321');
  await h.settle();await h.submit();
