@@ -300,4 +300,5 @@ test('a customer with no saved passcode cannot bypass setup because app-lock pre
  assert.match(load,/setPortalUnlocked\(id,false\)/);
  assert.match(component,/if\(next\.configured&&next\.digits>=6&&!next\.enabled&&!unlockedNow\.current\)/);
  assert.match(component,/const allowed=unlocked&&status\?\.configured===true&&status\.digits>=6/);
+ assert.match(component,/if\(!current\?\.configured\|\|current\.digits<6\|\|current\.enabled\)lock\(\)/);
 });
