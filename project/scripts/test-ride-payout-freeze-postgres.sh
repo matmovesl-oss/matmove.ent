@@ -18,7 +18,7 @@ trap cleanup EXIT
 psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
   --file "$PROJECT_DIR/test/postgres/ride-payout-freeze-fixture.sql"
 psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-  --file "$PROJECT_DIR/docs/ride-payout-freeze-serialization-migration-draft.sql"
+  --file "$PROJECT_DIR/supabase/migrations/20261213174511_matmove_ride_payout_freeze_serialization_v1.sql"
 
 wait_for_sleeping_session() {
   local app_name="$1"
