@@ -12,7 +12,7 @@ test('transaction receipt helper builds the MatMove-branded PDF from ledger data
   assert.match(helper, /MatMove Transaction Receipt/);
   assert.match(helper, /Transaction reference/);
   assert.match(helper, /transactionAmount\(tx\)/);
-  assert.match(helper, /logo\.jpg/);
+  assert.match(helper, /MATMOVE_LOGO_JPEG_BASE64/);
 });
 
 test('transaction history and details both share the PDF helper', async () => {
@@ -30,14 +30,14 @@ test('MatMove receipt logo asset is present in the public app bundle', async () 
 
 test('transaction PDF embeds the bundled MatMove JPEG without a runtime network dependency', async () => {
   const helper = await read('../src/lib/pdfReceipt.ts');
-  const encoded = logoSource.match(/MATMOVE_LOGO_JPEG_BASE64\\s*=\\s*'([A-Za-z0-9+/=]+)'/);
+  const encoded = logoSource.match(/MATMOVE_LOGO_JPEG_BASE64\s*=\s*'([A-Za-z0-9+/=]+)'/);
   assert.ok(encoded, 'the bundled MatMove logo must be a base64 JPEG asset');
   const image = Buffer.from(encoded[1], 'base64');
   assert.ok(image.length > 1000, 'the bundled logo must contain the real image bytes');
   assert.deepEqual([...image.subarray(0, 2)], [0xff, 0xd8], 'logo must be a JPEG');
   assert.deepEqual([...image.subarray(-2)], [0xff, 0xd9], 'logo JPEG must be complete');
-  assert.match(helper, /atob\\(MATMOVE_LOGO_JPEG_BASE64\\)/);
-  assert.match(helper, /Subtype \\/Image/);
-  assert.match(helper, /Filter \\/DCTDecode/);
-  assert.doesNotMatch(helper, /fetch\\([^\\n]*logo\\.jpg/i);
+  assert.match(helper, /atob\(MATMOVE_LOGO_JPEG_BASE64\)/);
+  assert.match(helper, /Subtype \/Image/);
+  assert.match(helper, /Filter \/DCTDecode/);
+  assert.doesNotMatch(helper, /fetch\([^\n]*logo\.jpg/i);
 });
