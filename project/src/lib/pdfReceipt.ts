@@ -1,4 +1,5 @@
 import { transactionAmount, transactionDirection, transactionTitle } from '../../shared/transaction-display.js';
+import { MATMOVE_LOGO_JPEG_BASE64 } from '@/lib/matmoveLogo';
 
 type ReceiptField = { label: string; value: unknown };
 type ShareReceiptPdfInput = {
@@ -63,16 +64,19 @@ function jpegSize(data: Uint8Array): { width: number; height: number } | null {
   return null;
 }
 
-async function loadBrandLogo(): Promise<{ data: Uint8Array; width: number; height: number } | null> {
+function loadBrandLogo(): { data: Uint8Array; width: number; height: number } | null {
   try {
-    const baseUrl = (import.meta as any).env?.BASE_URL || '/';
-    const response = await fetch(`${baseUrl}logo.jpg`, { cache: 'force-cache' });
-    if (!response.ok) return null;
-    const data = new Uint8Array(await response.arrayBuffer());
+    // The JPEG is bundled with the app, so receipt branding never depends on
+    // a separate runtime fetch that may fail in a PWA or share-sheet context.
+    const binary = atob(MATMOVE_LOGO_JPEG_BASE64);
+    const data = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) {
+      data[index] = binary.charCodeAt(index);
+    }
     const size = jpegSize(data);
     return size ? { data, ...size } : null;
   } catch {
-    // Receipt generation remains available if a locally cached logo cannot be fetched.
+    // The branded text heading remains a safe fallback if the bundle is damaged.
     return null;
   }
 }
@@ -202,7 +206,7 @@ function buildPdf(input: ShareReceiptPdfInput, logo: Awaited<ReturnType<typeof l
 
 export async function shareReceiptPdf(input: ShareReceiptPdfInput): Promise<'shared' | 'downloaded'> {
   if (!input || !Array.isArray(input.fields)) throw new Error('Receipt details are missing.');
-  const logo = await loadBrandLogo();
+  const logo = loadBrandLogo();
   const pdf = buildPdf(input, logo);
   const safeName = (input.filename || 'MatMove-receipt').replace(/[^a-z0-9._-]+/gi, '-').replace(/\.pdf$/i, '') || 'MatMove-receipt';
   const filename = `${safeName}.pdf`;
@@ -237,8 +241,7 @@ export async function shareReceiptPdf(input: ShareReceiptPdfInput): Promise<'sha
 
 /**
  * Builds and shares the branded MatMove PDF for a wallet transaction.
- * The existing shareReceiptPdf() helper embeds /logo.jpg when available and
- * falls back to a branded text header if the image cannot be loaded.
+ * The receipt helper embeds the bundled MatMove logo in the PDF itself.
  */
 export async function shareTransactionReceiptPdf(tx: any): Promise<'shared' | 'downloaded'> {
   if (!tx || typeof tx !== 'object') throw new Error('Transaction details are unavailable.');
