@@ -6,6 +6,7 @@ const pages = await readFile(new URL('../src/pages/AuthPages.tsx', import.meta.u
 const auth = await readFile(new URL('../src/services/authService.ts', import.meta.url), 'utf8');
 const landing = await readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const context = await readFile(new URL('../src/context/AuthContext.tsx', import.meta.url), 'utf8');
 
 test('landing page account actions reach the real signup route', () => {
   assert.match(landing, /navigate\('\/signup'\)/);
@@ -32,4 +33,24 @@ test('unconfirmed registrations can request a fresh Supabase signup confirmation
 test('expired confirmation callback gives users a route back to resend recovery', () => {
   assert.match(pages, /Resend confirmation from sign-up/);
   assert.match(pages, /navigate\('\/signup', \{replace:true\}\)/);
+});
+
+
+test('duplicate email signup routes back to the existing account without replacing customer security', () => {
+  assert.match(auth, /export type CustomerSignupResult/);
+  assert.match(auth, /user already registered/i);
+  assert.match(auth, /data\.user\.identities/);
+  assert.match(auth, /status: 'existing_account'/);
+  assert.match(context, /result\.status === 'authenticated'/);
+  assert.match(context, /Promise<auth\.CustomerSignupResult>/);
+  assert.match(pages, /result\.status === 'existing_account'/);
+  assert.match(pages, /Continue to sign in/);
+  assert.match(pages, /\/login\?email=/);
+  assert.match(pages, /GoogleButton disabled/);
+  assert.match(pages, /Forgot passcode\?/);
+  assert.match(auth, /signInWithGoogle/);
+  assert.match(auth, /resetPasscode/);
+  assert.match(app, /path="\/forgot-passcode"/);
+  assert.match(app, /path="\/reset-passcode"/);
+  assert.match(app, /activePanel === 'appearance'/);
 });
