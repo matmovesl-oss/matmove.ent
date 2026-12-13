@@ -64,9 +64,9 @@ INSERT INTO public.wallets(id, user_id, currency, monime_account_id, is_frozen)
 VALUES ('$WALLET_ID', '$DRIVER_ID', 'SLE', 'fac-driver', false);
 INSERT INTO public.bookings(id, driver_id) VALUES ('$BOOKING_ID', '$DRIVER_ID');
 INSERT INTO public.ride_payments(
-  booking_id, payer_id, driver_id, state, driver_minor, escrow_account, driver_account
+  booking_id, payer_id, driver_id, state, fare_minor, driver_minor, escrow_account, driver_account
 ) VALUES (
-  '$BOOKING_ID', '$ADMIN_ID', '$DRIVER_ID', 'releasing', 8500, 'fac-escrow', 'fac-driver'
+  '$BOOKING_ID', '$ADMIN_ID', '$DRIVER_ID', 'releasing', 10000, 8500, 'fac-escrow', 'fac-driver'
 );
 INSERT INTO public.ride_payment_transfers(
   booking_id, kind, amount_minor, source_account, destination_account, status
