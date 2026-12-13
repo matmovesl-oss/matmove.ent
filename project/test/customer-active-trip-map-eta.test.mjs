@@ -19,13 +19,19 @@ test('active trip map renders a distinct driver car and passenger person marker'
 test('customer ETA uses the latest fresh GPS and route duration for pickup and destination estimates',()=>{
  assert.match(map,/trip\?\.locationState==='fresh'\?trip\.position:null/);
  assert.match(map,/trip\.status==='accepted'\?trip\.pickup:trip\?\.destination/);
- assert.match(map,/route\.duration/);
+ assert.match(map,/durationMillis/);
+ assert.match(map,/distanceMeters/);
  assert.match(map,/Driver arriving in about/);
  assert.match(map,/Destination arrival in about/);
  assert.match(map,/ETA \$\{etaClock\}/);
  assert.match(map,/Waiting for the driver to share a fresh GPS location/);
  assert.match(map,/Arrival times are estimates from the latest fresh GPS location/);
- assert.match(map,/api\.mapbox\.com\/directions\/v5\/mapbox\/driving/);
+ assert.match(map,/loadGoogleMaps\(import\.meta\.env\.VITE_GOOGLE_MAPS_API_KEY/);
+ assert.match(map,/google\.maps\.importLibrary\('routes'\)/);
+ assert.match(map,/library\.Route\.computeRoutes\(/);
+ assert.match(map,/travelMode:'DRIVING'/);
+ assert.match(map,/fields:\['path','distanceMeters','durationMillis','legs\.steps\.instructions'\]/);
+ assert.doesNotMatch(map,/api\.mapbox\.com\/directions|VITE_MAPBOX_TOKEN|Mapbox route unavailable|DirectionsService/);
  assert.match(map,/matmove-active-route/);
  assert.match(map,/mm-place-labels/);
 });
