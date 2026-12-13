@@ -46,6 +46,8 @@ test('duplicate email signup routes back to the existing account without replaci
   assert.match(pages, /result\.status === 'existing_account'/);
   assert.match(pages, /Continue to sign in/);
   assert.match(pages, /\/login\?email=/);
+  assert.match(pages, /returnToRide/);
+  assert.match(pages, /&next=ride/);
   assert.match(pages, /GoogleButton disabled/);
   assert.match(pages, /Forgot passcode\?/);
   assert.match(auth, /signInWithGoogle/);
