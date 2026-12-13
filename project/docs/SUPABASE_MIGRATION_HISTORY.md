@@ -72,4 +72,4 @@ The `check:supabase-migrations` test runs in the release CI job. It rejects malf
 - Do not reset, repair, replay, or reapply the 189 already-applied Production migrations.
 - Do not run `supabase db push` as part of this source-recovery change.
 - Any future schema change must be a separate, newly reviewed migration with its own tests and explicit approval.
-- After this pull request is reviewed, verify the repository contains 189 unique migration versions and compare the full local version/name set against the read-only Production migration list before closing the recovery issue.
+- Before closing the recovery issue, verify that all 189 versions in the committed manifest match the read-only Production list exactly. Any additional repository migrations must have versions newer than the manifest snapshot and remain unapplied until separately approved; refresh the manifest after those migrations are applied to Production.
