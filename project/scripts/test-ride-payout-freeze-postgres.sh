@@ -118,14 +118,15 @@ SQL
 payout_pid=$!
 wait_for_sleeping_session "matmove-payout-first"
 
-if PGAPPNAME=matmove-payout-first-freeze psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 <<SQL \
-  >"$LOG_DIR/payout-first-freeze.log" 2>&1; then
+if PGAPPNAME=matmove-payout-first-freeze psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
+  >"$LOG_DIR/payout-first-freeze.log" 2>&1 <<SQL
 BEGIN;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '$ADMIN_ID', true);
 SELECT public.admin_set_wallet_active('$WALLET_ID', false, 'two-session payout-first regression');
 COMMIT;
 SQL
+then
   echo "Admin freeze unexpectedly succeeded after the payout claim won the lock race." >&2
   exit 1
 fi
