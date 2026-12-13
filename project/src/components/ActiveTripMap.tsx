@@ -1,6 +1,7 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
 import {supabase} from '@/lib/supabase';
+import {loadGoogleMaps} from '@/lib/googleMapsLoader';
 import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
@@ -51,7 +52,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  const [safetyOpen,setSafetyOpen]=useState(false);
  const wantsSharing=useRef(false);
  const [navigating,setNavigating]=useState(false),[routeText,setRouteText]=useState(''),[routeSteps,setRouteSteps]=useState<string[]>([]);
- const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routeController=useRef<AbortController|null>(null),lastRoute=useRef({key:'',time:0});
+ const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routesLibrary=useRef<Promise<google.maps.RoutesLibrary>|null>(null),lastRoute=useRef({key:'',time:0});
  const snapshotNow=useRef<Snapshot|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[sharing,setSharing]=useState(false),[gpsError,setGpsError]=useState(''),[mapError,setMapError]=useState(''),[mapReady,setMapReady]=useState(false),[mapRetry,setMapRetry]=useState(0);
  const map=useRef<MapLibreMap|null>(null),mapLibreModule=useRef<MapLibreModule|null>(null),markers=useRef<Record<string,TripMapMarker>>({}),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
@@ -89,7 +90,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
  },[userId,bookingId,driver,sharing]);
  const handleMapReady=(instance:MapLibreMap|null)=>{
   if(!instance){
-   routeAttempt.current++;routeController.current?.abort();routeController.current=null;
+   routeAttempt.current++;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    for(const marker of Object.values(markers.current))marker.remove();
    markers.current={};map.current=null;mapLibreModule.current=null;centered.current=false;setMapReady(false);
@@ -116,7 +117,8 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   const trip=snapshot,position=trip?.locationState==='fresh'?trip.position:null;
   const target=trip?.status==='accepted'?trip.pickup:trip?.destination;
   if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
-   routeAttempt.current++;routeController.current?.abort();routeController.current=null;if(routeTimer.current)clearTimeout(routeTimer.current);
+   routeAttempt.current++;
+   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    if(map.current?.getSource('matmove-active-route')){map.current.removeLayer('matmove-active-route');map.current.removeSource('matmove-active-route');}
    lastRoute.current={key:'',time:0};setRouteSteps([]);
    setRouteText(driver?(navigating?'Waiting for a fresh shared GPS location and saved trip pins.':''):'Waiting for the driver to share a fresh GPS location before estimating arrival.');
@@ -125,32 +127,70 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   const key=`${bookingId}:${trip.status}:${target.lat}:${target.lng}`;
   if(lastRoute.current.key===key&&Date.now()-lastRoute.current.time<30000)return;
   lastRoute.current={key,time:Date.now()};const attempt=++routeAttempt.current;
-  if(routeTimer.current)clearTimeout(routeTimer.current);setRouteText(driver?'Loading route guidance…':'Updating the driver’s arrival estimate…');
-  const token=import.meta.env.VITE_MAPBOX_TOKEN||'';
-  if(!token){if(map.current?.getLayer('matmove-active-route'))map.current.removeLayer('matmove-active-route');if(map.current?.getSource('matmove-active-route'))map.current.removeSource('matmove-active-route');setRouteSteps([]);setRouteText('Road directions are not configured. Saved trip locations remain visible on the map.');return;}
-  const url=`https://api.mapbox.com/directions/v5/mapbox/driving/${position.lng},${position.lat};${target.lng},${target.lat}?alternatives=false&geometries=geojson&overview=full&steps=true&access_token=${encodeURIComponent(token)}`;
-  routeController.current?.abort();const controller=new AbortController();routeController.current=controller;
-  routeTimer.current=setTimeout(()=>{controller.abort();if(routeAttempt.current===attempt){routeAttempt.current++;setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');}},15000);
-  void fetch(url,{signal:controller.signal}).then(async response=>{if(!response.ok)throw new Error('Route request failed');return response.json();}).then(data=>{
-   if(routeAttempt.current!==attempt||latest.current.userId!==userId||latest.current.bookingId!==bookingId||!pageVisible(userId)||snapshotNow.current?.status!==trip.status)return;
-   if(routeTimer.current)clearTimeout(routeTimer.current);if(routeController.current===controller)routeController.current=null;
-   const route=data?.routes?.[0],leg=route?.legs?.[0],coordinates=route?.geometry?.coordinates;
-   if(!route||!leg||!Array.isArray(coordinates)||coordinates.length<2)throw new Error('No route returned');
+  const isCurrent=()=>routeAttempt.current===attempt&&latest.current.userId===userId&&latest.current.bookingId===bookingId&&pageVisible(userId)&&snapshotNow.current?.status===trip.status;
+  if(routeTimer.current)clearTimeout(routeTimer.current);
+  setRouteText(driver?'Loading route guidance…':'Updating the driver’s arrival estimate…');
+
+  routeTimer.current=setTimeout(()=>{
+   if(isCurrent()){
+    routeAttempt.current++;
+    setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');
+   }
+  },15000);
+
+  void loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY||'').then(async()=>{
+   if(!isCurrent())return;
+   if(!routesLibrary.current)routesLibrary.current=google.maps.importLibrary('routes') as Promise<google.maps.RoutesLibrary>;
+   return routesLibrary.current;
+  }).then(async library=>{
+   if(!library||!isCurrent())return;
+   const response=await library.Route.computeRoutes({
+    origin:{lat:position.lat,lng:position.lng},
+    destination:{lat:target.lat,lng:target.lng},
+    travelMode:'DRIVING',
+    fields:['path','distanceMeters','durationMillis','legs.steps.instructions']
+   });
+   if(!isCurrent())return;
+   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+   const route=response.routes?.[0];
+   const meters=route?.distanceMeters,durationMillis=route?.durationMillis;
+   if(!route||typeof meters!=='number'||!Number.isFinite(meters)||meters<=0||typeof durationMillis!=='number'||!Number.isFinite(durationMillis)||durationMillis<=0){
+    setRouteText('Could not calculate the road route. Saved trip pins remain visible; retry navigation when connected.');
+    return;
+   }
+   const coordinates=(route.path||[])
+    .map(point=>[point.lng,point.lat] as [number,number])
+    .filter(([lng,lat])=>Number.isFinite(lng)&&Number.isFinite(lat)&&Math.abs(lng)<=180&&Math.abs(lat)<=90);
+   if(coordinates.length<2||!map.current){
+    setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
+    return;
+   }
    const feature={type:'Feature',properties:{},geometry:{type:'LineString',coordinates}} as const;
-   if(map.current?.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
-   else if(map.current){map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});map.current.addLayer({id:'matmove-active-route',type:'line',source:'matmove-active-route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}},'mm-place-labels');}
-   const etaMinutes=Math.max(1,Math.round(route.duration/60));
-   const etaClock=new Date(Date.now()+route.duration*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-   const routeKm=(route.distance/1000).toFixed(1);
+   if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
+   else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
+   if(!map.current.getLayer('matmove-active-route')){
+    map.current.addLayer({
+     id:'matmove-active-route',type:'line',source:'matmove-active-route',
+     layout:{'line-join':'round','line-cap':'round'},
+     paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}
+    },'mm-place-labels');
+   }
+   const etaMinutes=Math.max(1,Math.round(durationMillis/60000));
+   const etaClock=new Date(Date.now()+durationMillis).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+   const routeKm=(meters/1000).toFixed(1);
    setRouteText(driver
     ? `${routeKm} km · about ${etaMinutes} min · ETA ${etaClock}`
     : trip.status==='accepted'
-      ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
-      : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
-   setRouteSteps(driver?(leg.steps||[]).slice(0,30).map((step:any)=>String(step.maneuver?.instruction||step.name||'').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
-   const bounds=coordinates.reduce((b:any,c:any)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
-   map.current?.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
-  }).catch(()=>{if(routeTimer.current)clearTimeout(routeTimer.current);if(routeController.current===controller)routeController.current=null;if(routeAttempt.current===attempt)setRouteText('Mapbox route unavailable. Check connection, token permissions and Directions API access.');});
+     ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
+     : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
+   setRouteSteps(driver?(route.legs||[]).flatMap(leg=>leg.steps||[]).slice(0,30).map(step=>String(step.instructions||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
+   const bounds=coordinates.reduce((b,c)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
+   map.current.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
+  }).catch(()=>{
+   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+   routesLibrary.current=null;
+   if(isCurrent())setRouteText('Google Maps road directions could not start. Check the map connection and Routes API configuration.');
+  });
  },[navigating,driver,mapReady,snapshot,userId,bookingId]);
  useEffect(()=>{if(navigating&&snapshot?.locationState==='fresh'&&snapshot.position&&map.current)map.current.easeTo({center:[snapshot.position.lng,snapshot.position.lat],duration:400});},[navigating,snapshot]);
  const fresh=snapshot?.locationState==='fresh'&&snapshot.position;
