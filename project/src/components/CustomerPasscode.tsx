@@ -50,7 +50,7 @@ export default function CustomerPasscode({userId,onLogout,children}:{userId:stri
  
  useEffect(()=>{
    mounted.current=true;setStatus(null);setEnteredUser('');lock();void load();
-   const stop=watchPasscodeBackground(()=>{if(statusNow.current?.enabled)lock();},userId,()=>unlockedNow.current);
+   const stop=watchPasscodeBackground(()=>{const current=statusNow.current;if(!current?.configured||current.digits<6||current.enabled)lock();},userId,()=>unlockedNow.current);
    const stopStatus=listenCustomerPasscodeStatus(next=>{
     if(next.userId!==userId||!mounted.current)return;
     statusNow.current=next;setStatus(next);writePasscodeUiCache(next);
