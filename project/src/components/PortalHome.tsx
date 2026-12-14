@@ -1,6 +1,6 @@
 import {RideLocationPicker} from '@/components/RideLocationPicker';
 import ConciergeServices from '@/components/ConciergeServices';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Briefcase, Car, CreditCard, Eye, EyeOff, Home, Loader2, MapPin, Navigation, RefreshCw, ShieldCheck, ShoppingBag, Store, Trash2, Wallet, X, Bus, Ticket, Sparkles, CheckCircle2, Calendar, XCircle, Smartphone, Clock, Plane, Package, Ship, CalendarClock, Minus, Plus, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { walletFetch } from '@/lib/apiFetch';
@@ -22,10 +22,7 @@ import { useWalletAccess } from '@/lib/useWalletAccess';
 import { updateRide } from '@/services/rideService';
 import { locationVoiceAvailable, startLocationVoice } from '@/lib/voiceLocation';
 import 'mapbox-gl/dist/mapbox-gl.css';
-
-const ArcadeGames = lazy(() =>
-  import('@/components/ArcadeGames').then(module => ({default: module.ArcadeGames}))
-);
+import VehicleArtwork from '@/components/VehicleArtwork';
 
 const WHATSAPP_NUMBER = '23290330362';
 
@@ -136,8 +133,6 @@ export function RiderDashboard(props: any) {
 export default function PortalHome({ profile, onNavigate, mode = 'services' }: Props) {
   const uid = profile.id as string;
   const role = profile.role as string;
-  const [selectedGame, setSelectedGame] = useState<'spin'|'dice'|'fruity'|'crankling'|null>(null);
-  const [gamesEnabled, setGamesEnabled] = useState(false);
   const [currency, setCurrency] = useState<'SLE' | 'USD'>('SLE');
   const [visible, setVisible] = useState(false);
   const [walletSnapshot, setWalletSnapshot] = useState<WalletSnapshot | null>(() => readWalletSnapshot(uid));
@@ -154,21 +149,9 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [tripsLoading, setTripsLoading] = useState(true);
   const [tripsError, setTripsError] = useState('');
   const [panel, setPanel] = useState<'places' | 'cards' | 'travel' | 'events' | 'cancel_travel' | null>(null);
-  const [servicePage, setServicePage] = useState<'travel' | 'games' | 'concierge' | null>(null);
+  const [servicePage, setServicePage] = useState<'travel' | 'concierge' | null>(null);
 
-  // The customer never decides game access locally. The server returns only a
-  // boolean after checking the persisted Main Owner flag and backend gates.
-  useEffect(() => {
-    let active = true;
-    setGamesEnabled(false);
-    void walletFetch('/api/get-live-wallet', { action: 'customer_feature_status' })
-      .then(({ response, data }) => {
-        if (active) setGamesEnabled(response.ok && data?.gamesEnabled === true);
-      })
-      .catch(() => { if (active) setGamesEnabled(false); });
-    return () => { active = false; };
-  }, [uid]);
-  const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
+const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
   const [confirmedSeats, setConfirmedSeats] = useState(0);
   const [existingBooking, setExistingBooking] = useState<any>(null);
   const [travelHistory,setTravelHistory]=useState<any[]>([]);
@@ -443,19 +426,6 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const userPhone = String(profile.phone || profile.phone_number || '');
   const isBusFull = availableSeats <= 0;
 
-  if (selectedGame && gamesEnabled) return (
-    <Suspense fallback={
-      <section role="status" aria-live="polite" className="mx-auto max-w-6xl px-4 py-10">
-        <div className="rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_16px_42px_rgba(16,50,83,.09)] backdrop-blur-xl">
-          <div className="motion-safe:animate-pulse h-3 w-24 rounded-full bg-emerald-100" />
-          <p className="mt-4 text-sm font-semibold text-slate-600">Loading MatMove Games...</p>
-        </div>
-      </section>
-    }>
-      <ArcadeGames key={`${uid}:${selectedGame}`} userId={uid} initialGame={selectedGame} onBack={() => setSelectedGame(null)} />
-    </Suspense>
-  );
-
   const coreServices = role === 'driver'
     ? [
         { title: 'Driver radar', detail: 'Go online and receive nearby requests', Icon: Navigation, action: () => onNavigate('ride') },
@@ -476,7 +446,6 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
         ];
 
   const extraServices = [
-    ...(gamesEnabled ? [{ title: 'Games & entertainment', detail: 'Play MatMove games when enabled by the Main Owner', Icon: Sparkles, action: () => setServicePage('games') }] : []),
     { title: 'Travel to Ghana', detail: 'Freetown–Accra direct bus bookings', Icon: Bus, action: () => setServicePage('travel') },
     { title: 'Events & tickets', detail: eventsLoading ? 'Checking events…' : events.length ? `${events.length} events available · view tickets` : eventsError ? 'Events unavailable · tap to retry' : 'No events currently available', Icon: Ticket, action: () => setPanel('events') },
     { title: 'Concierge services', detail: 'Explore additional services and request details', Icon: Briefcase, action: () => setServicePage('concierge') },
@@ -492,28 +461,6 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       <ArrowRight size={17} className="shrink-0 text-slate-400"/>
     </button>;
   };
-
-  if (servicePage === 'games' && gamesEnabled) return (
-    <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
-      <div className="mx-auto max-w-4xl">
-        <header className="mb-5 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setServicePage(null)} aria-label="Back to Services" title="Services" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
-          <span className="text-xs font-bold text-slate-500">MATMOVE GAMES</span>
-        </header>
-        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-4"><p className="text-xs font-extrabold uppercase tracking-[.16em] text-emerald-700">Play responsibly · 18+</p><h1 className="mt-1 text-2xl font-black text-slate-950">Play MatMove Games</h1><p className="mt-2 text-sm text-slate-600">Choose a game to view its rules and available play options. Account eligibility applies.</p></div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {([
-              ['spin','Spin Wheel','🎡','Enter for a chance to win.'],
-              ['dice','RICH DICE','🎲','Choose your prediction.'],
-              ['fruity','Fruity Flue','🍍','Match all four fruits.'],
-              ['crankling','CRANKLING','777','Match your chosen number.'],
-            ] as const).map(([id,title,icon,description])=><button type="button" key={id} onClick={() => setSelectedGame(id as any)} className="flex min-h-28 items-center gap-4 rounded-2xl border border-amber-300 bg-gradient-to-br from-slate-950 to-purple-950 p-4 text-left text-white shadow-sm transition hover:-translate-y-0.5"><span aria-hidden="true" className="text-4xl font-black text-amber-300">{icon}</span><span className="min-w-0 flex-1"><b className="block text-sm">{title}</b><small className="mt-1 block text-xs text-slate-200">{description}</small></span><ArrowRight size={18} className="shrink-0 text-amber-300"/></button>)}
-          </div>
-        </section>
-      </div>
-    </main>
-  );
 
   if (servicePage === 'concierge') return (
     <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
@@ -1151,14 +1098,17 @@ function RiderMain({ profile, wallet, activeSection }: any) {
                   </div>
 
                   <div className="space-y-3">
-                    <div className="grid grid-cols-4 gap-2 mb-2">
+                    <div className="mm-vehicle-choice-grid mb-3" role="group" aria-label="Choose your vehicle">
                       {(['keke', 'bike', 'car', 'van'] as const).map(v => (
                         <button
                           key={v}
+                          type="button"
+                          aria-pressed={vehicleType === v}
                           onClick={() => setVehicleType(v)}
-                          className={`py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition ${vehicleType === v ? 'bg-blue-100 text-blue-700 ring-2 ring-blue-600' : 'bg-slate-100 text-slate-500'}`}
+                          className={`mm-vehicle-choice ${vehicleType === v ? 'is-selected' : ''}`}
                         >
-                          {v}
+                          <VehicleArtwork type={v} variant="compact" animate={false} />
+                          <span>{v === 'keke' ? 'Keke' : v === 'bike' ? 'Bike' : v === 'car' ? 'Car' : 'Van'}</span>
                         </button>
                       ))}
                     </div>
