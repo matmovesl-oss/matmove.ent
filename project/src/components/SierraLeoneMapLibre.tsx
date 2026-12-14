@@ -380,6 +380,14 @@ export default function SierraLeoneMapLibre({
     setRouteState('loading');
     setRouteMessage('');
 
+    // Keep the zero-budget Preview passive: the national overview must not
+    // automatically consume a billable Google Directions request on page load.
+    if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1') {
+      setRouteState('error');
+      setRouteMessage('Live road-route requests are disabled in this no-budget Preview. Districts and place markers remain available.');
+      return () => controller.abort();
+    }
+
     if (!apiKey) {
       setRouteState('error');
       setRouteMessage('Road directions are not configured. Districts and places remain available.');
