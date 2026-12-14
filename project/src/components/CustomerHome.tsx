@@ -73,14 +73,29 @@ export default function CustomerHome({profile,onNavigate}:Props){
     <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-emerald-100"><Sparkles size={13}/> MATMOVE · SIERRA LEONE</span>
     <h2 className="mt-5 text-3xl font-black leading-[1.08] sm:text-4xl">{driver?'Ready to get moving and earn?':merchant?'Your business and your journeys, connected.':'Your city. Your journey. One tap away.'}</h2>
     <p className="mt-3 max-w-md text-[15px] leading-6 text-sky-50">{driver?'Go online when you are ready and connect with nearby customers.':merchant?'Request a ride whenever you need one, then switch back to your shop and orders.':'Rides, food, parcels and rentals — the everyday services you need in one place.'}</p>
-    <div className="mt-6 flex flex-wrap gap-2"><button type="button" onClick={openRide} className="mm-home-hero-primary"><span className="grid min-w-0 gap-0.5 text-left"><span className="text-[15px] font-extrabold">{driver?'Open driver radar':merchant?'Request a ride':'Where to?'}</span><span className="text-[11px] font-semibold text-white/90">{driver?'Find nearby ride requests':'Set pickup & destination'}</span></span><ArrowRight size={19}/></button>{merchant&&<button type="button" onClick={()=>onNavigate('inventory')} className="mm-home-hero-secondary">Manage my business <Store size={17}/></button>}</div>
+    <div className="mt-6 flex flex-wrap gap-2">
+     <button type="button" onClick={openRide} className="mm-home-plan-ride-card mm-home-hero-primary">
+      <span className="mm-home-plan-ride-icon"><Car size={22}/></span>
+      <span className="mm-home-plan-ride-copy">
+       <span className="mm-home-plan-ride-kicker">{driver?'DRIVER MODE':'YOUR NEXT JOURNEY'}</span>
+       <span className="mm-home-plan-ride-title">{driver?'Open Driver Radar':'Plan Your Ride'}</span>
+       <span className="mm-home-plan-ride-detail">{driver?'Find nearby ride requests':'Choose a vehicle, pickup and destination'}</span>
+      </span>
+      <span className="mm-home-plan-ride-arrow"><ArrowRight size={19}/></span>
+     </button>
+     {merchant&&<button type="button" onClick={()=>onNavigate('inventory')} className="mm-home-hero-secondary">Manage my business <Store size={17}/></button>}
+    </div>
    </div>
    {!driver && <div className="mm-home-vehicle-showcase">
-    <div className="mm-home-vehicle-art" aria-live="polite"><img key={selectedVehicle.key} src={selectedVehicle.src} alt={`MatMove ${selectedVehicle.label}`} className="mm-home-vehicle-image"/></div>
+    <div className="mm-home-vehicle-heading"><span>Choose your vehicle</span><small>Tap a card to select</small></div>
     <div className="mm-home-vehicle-options" role="group" aria-label="Choose a vehicle to book">
-     {homeVehicleScenes.map((vehicle,index)=><button key={vehicle.key} type="button" aria-pressed={activeVehicle===index} onClick={()=>setActiveVehicle(index)} className={activeVehicle===index?'is-active':''}>{vehicle.label}</button>)}
+     {homeVehicleScenes.map((vehicle,index)=><button key={vehicle.key} type="button" aria-label={`Choose ${vehicle.label}`} aria-pressed={activeVehicle===index} onClick={()=>setActiveVehicle(index)} className={`mm-home-vehicle-card ${activeVehicle===index?'is-active':''}`}>
+      <span className="mm-home-vehicle-card-art"><img key={vehicle.key} src={vehicle.src} alt="" className="mm-home-vehicle-image"/></span>
+      <span className="mm-home-vehicle-card-label">{vehicle.label}</span>
+      {activeVehicle===index&&<span className="mm-home-vehicle-card-check" aria-hidden="true">✓</span>}
+     </button>)}
     </div>
-    <p className="mm-home-vehicle-description">{selectedVehicle.detail}</p>
+    <p className="mm-home-vehicle-description" aria-live="polite">{selectedVehicle.detail}</p>
     <button type="button" onClick={()=>bookVehicle(selectedVehicle.key)} className="mm-home-vehicle-book">Book {selectedVehicle.label} <ArrowRight size={15}/></button>
    </div>}
   </section>
