@@ -191,7 +191,6 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/RiderDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/DriverDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/MerchantDashboard'\)/);
- assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ActivityAnalytics'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/MerchantAnalytics'\)/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
@@ -202,15 +201,19 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
 });
 
 
-test('services directory and games are excluded from the initial customer JavaScript bundle',async()=>{
+test('services remain lazy-loaded and Games are absent from the customer bundle',async()=>{
  const app=await read('../src/App.tsx','utf8');
  const portal=await read('../src/components/PortalHome.tsx','utf8');
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
  assert.doesNotMatch(app,/import PortalHome from '@\/components\/PortalHome'/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
- assert.match(portal,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
- assert.match(portal,/<Suspense fallback=\{/);
- assert.doesNotMatch(portal,/import\s*\{\s*ArcadeGames\s*\}\s*from\s*'@\/components\/ArcadeGames'/);
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
+ assert.doesNotMatch(portal,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|Play MatMove Games|Spin Wheel|RICH DICE|Fruity Flue|CRANKLING/);
+ assert.match(portal,/VehicleArtwork type=\{v\} variant="compact"/);
+ assert.match(portal,/aria-pressed=\{vehicleType === v\}/);
+ const css=await read('../src/index.css','utf8');
+ assert.match(css,/\.mm-vehicle-choice-grid/);
+ assert.match(css,/rgba\(16,112,183,\.96\)/);
 });
 
 test('Package quick access opens the existing delivery request directly',async()=>{
