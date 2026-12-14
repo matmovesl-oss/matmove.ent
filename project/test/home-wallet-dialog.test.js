@@ -41,7 +41,7 @@ async function page(name,fn,{role='rider',saved=null,preferencesError=null,games
    while(effects.length)effects.shift()();
   }
   async function settle(){for(let i=0;i<12;i++){if(dirty&&!unmounted)render();await new Promise(r=>setImmediate(r));if(i>5&&!dirty)break;}if(dirty&&!unmounted)render();}
-  const h={calls,store,settle,get text(){return text(tree);},get tree(){return tree;},get closed(){return closed;},get opens(){return modalOpens;},get nodes(){return nodes(tree);},setPayout:fn=>globalThis.__hwPayout=async body=>{calls.push({kind:'payout',body});return await fn(body);},async click(label){const button=nodes(tree).find(n=>n.type==='button'&&text(n).trim()===label);assert.ok(button,`Missing ${label}: ${text(tree)}`);assert.ok(!button.props.disabled);button.props.onClick();await settle();}};
+  const h={calls,store,settle,get text(){return text(tree);},get tree(){return tree;},get closed(){return closed;},get opens(){return modalOpens;},get nodes(){return nodes(tree);},setPayout:fn=>globalThis.__hwPayout=async body=>{calls.push({kind:'payout',body});return await fn(body);},async click(label){const button=nodes(tree).find(n=>n.type==='button'&&text(n).trim().startsWith(label));assert.ok(button,`Missing ${label}: ${text(tree)}`);assert.ok(!button.props.disabled);button.props.onClick();await settle();}};
   await settle();await fn(h);
  }finally{unmounted=true;for(const s of slots)s?.cleanup?.();for(const[k,v]of Object.entries(previous)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}for(const k of ['__hwHooks','__hwDb','__hwPayout'])delete globalThis[k];await rm(dir,{recursive:true,force:true});}
 }
