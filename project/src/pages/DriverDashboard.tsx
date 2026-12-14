@@ -58,6 +58,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<any>(null);
+  const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [isOnline, setIsOnline] = useState(false);
   const presenceBusy = useRef(false);
@@ -601,9 +602,30 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
   if (!isWorkspaceVisible) return requestAlert;
 
-  const walletCards = <WalletCardsView sleWallet={sleWallet} usdWallet={usdWallet}
+  const walletCards = (
+    <WalletCardsView
+      sleWallet={sleWallet}
+      usdWallet={usdWallet}
       role="driver"
-    refresh={fetchLiveBalance} refreshing={isRefreshing} createUsd={handleCreateUsdWallet} creatingUsd={isCreatingUsd} />;
+      refresh={fetchLiveBalance}
+      refreshing={isRefreshing}
+      createUsd={handleCreateUsdWallet}
+      creatingUsd={isCreatingUsd}
+      isFrozen={isFrozen}
+      isApproved={isApproved}
+      canAddMoney={canTransact && hasSleAccount && !isSettingUpWallet}
+      canSendMoney={canTransact && hasSleAccount}
+      canWithdraw={canTransact && hasSleAccount}
+      onAddMoney={() => setIsLoadModalOpen(true)}
+      onSendMoney={() => setIsTransferModalOpen(true)}
+      onWithdraw={() => setIsPayoutModalOpen(true)}
+      onTransactions={() => {
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }}
+      onGetPaid={() => setIsGetPaidOpen(true)}
+    />
+  );
 
   const validTransactions = Array.isArray(transactions) ? transactions : [];
   const displayedTx = txFilter === 'recent' ? validTransactions.slice(0, 5) :validTransactions;
@@ -747,25 +769,13 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
           <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
           {walletCards}
 
-          <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm flex flex-col items-center text-center mt-6">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Wallet Actions</h3>
-            <p className="text-sm text-slate-500 mb-8">Transfers support SLE to SLE and USD to USD</p>
+          <div className="mm-wallet-access-notice" role="status">
+        { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }
+      </div>
 
-            {!canTransact && (
-              <p className="mb-4 text-sm text-red-700 bg-red-50 p-3 rounded-xl w-full">
-                {isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}
-              </p>
-            )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
-              <button onClick={() => setIsLoadModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 px-3 py-4 text-center font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="p-3 bg-white rounded-full shadow-sm"><ArrowDownLeft size={24} /></div>Load</button>
-              <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-50 px-3 py-4 text-center font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><ArrowUpRight size={24} /></div> Withdraw</button>
-              <button onClick={() => setIsTransferModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-purple-50 px-3 py-4 text-center font-bold text-purple-700 shadow-sm transition hover:bg-purple-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>Transfer</button>
-              <button type="button" onClick={() => setIsGetPaidOpen(true)} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-indigo-50 px-3 py-4 text-center font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-100 hover:shadow-md active:scale-[.985] sm:min-h-[132px] sm:px-4"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
+      <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
+              <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
             </div>
-          </div>
-
-          <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
         </div>
       )}
 
