@@ -3970,6 +3970,7 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mm-ride-booking-sheet,
+  .portal-shell .mm-ride-location-sheet,
   .mm-cash-success-backdrop,
   .mm-cash-success-card {
     transition: none !important;
