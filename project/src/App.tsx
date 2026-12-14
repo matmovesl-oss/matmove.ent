@@ -64,6 +64,7 @@ import {
   Home,
   Wallet,
   Navigation,
+  Car,
   ShoppingBag,
   Store,
   LockKeyhole,
