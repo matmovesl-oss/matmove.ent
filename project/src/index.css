@@ -3977,3 +3977,81 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     animation: none !important;
   }
 }
+
+
+/* MatMove customer polish — unified blue navigation and illustrated vehicle choices. */
+.portal-shell .mm-portal-nav-inner {
+  background: linear-gradient(145deg, rgba(16,112,183,.96), rgba(17,143,205,.94)) !important;
+  border: 1px solid rgba(255,255,255,.34) !important;
+  box-shadow: 0 14px 34px rgba(13,82,133,.28), inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+.portal-shell .mm-portal-nav button,
+.portal-shell .mm-portal-nav button[aria-current="page"] {
+  color: #f4fbff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.portal-shell .mm-portal-nav button[aria-current="page"] {
+  background: rgba(255,255,255,.17) !important;
+  border-color: rgba(255,255,255,.24) !important;
+}
+.portal-shell .mm-portal-nav-icon {
+  opacity: 1 !important;
+  transform: none !important;
+  color: inherit !important;
+}
+.portal-shell .mm-portal-nav-label { color: inherit !important; }
+.portal-shell .mm-vehicle-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+}
+.portal-shell .mm-vehicle-choice {
+  display: flex;
+  min-width: 0;
+  min-height: 106px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 5px;
+  border: 1px solid #d9e8f0;
+  border-radius: 17px;
+  background: linear-gradient(150deg,#fff,#f2f8fc);
+  color: #24475f;
+  font-size: 12px;
+  font-weight: 850;
+  text-transform: capitalize;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.portal-shell .mm-vehicle-choice .mm-vehicle-art {
+  width: 100%;
+  min-height: 58px;
+  filter: drop-shadow(0 5px 7px rgba(15,57,82,.13));
+}
+.portal-shell .mm-vehicle-choice .mm-vehicle-art img {
+  width: 100%;
+  height: 58px;
+  object-fit: contain;
+}
+.portal-shell .mm-vehicle-choice.is-selected {
+  border-color: #168fc8;
+  background: linear-gradient(145deg,#e7f6ff,#f1fbff);
+  color: #0876b1;
+  box-shadow: 0 0 0 2px rgba(22,143,200,.18), 0 8px 18px rgba(22,111,166,.10);
+}
+.portal-shell .mm-vehicle-choice:focus-visible {
+  outline: 3px solid rgba(22,143,200,.4);
+  outline-offset: 2px;
+}
+.portal-shell .mm-vehicle-choice:active { transform: scale(.98); }
+@media (max-width: 420px) {
+  .portal-shell .mm-vehicle-choice-grid { gap: 6px; }
+  .portal-shell .mm-vehicle-choice { min-height: 94px; padding-inline: 3px; font-size: 11px; }
+  .portal-shell .mm-vehicle-choice .mm-vehicle-art,
+  .portal-shell .mm-vehicle-choice .mm-vehicle-art img { height: 51px; min-height: 51px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-vehicle-choice { transition: none !important; }
+}
