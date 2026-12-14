@@ -78,30 +78,43 @@ test('merchant workspace roots participate in the shared glass system', () => {
 });
 
 
-test('wallet balances use an overlapping swipe deck with accessible card state and preserved wallet actions',()=>{
+test('wallet uses a compact centered snap carousel, private details and working expandable actions',()=>{
   assert.match(wallet,/mm-wallet-rail/);
   assert.match(wallet,/aria-roledescription="carousel"/);
-  assert.match(wallet,/onTouchStart/);
-  assert.match(wallet,/onTouchEnd/);
-  assert.match(wallet,/touchStartX/);
-  assert.match(wallet,/is-active/);
-  assert.match(wallet,/is-behind-left/);
-  assert.match(wallet,/is-behind-right/);
-  assert.match(wallet,/aria-hidden=\{active !== index\}/);
+  assert.match(wallet,/onScroll=\{syncActiveCard\}/);
+  assert.match(wallet,/element\.scrollTo\(/);
+  assert.match(wallet,/element\.scrollLeft \/ element\.clientWidth/);
   assert.match(wallet,/mm-wallet-pagination/);
   assert.match(wallet,/mm-wallet-dot/);
-  assert.match(css,/\.mm-wallet-panel\.is-active/);
-  assert.match(css,/perspective:\s*1100px/);
-  assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.ok(css.includes('.mm-wallet-dot.is-active {width:23px'));
-  assert.match(wallet,/monime_account_id/);
+  assert.match(wallet,/aria-hidden=\{active !== index\}/);
+  assert.match(wallet,/mm-wallet-details-dialog/);
+  assert.match(wallet,/setDetailsCurrency\(currency\)/);
+  assert.match(wallet,/Copy account ID/);
+  assert.match(wallet,/Add Money/);
+  assert.match(wallet,/Send Money/);
+  assert.match(wallet,/Withdraw/);
+  assert.match(wallet,/Transactions/);
+  assert.match(wallet,/aria-expanded=\{actionsExpanded\}/);
+  assert.match(wallet,/aria-pressed=\{!!visible\[currency\]\}/);
   assert.match(wallet,/createUsd\(\)/);
   assert.match(wallet,/sleWallet/);
   assert.match(wallet,/usdWallet/);
-  assert.match(wallet,/SLE and USD account IDs/);
-  assert.match(wallet,/Copy \$\{currency\}/);
-  assert.doesNotMatch(wallet,/selectedAccount|wallet-id-title/);
-  assert.doesNotMatch(wallet,/Choose wallet/);
+  assert.match(wallet,/onAddMoney/);
+  assert.match(wallet,/onSendMoney/);
+  assert.match(wallet,/onWithdraw/);
+  assert.match(wallet,/onTransactions/);
+  assert.doesNotMatch(wallet,/SLE and USD account IDs|touchStartX|onTouchStart|is-behind-left|is-behind-right/);
+  const set2 = css.slice(css.lastIndexOf('/* MatMove Set 2 —'));
+  assert.match(set2,/display: flex !important/);
+  assert.match(set2,/overflow-x: auto !important/);
+  assert.match(set2,/scroll-snap-type: x mandatory !important/);
+  assert.match(set2,/flex: 0 0 calc\(100% - 28px\) !important/);
+  assert.match(set2,/margin: 4px 14px !important/);
+  assert.match(set2,/perspective: none !important/);
+  assert.match(set2,/\.mm-wallet-details-dialog/);
+  assert.match(set2,/\.mm-wallet-action-grid/);
+  assert.match(set2,/prefers-reduced-motion: reduce/);
+  assert.match(css,/\.mm-wallet-transaction-anchor/);
 });
 
 test('shared portal navigation and customer cards do not use decorative outlines',()=>{
