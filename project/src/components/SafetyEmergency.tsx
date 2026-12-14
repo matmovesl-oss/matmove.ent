@@ -1,166 +1,186 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowLeft, Clock3, MapPin, MessageCircle, Phone, Plus, RefreshCw, Send, ShieldAlert, X } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {AlertTriangle,ArrowLeft,ArrowRight,Check,ChevronRight,Clock,MapPin,MessageCircle,Phone,RefreshCw,Send,ShieldAlert,ShieldCheck} from 'lucide-react';
+import {supabase} from '@/lib/supabase';
+import './SafetyEmergency.css';
 
-type SafetyConversation = {
-  id:string; ticket_number:string; subject:string; category:string; status:string;
-  created_at:string; last_message_at:string; last_message:string; unread_count:number;
-};
-type SafetyMessage = { id:string; sender_type:'customer'|'admin'; body:string; created_at:string; read_at:string|null };
-type SafetyEmergencyProps = { userId:string; role:string; onBack:()=>void };
+type Role='rider'|'driver'|'merchant';
+type Category='personal_safety'|'medical'|'accident'|'harassment'|'other';
+type Status='new'|'acknowledged'|'in_progress'|'resolved';
+type Incident={id:string;incident_number:string;category:Category;description:string;booking_id:string|null;priority:'high'|'critical';status:Status;created_at:string;updated_at:string;unread_count:number;last_message:string};
+type Message={id:string;sender_type:'customer'|'admin';body:string;created_at:string;read_at:string|null};
+type ActiveBooking={id:string;status:string;pickup_location:string|null;destination_location:string|null};
+const categories:{value:Category;label:string}[]=[
+ {value:'personal_safety',label:'Personal safety'},
+ {value:'medical',label:'Medical assistance'},
+ {value:'accident',label:'Road accident'},
+ {value:'harassment',label:'Harassment or threat'},
+ {value:'other',label:'Other urgent issue'}
+];
+const uuid=()=>crypto.randomUUID();
+const normalizePhone=(value:unknown)=>String(value||'').replace(/[^0-9]/g,'');
+const validUuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const pretty=(value:string)=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():'Time unavailable';};
+const statusLabel=(status:Status)=>({new:'New',acknowledged:'Acknowledged',in_progress:'In progress',resolved:'Resolved'}[status]||status);
+const categoryLabel=(category:Category)=>categories.find(c=>c.value===category)?.label||'Safety issue';
 
-const statusLabel = (value:string) => value.replace(/_/g,' ');
-const prettyTime = (value:string) => {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString() : 'Time unavailable';
-};
-const normalizePhone = (value:unknown) => String(value||'').replace(/[^0-9]/g,'');
+export default function SafetyEmergency({userId,role,onBack}:{userId:string;role:Role;onBack:()=>void}){
+ const [phone,setPhone]=useState('');
+ const [incidents,setIncidents]=useState<Incident[]>([]);
+ const [selected,setSelected]=useState<string|null>(null);
+ const [messages,setMessages]=useState<Message[]>([]);
+ const [activeBooking,setActiveBooking]=useState<ActiveBooking|null>(null);
+ const [category,setCategory]=useState<Category>('personal_safety');
+ const [description,setDescription]=useState('');
+ const [location,setLocation]=useState<{latitude:number;longitude:number}|null>(null);
+ const [locationState,setLocationState]=useState<'idle'|'loading'|'ready'|'error'>('idle');
+ const [showForm,setShowForm]=useState(false);
+ const [reply,setReply]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const requestKey=useRef<string|null>(null);
+ const current=useRef(userId);current.current=userId;
+ const selectedRef=useRef<string|null>(selected);selectedRef.current=selected;
 
-export default function SafetyEmergency({userId,role,onBack}:SafetyEmergencyProps) {
-  const [phone,setPhone] = useState('');
-  const [items,setItems] = useState<SafetyConversation[]>([]);
-  const [selected,setSelected] = useState<string|null>(null);
-  const [messages,setMessages] = useState<SafetyMessage[]>([]);
-  const [loading,setLoading] = useState(true);
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState('');
-  const [notice,setNotice] = useState('');
-  const [compose,setCompose] = useState(false);
-  const [issue,setIssue] = useState('Personal safety concern');
-  const [body,setBody] = useState('');
-  const [reply,setReply] = useState('');
-  const [location,setLocation] = useState('');
-  const [locationBusy,setLocationBusy] = useState(false);
 
-  const loadConversations = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const {data,error}=await supabase.rpc('matmove_support_customer_list');
-      if(error)throw error;
-      if(data?.user_id!==userId||!Array.isArray(data?.items))throw new Error('Your safety inbox could not be verified.');
-      setItems(data.items.filter((item:SafetyConversation)=>item.category==='safety'));
-    } catch(e) {
-      setError(e instanceof Error?e.message:'Safety conversations are temporarily unavailable.');
-    } finally { setLoading(false); }
-  },[userId]);
+ useEffect(()=>{
+  let live=true;
+  void supabase.from('matmove_public_contacts').select('whatsapp_phone')
+   .eq('kind','whatsapp').eq('is_active',true).order('display_order',{ascending:true})
+   .limit(1).maybeSingle().then(({data,error})=>{
+    if(live&&!error)setPhone(normalizePhone(data?.whatsapp_phone));
+   });
+  return()=>{live=false;};
+ },[]);
 
-  const loadMessages = useCallback(async (id:string) => {
-    const {data,error}=await supabase.rpc('matmove_support_customer_messages',{p_conversation_id:id});
-    if(error)throw error;
-    if(data?.conversation?.id!==id||!Array.isArray(data.messages))throw new Error('This safety conversation could not be verified.');
-    setMessages(data.messages as SafetyMessage[]);
-  },[]);
+ const loadIncidents=useCallback(async()=>{
+  const actor=userId;
+  const {data,error}=await supabase.rpc('matmove_emergency_customer_list');
+  if(error)throw error;
+  if(current.current!==actor)return;
+  if(data?.user_id!==actor||!Array.isArray(data.items))throw new Error('Safety records could not be verified.');
+  const valid=data.items.filter((item:any)=>validUuid(item.id)&&typeof item.incident_number==='string'&&['new','acknowledged','in_progress','resolved'].includes(item.status));
+  setIncidents(valid as Incident[]);
+ },[userId]);
 
-  useEffect(()=>{
-    let live=true;
-    void (async()=>{
-      const {data,error}=await supabase.from('matmove_public_contacts')
-        .select('whatsapp_phone').eq('kind','whatsapp').eq('is_active',true)
-        .order('display_order',{ascending:true}).limit(1).maybeSingle();
-      if(live&&!error)setPhone(normalizePhone(data?.whatsapp_phone));
-    })();
-    return ()=>{live=false;};
-  },[]);
+ const loadMessages=useCallback(async(id:string)=>{
+  const actor=userId;
+  const {data,error}=await supabase.rpc('matmove_emergency_customer_messages',{p_incident_id:id});
+  if(error)throw error;
+  if(current.current!==actor||selectedRef.current!==id)return;
+  if(data?.user_id!==actor||data?.incident?.id!==id||!Array.isArray(data.messages))throw new Error('Emergency conversation could not be verified.');
+  setMessages(data.messages as Message[]);
+ },[userId]);
 
-  useEffect(()=>{
-    void loadConversations();
-    const channel=supabase.channel('customer-safety-'+userId)
-      .on('postgres_changes',{event:'*',schema:'public',table:'matmove_support_conversations'},()=>{void loadConversations();})
-      .on('postgres_changes',{event:'*',schema:'public',table:'matmove_support_messages'},()=>{if(selected)void loadMessages(selected).catch(()=>{});})
-      .subscribe();
-    const timer=window.setInterval(()=>{if(document.visibilityState==='visible'){void loadConversations();if(selected)void loadMessages(selected).catch(()=>{});}},15000);
-    return ()=>{window.clearInterval(timer);void supabase.removeChannel(channel);};
-  },[userId,selected,loadConversations,loadMessages]);
+ useEffect(()=>{
+  let live=true;
+  const load=async()=>{
+   setLoading(true);setError('');
+   try{
+    if(role==='rider'||role==='driver'){
+     const {data,error}=await supabase.from('bookings').select('id,status,pickup_location,destination_location')
+       .eq(role==='driver'?'driver_id':'rider_id',userId).order('created_at',{ascending:false}).limit(10);
+     if(error)throw error;
+     const active=(Array.isArray(data)?data:[]).find((b:any)=>!['completed','cancelled','rejected'].includes(String(b.status||'').toLowerCase()));
+     if(live&&active&&validUuid(active.id))setActiveBooking(active as ActiveBooking);
+    }
+    await loadIncidents();
+   }catch(e){if(live)setError(e instanceof Error?e.message:'Safety services are temporarily unavailable.');}
+   finally{if(live)setLoading(false);}
+  };
+  void load();
+  const channel=supabase.channel('matmove-emergency-customer-'+userId)
+   .on('postgres_changes',{event:'*',schema:'public',table:'matmove_emergency_incidents',filter:'customer_id=eq.'+userId},()=>{if(live)void loadIncidents().catch(()=>{});})
+   .on('postgres_changes',{event:'*',schema:'public',table:'matmove_emergency_messages'},()=>{const id=selectedRef.current;if(live&&id)void loadMessages(id).catch(()=>{});})
+   .subscribe();
+  return()=>{live=false;void supabase.removeChannel(channel);};
+ },[userId,role,loadIncidents,loadMessages]);
 
-  async function openConversation(id:string) {
-    setSelected(id);setCompose(false);setError('');setNotice('');setMessages([]);
-    try { await loadMessages(id); }
-    catch(e) { setError(e instanceof Error?e.message:'Conversation could not be loaded.'); }
-  }
+ const shareLocation=()=>{
+  if(!navigator.geolocation){setLocationState('error');setError('Location sharing is not available in this browser.');return;}
+  setLocationState('loading');
+  navigator.geolocation.getCurrentPosition(
+   position=>{setLocation({latitude:position.coords.latitude,longitude:position.coords.longitude});setLocationState('ready');setError('');},
+   ()=>{setLocationState('error');setError('MatMove could not access your location. You can still send the incident without it.');},
+   {enableHighAccuracy:true,timeout:12000,maximumAge:15000}
+  );
+ };
 
-  async function requestLocation() {
-    if(!navigator.geolocation) { setError('Location sharing is not available in this browser. You can still describe your location in your message.'); return; }
-    setLocationBusy(true);setError('');
-    navigator.geolocation.getCurrentPosition(
-      position=>{setLocation(position.coords.latitude.toFixed(5)+', '+position.coords.longitude.toFixed(5));setLocationBusy(false);setNotice('Location attached. It will only be shared when you send your safety request.');},
-      ()=>{setLocationBusy(false);setError('Location permission was not granted. You can still send your message without location.');},
-      {enableHighAccuracy:true,timeout:12000,maximumAge:15000}
-    );
-  }
+ const submitIncident=async(e:React.FormEvent)=>{
+  e.preventDefault();if(busy||description.trim().length<5)return;
+  setBusy(true);setError('');setNotice('');
+  const key=requestKey.current||uuid();requestKey.current=key;
+  try{
+   const {data,error}=await supabase.rpc('matmove_emergency_customer_open',{
+    p_request_key:key,p_customer_role:role,p_category:category,p_description:description.trim(),
+    p_booking_id:activeBooking?.id||null,p_latitude:location?.latitude??null,p_longitude:location?.longitude??null
+   });
+   if(error)throw error;
+   if(data?.user_id!==userId||!validUuid(data?.incident?.id)||typeof data?.incident?.incident_number!=='string')throw new Error('MatMove did not confirm the emergency report. Retry the same report.');
+   const id=data.incident.id;
+   requestKey.current=null;setDescription('');setLocation(null);setLocationState('idle');setShowForm(false);setSelected(id);selectedRef.current=id;setNotice('Your safety report has been sent to MatMove. Keep this screen open for replies.');await Promise.all([loadMessages(id),loadIncidents()]);
+  }catch(e){setError(e instanceof Error?e.message:'The safety report could not be sent. You can retry.');}
+  finally{setBusy(false);}
+ };
 
-  async function submitIncident(event:FormEvent) {
-    event.preventDefault();
-    if(!body.trim()||busy)return;
-    setBusy(true);setError('');setNotice('');
-    const requestKey=crypto.randomUUID();
-    const details=['Issue: '+issue,body.trim(),location?'Location shared by customer: '+location:null].filter(Boolean).join('\n\n');
-    try {
-      const {data,error}=await supabase.rpc('matmove_support_customer_open',{
-        p_request_key:requestKey,p_subject:('Safety: '+issue).slice(0,100),p_category:'safety',p_body:details.slice(0,2000)
-      });
-      if(error)throw error;
-      const id=data?.conversation?.id;
-      if(typeof id!=='string'||data?.conversation?.category!=='safety')throw new Error('MatMove did not confirm your safety request.');
-      setBody('');setLocation('');setCompose(false);setNotice('Your safety request has been sent to MatMove Support.');
-      await loadConversations();await openConversation(id);
-    } catch(e) {
-      setError(e instanceof Error?e.message:'Your safety request could not be sent. Please try again or call MatMove.');
-    } finally { setBusy(false); }
-  }
+ const sendReply=async(e:React.FormEvent)=>{
+  e.preventDefault();if(!selected||!reply.trim()||busy)return;
+  setBusy(true);setError('');
+  try{
+   const {data,error}=await supabase.rpc('matmove_emergency_customer_message',{p_incident_id:selected,p_request_key:uuid(),p_body:reply.trim()});
+   if(error)throw error;
+   if(data?.incident_id!==selected||!validUuid(data.id))throw new Error('Message delivery was not confirmed.');
+   setReply('');await Promise.all([loadMessages(selected),loadIncidents()]);
+  }catch(e){setError(e instanceof Error?e.message:'The message could not be sent.');}
+  finally{setBusy(false);}
+ };
 
-  async function sendReply(event:FormEvent) {
-    event.preventDefault();
-    if(!selected||!reply.trim()||busy)return;
-    setBusy(true);setError('');setNotice('');
-    try {
-      const {data,error}=await supabase.rpc('matmove_support_customer_message',{
-        p_conversation_id:selected,p_request_key:crypto.randomUUID(),p_body:reply.trim()
-      });
-      if(error)throw error;
-      if(data?.conversation_id!==selected||typeof data?.id!=='string')throw new Error('MatMove did not confirm delivery of your message.');
-      setReply('');await loadMessages(selected);await loadConversations();setNotice('Message sent.');
-    } catch(e) { setError(e instanceof Error?e.message:'Your message could not be sent.'); }
-    finally { setBusy(false); }
-  }
+ const openIncident=async(id:string)=>{
+  setSelected(id);selectedRef.current=id;setShowForm(false);setMessages([]);setError('');
+  try{await loadMessages(id);}catch(e){setError(e instanceof Error?e.message:'Conversation could not be loaded.');}
+ };
 
-  const active=items.find(item=>item.id===selected);
-  const wa=phone?'https://wa.me/'+phone:'';
-  const tel=phone?'tel:+'+phone:'';
-
-  return <section className="mm-safety-emergency mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-safety-title">
-    <div className="flex items-center gap-3">
-      <button type="button" onClick={onBack} aria-label="Back to Account" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-[.16em] text-rose-700">MatMove assistance</p><h1 id="mm-safety-title" className="text-2xl font-black text-slate-900">Safety & Emergency</h1><p className="text-xs text-slate-500">Urgent help and safety reports for your {role} account.</p></div>
-    </div>
-    <div className="rounded-2xl bg-rose-50 p-4 text-rose-950 shadow-sm">
-      <div className="flex items-start gap-3"><ShieldAlert className="mt-0.5 shrink-0" size={22}/><div><b className="text-sm">Are you in immediate danger?</b><p className="mt-1 text-xs leading-5">Contact the appropriate local emergency services first. MatMove Support can assist with platform-related incidents but is not a police, ambulance or emergency-response service.</p></div></div>
-    </div>
-    <div className="grid gap-3 sm:grid-cols-2">
-      {phone?<a href={tel} className="flex min-h-[86px] items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Phone size={21}/></span><span className="min-w-0"><b className="block text-sm text-slate-900">Call MatMove</b><small className="text-xs text-slate-500">+{phone} · Direct phone call</small></span></a>:<div className="flex min-h-[86px] items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm"><span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-400"><Phone size={21}/></span><span><b className="block text-sm text-slate-900">Call MatMove</b><small className="text-xs text-slate-500">Support phone unavailable</small></span></div>}
-      {wa?<a href={wa} target="_blank" rel="noopener noreferrer" className="flex min-h-[86px] items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-sky-50 text-sky-700"><MessageCircle size={21}/></span><span><b className="block text-sm text-slate-900">WhatsApp Support</b><small className="text-xs text-slate-500">Open MatMove's configured WhatsApp contact</small></span></a>:<div className="flex min-h-[86px] items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm"><span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-400"><MessageCircle size={21}/></span><span><b className="block text-sm text-slate-900">WhatsApp Support</b><small className="text-xs text-slate-500">Contact unavailable</small></span></div>}
-    </div>
-    {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-    {notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {selected&&active?<div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-rose-700">Safety request #{active.ticket_number}</p><h2 className="font-bold text-slate-900">{active.subject}</h2><p className="text-xs capitalize text-slate-500">{statusLabel(active.status)} · Updated {prettyTime(active.last_message_at)}</p></div><button type="button" onClick={()=>void loadMessages(selected)} aria-label="Refresh safety messages" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-slate-600"><RefreshCw size={17}/></button></div>
-      <div aria-live="polite" className="max-h-[45dvh] min-h-40 space-y-2 overflow-y-auto rounded-xl bg-slate-50 p-3">{messages.map(message=><article key={message.id} className={message.sender_type==='customer'?'ml-5 rounded-2xl bg-emerald-100 p-3':'mr-5 rounded-2xl bg-white p-3 shadow-sm'}><p className="mb-1 text-[10px] font-bold uppercase text-slate-500">{message.sender_type==='customer'?'You':'MatMove Support'} · {prettyTime(message.created_at)}</p><p className="whitespace-pre-wrap break-words text-sm text-slate-800">{message.body}</p></article>)}</div>
-      {active.status!=='resolved'&&<form onSubmit={sendReply} className="flex gap-2"><textarea aria-label="Reply to MatMove safety support" value={reply} onChange={event=>setReply(event.target.value)} rows={2} maxLength={2000} placeholder="Send an update…" className="min-h-12 min-w-0 flex-1 rounded-xl bg-slate-50 p-3 text-base"/><button type="submit" disabled={busy||!reply.trim()} aria-label="Send safety message" className="grid min-h-12 w-12 shrink-0 place-items-center rounded-xl bg-rose-700 text-white disabled:opacity-50"><Send size={18}/></button></form>}
-    </div>:compose?<form onSubmit={submitIncident} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between"><h2 className="font-black text-slate-900">Report a safety concern</h2><button type="button" onClick={()=>{setCompose(false);setLocation('');}} aria-label="Close safety form" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50"><X size={18}/></button></div>
-      <label className="block text-sm font-bold text-slate-700">What happened?
-        <select value={issue} onChange={event=>setIssue(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl bg-slate-50 p-3 text-base"><option>Personal safety concern</option><option>Driver or passenger conduct</option><option>Road or vehicle incident</option><option>Harassment or threatening behaviour</option><option>Other urgent concern</option></select>
-      </label>
-      <label className="block text-sm font-bold text-slate-700">Describe the situation
-        <textarea value={body} onChange={event=>setBody(event.target.value)} rows={4} maxLength={1700} required placeholder="Share what happened and how MatMove can assist…" className="mt-2 min-h-28 w-full rounded-xl bg-slate-50 p-3 text-base font-normal"/>
-      </label>
-      <div className="flex flex-wrap items-center gap-2">{location?<span className="text-xs font-semibold text-emerald-700">Location attached: {location}</span>:<button type="button" onClick={()=>void requestLocation()} disabled={locationBusy} className="flex min-h-10 items-center gap-2 rounded-xl bg-sky-50 px-3 text-xs font-bold text-sky-800"><MapPin size={15}/>{locationBusy?'Getting location…':'Optionally attach my location'}</button>}{location&&<button type="button" onClick={()=>setLocation('')} className="min-h-10 rounded-xl px-2 text-xs text-rose-700">Remove</button>}</div>
-      <button type="submit" disabled={busy||!body.trim()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 font-bold text-white shadow-sm disabled:opacity-50">{busy?<RefreshCw className="animate-spin" size={18}/>:<ShieldAlert size={18}/>}Send safety request</button>
-      <p className="text-xs leading-5 text-slate-500">Only the details you submit, including optional location, are shared with MatMove Support.</p>
-    </form>:<div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-3"><div><h2 className="font-black text-slate-900">Your safety requests</h2><p className="text-xs text-slate-500">Chat with MatMove Support and follow the response.</p></div><button type="button" onClick={()=>{setCompose(true);setSelected(null);setMessages([]);setBody('');setError('');}} className="flex min-h-10 items-center gap-2 rounded-xl bg-rose-700 px-3 text-xs font-bold text-white"><Plus size={16}/>New request</button></div>
-      {loading?<p className="py-5 text-center text-sm text-slate-500">Loading safety requests…</p>:items.length===0?<div className="rounded-xl bg-slate-50 px-4 py-8 text-center"><ShieldAlert className="mx-auto text-slate-400" size={26}/><p className="mt-2 text-sm font-semibold text-slate-800">No safety requests yet</p><p className="mt-1 text-xs text-slate-500">Create a request to contact the MatMove Support team.</p></div>:<div className="space-y-2">{items.map(item=><button key={item.id} type="button" onClick={()=>void openConversation(item.id)} className="flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left transition hover:bg-rose-50"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700"><AlertTriangle size={18}/></span><span className="min-w-0 flex-1"><b className="block truncate text-sm text-slate-900">{item.subject}</b><small className="block text-xs capitalize text-slate-500">{statusLabel(item.status)} · {prettyTime(item.last_message_at)}</small><small className="mt-1 block truncate text-xs text-slate-600">{item.last_message}</small></span>{item.unread_count>0&&<span className="rounded-full bg-rose-700 px-2 py-1 text-[10px] font-black text-white">{item.unread_count}</span>}</button>)}</div>}
-    </div>}
-    <p className="flex items-center justify-center gap-1 text-center text-[11px] text-slate-400"><Clock3 size={12}/> Safety messages are handled by MatMove Support during staffed support hours.</p>
-  </section>;
+ return <section className="mm-emergency-page mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
+  <header className="mb-4 flex items-center gap-3">
+   <button type="button" onClick={onBack} aria-label="Back to Account" className="mm-emergency-icon-button"><ArrowLeft size={19}/></button>
+   <div className="min-w-0 flex-1"><p className="text-xs font-black uppercase tracking-wider text-rose-700">MatMove safety</p><h1 className="text-2xl font-black">Safety & Emergency</h1></div>
+   <ShieldAlert className="text-rose-600" size={27}/>
+  </header>
+  <div className="mm-emergency-notice" role="note"><AlertTriangle size={18}/><p>MatMove support is not a police, ambulance or emergency-response service. If you are in immediate danger or need urgent public emergency assistance, contact the appropriate local emergency service directly.</p></div>
+  <div className="mm-emergency-actions">
+   {phone
+    ? <a href={'tel:+'+phone} className="mm-emergency-call"><Phone size={20}/><span><b>Call MatMove Support</b><small>+{phone} · Opens your phone dialler</small></span><ChevronRight size={19}/></a>
+    : <div className="mm-emergency-call is-disabled"><Phone size={20}/><span><b>Call MatMove Support</b><small>Support phone is not currently published</small></span></div>}
+   {phone
+    ? <a href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" className="mm-emergency-whatsapp"><MessageCircle size={20}/><span><b>WhatsApp MatMove Support</b><small>Open the configured support contact</small></span><ChevronRight size={19}/></a>
+    : <div className="mm-emergency-whatsapp is-disabled"><MessageCircle size={20}/><span><b>WhatsApp Support</b><small>Support contact is not currently published</small></span></div>}
+   <button type="button" className="mm-emergency-report" onClick={()=>{setSelected(null);setMessages([]);setShowForm(true);setError('');setNotice('');}}><ShieldAlert size={20}/><span><b>Report a safety issue</b><small>Create an urgent incident for MatMove Support</small></span><ChevronRight size={19}/></button>
+  </div>
+  {notice&&<p role="status" className="mm-emergency-success"><Check size={17}/>{notice}</p>}
+  {error&&<p role="alert" className="mm-emergency-error">{error}</p>}
+  {showForm&&<form onSubmit={submitIncident} className="mm-emergency-form">
+   <h2>What is happening?</h2>
+   <p>Tell MatMove what kind of help you need. A ride, when available, will be attached to this report.</p>
+   {activeBooking&&<div className="mm-emergency-booking"><b>Current ride attached</b><span>{activeBooking.pickup_location||'Pickup'} → {activeBooking.destination_location||'Destination'}</span><small>Ride status: {activeBooking.status}</small></div>}
+   <label>Issue type<select value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+   <label>Describe what happened<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} maxLength={2000} placeholder="Briefly describe what is happening and what help you need." required/></label>
+   <div className="mm-emergency-location"><div><b>Share your current location (optional)</b><small>{locationState==='ready'?'Location attached to report':locationState==='loading'?'Getting location…':'Location is not shared unless you choose this'}</small></div><button type="button" onClick={shareLocation} disabled={locationState==='loading'}><MapPin size={16}/>{locationState==='ready'?'Update location':'Share location'}</button></div>
+   <div className="mm-emergency-form-actions"><button type="button" onClick={()=>setShowForm(false)} disabled={busy}>Cancel</button><button type="submit" disabled={busy||description.trim().length<5}>{busy?'Sending report…':'Send safety report'}</button></div>
+  </form>}
+  {selected&&<section className="mm-emergency-chat">
+   <div className="mm-emergency-chat-heading"><div><h2>Emergency chat</h2><p>Incident #{incidents.find(i=>i.id===selected)?.incident_number||'—'} · {statusLabel(incidents.find(i=>i.id===selected)?.status||'new')}</p></div><button type="button" onClick={()=>{setSelected(null);setMessages([]);}} aria-label="Close emergency chat">×</button></div>
+   <div className="mm-emergency-messages">{messages.map(m=><article key={m.id} data-sender={m.sender_type}><b>{m.sender_type==='admin'?'MatMove Support':'You'}</b><p>{m.body}</p><small>{pretty(m.created_at)}</small></article>)}</div>
+   <form onSubmit={sendReply} className="mm-emergency-reply"><input value={reply} onChange={e=>setReply(e.target.value)} maxLength={2000} placeholder="Write a message to MatMove Support"/><button type="submit" disabled={busy||!reply.trim()} aria-label="Send emergency message"><Send size={18}/></button></form>
+  </section>}
+  <section className="mm-emergency-history">
+   <div className="mm-emergency-history-title"><div><h2>Your safety reports</h2><p>Updates and conversations from MatMove Support</p></div><button type="button" onClick={()=>void loadIncidents()} aria-label="Refresh safety reports"><RefreshCw size={17}/></button></div>
+   {loading&&<p role="status" className="text-sm text-slate-500">Loading safety reports…</p>}
+   {!loading&&incidents.length===0&&<p className="mm-emergency-empty">No safety reports yet.</p>}
+   {incidents.map(i=><button key={i.id} type="button" className="mm-emergency-incident" onClick={()=>void openIncident(i.id)}>
+    <span className="mm-emergency-incident-icon"><ShieldCheck size={19}/></span><span className="min-w-0 flex-1"><b>#{i.incident_number} · {categoryLabel(i.category)}</b><small>{statusLabel(i.status)} · {pretty(i.created_at)}</small><small className="truncate">{i.last_message}</small></span>{i.unread_count>0&&<span className="mm-emergency-unread">{i.unread_count}</span>}<ChevronRight size={17}/>
+   </button>)}
+  </section>
+  <p className="mm-emergency-footer"><Clock size={14}/> Keep your phone accessible. MatMove Support replies are shown here when available.</p>
+ </section>;
 }
