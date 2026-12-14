@@ -39,6 +39,11 @@ test('all customer roles use a four-tab Liquid Glass dock that hides contextuall
   assert.match(css, /\.portal-shell:has\(\.mm-ride-booking-sheet\[data-snap-state="expanded"\]\) \.mm-portal-nav/);
   assert.match(css, /\.portal-shell:has\(\.fixed\.inset-0\) \.mm-portal-nav/);
   assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
+  const finalNav = css.slice(css.lastIndexOf('/* Final customer release polish'));
+  assert.match(finalNav, /background: linear-gradient\(135deg, #0b5485 0%, #1769e0 100%\) !important/);
+  assert.match(finalNav, /color: #eef8ff !important/);
+  assert.match(finalNav, /background: rgba\(255,255,255,\.15\) !important/);
+  assert.match(finalNav, /background: #58d6a6/);
 
   const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
   assert.match(rider, /id="mm-ride-booking-sheet" data-snap-state=\{bookingSheetSnap\} className="mm-ride-booking-sheet fixed inset-x-0/);
@@ -58,7 +63,7 @@ test('MatMove startup splash holds for two seconds and uses the contained brand 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
   const home = await readFile('src/components/CustomerHome.tsx', 'utf8');
   const app = await readFile('src/App.tsx', 'utf8');
-  assert.ok(home.includes('Where to?'));
+  assert.ok(home.includes('Plan Your Ride'));
   assert.ok(home.includes("onNavigate('ride')"));
   assert.ok(home.includes('Manage places'));
   assert.ok(home.includes("onNavigate('account')"));
@@ -163,14 +168,12 @@ test('Account Services entry is compact and the Services directory uses separate
   assert.match(services, /More from MatMove|Explore more/);
   assert.match(services, /fixed inset-0 z-\[100\]/);
   assert.match(services, /servicePage === 'travel'/);
-  assert.match(services, /servicePage === 'games' && gamesEnabled/);
-  assert.match(services, /selectedGame && gamesEnabled/);
-  assert.match(services, /const \[gamesEnabled, setGamesEnabled\] = useState\(false\)/);
-  assert.match(services, /action: 'customer_feature_status'/);
+  assert.doesNotMatch(services, /ArcadeGames|gamesEnabled|customer_feature_status|selectedGame|Games & entertainment|MATMOVE GAMES|Play MatMove Games/);
   const extraStart = services.indexOf('const extraServices = [');
   const extraEnd = services.indexOf('const serviceRow =', extraStart);
   assert.ok(extraStart >= 0 && extraEnd > extraStart);
-  assert.match(services.slice(extraStart, extraEnd), /gamesEnabled \? \[\{ title: 'Games & entertainment'/);
+  assert.match(services.slice(extraStart, extraEnd), /Travel to Ghana/);
+  assert.doesNotMatch(services.slice(extraStart, extraEnd), /Games|Spin|Arcade/);
   assert.match(services, /servicePage === 'concierge'/);
   assert.match(services, /panel === 'events' && <EventsModal/);
   assert.match(services, /fixed inset-0 z-\[120\]/);
