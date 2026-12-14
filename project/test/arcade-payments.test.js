@@ -189,11 +189,11 @@ test('purchased snapshots survive Admin changes and disabling future purchases',
 }));
 
 test('Main Owner flag blocks new Arcade quotes and entries without affecting paid round recovery',()=>withFixture(async f=>{
- const r=await f.prepare('fruity',{},'c'.repeat(64));await reconcileArcadeRound(f.db,r.id,f.provider);
+ const r=await f.prepare('crankling',{luckyNumber:1},'c'.repeat(64));await reconcileArcadeRound(f.db,r.id,f.provider);
  await f.pg.exec("update matmove_admin_feature_flags set enabled=false where feature_key='spin_win'");
- const quote=await f.action({action:'arcade_quote',game:'fruity',prediction:{}});
+ const quote=await f.action({action:'arcade_quote',game:'crankling',prediction:{luckyNumber:1}});
  assert.equal(quote.body.enabled,false);
- await assert.rejects(()=>f.action({action:'arcade_enter',game:'fruity',prediction:{},requestKey:'77777777-7777-4777-8777-777777777777',configId:f.config.id,acceptedEntryMinor:0,acceptRules:true}),/paused/);
+ await assert.rejects(()=>f.action({action:'arcade_enter',game:'crankling',prediction:{luckyNumber:1},requestKey:'77777777-7777-4777-8777-777777777777',configId:f.config.id,acceptedEntryMinor:2000,acceptRules:true}),/paused/);
  const status=await f.action({action:'arcade_status',roundId:r.id});
  assert.equal(status.body.round.id,r.id);
  assert.equal(f.posted.length,1);
