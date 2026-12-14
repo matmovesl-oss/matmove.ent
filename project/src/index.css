@@ -3977,3 +3977,237 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     animation: none !important;
   }
 }
+
+
+/* Final customer release polish: one blue navigation dock and clear vehicle cards. */
+.portal-shell .mm-portal-nav {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.portal-shell .mm-portal-nav-inner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0b5485 0%, #1769e0 100%) !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  box-shadow: 0 15px 38px rgba(8,48,92,.28), inset 0 1px 0 rgba(255,255,255,.27) !important;
+}
+.portal-shell .mm-portal-nav-inner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  width: 64%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #58d6a6 48%, transparent);
+  pointer-events: none;
+}
+.portal-shell .mm-portal-nav button {
+  color: #eef8ff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.portal-shell .mm-portal-nav button[aria-current="page"] {
+  color: #ffffff !important;
+  background: rgba(255,255,255,.15) !important;
+  border-color: rgba(255,255,255,.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px rgba(4,35,73,.16) !important;
+}
+.portal-shell .mm-portal-nav button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 19px;
+  height: 2px;
+  border-radius: 999px;
+  background: #58d6a6;
+  transform: translateX(-50%);
+}
+.portal-shell .mm-portal-nav-icon,
+.portal-shell .mm-portal-nav-label {
+  color: inherit !important;
+}
+.portal-shell .mm-portal-nav button[aria-current="page"] .mm-portal-nav-icon {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Plan Your Ride is the primary home action; the vehicle choices stay visual and easy to scan. */
+.portal-shell .mm-home-plan-ride-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 82px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255,255,255,.95) !important;
+  border-left: 4px solid #29b982 !important;
+  border-radius: 20px;
+  color: #12466e !important;
+  text-align: left;
+  background: linear-gradient(120deg, #ffffff 0%, #edf7ff 100%) !important;
+  box-shadow: 0 12px 28px rgba(3,35,68,.18), inset 0 1px 0 #fff !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+.portal-shell .mm-home-plan-ride-card:hover {
+  filter: brightness(1.025);
+  box-shadow: 0 16px 32px rgba(3,35,68,.23), inset 0 1px 0 #fff !important;
+}
+.portal-shell .mm-home-plan-ride-icon {
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 15px;
+  color: #145f9b;
+  background: linear-gradient(145deg, #dcf7ed, #e1efff);
+}
+.portal-shell .mm-home-plan-ride-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.portal-shell .mm-home-plan-ride-kicker {
+  color: #168660;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+.portal-shell .mm-home-plan-ride-title {
+  color: #103f68;
+  font-size: 17px;
+  font-weight: 950;
+  line-height: 1.18;
+}
+.portal-shell .mm-home-plan-ride-detail {
+  color: #496b85;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.portal-shell .mm-home-plan-ride-arrow {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #1769e0, #0b5485);
+}
+.mm-home-vehicle-showcase {
+  gap: .7rem !important;
+}
+.mm-home-vehicle-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.mm-home-vehicle-heading small {
+  color: rgba(235,247,255,.78);
+  font-size: 9px;
+  font-weight: 650;
+}
+.mm-home-vehicle-options {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+.mm-home-vehicle-options .mm-home-vehicle-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  border-radius: 17px;
+  color: #ffffff !important;
+  text-align: left;
+  background: rgba(255,255,255,.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13);
+}
+.mm-home-vehicle-options .mm-home-vehicle-card.is-active {
+  border: 2px solid #58d6a6 !important;
+  padding: 6px;
+  background: rgba(255,255,255,.20) !important;
+  box-shadow: 0 0 0 2px rgba(88,214,166,.16), 0 9px 22px rgba(3,31,55,.20), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.mm-home-vehicle-card-art {
+  display: grid;
+  width: 100%;
+  height: 74px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #ffffff, #e5f3ff);
+}
+.mm-home-vehicle-card-art .mm-home-vehicle-image {
+  display: block;
+  width: 100%;
+  height: 72px;
+  max-height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(13,39,61,.18));
+}
+.mm-home-vehicle-card-label {
+  padding-inline: 3px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.mm-home-vehicle-card-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  color: #075a43;
+  background: #75e1b9;
+  font-size: 12px;
+  font-weight: 950;
+}
+.mm-home-vehicle-description {
+  color: #e5f3fc !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+.mm-home-vehicle-book {
+  min-height: 40px !important;
+  border: 1px solid rgba(255,255,255,.25);
+  background: linear-gradient(110deg, #1769e0, #0b5485) !important;
+  box-shadow: 0 8px 18px rgba(8,61,113,.24), inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+@media (max-width: 640px) {
+  .portal-shell .mm-home-plan-ride-card {
+    min-height: 78px;
+    padding: 11px 12px;
+  }
+  .portal-shell .mm-home-plan-ride-title { font-size: 16px; }
+  .mm-home-vehicle-showcase { width: 100% !important; flex: 0 0 auto !important; }
+  .mm-home-vehicle-options { gap: 10px !important; }
+  .mm-home-vehicle-options .mm-home-vehicle-card { min-height: 106px; }
+  .mm-home-vehicle-card-art { height: 66px; }
+  .mm-home-vehicle-card-art .mm-home-vehicle-image { height: 64px; max-height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-home-plan-ride-card,
+  .mm-home-vehicle-card,
+  .mm-home-vehicle-book { transition: none !important; animation: none !important; }
+}
