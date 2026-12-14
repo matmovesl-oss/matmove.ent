@@ -91,9 +91,6 @@ const DriverDashboard = lazy(() =>
 const MerchantDashboard = lazy(() =>
   import('@/pages/MerchantDashboard').then(module => ({default: module.MerchantDashboard}))
 );
-const ArcadeGames = lazy(() =>
-  import('@/components/ArcadeGames').then(module => ({default: module.ArcadeGames}))
-);
 const ActivityAnalytics = lazy(() => import('@/components/ActivityAnalytics'));
 const MerchantAnalytics = lazy(() => import('@/components/MerchantAnalytics'));
 const InviteEarn = lazy(() => import('@/components/InviteEarn'));
@@ -597,7 +594,6 @@ function AccountSection({
   const navigate = useNavigate();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
-  const [viewingGames, setViewingGames] = useState(false);
   const [viewingWallet, setViewingWallet] = useState(false);
   const [
     showDeleteConfirm,
@@ -1033,14 +1029,6 @@ function AccountSection({
     order => orderFilter === 'all' ? true : order.status === orderFilter,
   );
   const visibleRiderOrders = showAllRiderOrders ? filteredRiderOrders : filteredRiderOrders.slice(0, 5);
-
-  if (viewingGames) {
-    return (
-      <Suspense fallback={<CustomerWorkspaceLoading label="Preparing MatMove Games…" />}>
-        <ArcadeGames key={profile.id} userId={profile.id} onBack={() => setViewingGames(false)} />
-      </Suspense>
-    );
-  }
 
   if (viewingAnalytics && (profile.role === 'rider' || profile.role === 'driver')) {
     return (
@@ -1578,10 +1566,6 @@ function AccountSection({
         <button type="button" onClick={() => setViewingAnalytics(true)} className="mm-account-row"><span className="mm-account-link-icon bg-violet-50 text-violet-700"><BarChart2 size={19}/></span><span className="min-w-0 flex-1"><b>{profile.role === 'merchant' ? 'Business Analytics' : profile.role === 'driver' ? 'Driving Analytics' : 'Rider Analytics'}</b><small>Performance, activity and reports</small></span><ArrowRight size={18}/></button>
         {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrdersTotal} orders</small></span><ArrowRight size={18}/></button>}
       </div>
-
-      <button type="button" onClick={() => setViewingGames(true)} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-purple-950 to-slate-950 p-4 text-left text-white">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-300"><Gift size={20}/></span><span className="min-w-0 flex-1"><b className="block text-sm text-amber-300">Games — Spin & Win</b><small className="mt-1 block text-xs text-slate-300">Choose a fee · Six segments · One possible free bonus · 18+</small></span><ArrowRight size={18} className="text-amber-300"/>
-      </button>
 
 
 
