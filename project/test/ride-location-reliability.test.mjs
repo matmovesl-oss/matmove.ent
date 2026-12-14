@@ -84,6 +84,7 @@ test('pickup GPS is available as soon as the MatMove map is ready, independent o
   assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
   assert.match(picker, /\}, \[mapReady\]\)/);
   assert.match(picker, /disabled=\{!mapReady \|\| locating\}/);
+  assert.match(picker, /setMapReady\(false\);\s*setLocating\(false\)/);
   assert.match(picker, /position => acceptPosition\(position\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
 });
