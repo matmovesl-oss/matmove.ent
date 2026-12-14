@@ -10,8 +10,9 @@ test('active trip map renders a distinct driver car and passenger person marker'
  assert.match(map,/Assigned driver vehicle/);
  assert.match(map,/Passenger location/);
  assert.match(map,/new maplibre\.Marker\(\{element:makeTripMarker\(name\)/);
- assert.match(map,/mm-trip-marker-driver/);
- assert.match(map,/mm-trip-marker-customer/);
+ assert.match(map,/el\\.className=`mm-trip-marker mm-trip-marker-\\$\\{kind\\}`/);
+ assert.match(map,/driver:'<svg/);
+ assert.match(map,/customer:'<svg/);
  assert.match(map,/new maplibre\.Popup/);
  assert.match(map,/new maplibre\.LngLatBounds/);
 });
