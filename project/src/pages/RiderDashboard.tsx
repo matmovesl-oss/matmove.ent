@@ -111,6 +111,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Record<string, unknown> | null>(null);
+  const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [pricingRates, setPricingRates] = useState<Record<string, RiderPricingRate>>(DEFAULT_RIDER_PRICING);
   const [pickup, setPickup] = useState('');
@@ -612,6 +613,19 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       refreshing={isRefreshing}
       createUsd={handleCreateUsdWallet}
       creatingUsd={isCreatingUsd}
+      isFrozen={isFrozen}
+      isApproved={isApproved}
+      canAddMoney={networkOnline && canLoad && hasSleAccount && !isSettingUpWallet}
+      canSendMoney={networkOnline && canSend && hasSleAccount}
+      canWithdraw={networkOnline && canSend && hasSleAccount}
+      onAddMoney={() => setIsLoadModalOpen(true)}
+      onSendMoney={() => setIsTransferModalOpen(true)}
+      onWithdraw={() => setIsPayoutModalOpen(true)}
+      onTransactions={() => {
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }}
+      onGetPaid={() => setIsGetPaidOpen(true)}
     />
   );
 
@@ -955,42 +969,9 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
           <div className="w-full space-y-6">
             <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
             {WalletCards}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm flex flex-col items-center text-center mt-6">
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Wallet Actions</h3>
-              <p className="text-sm text-slate-500 mb-8">Load your wallet anytime. Verify your identity to transfer or withdraw.</p>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
-                <button
-                  onClick={() => setIsLoadModalOpen(true)}
-                  disabled={!networkOnline || !canLoad || !hasSleAccount || isSettingUpWallet}
-                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 px-3 py-4 text-center font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
-                >
-                  <div className="p-3 bg-white rounded-full shadow-sm"><ArrowDownLeft size={24} /></div>
-                  Load
-                </button>
-
-                <button
-                  onClick={() => setIsPayoutModalOpen(true)}
-                  disabled={!networkOnline || !canSend || !hasSleAccount}
-                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-50 px-3 py-4 text-center font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
-                >
-                  <div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><ArrowUpRight size={24} /></div> Withdraw
-                </button>
-
-                <button
-                  onClick={() => setIsTransferModalOpen(true)}
-                  disabled={!networkOnline || !canSend || !hasSleAccount}
-                  className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-purple-50 px-3 py-4 text-center font-bold text-purple-700 shadow-sm transition hover:bg-purple-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:gap-3 sm:px-4"
-                >
-                  <div className="p-3 bg-white rounded-full shadow-sm"><Users size={24} /></div>
-                  Transfer
-                </button>
-
-                <button type="button" onClick={() => setIsGetPaidOpen(true)} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-indigo-50 px-3 py-4 text-center font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-100 hover:shadow-md active:scale-[.985] sm:min-h-[132px] sm:gap-3 sm:px-4"><div className="p-3 bg-white rounded-full shadow-sm"><Smartphone size={24} /></div>Get Paid</button>
-              </div>
+            <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
+              <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
             </div>
-
-            <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
           </div>
         )}
       </div>
