@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('emergency incident schema is private by default and supports only the required read policies', async () => {
-  const sql = await read('../supabase/migrations/20261214110000_matmove_safety_emergency_v1.sql');
+  const sql = await read('../supabase/migrations/20261214123059_matmove_safety_emergency_v1.sql');
   for (const table of [
     'matmove_emergency_incidents',
     'matmove_emergency_messages',
@@ -27,7 +27,7 @@ test('emergency incident schema is private by default and supports only the requ
 });
 
 test('SECURITY DEFINER helpers are schema-qualified, use an empty search path and have explicit grants', async () => {
-  const sql = await read('../supabase/migrations/20261214110000_matmove_safety_emergency_v1.sql');
+  const sql = await read('../supabase/migrations/20261214123059_matmove_safety_emergency_v1.sql');
   const definers = [...sql.matchAll(/create or replace function[\s\S]*?\$function\$;/gi)]
     .map(match => match[0])
     .filter(block => /security definer/i.test(block));
