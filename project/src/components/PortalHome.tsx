@@ -29,6 +29,10 @@ const ArcadeGames = lazy(() =>
 
 const WHATSAPP_NUMBER = '23290330362';
 
+// Customer arcade access stays off until the Main Owner enables it in Feature Management.
+// The game screens, rules and history remain in the app for controlled reactivation.
+const CUSTOMER_GAMES_ENABLED = false;
+
 function nextPortalFreetownDayBoundary(value:string):string{
   const parsed=new Date(`${value}T00:00:00.000Z`);
   if(!Number.isFinite(parsed.getTime()))return '';
@@ -429,7 +433,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const userPhone = String(profile.phone || profile.phone_number || '');
   const isBusFull = availableSeats <= 0;
 
-  if (selectedGame) return (
+  if (selectedGame && CUSTOMER_GAMES_ENABLED) return (
     <Suspense fallback={
       <section role="status" aria-live="polite" className="mx-auto max-w-6xl px-4 py-10">
         <div className="rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_16px_42px_rgba(16,50,83,.09)] backdrop-blur-xl">
@@ -464,7 +468,6 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const extraServices = [
     { title: 'Travel to Ghana', detail: 'Freetown–Accra direct bus bookings', Icon: Bus, action: () => setServicePage('travel') },
     { title: 'Events & tickets', detail: eventsLoading ? 'Checking events…' : events.length ? `${events.length} events available · view tickets` : eventsError ? 'Events unavailable · tap to retry' : 'No events currently available', Icon: Ticket, action: () => setPanel('events') },
-    { title: 'Games & entertainment', detail: 'Explore MatMove games · 18+', Icon: Sparkles, action: () => setServicePage('games') },
     { title: 'Concierge services', detail: 'Explore additional services and request details', Icon: Briefcase, action: () => setServicePage('concierge') },
     { title: 'Saved places', detail: preferencesLoading ? 'Loading saved places…' : preferencesError ? 'Saved-place access needs attention · open to retry' : 'Manage your Home and Work locations', Icon: Home, action: () => setPanel('places') },
     ...(role !== 'driver' ? [{ title: 'Payment references', detail: 'Manage optional saved card references', Icon: CreditCard, action: () => setPanel('cards') }] : []),
@@ -479,7 +482,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
     </button>;
   };
 
-  if (servicePage === 'games') return (
+  if (servicePage === 'games' && CUSTOMER_GAMES_ENABLED) return (
     <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
       <div className="mx-auto max-w-4xl">
         <header className="mb-5 flex items-center justify-between gap-3">
