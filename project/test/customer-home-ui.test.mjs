@@ -304,6 +304,7 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(home,/Plan Your Ride/);
  assert.match(home,/mm-home-vehicle-card/);
  assert.ok(home.includes('aria-label={`Choose ${vehicle.label}`}'));
+ assert.match(home,/aria-pressed=\{activeVehicle===index\}/);
  assert.match(home,/Choose a vehicle to book/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
