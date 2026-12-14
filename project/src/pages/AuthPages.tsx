@@ -235,10 +235,28 @@ export function AuthCallbackPage() {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const providerError = params.get('error_description') || fragment.get('error_description');
     const requestedNext = params.get('next');
-    const recovery = params.get('type') === 'recovery' || requestedNext === '/reset-password';
+    const recoveryType = params.get('type') === 'recovery';
+    const recovery = requestedNext === '/reset-password';
 
     if (providerError) {
       setError(providerError);
+      return () => { mounted = false; };
+    }
+
+    // Older MatMove app-passcode recovery emails may still carry an Auth
+    // recovery token, but that credential no longer exists in the customer app.
+    // Never reinterpret an unsupported recovery destination as an account
+    // password reset; clear only this browser's recovery session and return to sign-in.
+    if (recoveryType && !recovery) {
+      void supabase.auth.signOut({ scope: 'local' }).then(({ error: signOutError }) => {
+        if (!mounted) return;
+        if (signOutError) throw signOutError;
+        setError('This recovery link is no longer supported. Request a new account password reset from MatMove sign in.');
+      }).catch(err => {
+        if (mounted) setError(err instanceof Error
+          ? err.message
+          : 'This recovery link is no longer supported. Request a new account password reset from MatMove sign in.');
+      });
       return () => { mounted = false; };
     }
 
