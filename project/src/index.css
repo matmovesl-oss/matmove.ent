@@ -3453,3 +3453,136 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 .mm-geospatial-landing .mm-geo-map-shell .text-white {
   color: #426477 !important;
 }
+
+
+/* MatMove Set 1 — contextual Liquid Glass navigation */
+.portal-shell {
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+.mm-portal-nav {
+  position: fixed !important;
+  left: 0;
+  right: 0;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 220ms cubic-bezier(.2,.75,.25,1), transform 220ms cubic-bezier(.2,.75,.25,1), visibility 220ms;
+}
+.mm-portal-nav[hidden] {
+  display: none !important;
+}
+.mm-portal-nav-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 480px);
+  min-height: 68px;
+  margin: auto;
+  padding: 7px;
+  overflow: visible;
+  isolation: isolate;
+  pointer-events: auto;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 27px;
+  background: rgba(249, 254, 255, .68);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: 0 14px 38px rgba(17,43,58,.16), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(174,219,222,.22);
+}
+.mm-portal-nav button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 3px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #557286;
+  transition: color 180ms ease, transform 180ms ease;
+}
+.mm-portal-nav button:active {
+  transform: scale(.96);
+}
+.mm-portal-nav button:focus-visible {
+  outline: 2px solid #1598d2;
+  outline-offset: 2px;
+}
+.mm-portal-nav button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px 5px;
+  border: 1px solid rgba(91,190,218,.16);
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(219,245,255,.88), rgba(222,250,240,.9));
+  opacity: 0;
+  transform: scale(.94);
+  transition: opacity 190ms ease, transform 220ms cubic-bezier(.2,.75,.25,1);
+}
+.mm-portal-nav button[aria-current="page"] {
+  color: #087fb6;
+  background: transparent;
+}
+.mm-portal-nav button[aria-current="page"]::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.mm-portal-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.mm-portal-nav button[aria-current="page"] .mm-portal-nav-icon {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.mm-portal-nav-label {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .005em;
+}
+.mm-portal-nav[hidden],
+.mm-portal-nav[data-scroll-hidden="true"],
+.portal-shell:has(.mm-ride-booking-sheet[data-snap-state="expanded"]) .mm-portal-nav,
+.portal-shell:has(.fixed.inset-0) .mm-portal-nav,
+.portal-shell:has([aria-modal="true"]) .mm-portal-nav {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 16px, 0);
+}
+@media (min-width: 900px) {
+  .mm-portal-nav { bottom: 20px; }
+  .mm-portal-nav-inner { width: min(100%, 460px); }
+}
+@media (max-width: 380px) {
+  .mm-portal-nav { padding-inline: 10px; bottom: calc(9px + env(safe-area-inset-bottom, 0px)); }
+  .mm-portal-nav-inner { min-height: 64px; padding: 5px; border-radius: 24px; }
+  .mm-portal-nav button { min-height: 52px; }
+  .mm-portal-nav-label { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-portal-nav,
+  .mm-portal-nav button,
+  .mm-portal-nav button::before {
+    transition: none !important;
+  }
+}
