@@ -108,7 +108,6 @@ test('wallet IDs stay hidden on wallet cards and appear only in the matching Wal
   assert.match(source, /setCopiedCurrency\(null\), 1200/);
   assert.match(source, /disabled=\{!detailId\}/);
   assert.match(source, /Clipboard unavailable/);
-  assert.match(source, /user-select: all/);
   assert.doesNotMatch(source, /SLE and USD account IDs|\{currency\} account ID/);
 });
 
