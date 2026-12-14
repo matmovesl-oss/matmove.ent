@@ -16,6 +16,7 @@ export type MatMoveMapProps = {
   showNavigationControls?: boolean;
   showErrorDetails?: boolean;
   onMapReady?: (map: maplibregl.Map | null) => void;
+  onMapError?: (detail: string) => void;
 };
 
 type MapLoadState = 'loading' | 'ready' | 'error';
@@ -84,11 +85,14 @@ export default function MatMoveMap({
   showNavigationControls = false,
   showErrorDetails = false,
   onMapReady,
+  onMapError,
 }: MatMoveMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const onMapReadyRef = useRef(onMapReady);
   onMapReadyRef.current = onMapReady;
+  const onMapErrorRef = useRef(onMapError);
+  onMapErrorRef.current = onMapError;
   const [state, setState] = useState<MapLoadState>('loading');
   const [message, setMessage] = useState('');
   const [diagnostic, setDiagnostic] = useState('');
@@ -105,6 +109,7 @@ export default function MatMoveMap({
       setMessage('MatMove map data is not configured for this deployment.');
       setDiagnostic('VITE_MATMOVE_PMTILES_URL is empty in this deployment.');
       setMapStatus('Map data URL missing');
+      onMapErrorRef.current?.('VITE_MATMOVE_PMTILES_URL is empty in this deployment.');
       return;
     }
 
@@ -173,6 +178,7 @@ export default function MatMoveMap({
         const detail = baseDetail;
 
         console.error('[MatMoveMap] MapLibre resource error:', error ?? event);
+        onMapErrorRef.current?.(detail);
         setDiagnostic(detail);
         setMapStatus(instance?.loaded()
           ? 'Map engine started, but a map resource reported an error.'
@@ -212,6 +218,7 @@ export default function MatMoveMap({
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error ?? 'Unknown map startup error');
       console.error('[MatMoveMap] Map startup failed:', error);
+      onMapErrorRef.current?.(detail);
       setDiagnostic(detail);
       setMapStatus('Map failed during startup.');
       setState('error');
