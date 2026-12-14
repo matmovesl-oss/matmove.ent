@@ -442,6 +442,7 @@ $function$;
 
 revoke all on function public.matmove_emergency_customer_actor() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_actor() from public,anon,authenticated;
+revoke all on function public.matmove_emergency_log_incident_update() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_open(uuid,text,text,text,uuid,double precision,double precision) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_list() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_messages(uuid) from public,anon,authenticated;
