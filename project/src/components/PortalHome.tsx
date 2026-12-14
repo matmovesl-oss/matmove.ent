@@ -29,10 +29,6 @@ const ArcadeGames = lazy(() =>
 
 const WHATSAPP_NUMBER = '23290330362';
 
-// Customer arcade access stays off until the Main Owner enables it in Feature Management.
-// The game screens, rules and history remain in the app for controlled reactivation.
-const CUSTOMER_GAMES_ENABLED = false;
-
 function nextPortalFreetownDayBoundary(value:string):string{
   const parsed=new Date(`${value}T00:00:00.000Z`);
   if(!Number.isFinite(parsed.getTime()))return '';
@@ -141,6 +137,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const uid = profile.id as string;
   const role = profile.role as string;
   const [selectedGame, setSelectedGame] = useState<'spin'|'dice'|'fruity'|'crankling'|null>(null);
+  const [gamesEnabled, setGamesEnabled] = useState(false);
   const [currency, setCurrency] = useState<'SLE' | 'USD'>('SLE');
   const [visible, setVisible] = useState(false);
   const [walletSnapshot, setWalletSnapshot] = useState<WalletSnapshot | null>(() => readWalletSnapshot(uid));
@@ -158,6 +155,19 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [tripsError, setTripsError] = useState('');
   const [panel, setPanel] = useState<'places' | 'cards' | 'travel' | 'events' | 'cancel_travel' | null>(null);
   const [servicePage, setServicePage] = useState<'travel' | 'games' | 'concierge' | null>(null);
+
+  // The customer never decides game access locally. The server returns only a
+  // boolean after checking the persisted Main Owner flag and backend gates.
+  useEffect(() => {
+    let active = true;
+    setGamesEnabled(false);
+    void walletFetch('/api/get-live-wallet', { action: 'customer_feature_status' })
+      .then(({ response, data }) => {
+        if (active) setGamesEnabled(response.ok && data?.gamesEnabled === true);
+      })
+      .catch(() => { if (active) setGamesEnabled(false); });
+    return () => { active = false; };
+  }, [uid]);
   const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
   const [confirmedSeats, setConfirmedSeats] = useState(0);
   const [existingBooking, setExistingBooking] = useState<any>(null);
@@ -433,7 +443,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const userPhone = String(profile.phone || profile.phone_number || '');
   const isBusFull = availableSeats <= 0;
 
-  if (selectedGame && CUSTOMER_GAMES_ENABLED) return (
+  if (selectedGame && gamesEnabled) return (
     <Suspense fallback={
       <section role="status" aria-live="polite" className="mx-auto max-w-6xl px-4 py-10">
         <div className="rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_16px_42px_rgba(16,50,83,.09)] backdrop-blur-xl">
@@ -466,6 +476,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
         ];
 
   const extraServices = [
+    ...(gamesEnabled ? [{ title: 'Games & entertainment', detail: 'Play MatMove games when enabled by the Main Owner', Icon: Sparkles, action: () => setServicePage('games') }] : []),
     { title: 'Travel to Ghana', detail: 'Freetown–Accra direct bus bookings', Icon: Bus, action: () => setServicePage('travel') },
     { title: 'Events & tickets', detail: eventsLoading ? 'Checking events…' : events.length ? `${events.length} events available · view tickets` : eventsError ? 'Events unavailable · tap to retry' : 'No events currently available', Icon: Ticket, action: () => setPanel('events') },
     { title: 'Concierge services', detail: 'Explore additional services and request details', Icon: Briefcase, action: () => setServicePage('concierge') },
@@ -482,7 +493,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
     </button>;
   };
 
-  if (servicePage === 'games' && CUSTOMER_GAMES_ENABLED) return (
+  if (servicePage === 'games' && gamesEnabled) return (
     <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
       <div className="mx-auto max-w-4xl">
         <header className="mb-5 flex items-center justify-between gap-3">
