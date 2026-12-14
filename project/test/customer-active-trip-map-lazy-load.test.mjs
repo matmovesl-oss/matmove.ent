@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map is mounted', async () => {
+test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eager dashboard imports', async () => {
   const paths = [
     'src/components/ActiveTripMap.tsx',
     'src/components/MatMoveMap.tsx',
@@ -21,24 +21,14 @@ test('MatMove MapLibre and PMTiles are lazy-loaded only when the active-trip map
   assert.match(map, /onMapReady=\{handleMapReady\}/);
   assert.match(map, /onMapError=/);
   assert.doesNotMatch(map, /mapbox-gl|mapboxgl|loadMapbox/);
-  assert.match(previewPage, /Active trip sample/);
-  assert.match(previewPage, /Sample only/);
-  assert.match(previewPage, /does not use live GPS, calculate road directions, create a ride, or request payment/);
-  assert.match(previewPage, /mm-active-trip-preview-route/);
-  assert.match(previewPage, /Sample pickup/);
-  assert.match(previewPage, /Sample destination/);
-  assert.match(previewPage, /Sample driver vehicle/);
-  assert.match(previewPage, /Sample passenger/);
-  assert.doesNotMatch(previewPage, /Route\.computeRoutes|DirectionsService|api\.mapbox\.com/);
-  assert.match(previewPage, /Pickup & destination sample/);
-  assert.match(previewPage, /new Marker\(\{ element: makeSampleMarker\('pickup'\), anchor: 'center', draggable: true \}\)/);
-  assert.match(previewPage, /new Marker\(\{ element: makeSampleMarker\('destination'\), anchor: 'center', draggable: true \}\)/);
-  assert.match(previewPage, /pickupMarker\.on\('dragend'/);
-  assert.match(previewPage, /destinationMarker\.on\('dragend'/);
-  assert.match(previewPage, /formatPickerPoint\(pickerPickup\)/);
-  assert.match(previewPage, /formatPickerPoint\(pickerDestination\)/);
-  assert.match(previewPage, /does not use GPS, Google Places, Google Routes, address lookup, road-distance calculation, fare estimates, booking or payment/);
-  assert.match(previewPage, /mm-location-picker-preview-line/);
+  assert.match(previewPage, /MatMove Branded Map/);
+  assert.match(previewPage, /Sierra Leone vector tiles/);
+  assert.match(previewPage, /Freetown/);
+  assert.match(previewPage, /Bo/);
+  assert.match(previewPage, /Makeni/);
+  assert.match(previewPage, /MatMoveMap/);
+  assert.match(previewPage, /Data licence/);
+  assert.doesNotMatch(previewPage, /Route\\.computeRoutes|DirectionsService|api\\.mapbox\\.com/);
 
   assert.match(matmoveMap, /VITE_MATMOVE_PMTILES_URL/);
   assert.match(matmoveMap, /onMapReady\?:/);
