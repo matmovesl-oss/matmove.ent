@@ -5,12 +5,15 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('ride planning motion stays within 150–300 ms and dragging remains immediate', async () => {
-  const [rider, css] = await Promise.all([
+  const [rider, picker, css] = await Promise.all([
     read('../src/pages/RiderDashboard.tsx'),
+    read('../src/components/RideLocationPicker.tsx'),
     read('../src/index.css'),
   ]);
   assert.match(rider, /transition:bookingSheetDragging\?'none':'height 260ms cubic-bezier\(\.22,1,\.36,1\)'/);
+  assert.match(picker, /transition:locationSheetDragging\?'none':'height 260ms cubic-bezier\(\.22,1,\.36,1\)'/);
   assert.doesNotMatch(rider, /height 380ms/);
+  assert.doesNotMatch(picker, /height 380ms/);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.mm-ride-booking-sheet,[\s\S]*?transition:\s*none\s*!important;/);
 });
 
@@ -54,6 +57,7 @@ test('reduced-motion disables both ride-sheet transitions and verified-success e
   const reducedMotion = css.slice(css.lastIndexOf(marker()));
   assert.match(reducedMotion, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(reducedMotion, /\.mm-ride-booking-sheet/);
+  assert.match(reducedMotion, /\.portal-shell \.mm-ride-location-sheet/);
   assert.match(reducedMotion, /\.mm-cash-success-backdrop/);
   assert.match(reducedMotion, /\.mm-cash-success-card/);
   assert.match(reducedMotion, /transition:\s*none\s*!important/);
