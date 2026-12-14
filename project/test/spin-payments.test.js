@@ -19,6 +19,7 @@ async function fixture(){
  insert into wallets(id,user_id,currency,monime_account_id) values('${wallet}','${user}','SLE','fac-user');
  insert into admins(id,role) values('${admin}','super_admin');`);
  await pg.exec(await readFile(new URL('../docs/SPIN_GAME_SETUP.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../docs/SPIN_TIERS_SETUP.sql',import.meta.url),'utf8'));
  await pg.exec(`create table matmove_admin_feature_flags(feature_key text primary key,enabled boolean not null);insert into matmove_admin_feature_flags values('spin_win',true);`);
  await pg.exec(`update matmove_spin_configs set enabled=true;insert into matmove_spin_access(user_id,verified_adult,approved) values('${user}',true,true);`);
  const db={rpc:async(name,args)=>{try{const values=Object.values(args).map(v=>Array.isArray(v)?JSON.stringify(v):v);const r=await pg.query(`select public.${name}(${values.map((_,i)=>'$'+(i+1)).join(',')}) data`,values);return {data:r.rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}},from:table=>{
