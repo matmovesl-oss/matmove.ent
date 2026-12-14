@@ -12,6 +12,23 @@ import { BUNDLE_MODE, validateBundleTiers, sampleBundle } from '../shared/bundle
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const terminal = new Set(['completed', 'failed', 'review_required']);
 
+// Fail closed: customer game access requires the persisted Main Owner flag,
+// the existing server environment gate, and an enabled published Spin config.
+export async function customerSpinFeatureEnabled(db, suppliedConfig = null) {
+  if (process.env.MATMOVE_SPIN_ENABLED !== 'true') return false;
+  try {
+    const [flag, config] = await Promise.all([
+      db.from('matmove_admin_feature_flags').select('enabled').eq('feature_key', 'spin_win').maybeSingle(),
+      suppliedConfig
+        ? Promise.resolve({ data: suppliedConfig, error: null })
+        : db.from('matmove_spin_configs').select('enabled').order('id', { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    return !flag.error && !config.error && flag.data?.enabled === true && config.data?.enabled === true;
+  } catch {
+    return false;
+  }
+}
+
 async function rpc(db, name, args) {
   const { data, error } = await db.rpc(name, args);
   if (error) {
@@ -143,6 +160,7 @@ export async function spinAction(req, res, { provider = monime, verifyAccount = 
     ]);
     if (config.error || rounds.error || !config.data?.[0]) throw new HttpError(503, 'Game setup unavailable.');
     const c = config.data[0];
+    const featureEnabled = await customerSpinFeatureEnabled(db, c);
     if (!c.tiers) throw new HttpError(503, 'Apply SPIN_TIERS_SETUP.sql before using the new price bundles.');
     const bundle=!!c.bundle_tiers,six=!!c.six_tiers;
     const tiers = bundle?validateBundleTiers(c.bundle_tiers):six?validateSixTiers(c.six_tiers):validateSpinTiers(c.tiers).map(t => ({...t, odds:spinOdds(t.sectors)}));
@@ -155,7 +173,7 @@ export async function spinAction(req, res, { provider = monime, verifyAccount = 
       catch {balanceError='Available SLE balance could not be verified. Refresh before paying.';}
     } else balanceError='One verified SLE wallet is required.';
     return res.status(200).json({
-      config:{id:c.id,mode:bundle?BUNDLE_MODE:six?SIX_MODE:'legacy',enabled:c.enabled && process.env.MATMOVE_SPIN_ENABLED==='true',tiers},
+      config:{id:c.id,mode:bundle?BUNDLE_MODE:six?SIX_MODE:'legacy',enabled:c.enabled && featureEnabled,tiers},
       eligibility,availableMinor,balanceError,
       round:rounds.data ? await spinSnapshot(db,rounds.data) : null,
     });
@@ -194,6 +212,7 @@ export async function spinAction(req, res, { provider = monime, verifyAccount = 
   const current=configResult.data[0],bundle=!!current.bundle_tiers,six=!!current.six_tiers;
   const choices=bundle?validateBundleTiers(current.bundle_tiers):six?validateSixTiers(current.six_tiers):validateSpinTiers(current.tiers);
   if(!choices.some(t=>t.entryMinor===selectedTier))throw new HttpError(400,'Choose a published fee.');
+  if (!(await customerSpinFeatureEnabled(db, current))) throw new HttpError(409, 'New game entries are paused by MatMove.');
   if (process.env.MATMOVE_SPIN_ENABLED !== 'true') throw new HttpError(409, 'New game entries are paused.');
   if (req.body.acceptRules !== true || req.body.acceptedEntryMinor !== selectedTier || !Number.isSafeInteger(req.body.configId)) {
     throw new HttpError(409, 'Review and accept the current entry fee and prize chances.');
