@@ -202,7 +202,7 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
 });
 
 
-test('services directory and games are excluded from the initial customer JavaScript bundle',async()=>{
+test('services directory is lazy-loaded while customer Games stay out of the app bundle',async()=>{
  const app=await read('../src/App.tsx','utf8');
  const portal=await read('../src/components/PortalHome.tsx','utf8');
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
@@ -296,19 +296,21 @@ test('Home dashboard makes swipe navigation obvious for every signed-in role',as
 });
 
 
-test('customer Home presents four interactive MatMove vehicles and carries the selected option into the existing booking flow',async()=>{
+test('customer Home presents four premium vehicle cards and a prominent Plan Your Ride action',async()=>{
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
- for(const key of ['keke','bike','car','van']) assert.ok(home.includes(`key:'${key}'`));
- assert.match(home,/mm-home-vehicle-showcase/);
- assert.match(home,/Choose a vehicle to book/);
+ for(const key of ["key:'car'","key:'bike'","key:'keke'","key:'van'"]) assert.ok(home.includes(key));
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-card/);
+ assert.match(home,/VehicleArtwork type=\{vehicle\.key\}/);
+ assert.match(home,/aria-pressed=\{active\}/);
+ assert.match(home,/mm-home-plan-ride/);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
- assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
- assert.match(home,/{!driver && <div className="mm-home-vehicle-showcase">/);
- assert.match(home,/mm-home-driver-hero/);
  assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
- assert.match(css,/mm-home-vehicle-image/);
- assert.match(css,/mm-home-vehicle-arrive/);
+ assert.match(css,/\.mm-home-vehicle-grid/);
+ assert.match(css,/\.mm-home-vehicle-card\.is-active/);
+ assert.match(css,/\.mm-home-plan-ride/);
 });
 
 test('public landing preserves the seven horizontal slide deck, responsive vehicle selection and slide progress controls',async()=>{
@@ -390,7 +392,8 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
  assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
  assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
- assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-plan-ride/);
  assert.match(landing,/mm-landing-slides/);
  assert.match(landing,/mm-landing-slide-controls/);
  assert.match(shop,/mm-shop-card-actions/);
