@@ -7,6 +7,7 @@ on:
     branches:
       - security/monime-webhook-lockdown-20261109
       - feat/customer-liquid-glass-production-upgrade
+      - feat/set4-maplibre-foundation
 
 permissions:
   contents: read

@@ -11,6 +11,7 @@ on:
       - redesign/customer-mobile-experience-20261113
       - feat/admin-homepage-promotions-ui-20261113
       - feat/customer-liquid-glass-production-upgrade
+      - feat/set4-maplibre-foundation
     paths:
       - "project/**"
       - ".github/workflows/matmove-ui-validation.yml"
@@ -42,3 +43,4 @@ jobs:
       - name: Build production bundle
         run: npm run build
 # Validation rerun after latest UI adjustments.
+# Set 4 MapLibre branch: keep UI checks active for the stacked passcode-free feature PR.
