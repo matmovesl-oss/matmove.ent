@@ -243,10 +243,8 @@ export function AuthCallbackPage() {
       return () => { mounted = false; };
     }
 
-    // Older MatMove app-passcode recovery emails may still carry an Auth
-    // recovery token, but that credential no longer exists in the customer app.
-    // Never reinterpret an unsupported recovery destination as an account
-    // password reset; clear only this browser's recovery session and return to sign-in.
+    // Accept recovery links only for the dedicated account-password reset route.
+    // Unknown recovery destinations are cleared locally and never treated as password resets.
     if (recoveryType && !recovery) {
       void supabase.auth.signOut({ scope: 'local' }).then(({ error: signOutError }) => {
         if (!mounted) return;
