@@ -550,7 +550,6 @@ function PortalContent() {
         activeSection={activeSection}
         onNavigate={(section:PortalSection)=>setActiveSection(section)}
         role={role}
-        forceHidden={activeSection === 'account'}
       />
     </div>
     </>
