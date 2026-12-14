@@ -15,7 +15,10 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.match(component, /new Protocol\(\)/);
   assert.match(component, /maplibregl\.addProtocol\('pmtiles'/);
   assert.match(component, /pmtilesProtocol\.add\(new PMTiles\(url\)\)/);
-  assert.match(component, /cooperativeGestures: true/);
+  assert.match(component, /cooperativeGestures: false/);
+  assert.match(component, /touchZoomRotate: true/);
+  assert.match(component, /dragPan: true/);
+  assert.doesNotMatch(component, /cooperativeGestures: true/);
   assert.match(component, /onMapReady\?: \(map: maplibregl\.Map \| null\) => void/);
   assert.match(component, /onMapReadyRef\.current\?\.\(instance!\)/);
   assert.match(component, /onMapReadyRef\.current\?\.\(null\)/);
