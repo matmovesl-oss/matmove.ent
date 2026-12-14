@@ -42,7 +42,7 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(ride,/bookingSheetExpanded/);
  assert.match(ride,/onPointerDown/);
  assert.match(ride,/onPointerUp/);
- assert.match(map,/keyboardShortcuts: false/);
+ assert.match(map,/MatMoveMap/,'pickup and destination uses the shared MatMove renderer');
 });
 
 
@@ -77,7 +77,7 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
  assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
  assert.match(ride,/Who is travelling\?/);
  assert.match(picker,/markerSvg/);
- assert.match(picker,/data:image\/svg\+xml/);
+ assert.match(picker,/element\.innerHTML = markerSvg/,'map pin is rendered as a branded inline SVG');
  assert.match(picker,/draggable: true/);
 });
 
@@ -143,7 +143,7 @@ test('booking and active trip maps use the shared MapLibre renderer with touch g
  assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
  assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
  assert.match(active,/MatMoveMap/);
- assert.match(active,/Route\\.computeRoutes/);
+ assert.match(active,/Route\.computeRoutes/);
  assert.doesNotMatch(active,/NavigationControl/);
  assert.match(matmoveMap,/scrollZoom: true/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
