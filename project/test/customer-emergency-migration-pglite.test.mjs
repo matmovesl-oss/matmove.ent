@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const migrationPath = '../supabase/migrations/20261214110000_matmove_safety_emergency_v1.sql';
+const migrationPath = '../supabase/migrations/20261214123059_matmove_safety_emergency_v1.sql';
 
 test('emergency migration executes in an isolated PostgreSQL engine and enforces incident ownership and Support permissions', async () => {
   const db = new PGlite();
