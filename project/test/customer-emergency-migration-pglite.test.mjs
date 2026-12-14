@@ -49,6 +49,18 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
         pickup_location text,
         destination_location text
       );
+
+      create table public.matmove_public_contacts (
+        id uuid primary key,
+        kind text not null,
+        whatsapp_phone text,
+        is_active boolean not null default false,
+        display_order integer not null default 0
+      );
+      insert into public.matmove_public_contacts(id,kind,whatsapp_phone,is_active,display_order) values
+        ('80000000-0000-4000-8000-000000000001','whatsapp','+232 76 123 456',true,5),
+        ('80000000-0000-4000-8000-000000000002','whatsapp','+232 77 000 000',false,0),
+        ('80000000-0000-4000-8000-000000000003','phone','+232 78 000 000',true,0);
       create function public.matmove_admin_can(p_key text)
       returns boolean language sql stable security definer set search_path=''
       as $$
@@ -123,6 +135,10 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
     };
 
     await as(customerA);
+    const publicContact=await rpc('matmove_emergency_public_support_contact');
+    assert.deepEqual(publicContact,{whatsapp_phone:'23276123456'},
+      'customer receives only the active WhatsApp number, not direct table access');
+
     const opened=await rpc('matmove_emergency_customer_open',[
       requestA,'rider','personal_safety','I need help near my pickup.',bookingA,8.4840,-13.2299
     ]);
@@ -238,6 +254,7 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
 
     await as('50000000-0000-4000-8000-000000000099','anon');
     await assert.rejects(db.query('select id from public.matmove_emergency_incidents'),/permission denied/);
+    await assert.rejects(rpc('matmove_emergency_public_support_contact'),/permission denied/);
   } finally {
     await db.close();
   }
