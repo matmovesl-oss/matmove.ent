@@ -533,10 +533,18 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
         await fetchLiveBalance();
         return;
       }
-      if (!result.pending && result.payment?.settled !== true) throw new Error('Driver credit is not confirmed.');
+      if (result.pending === true) {
+        setRideNotice('Payment is still being verified. Keep this trip open; do not repeat the payment.');
+        setActiveBooking({ ...activeBooking, ...(result.booking || {}) });
+        await fetchLiveBalance();
+        return;
+      }
+      if (result.success !== true || result.pending !== false || result.payment?.settled !== true) {
+        throw new Error('Driver credit is not confirmed.');
+      }
       const driverLeg = result.payment?.transfers?.find((leg: { kind?: string; transferId?: string }) => leg.kind === 'driver');
       setRideNotice(`Driver credited SLE ${Number(result.payment.driverEarnings).toFixed(2)}. Receipt: ${driverLeg?.transferId || 'Settled'}.`);
-      setActiveBooking(result.pending ? { ...activeBooking, ...result.booking } : null);
+      setActiveBooking(null);
       await fetchLiveBalance();
     } catch (err: unknown) {
       setRideNotice(errorMessage(err, 'Ride payment could not be verified.'));
@@ -676,7 +684,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       <div className="mx-auto max-w-7xl space-y-4 px-0 pb-8 sm:px-4">
         {(activeSection === 'home' || activeSection === 'ride' || !activeSection) && (
           <div className="relative flex min-h-[100dvh] min-w-0 flex-col gap-0 overflow-visible">
-            {(activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && <div id="mm-ride-booking-sheet" data-snap-state={bookingSheetSnap} className="mm-ride-booking-sheet fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-5xl min-h-[148px] max-h-[min(66dvh,700px)] overscroll-contain overflow-y-auto rounded-t-[2rem] bg-white/92 px-4 pb-5 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.2)] backdrop-blur-2xl space-y-4 sm:px-6" style={{height:bookingSheetDragging?'clamp(148px,calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px),min(66dvh,700px))':bookingSheetSnap==='expanded'?'min(66dvh,700px)':bookingSheetSnap==='half'?'min(38dvh,390px)':'148px',transition:bookingSheetDragging?'none':'height 380ms cubic-bezier(.22,1,.36,1)',willChange:'height'}}>
+            {(activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && <div id="mm-ride-booking-sheet" data-snap-state={bookingSheetSnap} className="mm-ride-booking-sheet fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-5xl min-h-[148px] max-h-[min(66dvh,700px)] overscroll-contain overflow-y-auto rounded-t-[2rem] bg-white/92 px-4 pb-5 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.2)] backdrop-blur-2xl space-y-4 sm:px-6" style={{height:bookingSheetDragging?'clamp(148px,calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px),min(66dvh,700px))':bookingSheetSnap==='expanded'?'min(66dvh,700px)':bookingSheetSnap==='half'?'min(38dvh,390px)':'148px',transition:bookingSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}}>
               <button type="button" aria-label={bookingSheetSnap==='collapsed'?'Expand ride planning panel':bookingSheetSnap==='half'?'Expand or collapse ride planning panel':'Collapse ride planning panel'} aria-controls="mm-ride-booking-sheet" aria-expanded={bookingSheetExpanded} onPointerDown={event=>{sheetDragged.current=false;sheetPointerStart.current=event.clientY;const max=Math.min(window.innerHeight*.66,700),half=Math.min(max,Math.max(190,window.innerHeight*.38));sheetDragStartHeight.current=bookingSheetSnap==='expanded'?max:bookingSheetSnap==='half'?half:148;setBookingSheetDragging(true);setBookingSheetDragDelta(0);event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={event=>{if(sheetPointerStart.current!==null){const max=Math.min(window.innerHeight*.66,700),delta=event.clientY-sheetPointerStart.current;setBookingSheetDragDelta(Math.max(sheetDragStartHeight.current-max,Math.min(sheetDragStartHeight.current-148,delta)));}}} onPointerUp={event=>{const startY=sheetPointerStart.current;if(startY===null)return;const delta=event.clientY-startY;if(Math.abs(delta)>6){sheetDragged.current=true;const max=Math.min(window.innerHeight*.66,700),half=Math.min(max,Math.max(190,window.innerHeight*.38)),height=Math.max(148,Math.min(max,sheetDragStartHeight.current-delta)),snaps=[{position:'collapsed' as const,height:148},{position:'half' as const,height:half},{position:'expanded' as const,height:max}];snaps.sort((a,b)=>Math.abs(a.height-height)-Math.abs(b.height-height));setBookingSheetSnap(snaps[0].position);}sheetPointerStart.current=null;setBookingSheetDragDelta(0);setBookingSheetDragging(false);}} onPointerCancel={()=>{sheetPointerStart.current=null;setBookingSheetDragDelta(0);setBookingSheetDragging(false);}} onClick={()=>{if(sheetDragged.current){sheetDragged.current=false;return;}setBookingSheetSnap(value=>value==='collapsed'?'half':value==='half'?'expanded':'collapsed');}} className="mx-auto flex h-7 w-20 touch-none select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><span className="h-1.5 w-12 rounded-full bg-slate-300"/></button><div><p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700">Move around Freetown</p><p className="mt-1 text-sm text-slate-500">Choose a service, set your route and review your fare.</p></div>
               {(tripError || tripRequest.error || (rideNotice && !tripRequest.retained)) && (
                 <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
