@@ -186,12 +186,11 @@ test('login and customer role onboarding use branded MatMove vehicle illustratio
 });
 
 
-test('large customer workspaces are lazy-loaded behind a glass loading state',async()=>{
+test('large customer workspaces remain lazy-loaded without importing Games into the customer app',async()=>{
  const app=await read('../src/App.tsx');
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/RiderDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/DriverDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/MerchantDashboard'\)/);
- assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ActivityAnalytics'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/MerchantAnalytics'\)/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
@@ -202,15 +201,16 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
 });
 
 
-test('services directory and games are excluded from the initial customer JavaScript bundle',async()=>{
+test('customer Services remains separately lazy-loaded while Games is not imported or exposed',async()=>{
  const app=await read('../src/App.tsx','utf8');
  const portal=await read('../src/components/PortalHome.tsx','utf8');
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
  assert.doesNotMatch(app,/import PortalHome from '@\/components\/PortalHome'/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
- assert.match(portal,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
- assert.match(portal,/<Suspense fallback=\{/);
- assert.doesNotMatch(portal,/import\s*\{\s*ArcadeGames\s*\}\s*from\s*'@\/components\/ArcadeGames'/);
+ assert.doesNotMatch(app,/ArcadeGames|Games — Spin & Win|setViewingGames/);
+ assert.doesNotMatch(portal,/ArcadeGames|Games & entertainment|gamesEnabled|customer_feature_status|MATMOVE GAMES|Play MatMove Games/);
+ assert.doesNotMatch(portal,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
+ assert.match(portal,/servicePage === 'travel'/);
 });
 
 test('Package quick access opens the existing delivery request directly',async()=>{
@@ -300,6 +300,10 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
  for(const key of ['keke','bike','car','van']) assert.ok(home.includes(`key:'${key}'`));
  assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(home,/mm-home-plan-ride-card/);
+ assert.match(home,/Plan Your Ride/);
+ assert.match(home,/mm-home-vehicle-card/);
+ assert.match(home,/aria-label=\{`Choose \$\{vehicle.label\}`}\);
  assert.match(home,/Choose a vehicle to book/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
@@ -309,6 +313,8 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
  assert.match(css,/mm-home-vehicle-image/);
  assert.match(css,/mm-home-vehicle-arrive/);
+ assert.match(css,/\.mm-home-vehicle-options \.mm-home-vehicle-card/);
+ assert.match(css,/\.mm-home-plan-ride-card/);
 });
 
 test('public landing preserves the seven horizontal slide deck, responsive vehicle selection and slide progress controls',async()=>{
