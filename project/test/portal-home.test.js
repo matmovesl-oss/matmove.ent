@@ -83,18 +83,23 @@ test('Skipped-KYC customers can save preferences, while drivers cannot add cards
 test('Home navigation preserves ride and KYC behavior while customer Games entry points are removed',async()=>{
  const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
- assert.match(app,/activeSection === 'home' && <CustomerHome/);
- assert.match(app,/activeSection === 'services' && <PortalHome/);
- assert.equal((app.match(/activeSection=\\{activeSection === 'ride' \\? 'home' : activeSection\\}/g)||[]).length,3);
+ assert.ok(app.includes("activeSection === 'home' && <CustomerHome"));
+ assert.ok(app.includes("activeSection === 'services' && <PortalHome"));
+ assert.equal((app.match(/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/g)||[]).length,3);
  for(const token of ['KycWorkspace','KycStatusNotice','RiderDashboard','DriverDashboard','MerchantDashboard'])assert.ok(app.includes(token));
  assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
- assert.match(home,/balanceAvailable === true/);assert.match(home,/wallet\\?\\.user_id === uid/);
- assert.match(home,/Card payments are not active/);assert.match(home,/Never enter a full card number, CVV or PIN/);
+ assert.ok(home.includes('balanceAvailable === true'));
+ assert.ok(home.includes('wallet?.user_id === uid'));
+ assert.ok(home.includes('Card payments are not active'));
+ assert.ok(home.includes('Never enter a full card number, CVV or PIN'));
  assert.doesNotMatch(home,/cc-number|cc-csc|p_card_number|p_cvv/);
  assert.doesNotMatch(home,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|Play MatMove Games|Spin Wheel|RICH DICE|Fruity Flue|CRANKLING/);
  assert.doesNotMatch(home.split('// Component: RiderMain')[0],/create-monime-transfer|create-monime-payout|create-monime-checkout/);
- assert.match(home,/p_user_id: uid/);assert.match(home,/mutex\\.current/);
- const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');assert.match(css,/safe-area-inset-bottom/);assert.doesNotMatch(css,/touch-action:\\s*none/);
+ assert.ok(home.includes('p_user_id: uid'));
+ assert.ok(home.includes('mutex.current'));
+ const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');
+ assert.ok(css.includes('safe-area-inset-bottom'));
+ assert.doesNotMatch(css,/touch-action:\s*none/);
 });
 
 test('all three roles receive compact service navigation without starting payments during render',async()=>{
