@@ -10,7 +10,7 @@ test('active trip map renders a distinct driver car and passenger person marker'
  assert.match(map,/Assigned driver vehicle/);
  assert.match(map,/Passenger location/);
  assert.match(map,/new maplibre\.Marker\(\{element:makeTripMarker\(name\)/);
- assert.match(map,/el\\.className=`mm-trip-marker mm-trip-marker-\\$\\{kind\\}`/);
+ assert.match(map,/el\.className=`mm-trip-marker mm-trip-marker-\$\{kind\}`/);
  assert.match(map,/driver:'<svg/);
  assert.match(map,/customer:'<svg/);
  assert.match(map,/new maplibre\.Popup/);
@@ -37,9 +37,10 @@ test('customer ETA uses the latest fresh GPS and route duration for pickup and d
  assert.match(map,/mm-place-labels/);
 });
 
-test('active trip markers and ETA respect dark theme and reduced motion',()=>{
- assert.match(css,/\.mm-trip-marker-driver/);
- assert.match(css,/\.mm-trip-marker-customer/);
- assert.match(css,/:root\[data-matmove-theme="dark"\] \.mm-trip-eta/);
- assert.match(css,/@media \(prefers-reduced-motion:reduce\)/);
+test('active trip markers remain visually distinct in light mode and respect reduced motion',async()=>{
+ const markerCss=await read('../src/components/MatMoveMap.css');
+ assert.match(markerCss,/\\.mm-trip-marker-driver/);
+ assert.match(markerCss,/\\.mm-trip-marker-customer/);
+ assert.match(markerCss,/@media \\(prefers-reduced-motion: reduce\\)/);
+ assert.doesNotMatch(css,/data-matmove-theme="dark"/);
 });
