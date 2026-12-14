@@ -33,7 +33,7 @@ test('signup confirmation and password reset use the shared redirect resolver', 
 test('the callback handles password recovery separately from normal signup confirmation', () => {
   assert.ok(authPages.includes("params.get('type') === 'recovery'"));
   assert.ok(authPages.includes("requestedNext === '/reset-password'"));
-  assert.ok(!authPages.includes("requestedNext === '/reset-passcode'"));
+  assert.doesNotMatch(authPages, /passcode/i);
   assert.ok(authPages.includes('if (recovery) {'));
   assert.ok(authPages.includes('supabase.auth.getSession()'));
   assert.ok(authPages.includes("event !== 'PASSWORD_RECOVERY'"));
