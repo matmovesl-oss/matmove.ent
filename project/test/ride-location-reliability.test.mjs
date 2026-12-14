@@ -69,3 +69,21 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.doesNotMatch(picker, /new google\.maps\.Marker/);
   assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
 });
+
+  
+test('one-finger map panning and pinch zoom remain enabled without the two-finger prompt', () => {
+  const map = readFileSync(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /dragPan: true/);
+  assert.match(map, /touchZoomRotate: true/);
+  assert.match(map, /cooperativeGestures: false/);
+});
+
+test('pickup GPS is available as soon as the MatMove map is ready, independent of Google Places loading', () => {
+  assert.match(picker, /const \[mapReady, setMapReady\] = useState\(false\)/);
+  assert.match(picker, /mapCanvasReady\.current = true;\s*setMapReady\(true\)/);
+  assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
+  assert.match(picker, /\}, \[mapReady\]\)/);
+  assert.match(picker, /disabled=\{!mapReady \|\| locating\}/);
+  assert.match(picker, /position => acceptPosition\(position\)/);
+  assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
+});
