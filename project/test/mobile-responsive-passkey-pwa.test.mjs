@@ -41,12 +41,33 @@ test('customer sign-in uses Supabase verified passkeys and keeps password fallba
   assert.doesNotMatch(client, /SERVICE_ROLE|SECRET_KEY/i);
 });
 
-test('passcode keypad appends digits locally and only verifies after submission', async () => {
-  const keypad = await readFile('src/components/CustomerPasscode.tsx', 'utf8');
-  assert.match(keypad, /const appendDigit=/);
-  assert.match(keypad, /setPin\(value=>value\.length<limit\?value\+digit:value\)/);
-  assert.match(keypad, /appendDigit\(digit\)/);
-  assert.match(keypad, /customerPasscode\(id,creating\?'create':changing\?'change':'verify'/);
+test('Account Security keeps customer passkey management without a numeric app passcode', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const profile = await readFile('src/components/AccountProfile.tsx', 'utf8');
+  assert.ok(app.includes("activePanel === 'security'"));
+  assert.ok(app.includes('<b>Security</b>'));
+  assert.ok(app.includes('<PasskeySecurity key={profile.id} userId={profile.id}/>'));
+  assert.ok(profile.includes('export function PasskeySecurity'));
+  assert.ok(app.includes('const PasskeySecurity = lazy('));
+  assert.doesNotMatch(app, /CustomerPasscode|CustomerAppSecurity|App passcode|Lock app|forgot-passcode|reset-passcode/i);
+  assert.doesNotMatch(profile, /MatMove passcode/);
+});
+
+test('customer app contains no numeric passcode setup, recovery or lock controls', async () => {
+  const [app, login, recovery, reset, authService] = await Promise.all([
+    readFile('src/App.tsx', 'utf8'),
+    readFile('src/pages/AuthPages.tsx', 'utf8'),
+    readFile('src/pages/PasswordPages.tsx', 'utf8'),
+    readFile('src/pages/UpdatePassword.tsx', 'utf8'),
+    readFile('src/services/authService.ts', 'utf8'),
+  ]);
+  assert.match(app, /return <PortalContent \/>/);
+  assert.doesNotMatch(app, /CustomerPasscode|CustomerAppSecurity|deletePin|matmove_customer_passcode|forgot-passcode|reset-passcode|Lock app/i);
+  assert.doesNotMatch(login, /Forgot passcode|forgot-passcode|reset-passcode/i);
+  assert.doesNotMatch(recovery, /passcode|Passcode/i);
+  assert.doesNotMatch(reset, /passcode|Passcode|customerPasscode/i);
+  assert.doesNotMatch(authService, /resetPasscode|reset-passcode/);
+  assert.match(app, /<PasskeySecurity key=\{profile\.id\} userId=\{profile\.id\}\/\>/);
 });
 
 test('wallet cards use the actual MatMove brand logo instead of a generic wallet icon', async () => {
@@ -102,20 +123,6 @@ test('customer account uses compact arrow rows and focused profile, referral and
   assert.match(profile, /<PasskeySecurity userId=\{userId\}\/>/);
 });
 
-test('biometrics and app passcode live together on the dedicated Account Security page', async () => {
-  const app = await readFile('src/App.tsx', 'utf8');
-  const security = await readFile('src/components/CustomerAppSecurity.tsx', 'utf8');
-  const profile = await readFile('src/components/AccountProfile.tsx', 'utf8');
-  assert.ok(app.includes("activePanel === 'security'"));
-  assert.ok(app.includes('<CustomerAppSecurity key={'));
-  assert.ok(app.includes('<b>Security</b>'));
-  assert.ok(security.includes('role="switch" aria-label="App passcode"'));
-  assert.ok(app.includes('<PasskeySecurity key={profile.id} userId={profile.id}/>'));
-  assert.ok(app.includes('const PasskeySecurity = lazy('));
-  assert.ok(profile.includes('export function PasskeySecurity'));
-  assert.ok(app.includes('showPasskey={false}'));
-});
-
 test('Trips uses compact cards and only exposes full receipts after verified payment settlement', async () => {
   const trips = await readFile('src/components/TripHistory.tsx', 'utf8');
   assert.ok(trips.includes("{showAllTrips?'All trips':'Trips'}"));
@@ -151,14 +158,6 @@ test('production passkey domain, global place-search map label and receipt close
   assert.ok(biometricGuide.includes('https://matmove.space and https://www.matmove.space'));
   assert.ok(biometricGuide.includes('preview hostname'));
 });
-
-test('passcode keypad uses equal circular keys with a clear black border', async () => {
-  const pin = await readFile('src/components/CustomerPasscode.tsx', 'utf8');
-  assert.match(pin, /grid w-fit grid-cols-3 gap-3/);
-  assert.match(pin, /h-16 w-16[^"]*rounded-full border-2 border-black/);
-  assert.match(pin, /aria-label="Passcode keypad"/);
-});
-
 
 test('offline navigation returns the cached MatMove app shell, never caches private API data, and keeps versioned assets ready', async () => {
   const worker = await readFile('public/sw.js', 'utf8');
@@ -209,3 +208,32 @@ test('Rider ride header stays out of the Home booking flow and all customer sect
   assert.equal(app.split('<OfflineStatus />').length - 1, 2);
   assert.match(app, /Offline mode · saved information only/);
 });
+
+
+test('PWA manifest declares correctly sized MatMove icons for Android installation', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const manifestText = await readFile(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest"\s*\/>/);
+  assert.equal(manifest.name, 'MatMove');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.id);
+  const icon192 = manifest.icons.find(icon => icon.sizes === '192x192');
+  const icon512 = manifest.icons.find(icon => icon.sizes === '512x512');
+  assert.ok(icon192, 'a 192x192 install icon must be declared');
+  assert.ok(icon512, 'a 512x512 install icon must be declared');
+  assert.equal(icon192.type, 'image/svg+xml');
+  assert.equal(icon512.type, 'image/svg+xml');
+  assert.match(icon192.purpose, /maskable/);
+  assert.match(icon512.purpose, /maskable/);
+  const [svg192, svg512] = await Promise.all([
+    readFile(new URL('../public/icons/matmove-192.svg', import.meta.url), 'utf8'),
+    readFile(new URL('../public/icons/matmove-512.svg', import.meta.url), 'utf8'),
+  ]);
+  assert.match(svg192, /width="192" height="192"/);
+  assert.match(svg512, /width="512" height="512"/);
+  assert.match(svg192, /data:image\/jpeg;base64,/);
+  assert.match(svg512, /data:image\/jpeg;base64,/);
+});
+

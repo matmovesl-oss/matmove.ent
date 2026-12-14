@@ -106,16 +106,3 @@ test('Services directory has a clear Back to Home control and MatMove wordmark',
  assert.match(portal,/<span className="text-sm font-black tracking-tight text-slate-950">MATMOVE<\/span>/);
  assert.match(portal,/Open your account/);
 });
-
-test('passcode uses a custom visible 0–9 keypad without a native numeric or password input',async()=>{
- const passcode=await read('../src/components/CustomerPasscode.tsx');
- assert.match(passcode,/Passcode keypad/);
- assert.match(passcode,/\['1','2','3','4','5','6','7','8','9'\]/);
- assert.match(passcode,/appendDigit\('0'\)/);
- assert.match(passcode,/Delete last digit/);
- assert.match(passcode,/pinField\('New passcode/);
- assert.match(passcode,/Confirm passcode/);
- assert.match(passcode,/setActivePinField\(creating\|\|upgrade\?'next':'pin'\)/);
- assert.doesNotMatch(passcode,/inputMode="numeric"/);
- assert.doesNotMatch(passcode,/type="password"/);
-});

@@ -87,41 +87,32 @@ test('Customer account closure creates a reviewed request rather than deleting f
 });
 
 
-test('password recovery is offered at sign-in and passcode recovery remains separate',async()=>{
+test('password recovery remains available at sign-in without numeric passcode recovery',async()=>{
   const fs=await import('node:fs/promises');
-  const [auth,app,lock,service,recovery,recoveryState,supabase]=await Promise.all([
+  const [auth,app,service,recovery,recoveryState,supabase]=await Promise.all([
     fs.readFile('src/pages/AuthPages.tsx','utf8'),
     fs.readFile('src/App.tsx','utf8'),
-    fs.readFile('src/components/CustomerPasscode.tsx','utf8'),
     fs.readFile('src/services/authService.ts','utf8'),
     fs.readFile('src/pages/UpdatePassword.tsx','utf8'),
     fs.readFile('src/services/authRecoveryState.ts','utf8'),
     fs.readFile('src/lib/supabase.ts','utf8')
   ]);
   const login=auth.slice(auth.indexOf('export function LoginPage'),auth.indexOf('export function SignupPage'));
-  const signup=auth.slice(auth.indexOf('export function SignupPage'),auth.indexOf('function GoogleButton'));
   assert.equal(login.includes('Forgot password?'),true);
   assert.equal(login.includes("navigate('/forgot-password', { state: { email } })"),true);
-  assert.equal(login.includes('resetPassword(email)'),false);
-  assert.equal(login.includes('Forgot passcode?'),true);
-  assert.equal(signup.includes('Forgot password?'),false);
-  assert.equal(signup.includes('Forgot passcode?'),false);
-  assert.equal(lock.includes('Forgot password?'),false);
-  assert.equal(lock.includes('Forgot passcode?'),true);
-  assert.equal(lock.includes('requestPasscodeReset(resetEmail)'),true);
-  assert.equal(lock.includes('Your account password will not change'),true);
+  assert.equal(login.includes('Forgot passcode?'),false);
   assert.equal(app.includes('path="/forgot-password"'),true);
-  assert.equal(app.includes('path="/forgot-passcode"'),true);
+  assert.equal(app.includes('path="/forgot-passcode"'),false);
   assert.equal(app.includes('path="/reset-password"'),true);
-  assert.equal(service.includes("customerAuthRedirect('/auth/callback?type=recovery&next=%2Freset-passcode')"),true);
-  assert.equal(recovery.includes("customerPasscode(userId, 'recover', null, newPin)"),true);
+  assert.equal(app.includes('path="/reset-passcode"'),false);
+  assert.equal(service.includes('resetPasscode'),false);
+  assert.equal(service.includes('reset-passcode'),false);
+  assert.equal(recovery.includes('customerPasscode'),false);
   assert.equal(recovery.includes("supabase.auth.updateUser({ password })"),true);
   assert.equal(recovery.includes("navigate('/login', { replace: true })"),true);
   assert.equal(recovery.includes('password.length < 8'),true);
-  assert.equal(recovery.includes("type RecoveryMode = 'password' | 'passcode'"),true);
   assert.equal(recovery.includes('recoveryReady'),true);
   assert.equal(recovery.includes('hasVerifiedPasswordRecovery(userId)'),true);
-  assert.equal(recovery.includes('result.digits > 9'),true);
   assert.equal(recoveryState.includes("event === 'PASSWORD_RECOVERY'"),true);
   assert.equal(supabase.includes('observePasswordRecoveryEvent(event, session?.user.id)'),true);
 });

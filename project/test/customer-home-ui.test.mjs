@@ -15,15 +15,13 @@ test('customer home starts with ride intent, role-aware services and no more tha
  assert.match(home,/Where to\?/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
  assert.match(home,/CustomerHomePosts/);assert.match(posts,/\.limit\(3\)/);assert.match(posts,/matmove_submit_homepage_post_enquiry/);
 });
-test('passcode is a full-screen overlay and preserves the mounted customer workspace',async()=>{
- const [app,pass]=await Promise.all([read('../src/App.tsx'),read('../src/components/CustomerPasscode.tsx')]);
+test('customer portal opens directly after authentication and preserves workspace navigation state',async()=>{
+ const app=await read('../src/App.tsx');
+ assert.match(app,/return <PortalContent \/>/);
  assert.match(app,/useState<PortalSection>\(\(\) =>/);
  assert.match(app,/sessionStorage\.getItem\(\`matmove:portal-section:v1:/);
  assert.match(app,/localStorage\.getItem\(\`matmove:active-booking:v1:/);
- assert.match(pass,/showModal\(\)/);
- assert.match(pass,/hidden=\{!allowed\}/);
- assert.match(pass,/enteredUser===userId&&children\(lock\)/);
- assert.doesNotMatch(pass,/workspaceVersion|key=\{workspaceVersion\}/);
+ assert.doesNotMatch(app,/CustomerPasscode|CustomerAppSecurity|onPrivacyLock|Lock app/);
 });
 
 test('homepage feed replaces the decorative route demo with admin-published moving post cards',async()=>{

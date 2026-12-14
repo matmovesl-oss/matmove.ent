@@ -10,7 +10,7 @@ interface AuthContextValue {
   loading: boolean;
   authError: string;
   refreshSession: () => Promise<AuthSession | null>;
-  signUp: (email: string, phone: string, password: string) => Promise<boolean>;
+  signUp: (email: string, phone: string, password: string) => Promise<auth.CustomerSignupResult>;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithPasskey: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -69,11 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => { mounted = false; revision.current++; subscription.unsubscribe(); };
   }, [refreshSession]);
-  const signUp = async (email: string, phone: string, password: string) => {
-    const current = await auth.signUp(email, phone, password);
-    setSession(current);
-    if (current) navigate(postAuthDestination(current));
-    return !!current;
+  const signUp = async (email: string, phone: string, password: string): Promise<auth.CustomerSignupResult> => {
+    const result = await auth.signUp(email, phone, password);
+    if (result.status === 'authenticated') {
+      setSession(result.session);
+      navigate(postAuthDestination(result.session));
+    }
+    return result;
   };
   const signIn = async (email: string, password: string) => {
     const current = await auth.signIn(email, password); setSession(current); navigate(postAuthDestination(current));

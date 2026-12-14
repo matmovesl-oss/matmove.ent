@@ -37,8 +37,8 @@ The connected Supabase tools can inspect the project and database but do not exp
 
 ## Platform compatibility
 
-- **Android browser/PWA:** Chrome and other supported browsers can invoke the platform passkey UI. The OS/authenticator may use fingerprint, face unlock, device PIN or a synced passkey. Android biometric UI is mediated by the browser and OS, not by MatMove JavaScript.
-- **iOS browser/PWA:** Supported Safari versions can invoke the platform passkey UI backed by Face ID, Touch ID or device passcode. MatMove never receives biometric data.
+- **Android browser/PWA:** Chrome and other supported browsers can invoke the platform passkey UI. The OS/authenticator may use fingerprint, face unlock, a device-level unlock credential or a synced passkey. These are operating-system controls, not a MatMove app passcode. Android biometric UI is mediated by the browser and OS, not by MatMove JavaScript.
+- **iOS browser/PWA:** Supported Safari versions can invoke the platform passkey UI backed by Face ID, Touch ID or the device-level unlock credential. This is managed by iOS and is not a MatMove app passcode. MatMove never receives biometric data.
 - **Native Android/iOS wrapper:** Not implemented because no Capacitor/native wrapper project is present in this repository. When the wrapper is selected, add a maintained native passkey integration and configure Android Digital Asset Links and iOS Associated Domains. Do not pretend the web button invokes native APIs inside an arbitrary WebView.
 
 ## Validation limits and remaining work

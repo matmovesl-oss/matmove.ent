@@ -7,11 +7,11 @@ const catalog = readFileSync(new URL('../src/components/ProductCatalog.tsx', imp
 const money = readFileSync(new URL('../src/lib/catalogMoney.ts', import.meta.url), 'utf8');
 const navigation = readFileSync(new URL('../src/lib/customerHelpNavigation.ts', import.meta.url), 'utf8');
 const recovery = readFileSync(new URL('../src/pages/UpdatePassword.tsx', import.meta.url), 'utf8');
-const security = readFileSync(new URL('../src/components/CustomerAppSecurity.tsx', import.meta.url), 'utf8');
-const passcode = readFileSync(new URL('../src/lib/customerPasscode.ts', import.meta.url), 'utf8');
+const authPages = readFileSync(new URL('../src/pages/AuthPages.tsx', import.meta.url), 'utf8');
+const authService = readFileSync(new URL('../src/services/authService.ts', import.meta.url), 'utf8');
 
 const lazyComponents = [
-  'CustomerPasscode', 'InviteEarn', 'MatMoveHelp', 'SupportMediaPage', 'NotificationBell',
+  'InviteEarn', 'MatMoveHelp', 'SupportMediaPage', 'NotificationBell',
   'ReceivePayLinkPage', 'ReceivePaymentCompletePage', 'CustomerHome', 'PortalGuide',
   'AccountProfile', 'MerchantCheckout', 'AccountPolicy',
   'RoleSelectionPage', 'KycWorkspace', 'PersonalInfoPage', 'IdentityPage', 'DocumentsPage',
@@ -27,36 +27,38 @@ test('customer portal and onboarding modules load lazily behind a route fallback
   assert.ok(app.includes('<UserCircle size={20}/>'));
 });
 
-test('the application no longer eagerly imports the full ProductCatalog or help articles for small helpers', () => {
+test('the application keeps small helpers separate from the full ProductCatalog and help articles', () => {
   assert.ok(app.includes("from '@/lib/catalogMoney'"));
   assert.ok(app.includes("from '@/lib/customerHelpNavigation'"));
-  assert.ok(app.includes("from '@/lib/customerPasscode'"));
-  assert.match(passcode, /export async function customerPasscode/);
-  assert.ok(recovery.includes("from '@/lib/customerPasscode'"));
-  assert.equal(recovery.includes("from '@/components/CustomerPasscode'"), false);
   assert.equal(app.includes("from '@/components/ProductCatalog'"), false);
   assert.equal(app.includes("from '@/components/MatMoveHelp'"), false);
-  assert.equal(app.includes("from '@/components/CustomerPasscode'"), false);
   assert.ok(catalog.includes("from '@/lib/catalogMoney'"));
   assert.match(money, /export function catalogMoney/);
   assert.match(money, /export function catalogCheckoutAllowed/);
   assert.match(navigation, /export function customerHelpSection/);
 });
 
-test('customer public, recovery, payment and role routes are preserved', () => {
+test('customer public, password recovery, payment and role routes are preserved without passcode reset routes', () => {
   for (const path of ['/auth/callback', '/pay/complete', '/pay/:slug', '/login', '/signup',
-    '/reset-password', '/reset-passcode', '/select-role', '/onboarding/personal',
+    '/forgot-password', '/reset-password', '/select-role', '/onboarding/personal',
     '/onboarding/identity', '/onboarding/documents', '/onboarding/selfie',
     '/onboarding/vehicle', '/onboarding/review', '/onboarding/submitted',
     '/verification', '/customer/*']) {
     assert.ok(app.includes('path="' + path + '"'), 'missing route ' + path);
   }
   assert.ok(app.includes('<CustomerPortal />'));
+  assert.equal(app.includes('/forgot-passcode'), false);
+  assert.equal(app.includes('/reset-passcode'), false);
 });
 
-test('lazy module changes preserve the shared customer role resolver and portal session guard', () => {
-  assert.ok(app.includes("import { resolveCustomerRole } from '../shared/customer-access.js'"));
-  assert.ok(app.includes('if (!session) {'));
-  assert.ok(app.includes('/login?returnTo=customer'));
-  assert.ok(app.includes('<CustomerPasscode key={session.user.id}'));
+test('password recovery stays in the Auth flow and no numeric passcode module is imported', () => {
+  assert.match(app, /return <PortalContent \/>/);
+  assert.match(app, /if \(!session\) \{/);
+  assert.match(app, /\/login\?returnTo=customer/);
+  assert.match(authPages, /Forgot password\?/);
+  assert.doesNotMatch(authPages, /Forgot passcode|forgot-passcode|reset-passcode/);
+  assert.match(authService, /resetPassword\(email: string\)/);
+  assert.doesNotMatch(authService, /resetPasscode|reset-passcode/);
+  assert.doesNotMatch(recovery, /customerPasscode|passcode|Passcode/);
+  assert.doesNotMatch(app, /CustomerPasscode|CustomerAppSecurity|customerPasscode|forgot-passcode|reset-passcode/);
 });
