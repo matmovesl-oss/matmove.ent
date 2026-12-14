@@ -3586,3 +3586,271 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     transition: none !important;
   }
 }
+
+
+/* MatMove Set 2 — compact horizontal wallet carousel, account details and action reveal */
+.mm-wallet-carousel {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: .8rem;
+}
+.mm-wallet-carousel-heading {
+  width: 100%;
+  min-width: 0;
+}
+.mm-wallet-rail {
+  position: relative !important;
+  display: flex !important;
+  grid-template-columns: none !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  gap: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 4px 0 8px;
+  perspective: none !important;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory !important;
+  scroll-snap-stop: always;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.mm-wallet-rail::-webkit-scrollbar { display: none !important; }
+.mm-wallet-panel {
+  position: relative !important;
+  display: block !important;
+  grid-area: auto !important;
+  flex: 0 0 calc(100% - 28px) !important;
+  width: calc(100% - 28px) !important;
+  min-width: 0;
+  min-height: 180px !important;
+  height: auto;
+  margin: 4px 14px !important;
+  padding: 16px !important;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.58) !important;
+  border-radius: 25px !important;
+  scroll-snap-align: center !important;
+  scroll-snap-stop: always;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  transform-origin: center;
+  box-shadow: 0 15px 34px rgba(8,50,60,.17), inset 0 1px 0 rgba(255,255,255,.24) !important;
+  transition: box-shadow 220ms ease !important;
+  will-change: auto;
+}
+.mm-wallet-panel.is-active,
+.mm-wallet-panel.is-behind-left,
+.mm-wallet-panel.is-behind-right {
+  position: relative !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+}
+.mm-wallet-panel[inert] { pointer-events: none; }
+.mm-wallet-card-open {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.mm-wallet-card-open:focus-visible {
+  outline: 3px solid rgba(255,255,255,.95);
+  outline-offset: -6px;
+}
+.mm-wallet-card-content {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.mm-wallet-card-content button {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+.mm-wallet-card-status {
+  display: inline-flex;
+  max-width: 140px;
+  align-items: center;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 999px;
+  padding: 5px 9px;
+  overflow: hidden;
+  background: rgba(255,255,255,.15);
+  color: rgba(255,255,255,.96);
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.mm-wallet-pagination {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: .48rem;
+  padding: .15rem .25rem;
+}
+.mm-wallet-details-backdrop {
+  background: rgba(10,34,46,.48);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  animation: mm-wallet-backdrop-in 180ms ease both;
+}
+.mm-wallet-details-dialog {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(150deg, rgba(255,255,255,.99), rgba(243,251,249,.98));
+  box-shadow: 0 -12px 48px rgba(5,32,42,.22);
+  animation: mm-wallet-sheet-in 240ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mm-wallet-detail-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  background: #edf7f5;
+  color: #426477;
+}
+.mm-wallet-detail-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: rgba(232,246,242,.85);
+}
+.mm-wallet-detail-account-id {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+  color: #244b5d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.65;
+}
+.mm-wallet-action-hub {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 23px;
+  padding: 12px;
+  background: linear-gradient(145deg, rgba(255,255,255,.91), rgba(240,250,248,.82));
+  box-shadow: 0 12px 32px rgba(22,69,84,.08), inset 0 1px 0 #fff;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+.mm-wallet-action-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mm-wallet-plus {
+  display: grid;
+  width: 45px;
+  height: 45px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(140deg,#0f9f75,#168fc0);
+  color: white;
+  box-shadow: 0 8px 20px rgba(15,159,117,.22), inset 0 1px 0 rgba(255,255,255,.26);
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), border-radius 220ms ease, box-shadow 220ms ease;
+}
+.mm-wallet-plus:hover { box-shadow: 0 11px 25px rgba(15,159,117,.26); }
+.mm-wallet-plus:active { transform: scale(.94); }
+.mm-wallet-plus.is-open { transform: rotate(90deg); border-radius: 50%; }
+.mm-wallet-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  margin-top: 12px;
+  animation: mm-wallet-actions-in 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mm-wallet-action-item {
+  display: flex;
+  min-width: 0;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid rgba(213,238,231,.95);
+  border-radius: 17px;
+  padding: 10px 7px;
+  background: rgba(255,255,255,.83);
+  color: #285568;
+  font-size: 11px;
+  font-weight: 850;
+  text-align: center;
+  box-shadow: 0 5px 14px rgba(20,76,88,.045);
+  transition: transform 170ms ease, background 170ms ease, box-shadow 170ms ease, opacity 170ms ease;
+}
+.mm-wallet-action-item:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: linear-gradient(145deg,#f0fbf6,#edf8ff);
+  box-shadow: 0 9px 20px rgba(20,76,88,.08);
+}
+.mm-wallet-action-item:active:not(:disabled) { transform: scale(.97); }
+.mm-wallet-action-item:disabled { opacity: .42; cursor: not-allowed; }
+.mm-wallet-action-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(145deg,#e3f7ef,#e5f4ff);
+  color: #087f9f;
+}
+.mm-wallet-transaction-anchor { scroll-margin-top: 24px; }
+@keyframes mm-wallet-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mm-wallet-sheet-in { from { opacity: .5; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes mm-wallet-actions-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (min-width: 640px) {
+  .mm-wallet-details-dialog {
+    align-self: center;
+    border-radius: 28px;
+    padding: 24px;
+  }
+  .mm-wallet-action-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 380px) {
+  .mm-wallet-panel { min-height: 172px !important; padding: 13px !important; }
+  .mm-wallet-card-status { max-width: 105px; font-size: 9px; }
+  .mm-wallet-action-item { min-height: 70px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-wallet-rail { scroll-behavior: auto !important; }
+  .mm-wallet-panel, .mm-wallet-dot, .mm-wallet-arrow,
+  .mm-wallet-plus, .mm-wallet-action-item, .mm-wallet-details-backdrop,
+  .mm-wallet-details-dialog, .mm-wallet-action-grid {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mm-wallet-plus.is-open { transform: none !important; }
+}
