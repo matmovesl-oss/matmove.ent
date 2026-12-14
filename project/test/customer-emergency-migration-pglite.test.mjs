@@ -209,7 +209,7 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
     assert.ok(events.items.some(event=>event.event_type==='admin_reply'));
     assert.ok(events.items.some(event=>event.event_type==='status_changed'));
 
-    await as(staffCustomer);
+    await db.exec('reset role');
     await db.query(
       'insert into auth.users(id,email) values ($1,$2)',
       [staffCustomer,'staff-rider@matmove.test']
@@ -222,10 +222,12 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
       'insert into public.matmove_staff_access(id,is_active,is_owner,permissions) values ($1,true,false,$2)',
       [staffCustomer,JSON.stringify({support:false})]
     );
+    await as(staffCustomer);
     await assert.rejects(rpc('matmove_emergency_customer_list'),/valid MatMove customer account/);
 
+    await as(supportA);
+    await rpc('matmove_emergency_admin_update',[incidentId,'resolved',supportB]);
     await as(customerA);
-    await rpc('matmove_emergency_admin_update',[incidentId,'resolved',supportB]).catch(()=>{});
     const customerReplyKey='70000000-0000-4000-8000-000000000004';
     const customerReply=await rpc('matmove_emergency_customer_message',[
       incidentId,customerReplyKey,'I am now safe.'
