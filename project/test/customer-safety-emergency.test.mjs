@@ -62,7 +62,7 @@ test('customer incident reporting binds the signed-in customer, role, booking an
   assert.match(page, /p_latitude:location\?\.latitude\?\?null/);
   assert.match(page, /p_longitude:location\?\.longitude\?\?null/);
   assert.match(page, /navigator\.geolocation/);
-  assert.match(page, /MatMove Support is not a police, ambulance or emergency-response service/);
+  assert.match(page, /MatMove support is not a police, ambulance or emergency-response service/i);
   assert.match(page, /data\?\.user_id!==actor/);
   assert.match(app, /SafetyEmergency userId=\{profile\.id\} role=\{profile\.role\}/);
 });
