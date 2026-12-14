@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use a four-tab Liquid Glass dock that hides contextually and follows scroll direction', async () => {
+test('all customer roles use a four-tab blue dock with readable labels and no scroll hiding', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
@@ -19,9 +19,9 @@ test('all customer roles use a four-tab Liquid Glass dock that hides contextuall
   assert.match(nav, /section: 'trips'/);
   assert.match(nav, /section: 'services'/);
   assert.match(nav, /section: 'wallet'/);
-  assert.match(nav, /data-scroll-hidden=/);
-  assert.match(nav, /movement > 4\) setScrollHidden\(true\)/);
-  assert.match(nav, /movement < -4\) setScrollHidden\(false\)/);
+  assert.doesNotMatch(nav, /data-scroll-hidden|setScrollHidden|addEventListener\('scroll'/);
+  assert.match(nav, /role === 'driver'/);
+  assert.match(nav, /label: 'Ride'/);
   assert.match(nav, /forceHidden\?: boolean/);
   assert.match(nav, /hidden=\{forceHidden\}/);
   assert.doesNotMatch(nav, /id: 'profile'|mm-portal-nav-indicator|mm-portal-nav-notch/);
@@ -33,13 +33,18 @@ test('all customer roles use a four-tab Liquid Glass dock that hides contextuall
   const css = await readFile('src/index.css', 'utf8');
   assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.mm-portal-nav\s*\{[^}]*position: fixed/);
-  assert.match(css, /background: rgba\(249, 254, 255, \.68\)/);
-  assert.match(css, /backdrop-filter: blur\(28px\) saturate\(185%\)/);
+  assert.match(css, /linear-gradient\(125deg, #063d84 0%, #0756a8 52%, #087fbe 100%\)/);
+  assert.match(css, /color: #f7fbff !important/);
+  assert.match(css, /rgba\(20,171,128/);
   assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
   assert.match(css, /\.portal-shell:has\(\.mm-ride-booking-sheet\[data-snap-state="expanded"\]\) \.mm-portal-nav/);
   assert.match(css, /\.portal-shell:has\(\.fixed\.inset-0\) \.mm-portal-nav/);
   assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
 
+  const appSource = await readFile('src/App.tsx', 'utf8');
+  const services = await readFile('src/components/PortalHome.tsx', 'utf8');
+  assert.doesNotMatch(appSource, /ArcadeGames|viewingGames|Games — Spin & Win/);
+  assert.doesNotMatch(services, /ArcadeGames|Games & entertainment|customer_feature_status|servicePage === 'games'/);
   const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
   assert.match(rider, /id="mm-ride-booking-sheet" data-snap-state=\{bookingSheetSnap\} className="mm-ride-booking-sheet fixed inset-x-0/);
 });
@@ -58,7 +63,7 @@ test('MatMove startup splash holds for two seconds and uses the contained brand 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
   const home = await readFile('src/components/CustomerHome.tsx', 'utf8');
   const app = await readFile('src/App.tsx', 'utf8');
-  assert.ok(home.includes('Where to?'));
+  assert.ok(home.includes('Plan Your Ride'));
   assert.ok(home.includes("onNavigate('ride')"));
   assert.ok(home.includes('Manage places'));
   assert.ok(home.includes("onNavigate('account')"));
@@ -130,7 +135,8 @@ test('all customer roles have a clear back path from services and role dashboard
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
   assert.ok(app.includes('Back to Services'));
   assert.ok(app.includes('Back to Home'));
-  assert.ok(app.includes("activeSection === 'trips' || activeSection === 'delivery' ? 'trips'"));
+  assert.ok(app.includes("activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')"));
+  assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' ? 'ride'"));
   assert.ok(services.includes('aria-label="Back to Home"'));
   assert.ok(services.includes("onNavigate('home')"));
 });
@@ -163,14 +169,6 @@ test('Account Services entry is compact and the Services directory uses separate
   assert.match(services, /More from MatMove|Explore more/);
   assert.match(services, /fixed inset-0 z-\[100\]/);
   assert.match(services, /servicePage === 'travel'/);
-  assert.match(services, /servicePage === 'games' && gamesEnabled/);
-  assert.match(services, /selectedGame && gamesEnabled/);
-  assert.match(services, /const \[gamesEnabled, setGamesEnabled\] = useState\(false\)/);
-  assert.match(services, /action: 'customer_feature_status'/);
-  const extraStart = services.indexOf('const extraServices = [');
-  const extraEnd = services.indexOf('const serviceRow =', extraStart);
-  assert.ok(extraStart >= 0 && extraEnd > extraStart);
-  assert.match(services.slice(extraStart, extraEnd), /gamesEnabled \? \[\{ title: 'Games & entertainment'/);
   assert.match(services, /servicePage === 'concierge'/);
   assert.match(services, /panel === 'events' && <EventsModal/);
   assert.match(services, /fixed inset-0 z-\[120\]/);

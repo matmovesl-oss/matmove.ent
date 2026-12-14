@@ -35,7 +35,7 @@ test('customer date-filter and navigation UI expose required time segments and p
   const navEnd = app.indexOf('function CustomerPortal', navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
   const nav = app.slice(navStart, navEnd);
-  for(const label of ['Home','Ride','Trip','Services','Wallet']) assert.ok(nav.includes("label: '"+label+"'"), 'Missing navigation label '+label);
+  for(const label of ['Home','Ride','Trips','Services','Wallet']) assert.ok(nav.includes("label: '"+label+"'"), 'Missing navigation label '+label);
   assert.doesNotMatch(nav,/label: 'Profile'/);
   assert.match(app,/aria-label="Open your profile"/);
   assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);

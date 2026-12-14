@@ -50,11 +50,12 @@ for(const role of ['rider','driver','merchant'])test(`${role} Services keeps arc
  for(const label of ['Games & entertainment','Play MatMove Games','Spin Wheel','RICH DICE','Fruity Flue','CRANKLING'])assert.ok(!h.text.includes(label),` ${label} should remain hidden from the customer Services screen`.trim());
  assert.equal(h.nodes.some(n=>n.type==='button'&&/Games & entertainment|Spin Wheel|RICH DICE/.test(text(n))),false);
 },{role}));
-test('Main Owner enabled games appear in Services only after the server feature check',()=>page('PortalHome',async h=>{
+test('Games stay absent from customer Services even when the Main Owner feature flag is enabled',()=>page('PortalHome',async h=>{
  await h.settle();
- assert.match(h.text,/Games & entertainment/);
- await h.click('Games & entertainment');
- assert.match(h.text,/MATMOVE GAMES/);
+ for(const label of ['Games & entertainment','Play MatMove Games','Spin Wheel','RICH DICE','Fruity Flue','CRANKLING','MATMOVE GAMES']) {
+  assert.ok(!h.text.includes(label), `${label} must remain unavailable in the customer app`);
+ }
+ assert.equal(h.nodes.some(n=>n.type==='button'&&/Games & entertainment|Spin Wheel|RICH DICE/.test(text(n))),false);
 },{gamesEnabled:true}));
 test('Home shows the actionable preferences error without claiming the user has no saved places',()=>page('PortalHome',async h=>{
  assert.match(h.text,/ACCESS: Customer account setup required/);assert.doesNotMatch(h.text,/Add your home address/);

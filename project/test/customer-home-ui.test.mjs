@@ -12,7 +12,7 @@ test('customer landing uses the shared geographic Sierra Leone map and authentic
 });
 test('customer home starts with ride intent, role-aware services and no more than three home updates',async()=>{
  const [home,posts]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/components/CustomerHomePosts.tsx')]);
- assert.match(home,/Where to\?/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
+ assert.match(home,/Plan Your Ride/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
  assert.match(home,/CustomerHomePosts/);assert.match(posts,/\.limit\(3\)/);assert.match(posts,/matmove_submit_homepage_post_enquiry/);
 });
 test('customer portal opens directly after authentication and preserves workspace navigation state',async()=>{
@@ -191,10 +191,10 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/RiderDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/DriverDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/MerchantDashboard'\)/);
- assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ActivityAnalytics'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/MerchantAnalytics'\)/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
  assert.match(app,/function CustomerWorkspaceLoading/);
  assert.doesNotMatch(app,/import\s*\{\s*RiderDashboard\s*\}\s*from\s*'@\/pages\/RiderDashboard'/);
  assert.doesNotMatch(app,/import\s*\{\s*DriverDashboard\s*\}\s*from\s*'@\/pages\/DriverDashboard'/);
@@ -202,15 +202,14 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
 });
 
 
-test('services directory and games are excluded from the initial customer JavaScript bundle',async()=>{
+test('services directory is lazy-loaded while customer Games stay out of the app bundle',async()=>{
  const app=await read('../src/App.tsx','utf8');
  const portal=await read('../src/components/PortalHome.tsx','utf8');
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
  assert.doesNotMatch(app,/import PortalHome from '@\/components\/PortalHome'/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
- assert.match(portal,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
- assert.match(portal,/<Suspense fallback=\{/);
- assert.doesNotMatch(portal,/import\s*\{\s*ArcadeGames\s*\}\s*from\s*'@\/components\/ArcadeGames'/);
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
+ assert.doesNotMatch(portal,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
 });
 
 test('Package quick access opens the existing delivery request directly',async()=>{
@@ -222,7 +221,7 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(home,/item\.label==='Package'\?'delivery':'services'/,'Package must not route through the general services hub');
  assert.match(app,/profile\.role==='rider'\?\['shop','delivery'\]/,'Delivery intent must be valid and restorable only for Rider accounts');
  assert.match(app,/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/,'App must pass Delivery intent to the Rider dashboard');
- assert.match(app,/activeSection === 'trips' \|\| activeSection === 'delivery' \? 'trips'/,'Trip navigation should remain selected for Delivery requests');
+ assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'ride'/,'Ride navigation should remain selected for Delivery requests');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
  assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : undefined\}/);
@@ -239,7 +238,8 @@ test('merchant home makes passenger rides a first-class action without hiding sh
  assert.match(merchant,/label:'Ride'/);
  assert.match(merchant,/label:'My shop'/);
  assert.match(merchant,/label:'Explore businesses'/);
- assert.match(home,/merchant\?'Request a ride'/);
+ assert.match(home,/Plan Your Ride/);
+ assert.match(home,/Manage my business/);
  assert.match(home,/onClick=\{openRide\}/);
  assert.match(home,/item\.label==='Ride'\?'ride'/);
  assert.match(app,/role === 'merchant'/);
@@ -296,19 +296,21 @@ test('Home dashboard makes swipe navigation obvious for every signed-in role',as
 });
 
 
-test('customer Home presents four interactive MatMove vehicles and carries the selected option into the existing booking flow',async()=>{
+test('customer Home presents four premium vehicle cards and a prominent Plan Your Ride action',async()=>{
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
- for(const key of ['keke','bike','car','van']) assert.ok(home.includes(`key:'${key}'`));
- assert.match(home,/mm-home-vehicle-showcase/);
- assert.match(home,/Choose a vehicle to book/);
+ for(const key of ["key:'car'","key:'bike'","key:'keke'","key:'van'"]) assert.ok(home.includes(key));
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-card/);
+ assert.match(home,/VehicleArtwork type=\{vehicle\.key\}/);
+ assert.match(home,/aria-pressed=\{active\}/);
+ assert.match(home,/mm-home-plan-ride/);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
- assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
- assert.match(home,/{!driver && <div className="mm-home-vehicle-showcase">/);
- assert.match(home,/mm-home-driver-hero/);
  assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
- assert.match(css,/mm-home-vehicle-image/);
- assert.match(css,/mm-home-vehicle-arrive/);
+ assert.match(css,/\.mm-home-vehicle-grid/);
+ assert.match(css,/\.mm-home-vehicle-card\.is-active/);
+ assert.match(css,/\.mm-home-plan-ride/);
 });
 
 test('public landing preserves the seven horizontal slide deck, responsive vehicle selection and slide progress controls',async()=>{
@@ -390,7 +392,8 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
  assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
  assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
- assert.match(home,/mm-home-vehicle-showcase/);
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-plan-ride/);
  assert.match(landing,/mm-landing-slides/);
  assert.match(landing,/mm-landing-slide-controls/);
  assert.match(shop,/mm-shop-card-actions/);
@@ -403,12 +406,12 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
   read('../src/components/RideLocationPicker.tsx'),
   read('../src/index.css')
  ]);
- assert.match(home,/className="mm-home-hero-primary"/);
- assert.match(home,/Where to\?/);
- assert.match(home,/Set pickup & destination/);
+ assert.match(home,/Move smarter\. Live better\./);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/text-sky-50/);
- assert.match(home,/text-sm leading-5 text-slate-600/);
- assert.match(home,/mm-home-vehicle-options/);
+ assert.match(home,/text-sm text-slate-600/);
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-plan-ride/);
  assert.match(ride,/Plan your ride/);
  assert.match(ride,/min-h-\[52px\]/);
  assert.match(ride,/placeholder:text-slate-500/);
