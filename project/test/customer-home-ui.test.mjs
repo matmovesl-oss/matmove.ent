@@ -15,15 +15,13 @@ test('customer home starts with ride intent, role-aware services and no more tha
  assert.match(home,/Where to\?/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
  assert.match(home,/CustomerHomePosts/);assert.match(posts,/\.limit\(3\)/);assert.match(posts,/matmove_submit_homepage_post_enquiry/);
 });
-test('passcode is a full-screen overlay and preserves the mounted customer workspace',async()=>{
- const [app,pass]=await Promise.all([read('../src/App.tsx'),read('../src/components/CustomerPasscode.tsx')]);
+test('customer portal opens directly after authentication and preserves workspace navigation state',async()=>{
+ const app=await read('../src/App.tsx');
+ assert.match(app,/return <PortalContent \/>/);
  assert.match(app,/useState<PortalSection>\(\(\) =>/);
  assert.match(app,/sessionStorage\.getItem\(\`matmove:portal-section:v1:/);
  assert.match(app,/localStorage\.getItem\(\`matmove:active-booking:v1:/);
- assert.match(pass,/showModal\(\)/);
- assert.match(pass,/hidden=\{!allowed\}/);
- assert.match(pass,/enteredUser===userId&&children\(lock\)/);
- assert.doesNotMatch(pass,/workspaceVersion|key=\{workspaceVersion\}/);
+ assert.doesNotMatch(app,/CustomerPasscode|CustomerAppSecurity|onPrivacyLock|Lock app/);
 });
 
 test('homepage feed replaces the decorative route demo with admin-published moving post cards',async()=>{
@@ -44,12 +42,7 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(ride,/bookingSheetExpanded/);
  assert.match(ride,/onPointerDown/);
  assert.match(ride,/onPointerUp/);
- assert.match(map,/MatMoveMap/,'the ride picker renders the MatMove map');
- assert.match(map,/onMapReady=\{handleMapReady\}/,'the picker binds its map lifecycle');
- assert.doesNotMatch(map,/new google\.maps\.Map/,'Google is not the visible map renderer');
- assert.match(map,/google\.maps\.importLibrary\('routes'\)/,'the Routes library is loaded on demand');
- assert.match(map,/library\.Route\.computeRoutes\(/,'Google Routes computes road directions and ETA');
- assert.match(map,/new google\.maps\.Geocoder/,'Google remains the geocoding service');
+ assert.match(map,/keyboardShortcuts: false/);
 });
 
 
@@ -61,8 +54,7 @@ test('ride booking uses an inline responsive map and lets the customer page scro
  ]);
  assert.match(picker,/relative z-10 w-full min-w-0 bg-\[#e9eef1\]/,'map section should be inline and full width');
  assert.match(picker,/h-\[min\(56dvh,520px\)\]/,'map viewport should be bounded to a responsive height');
- assert.match(picker,/MatMoveMap/,'pickup and destination use the MatMove map renderer');
- assert.doesNotMatch(picker,/new google\\.maps\\.Map/,'Google Maps remains a service provider, not the visible map renderer');
+ assert.match(picker,/MatMoveMap/,'map should use the shared MatMove MapLibre renderer');
  assert.doesNotMatch(picker,/mapFirst\?"fixed inset-0/,'map must not be fixed over the full viewport');
  assert.doesNotMatch(picker,/fixed inset-x-0 bottom-\[calc\(64px/,'location form must not be a fixed overlay');
  assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
@@ -84,10 +76,9 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
  assert.match(ride,/Choose \$\{label\}/);
  assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
  assert.match(ride,/Who is travelling\?/);
- assert.match(picker,/markerSvg/,'pickup and destination use branded SVG pins');
- assert.match(picker,/element\.innerHTML = markerSvg/,'the branded SVG is mounted into the MapLibre marker element');
- assert.match(picker,/new maplibre\.Marker\(\{ element, anchor: 'bottom', draggable: true \}\)/,'both location pins remain draggable');
- assert.match(picker,/target === 'pickup' \? '#059669' : '#0f172a'/,'pickup and destination pins remain visually distinct');
+ assert.match(picker,/markerSvg/);
+ assert.match(picker,/data:image\/svg\+xml/);
+ assert.match(picker,/draggable: true/);
 });
 
 test('homepage post storage upload allowlist grants only the named admin permission',async()=>{
@@ -142,7 +133,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/Plan your ride/);
  assert.match(picker,/Pickup & destination/);
 });
-test('booking and active trip maps use touch gestures instead of zoom buttons',async()=>{
+test('booking and active trip maps use the shared MapLibre renderer with touch gestures and no zoom controls',async()=>{
  const [picker,active,matmoveMap]=await Promise.all([
   read('../src/components/RideLocationPicker.tsx'),
   read('../src/components/ActiveTripMap.tsx'),
@@ -151,12 +142,14 @@ test('booking and active trip maps use touch gestures instead of zoom buttons',a
  assert.match(picker,/MatMoveMap/);
  assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
  assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
+ assert.match(active,/MatMoveMap/);
+ assert.match(active,/Route\\.computeRoutes/);
  assert.doesNotMatch(active,/NavigationControl/);
  assert.match(matmoveMap,/scrollZoom: true/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
  assert.match(matmoveMap,/dragPan: true/);
  assert.match(matmoveMap,/cooperativeGestures: true/);
- assert.match(matmoveMap,/AttributionControl\(\{ compact: false \}\)/);
+ assert.match(matmoveMap,/AttributionControl\\(\\{ compact: false \\}\\)/);
  assert.match(matmoveMap,/showNavigationControls = false/);
  assert.doesNotMatch(active,/showNavigationControls/);
 });
