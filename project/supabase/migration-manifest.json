@@ -2,9 +2,9 @@
   "schema_version": 1,
   "project": "MatMove.Ent",
   "project_ref": "jjqtpnrnfzlwhnvhbsdy",
-  "source": "read-only Supabase Production migration history",
   "captured_at": "2026-12-14",
-  "applied_count": 190,
+  "source": "read-only Supabase Production migration history",
+  "applied_count": 191,
   "migrations": [
     {
       "version": "20261104115333",
@@ -765,6 +765,10 @@
     {
       "version": "20261213174511",
       "name": "matmove_ride_payout_freeze_serialization_v1"
+    },
+    {
+      "version": "20261214123059",
+      "name": "matmove_safety_emergency_v1"
     }
   ]
 }

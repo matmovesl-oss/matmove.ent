@@ -11,6 +11,7 @@ on:
       - feature/matmove-customer-portal-enhancements
       - feat/customer-liquid-glass-production-upgrade
       - feat/set4-maplibre-foundation
+      - feat/set5-customer-emergency-operations
   pull_request:
     branches:
       - main

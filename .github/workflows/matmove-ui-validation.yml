@@ -12,6 +12,7 @@ on:
       - feat/admin-homepage-promotions-ui-20261113
       - feat/customer-liquid-glass-production-upgrade
       - feat/set4-maplibre-foundation
+      - feat/set5-customer-emergency-operations
     paths:
       - "project/**"
       - ".github/workflows/matmove-ui-validation.yml"
