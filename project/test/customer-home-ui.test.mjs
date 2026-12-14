@@ -303,7 +303,7 @@ test('customer Home presents four interactive MatMove vehicles and carries the s
  assert.match(home,/mm-home-plan-ride-card/);
  assert.match(home,/Plan Your Ride/);
  assert.match(home,/mm-home-vehicle-card/);
- assert.match(home,/aria-label=\{`Choose \$\{vehicle.label\}`}\);
+ assert.ok(home.includes('aria-label={`Choose ${vehicle.label}`}'));
  assert.match(home,/Choose a vehicle to book/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
@@ -409,9 +409,9 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
   read('../src/components/RideLocationPicker.tsx'),
   read('../src/index.css')
  ]);
- assert.match(home,/className="mm-home-hero-primary"/);
+ assert.match(home,/className="mm-home-plan-ride-card mm-home-hero-primary"/);
  assert.match(home,/Where to\?/);
- assert.match(home,/Set pickup & destination/);
+ assert.match(home,/Choose a vehicle, pickup and destination/);
  assert.match(home,/text-sky-50/);
  assert.match(home,/text-sm leading-5 text-slate-600/);
  assert.match(home,/mm-home-vehicle-options/);
