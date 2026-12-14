@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use four fixed bottom destinations with a role-specific first tab', async () => {
+test('all customer roles use a four-tab Liquid Glass dock that hides contextually and follows scroll direction', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
   assert.match(nav, /role === 'driver'/);
-  assert.match(app, /activeCustomerRole === 'driver' \? 'ride' : 'home'/);
   assert.match(nav, /id: 'ride'/);
   assert.match(nav, /label: 'Ride'/);
   assert.match(nav, /id: 'home'/);
@@ -20,17 +19,29 @@ test('all customer roles use four fixed bottom destinations with a role-specific
   assert.match(nav, /section: 'trips'/);
   assert.match(nav, /section: 'services'/);
   assert.match(nav, /section: 'wallet'/);
-  assert.match(nav, /section: 'ride'/);
-  assert.match(nav, /section: 'home'/);
+  assert.match(nav, /data-scroll-hidden=/);
+  assert.match(nav, /movement > 4\) setScrollHidden\(true\)/);
+  assert.match(nav, /movement < -4\) setScrollHidden\(false\)/);
+  assert.match(nav, /forceHidden\?: boolean/);
+  assert.match(nav, /hidden=\{forceHidden\}/);
   assert.doesNotMatch(nav, /id: 'profile'|mm-portal-nav-indicator|mm-portal-nav-notch/);
   assert.match(app, /title="Profile"/);
   assert.match(app, /aria-label="Open your profile"/);
   assert.match(app, /<PortalNavigation/);
+  assert.match(app, /forceHidden=\{activeSection === 'account'\}/);
+
   const css = await readFile('src/index.css', 'utf8');
   assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-  assert.match(css, /\.mm-portal-nav\s*\{[^}]*position:fixed/);
+  assert.match(css, /\.mm-portal-nav\s*\{[^}]*position: fixed/);
+  assert.match(css, /background: rgba\(249, 254, 255, \.68\)/);
   assert.match(css, /backdrop-filter: blur\(28px\) saturate\(185%\)/);
   assert.match(css, /padding-bottom: calc\(8rem \+ env\(safe-area-inset-bottom/);
+  assert.match(css, /\.portal-shell:has\(\.mm-ride-booking-sheet\[data-snap-state="expanded"\]\) \.mm-portal-nav/);
+  assert.match(css, /\.portal-shell:has\(\.fixed\.inset-0\) \.mm-portal-nav/);
+  assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
+
+  const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
+  assert.match(rider, /className="mm-ride-booking-sheet fixed inset-x-0[^"]*" data-snap-state=\{bookingSheetSnap\}/);
 });
 
 test('MatMove startup splash holds for two seconds and uses the contained brand mark', async () => {
