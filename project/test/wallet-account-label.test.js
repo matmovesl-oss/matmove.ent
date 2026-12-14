@@ -96,17 +96,22 @@ test('missing currency wallet rows are prepared with their ledger accounts befor
 });
 
 
-test('wallet IDs are visible as separate SLE/USD rows with one-second copy feedback', async () => {
+test('wallet IDs stay hidden on wallet cards and appear only in the matching Wallet Details sheet', async () => {
   const source = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
-  assert.match(source, /SLE and USD account IDs/);
-  assert.match(source, /\{currency\} account ID/);
-  assert.match(source, /Copy \$\{currency\}/);
-  assert.match(source, /setCopiedCurrency\(null\), 1000/);
-  assert.match(source, /disabled=\{!id\}/);
-  assert.match(source, /Wallet setup pending/);
-  assert.match(source, /Copy is unavailable/);
-  assert.doesNotMatch(source, /MoneyMe|selectedAccount|wallet-id-title/);
+  assert.match(source, /function verifiedAccountId\(wallet: any\)/);
+  assert.match(source, /setDetailsCurrency\(currency\)/);
+  assert.match(source, /id="mm-wallet-details-dialog"/);
+  assert.match(source, /aria-labelledby="mm-wallet-details-title"/);
+  assert.match(source, /\{detailsCurrency\} account details/);
+  assert.match(source, /aria-label=\{detailsCurrency \+ ' account ID'\}/);
+  assert.match(source, /Copy account ID/);
+  assert.match(source, /setCopiedCurrency\(null\), 1200/);
+  assert.match(source, /disabled=\{!detailId\}/);
+  assert.match(source, /Clipboard unavailable/);
+  assert.match(source, /user-select: all/);
+  assert.doesNotMatch(source, /SLE and USD account IDs|\{currency\} account ID/);
 });
+
 test('USD account creation is authenticated, role-gated and idempotent before provider provisioning', async () => {
   const endpoint = await readFile(new URL('../api/create-usd-wallet.js', import.meta.url), 'utf8');
   const service = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
