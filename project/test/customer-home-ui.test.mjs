@@ -395,3 +395,35 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(landing,/mm-landing-slide-controls/);
  assert.match(shop,/mm-shop-card-actions/);
 });
+
+
+test('Set 3 Home and ride-planner visual polish keeps ride actions clear and high contrast', async () => {
+ const [home,ride,css] = await Promise.all([
+  read('../src/components/CustomerHome.tsx'),
+  read('../src/components/RideLocationPicker.tsx'),
+  read('../src/index.css')
+ ]);
+ assert.match(home,/className="mm-home-hero-primary"/);
+ assert.match(home,/Where to\?/);
+ assert.match(home,/Set pickup & destination/);
+ assert.match(home,/text-sky-50/);
+ assert.match(home,/text-sm leading-5 text-slate-600/);
+ assert.match(home,/mm-home-vehicle-options/);
+ assert.match(ride,/Plan your ride/);
+ assert.match(ride,/min-h-\[52px\]/);
+ assert.match(ride,/placeholder:text-slate-500/);
+ assert.match(ride,/focus:ring-4 focus:ring-sky-100/);
+ assert.match(ride,/text-sm leading-6 text-slate-700/);
+ assert.match(ride,/bg-gradient-to-r from-emerald-700 to-sky-700/);
+ assert.match(ride,/role="status"/);
+ const set3 = css.slice(css.lastIndexOf('/* MatMove Set 3 —'));
+ assert.match(set3,/\.mm-home-hero-primary/);
+ assert.match(set3,/\.mm-home-vehicle-options button/);
+ assert.match(set3,/font-size: 11px !important/);
+ assert.match(set3,/\.mm-home-service-grid > button > span:nth-child\(3\)/);
+ assert.match(set3,/\.mm-ride-location-sheet label > input::placeholder/);
+ assert.match(set3,/\.mm-ride-location-sheet button:not\(:disabled\):active/);
+ assert.match(set3,/\.mm-ride-location-sheet \[role="status"\]/);
+ assert.match(set3,/\.mm-ride-location-sheet \[role="alert"\]/);
+ assert.match(set3,/prefers-reduced-motion: reduce/);
+});
