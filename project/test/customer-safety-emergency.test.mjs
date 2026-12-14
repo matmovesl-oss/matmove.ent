@@ -32,7 +32,13 @@ test('SECURITY DEFINER helpers are schema-qualified, use an empty search path an
   const paths = [...sql.matchAll(/set search_path=''/g)];
   assert.equal(definers.length, 12, 'All emergency RPC/helper functions should be Security Definer');
   assert.equal(paths.length, definers.length, 'Every Security Definer function must pin an empty search_path');
-  for (const block of definers) assert.match(block, /set search_path=''/);
+  for (const block of definers) {
+    assert.match(block, /set search_path=''/);
+    const name = block.match(/create or replace function public\\.([a-z0-9_]+)/i)?.[1];
+    assert.ok(name, 'Every SECURITY DEFINER function must have a public schema name');
+    assert.match(sql, new RegExp('revoke all on function public\\\\.' + name + '\\\\('),
+      name + ' must not be directly executable by PUBLIC, anon or authenticated');
+  }
   assert.match(sql, /revoke all on function public\.matmove_emergency_customer_open\(uuid,text,text,text,uuid,double precision,double precision\) from public,anon,authenticated/);
   assert.match(sql, /grant execute on function public\.matmove_emergency_customer_open\(uuid,text,text,text,uuid,double precision,double precision\) to authenticated/);
   assert.doesNotMatch(sql, /grant execute on function public\.matmove_emergency_customer_open\(uuid,text,text,uuid,double precision,double precision\)/);
