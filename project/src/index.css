@@ -3089,68 +3089,6 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 .mm-geospatial-landing .mm-mapboxgl-ctrl,
 .mm-geospatial-landing .mapboxgl-ctrl-top-right { display: none !important; }
 
-/* Wallets are layered like a premium card deck; gestures change the active top card. */
-.mm-wallet-rail {
-  position: relative !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  min-width: 0;
-  min-height: 224px;
-  overflow: visible !important;
-  perspective: 1100px;
-  overscroll-behavior: contain;
-  scroll-snap-type: none !important;
-  touch-action: pan-y;
-}
-.mm-wallet-panel {
-  grid-area: 1 / 1;
-  width: 100% !important;
-  min-width: 0;
-  min-height: 210px;
-  flex: 1 1 auto !important;
-  border: 0 !important;
-  box-shadow: 0 20px 48px rgba(8, 50, 60, .19), inset 0 1px 0 rgba(255,255,255,.18) !important;
-  transform-origin: 50% 58%;
-  transition: transform 520ms cubic-bezier(.18,.78,.2,1), opacity 420ms ease, filter 420ms ease, box-shadow 420ms ease !important;
-  will-change: transform, opacity;
-}
-.mm-wallet-panel.is-active {
-  position: relative;
-  z-index: 3;
-  opacity: 1;
-  filter: saturate(1.04);
-  transform: translate3d(0, 0, 36px) scale(1) rotateX(0deg) rotateZ(0deg);
-  box-shadow: 0 24px 54px rgba(8, 50, 60, .22), inset 0 1px 0 rgba(255,255,255,.2) !important;
-}
-.mm-wallet-panel.is-behind-left {
-  position: relative;
-  z-index: 1;
-  opacity: .72;
-  pointer-events: none;
-  filter: saturate(.82);
-  transform: translate3d(-7px, 13px, -42px) scale(.955) rotateZ(-1.25deg);
-}
-.mm-wallet-panel.is-behind-right {
-  position: relative;
-  z-index: 1;
-  opacity: .72;
-  pointer-events: none;
-  filter: saturate(.82);
-  transform: translate3d(7px, 13px, -42px) scale(.955) rotateZ(1.25deg);
-}
-.mm-wallet-panel[inert] { pointer-events: none; }
-.mm-wallet-panel button { -webkit-tap-highlight-color: transparent; }
-.mm-wallet-arrow { border: 0 !important; box-shadow: 0 8px 20px rgba(20,76,88,.09) !important; }
-@media (max-width: 520px) {
-  .mm-wallet-rail { min-height: 216px; }
-  .mm-wallet-panel { min-height: 202px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mm-wallet-panel, .mm-wallet-dot, .mm-wallet-arrow { transition: none !important; }
-  .mm-wallet-panel.is-active, .mm-wallet-panel.is-behind-left, .mm-wallet-panel.is-behind-right { transform: none !important; }
-}
-
 /* Landing map sizing: preserve the full country outline at every breakpoint. */
 .mm-geospatial-landing .mm-geo-map-panel { min-width: 0; width: 100%; }
 .mm-geospatial-landing .mm-sierra-map-canvas {
@@ -3646,14 +3584,6 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   box-shadow: 0 15px 34px rgba(8,50,60,.17), inset 0 1px 0 rgba(255,255,255,.24) !important;
   transition: box-shadow 220ms ease !important;
   will-change: auto;
-}
-.mm-wallet-panel.is-active,
-.mm-wallet-panel.is-behind-left,
-.mm-wallet-panel.is-behind-right {
-  position: relative !important;
-  opacity: 1 !important;
-  filter: none !important;
-  transform: none !important;
 }
 .mm-wallet-panel[inert] { pointer-events: none; }
 .mm-wallet-card-open {
