@@ -153,9 +153,9 @@ test('duplicate query actions and prototype names cannot dispatch games or payme
  await request({method:'GET',query:{action:'arcade_reconcile'}});assert.deepEqual(calls,['arcade-cron']);
  await request({method:'GET',query:{action:'spin_reconcile'}});assert.deepEqual(calls,['spin-cron']);
 }));
-test('new games preserve the original twelve API files and App connects the shared Games screen without removing KYC locking',async()=>{
+test('game APIs remain isolated while the customer App removes Games and preserves KYC locking',async()=>{
  const entries=(await readdir('api')).filter(n=>/\.(js|ts)$/.test(n));assert.equal(entries.length,12);
- const app=await readFile('src/App.tsx','utf8');assert.match(app,/<ArcadeGames key=\{profile\.id\}/);assert.match(app,/KycWorkspace/);assert.match(app,/KycStatusNotice/);assert.match(app,/resume=1/);
+ const app=await readFile('src/App.tsx','utf8');assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);assert.match(app,/KycWorkspace/);assert.match(app,/KycStatusNotice/);assert.match(app,/resume=1/);
 });
 
 test('referral routes use their own verified handlers and never dispatch games or wallet money handlers',()=>withRoute(async(request,calls)=>{
