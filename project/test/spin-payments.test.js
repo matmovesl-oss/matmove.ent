@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import {spinOdds,spinEconomics,validateSpinSectors} from '../shared/spin-rules.js';
+import {spinOdds,spinEconomics,validateSpinSectors,defaultSpinTiers} from '../shared/spin-rules.js';
 import {runSpinLeg,reconcileSpinRound,spinAction,reconcileSpins,matchesSpinReceipt,customerSpinFeatureEnabled} from '../server/spin-payments.js';
 const user='11111111-1111-4111-8111-111111111111', wallet='22222222-2222-4222-8222-222222222222';
 const other='33333333-3333-4333-8333-333333333333', admin='44444444-4444-4444-8444-444444444444';
@@ -20,6 +20,7 @@ async function fixture(){
  insert into admins(id,role) values('${admin}','super_admin');`);
  await pg.exec(await readFile(new URL('../docs/SPIN_GAME_SETUP.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../docs/SPIN_TIERS_SETUP.sql',import.meta.url),'utf8'));
+ await pg.query('update matmove_spin_configs set tiers=$1::jsonb, enabled=true', [JSON.stringify(defaultSpinTiers())]);
  await pg.exec(`create table matmove_admin_feature_flags(feature_key text primary key,enabled boolean not null);insert into matmove_admin_feature_flags values('spin_win',true);`);
  await pg.exec(`update matmove_spin_configs set enabled=true;insert into matmove_spin_access(user_id,verified_adult,approved) values('${user}',true,true);`);
  const db={rpc:async(name,args)=>{try{const values=Object.values(args).map(v=>Array.isArray(v)?JSON.stringify(v):v);const r=await pg.query(`select public.${name}(${values.map((_,i)=>'$'+(i+1)).join(',')}) data`,values);return {data:r.rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}},from:table=>{
