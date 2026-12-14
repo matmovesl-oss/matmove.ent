@@ -59,6 +59,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedTx, setSelectedTx] = useState<any>(null);
+  const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [pricingRates, setPricingRates] = useState<any>({ car: { min: 30, perKm: 8 }, bike: { min: 15, perKm: 3 }, keke: { min: 20, perKm: 5 }, van: { min: 50, perKm: 15 } });
   const [pickup, setPickup] = useState('');
@@ -432,9 +433,30 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
     } catch (err: any) { setTransferError(err.message || 'Transfer could not be submitted.'); } finally { setIsProcessingTransfer(false); }
   };
 
-  const walletCards = <WalletCardsView sleWallet={sleWallet} usdWallet={usdWallet}
+  const walletCards = (
+    <WalletCardsView
+      sleWallet={sleWallet}
+      usdWallet={usdWallet}
       role="merchant"
-    refresh={fetchLiveBalance} refreshing={isRefreshing} createUsd={handleCreateUsdWallet} creatingUsd={isCreatingUsd} />;
+      refresh={fetchLiveBalance}
+      refreshing={isRefreshing}
+      createUsd={handleCreateUsdWallet}
+      creatingUsd={isCreatingUsd}
+      isFrozen={isFrozen}
+      isApproved={isApproved}
+      canAddMoney={canTransact && hasSleAccount && !isSettingUpWallet}
+      canSendMoney={canTransact && hasSleAccount}
+      canWithdraw={canTransact && hasSleAccount}
+      onAddMoney={() => setIsLoadModalOpen(true)}
+      onSendMoney={() => setIsTransferModalOpen(true)}
+      onWithdraw={() => setIsPayoutModalOpen(true)}
+      onTransactions={() => {
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }}
+      onGetPaid={() => setIsGetPaidOpen(true)}
+    />
+  );
 
   const validTransactions = Array.isArray(transactions) ? transactions : [];
   const displayedTransactions = txFilter === 'recent' ? validTransactions.slice(0, 5) : validTransactions;
@@ -597,18 +619,13 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
         <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
           <h2 className="text-2xl font-bold">My Wallets</h2>
           {walletCards}
-          <div className="rounded-3xl border bg-white p-6 text-center">
-            <h3 className="text-xl font-bold">Wallet Actions</h3>
-            <p className="mb-6 mt-2 text-sm text-slate-500">Transfers support SLE to SLE and USD to USD.</p>
-            {!canTransact && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p>}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
-              <button onClick={() => setIsLoadModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 px-3 py-4 text-center font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><ArrowDownLeft size={24} /></div> Load</button>
-              <button onClick={() => setIsPayoutModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-50 px-3 py-4 text-center font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><ArrowUpRight size={24} /></div> Withdraw</button>
-              <button onClick={() => setIsTransferModalOpen(true)} disabled={!canTransact || !hasSleAccount || isSettingUpWallet} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-purple-50 px-3 py-4 text-center font-bold text-purple-700 shadow-sm transition hover:bg-purple-100 hover:shadow-md active:scale-[.985] disabled:opacity-50 sm:min-h-[132px] sm:px-4"><div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><Users size={24} /></div> Transfer</button>
-              <button type="button" onClick={() => setIsGetPaidOpen(true)} className="flex min-h-[112px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-indigo-50 px-3 py-4 text-center font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-100 hover:shadow-md active:scale-[.985] sm:min-h-[132px] sm:px-4"><div className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm"><Smartphone size={24} /></div> Get Paid</button>
+          <div className="mm-wallet-access-notice" role="status">
+        { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }
+      </div>
+
+      <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
+              <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
             </div>
-          </div>
-          <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
         </div>
       )}
 
