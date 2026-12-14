@@ -1,0 +1,766 @@
+{
+  "schema_version": 1,
+  "project": "MatMove.Ent",
+  "project_ref": "jjqtpnrnfzlwhnvhbsdy",
+  "source": "read-only Supabase Production migration history",
+  "captured_at": "2026-12-13",
+  "applied_count": 189,
+  "migrations": [
+    {
+      "version": "20261104115333",
+      "name": "secure_user_roles_customer_read"
+    },
+    {
+      "version": "20261104120202",
+      "name": "admin_concierge_catalog_and_financial_reports"
+    },
+    {
+      "version": "20261104192003",
+      "name": "restrict_legacy_mutation_rpcs"
+    },
+    {
+      "version": "20261104192337",
+      "name": "admin_money_single_use_claims"
+    },
+    {
+      "version": "20261104192344",
+      "name": "admin_concierge_assignment_registry"
+    },
+    {
+      "version": "20261104192452",
+      "name": "concierge_management_and_owned_enquiries"
+    },
+    {
+      "version": "20261105233957",
+      "name": "staff_customer_role_lifecycle"
+    },
+    {
+      "version": "20261105234911",
+      "name": "customer_portal_admin_account_boundary"
+    },
+    {
+      "version": "20261105235216",
+      "name": "customer_portal_admin_account_boundary_v2"
+    },
+    {
+      "version": "20261106043333",
+      "name": "payroll_customer_access_global_notifications_concierge_and_deletion_requests"
+    },
+    {
+      "version": "20261106043402",
+      "name": "payroll_eligibility_and_customer_deletion_status"
+    },
+    {
+      "version": "20261106044026",
+      "name": "customer_notification_realtime_and_closure_preconditions"
+    },
+    {
+      "version": "20261106044152",
+      "name": "notification_realtime_recipient_rls_helper"
+    },
+    {
+      "version": "20261106111011",
+      "name": "customer_email_recovery_six_digit_passcode"
+    },
+    {
+      "version": "20261106111602",
+      "name": "matmove_event_usd_display_price"
+    },
+    {
+      "version": "20261106111703",
+      "name": "matmove_dispatch_feed_2000_records"
+    },
+    {
+      "version": "20261106112114",
+      "name": "matmove_admin_audit_feed_and_capture"
+    },
+    {
+      "version": "20261106112313",
+      "name": "matmove_admin_audit_capture_key_array_fix"
+    },
+    {
+      "version": "20261106114950",
+      "name": "matmove_audit_and_passcode_rpc_permissions"
+    },
+    {
+      "version": "20261106141850",
+      "name": "allow_verified_customer_phone_completion"
+    },
+    {
+      "version": "20261108080845",
+      "name": "matmove_customer_data_financial_rls_lockdown_v1"
+    },
+    {
+      "version": "20261108082903",
+      "name": "matmove_rpc_permissions_and_search_path_lockdown_v1"
+    },
+    {
+      "version": "20261108083100",
+      "name": "matmove_admin_workflow_permissions_and_storage_lockdown_v1"
+    },
+    {
+      "version": "20261108083305",
+      "name": "matmove_trigger_and_internal_rpc_lockdown_v1"
+    },
+    {
+      "version": "20261108083510",
+      "name": "matmove_legacy_travel_and_catalog_policy_cleanup_v1"
+    },
+    {
+      "version": "20261108083711",
+      "name": "matmove_kyc_storage_privacy_and_admin_policy_cleanup_v1"
+    },
+    {
+      "version": "20261108084107",
+      "name": "matmove_storage_authenticated_write_allowlist_v1"
+    },
+    {
+      "version": "20261108084137",
+      "name": "matmove_storage_table_grant_lockdown_v1"
+    },
+    {
+      "version": "20261108084352",
+      "name": "matmove_deny_anonymous_storage_mutations_v1"
+    },
+    {
+      "version": "20261108084814",
+      "name": "matmove_merchant_profile_private_access_v1"
+    },
+    {
+      "version": "20261108091847",
+      "name": "matmove_security_definer_search_path_hardening_v1"
+    },
+    {
+      "version": "20261108091907",
+      "name": "matmove_admin_ui_scoped_access_restore_v1"
+    },
+    {
+      "version": "20261108091915",
+      "name": "matmove_admin_workflow_policy_grants_v1"
+    },
+    {
+      "version": "20261108092212",
+      "name": "matmove_remove_legacy_overbroad_policies_v1"
+    },
+    {
+      "version": "20261108110043",
+      "name": "matmove_travel_booking_customer_write_lockdown_v1"
+    },
+    {
+      "version": "20261108110308",
+      "name": "matmove_travel_capacity_hold_cleanup_v1"
+    },
+    {
+      "version": "20261108110332",
+      "name": "matmove_travel_bookings_delete_privilege_lockdown_v1"
+    },
+    {
+      "version": "20261108110445",
+      "name": "matmove_current_public_anon_read_only_grants_v1"
+    },
+    {
+      "version": "20261108110459",
+      "name": "matmove_public_anon_default_privileges_postgres_v1"
+    },
+    {
+      "version": "20261108110544",
+      "name": "matmove_remove_legacy_admin_read_policies_v1"
+    },
+    {
+      "version": "20261108110622",
+      "name": "matmove_kyc_private_storage_size_limit_alignment_v1"
+    },
+    {
+      "version": "20261108110743",
+      "name": "matmove_financial_ledger_client_write_lockdown_v1"
+    },
+    {
+      "version": "20261108110906",
+      "name": "matmove_bookings_no_direct_customer_delete_v1"
+    },
+    {
+      "version": "20261108110936",
+      "name": "matmove_travel_booking_guard_private_staff_helper_v1"
+    },
+    {
+      "version": "20261108125057",
+      "name": "matmove_revoke_unneeded_client_table_privileges_v1"
+    },
+    {
+      "version": "20261108125122",
+      "name": "matmove_revoke_unneeded_default_client_table_privileges_v1"
+    },
+    {
+      "version": "20261108161319",
+      "name": "matmove_booking_system_field_lockdown_v1"
+    },
+    {
+      "version": "20261108161946",
+      "name": "matmove_driver_kyc_profile_id_fix_v1"
+    },
+    {
+      "version": "20261108170428",
+      "name": "matmove_provider_webhook_events_service_role_only_v1"
+    },
+    {
+      "version": "20261108180754",
+      "name": "matmove_wallet_transfer_idempotency_isolation_v1"
+    },
+    {
+      "version": "20261108180757",
+      "name": "matmove_conversion_withdrawal_idempotency_isolation_v1"
+    },
+    {
+      "version": "20261108185004",
+      "name": "matmove_booking_read_policy_customer_isolation_v1"
+    },
+    {
+      "version": "20261108185047",
+      "name": "matmove_ride_fare_rpc_caller_identity_lockdown_v1"
+    },
+    {
+      "version": "20261108185257",
+      "name": "matmove_fare_actor_authenticated_identity_binding_v1"
+    },
+    {
+      "version": "20261108185329",
+      "name": "matmove_fare_actor_service_role_compatibility_v1"
+    },
+    {
+      "version": "20261108185653",
+      "name": "matmove_kyc_assigned_staff_storage_read_v1"
+    },
+    {
+      "version": "20261108185814",
+      "name": "matmove_remove_nonstaff_bypass_rls_policies_v1"
+    },
+    {
+      "version": "20261108203200",
+      "name": "matmove_monime_webhook_event_deduplication_v1"
+    },
+    {
+      "version": "20261108203336",
+      "name": "matmove_staff_removed_access_fail_closed_v1"
+    },
+    {
+      "version": "20261108203703",
+      "name": "matmove_event_ticket_payment_only_insert_v1"
+    },
+    {
+      "version": "20261110135053",
+      "name": "fix_private_kyc_staff_read_scope"
+    },
+    {
+      "version": "20261112132330",
+      "name": "matmove_spin_admin_snapshot_permission_scope_lockdown"
+    },
+    {
+      "version": "20261112132452",
+      "name": "matmove_passcode_email_recovery_six_to_ten_digits"
+    },
+    {
+      "version": "20261112132910",
+      "name": "matmove_admin_monime_webhook_durable_queue"
+    },
+    {
+      "version": "20261112132912",
+      "name": "matmove_admin_monime_manual_review"
+    },
+    {
+      "version": "20261112144032",
+      "name": "matmove_revoke_anonymous_ledger_balance_probe"
+    },
+    {
+      "version": "20261113061510",
+      "name": "matmove_travel_purchase_single_payment"
+    },
+    {
+      "version": "20261113061517",
+      "name": "matmove_require_topup_provider_reference"
+    },
+    {
+      "version": "20261113105352",
+      "name": "matmove_homepage_posts_and_enquiries"
+    },
+    {
+      "version": "20261113105657",
+      "name": "matmove_homepage_posts_publish_limit_guard"
+    },
+    {
+      "version": "20261113134528",
+      "name": "matmove_cash_ride_ledger_foundation"
+    },
+    {
+      "version": "20261113134529",
+      "name": "matmove_cash_ride_booking_and_state_machine"
+    },
+    {
+      "version": "20261113134641",
+      "name": "matmove_cash_ride_ledger_foundation"
+    },
+    {
+      "version": "20261113134644",
+      "name": "matmove_cash_ride_booking_and_state_machine"
+    },
+    {
+      "version": "20261113141937",
+      "name": "matmove_cash_shared_account_ledger_settlement"
+    },
+    {
+      "version": "20261113161043",
+      "name": "matmove_homepage_post_storage_upload_allowlist_v1"
+    },
+    {
+      "version": "20261113170105",
+      "name": "matmove_homepage_post_pricing_publish_now_v1"
+    },
+    {
+      "version": "20261113182731",
+      "name": "matmove_customer_phone_duplicate_check_safe_v1"
+    },
+    {
+      "version": "20261113220055",
+      "name": "matmove_concierge_price_validation_regex_fix"
+    },
+    {
+      "version": "20261114013851",
+      "name": "matmove_shared_ride_dispatch_and_trip_contact_cards_v1"
+    },
+    {
+      "version": "20261114091738",
+      "name": "matmove_cash_ride_merchant_role_and_audit_support_v1"
+    },
+    {
+      "version": "20261114101448",
+      "name": "matmove_ride_payment_distinct_financial_accounts"
+    },
+    {
+      "version": "20261114101606",
+      "name": "matmove_cash_ride_merchant_audit_identity_v2"
+    },
+    {
+      "version": "20261114150854",
+      "name": "matmove_admin_cancel_refund_stale_request_sweep_v1"
+    },
+    {
+      "version": "20261114151012",
+      "name": "matmove_stale_request_sweep_cron_v2"
+    },
+    {
+      "version": "20261114151824",
+      "name": "matmove_admin_cancel_in_progress_digital_v2"
+    },
+    {
+      "version": "20261114153128",
+      "name": "matmove_cash_admin_cancel_handover_guard_v1"
+    },
+    {
+      "version": "20261115110315",
+      "name": "matmove_ride_operations_investigation_v1"
+    },
+    {
+      "version": "20261115111125",
+      "name": "matmove_cash_ride_return_confirmation_v1"
+    },
+    {
+      "version": "20261115111425",
+      "name": "matmove_admin_cash_return_timeline_v1"
+    },
+    {
+      "version": "20261115111602",
+      "name": "matmove_cash_return_audit_events_v1"
+    },
+    {
+      "version": "20261115114757",
+      "name": "matmove_admin_cash_return_terminal_booking_v1"
+    },
+    {
+      "version": "20261115114905",
+      "name": "matmove_lockdown_internal_ride_trigger_rpcs_v1"
+    },
+    {
+      "version": "20261115115248",
+      "name": "matmove_trip_payment_and_investigation_cards_v1"
+    },
+    {
+      "version": "20261115115525",
+      "name": "matmove_admin_flag_unpaid_cash_fare_v1"
+    },
+    {
+      "version": "20261115125910",
+      "name": "matmove_admin_dispatch_feed_map_coordinates_v1"
+    },
+    {
+      "version": "20261116095339",
+      "name": "matmove_allow_parallel_customer_requests_v1"
+    },
+    {
+      "version": "20261116095701",
+      "name": "matmove_admin_dispute_escrow_split_v1"
+    },
+    {
+      "version": "20261116100213",
+      "name": "matmove_harden_admin_dispute_split_retry_v1"
+    },
+    {
+      "version": "20261116100601",
+      "name": "matmove_trip_cards_admin_dispute_settlement_v1"
+    },
+    {
+      "version": "20261116114410",
+      "name": "matmove_admin_full_customer_refund_v1"
+    },
+    {
+      "version": "20261116121509",
+      "name": "matmove_fix_admin_dispute_split_patch_guard_v1"
+    },
+    {
+      "version": "20261116160855",
+      "name": "matmove_driver_cancel_redispatch_v1"
+    },
+    {
+      "version": "20261116161321",
+      "name": "matmove_admin_trip_review_driver_history_v1"
+    },
+    {
+      "version": "20261116161603",
+      "name": "matmove_redispatch_timeline_lifecycle_v1"
+    },
+    {
+      "version": "20261117004915",
+      "name": "matmove_driver_cancel_redispatch_hardening_v2"
+    },
+    {
+      "version": "20261117045151",
+      "name": "matmove_stale_cash_handover_quarantine_v1"
+    },
+    {
+      "version": "20261117112151",
+      "name": "matmove_bookings_owner_select_v1"
+    },
+    {
+      "version": "20261117123149",
+      "name": "matmove_fix_admin_account_deletion_ambiguous_reference_v1"
+    },
+    {
+      "version": "20261117124136",
+      "name": "matmove_fix_admin_account_deletion_ambiguous_reference_v1"
+    },
+    {
+      "version": "20261117125711",
+      "name": "matmove_account_deletion_cash_review_guard_v1"
+    },
+    {
+      "version": "20261119102352",
+      "name": "matmove_driver_presence_v1"
+    },
+    {
+      "version": "20261119102446",
+      "name": "matmove_hybrid_vehicle_fallback_v1"
+    },
+    {
+      "version": "20261119113612",
+      "name": "matmove_trip_contact_vehicle_details_v1"
+    },
+    {
+      "version": "20261119174659",
+      "name": "matmove_public_homepage_posts_view_v1"
+    },
+    {
+      "version": "20261119222418",
+      "name": "matmove_rider_withdrawal_eligibility_v1"
+    },
+    {
+      "version": "20261119222422",
+      "name": "matmove_loading_bonanza_cashback_v1"
+    },
+    {
+      "version": "20261120093040",
+      "name": "matmove_resolve_verified_cash_investigations_v1"
+    },
+    {
+      "version": "20261120171224",
+      "name": "matmove_support_inbox_conversations_v1"
+    },
+    {
+      "version": "20261120171707",
+      "name": "matmove_public_homepage_posts_scheduled_realtime_v1"
+    },
+    {
+      "version": "20261122022007",
+      "name": "matmove_homepage_posts_permanent_delete_and_active_list_v1"
+    },
+    {
+      "version": "20261122023704",
+      "name": "matmove_public_contacts_socials_whatsapp_v1"
+    },
+    {
+      "version": "20261122025013",
+      "name": "matmove_global_public_places_admin_directory_v1"
+    },
+    {
+      "version": "20261122185304",
+      "name": "matmove_receive_money_links_payments_sms_v1"
+    },
+    {
+      "version": "20261122223335",
+      "name": "matmove_public_homepage_posts_security_invoker_v1"
+    },
+    {
+      "version": "20261122224429",
+      "name": "matmove_customer_passcode_new_pin_six_to_nine_digits_v1"
+    },
+    {
+      "version": "20261122225147",
+      "name": "matmove_trigger_only_definer_function_acl_v1"
+    },
+    {
+      "version": "20261124000100",
+      "name": "matmove_rls_auth_uid_initplan_v1"
+    },
+    {
+      "version": "20261124000200",
+      "name": "matmove_remove_redundant_permissive_select_policies_v1"
+    },
+    {
+      "version": "20261124000300",
+      "name": "matmove_drop_duplicate_indexes_v1"
+    },
+    {
+      "version": "20261124000400",
+      "name": "matmove_revoke_exchange_rate_client_writes_v1"
+    },
+    {
+      "version": "20261124000500",
+      "name": "matmove_customer_history_lookup_indexes_v1"
+    },
+    {
+      "version": "20261125145204",
+      "name": "matmove_native_push_notifications_v1"
+    },
+    {
+      "version": "20261125151604",
+      "name": "matmove_native_push_webhook_v1"
+    },
+    {
+      "version": "20261125183616",
+      "name": "matmove_sports_tournament_management_v1"
+    },
+    {
+      "version": "20261125184132",
+      "name": "matmove_sports_foreign_key_indexes"
+    },
+    {
+      "version": "20261125184619",
+      "name": "matmove_sports_grand_final_advancement_fix"
+    },
+    {
+      "version": "20261125185208",
+      "name": "matmove_sports_overall_winner_prize_only"
+    },
+    {
+      "version": "20261125185310",
+      "name": "matmove_sports_lock_roster_after_bracket"
+    },
+    {
+      "version": "20261126133052",
+      "name": "matmove_efootball_gala_applications_v1"
+    },
+    {
+      "version": "20261126133117",
+      "name": "matmove_efootball_gala_manual_reference_fix_v1"
+    },
+    {
+      "version": "20261126133518",
+      "name": "matmove_efootball_gala_review_after_close_fix_v1"
+    },
+    {
+      "version": "20261126133548",
+      "name": "matmove_efootball_gala_approval_capacity_lock_v1"
+    },
+    {
+      "version": "20261126133832",
+      "name": "matmove_efootball_gala_application_fk_indexes_v1"
+    },
+    {
+      "version": "20261126134046",
+      "name": "matmove_efootball_gala_admin_account_status_v1"
+    },
+    {
+      "version": "20261126171003",
+      "name": "matmove_android_app_releases_storage_v1"
+    },
+    {
+      "version": "20261126171345",
+      "name": "matmove_android_app_release_owner_rls_v1"
+    },
+    {
+      "version": "20261126171920",
+      "name": "matmove_android_app_release_private_owner_rls_v1"
+    },
+    {
+      "version": "20261126210052",
+      "name": "matmove_sports_public_competition_feed_v1"
+    },
+    {
+      "version": "20261127222009",
+      "name": "allow_octet_stream_mime_for_android_apk"
+    },
+    {
+      "version": "20261128102709",
+      "name": "matmove_admin_session_registry_v1"
+    },
+    {
+      "version": "20261128102958",
+      "name": "matmove_admin_totp_proof_for_sessions_v1"
+    },
+    {
+      "version": "20261128113502",
+      "name": "matmove_admin_session_enforcement_v2"
+    },
+    {
+      "version": "20261128164815",
+      "name": "matmove_admin_dashboard_trends_v1"
+    },
+    {
+      "version": "20261128165056",
+      "name": "matmove_fleet_management_foundation_v1"
+    },
+    {
+      "version": "20261128165551",
+      "name": "matmove_admin_realtime_publication_v1"
+    },
+    {
+      "version": "20261128165935",
+      "name": "matmove_driver_presence_realtime_v1"
+    },
+    {
+      "version": "20261128170553",
+      "name": "matmove_admin_dashboard_cash_fee_trends_v1"
+    },
+    {
+      "version": "20261129192145",
+      "name": "matmove_admin_password_only_sessions_v1"
+    },
+    {
+      "version": "20261130110222",
+      "name": "matmove_efootball_admin_wallet_lookup_v2"
+    },
+    {
+      "version": "20261130120030",
+      "name": "matmove_efootball_optional_wallet_verification_v1"
+    },
+    {
+      "version": "20261130141524",
+      "name": "matmove_admin_kyc_deletion_payroll_permissions_v1"
+    },
+    {
+      "version": "20261130141941",
+      "name": "matmove_admin_kyc_queue_pagination_v1"
+    },
+    {
+      "version": "20261130142146",
+      "name": "matmove_admin_kyc_queue_submissions_only_v1"
+    },
+    {
+      "version": "20261130143622",
+      "name": "matmove_admin_kyc_submitted_pending_filter_v1"
+    },
+    {
+      "version": "20261130173800",
+      "name": "matmove_sports_player_details_admin_edit_v1"
+    },
+    {
+      "version": "20261130190005",
+      "name": "matmove_admin_report_insights_v1"
+    },
+    {
+      "version": "20261130190430",
+      "name": "matmove_admin_report_insights_metric_permission_fix_v1"
+    },
+    {
+      "version": "20261202141208",
+      "name": "matmove_sports_competition_delete_player_edit_v1"
+    },
+    {
+      "version": "20261202165907",
+      "name": "matmove_event_homepage_visibility_v1"
+    },
+    {
+      "version": "20261202170027",
+      "name": "matmove_event_homepage_visibility_republish_fix_v1"
+    },
+    {
+      "version": "20261202170144",
+      "name": "matmove_event_homepage_artwork_upload_permission_v1"
+    },
+    {
+      "version": "20261203065308",
+      "name": "20261203070000_matmove_sports_homepage_visibility_v1"
+    },
+    {
+      "version": "20261203182419",
+      "name": "matmove_admin_commerce_travel_exports_v1"
+    },
+    {
+      "version": "20261204104543",
+      "name": "matmove_multi_role_kyc_foundation_v1"
+    },
+    {
+      "version": "20261204104611",
+      "name": "matmove_verified_identity_rls_lockdown_v1"
+    },
+    {
+      "version": "20261204133902",
+      "name": "matmove_admin_orders_permission_v1"
+    },
+    {
+      "version": "20261204134516",
+      "name": "matmove_terminal_order_states_v1"
+    },
+    {
+      "version": "20261207201029",
+      "name": "matmove_support_safety_category_v1"
+    },
+    {
+      "version": "20261207201038",
+      "name": "matmove_notification_preferences_v1"
+    },
+    {
+      "version": "20261207201048",
+      "name": "matmove_trip_contact_privacy_v1"
+    },
+    {
+      "version": "20261207201058",
+      "name": "matmove_notification_admin_session_guard_v1"
+    },
+    {
+      "version": "20261207201107",
+      "name": "matmove_admin_sensitive_rpc_session_guard_v1"
+    },
+    {
+      "version": "20261207203247",
+      "name": "matmove_driver_dispatch_rpc_privacy_v1"
+    },
+    {
+      "version": "20261207203321",
+      "name": "matmove_driver_dispatch_rpc_privacy_v1"
+    },
+    {
+      "version": "20261207211532",
+      "name": "matmove_driver_dispatch_rls_lockdown_v1"
+    },
+    {
+      "version": "20261208072712",
+      "name": "matmove_landing_install_cards_admin_v1"
+    },
+    {
+      "version": "20261208072715",
+      "name": "matmove_customer_app_lock_preferences_v1"
+    },
+    {
+      "version": "20261212205259",
+      "name": "matmove_kyc_draft_private_id_sanitization_v1"
+    }
+  ]
+}
