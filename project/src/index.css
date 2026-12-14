@@ -3784,3 +3784,171 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   }
   .mm-wallet-plus.is-open { transform: none !important; }
 }
+
+/* MatMove Set 3 — high-contrast Home and ride-planner polish */
+.portal-shell .mm-home-overview .mm-glass-hero h2 {
+  color: #ffffff !important;
+  font-size: clamp(1.5rem, 3.8vw, 2.55rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.portal-shell .mm-home-overview .mm-glass-hero p {
+  color: #effaff !important;
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  max-width: 36rem;
+}
+.mm-home-hero-primary {
+  display: inline-flex;
+  min-width: min(100%, 236px);
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 18px;
+  padding: 10px 17px;
+  color: #ffffff;
+  background: linear-gradient(108deg, #0b956e 0%, #118f9f 54%, #168fc8 100%);
+  box-shadow: 0 10px 25px rgba(5,79,96,.23), inset 0 1px 0 rgba(255,255,255,.28);
+  font-weight: 850;
+  text-align: left;
+  transition: transform 170ms ease, box-shadow 190ms ease, filter 170ms ease;
+}
+.mm-home-hero-primary > svg { flex: 0 0 auto; }
+.mm-home-hero-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 13px 28px rgba(5,79,96,.28), inset 0 1px 0 rgba(255,255,255,.32);
+}
+.mm-home-hero-primary:active { transform: translateY(1px) scale(.985); }
+.mm-home-hero-secondary {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid rgba(255,255,255,.42);
+  border-radius: 17px;
+  padding: 10px 16px;
+  color: #ffffff;
+  background: rgba(255,255,255,.13);
+  font-size: 14px;
+  font-weight: 800;
+  transition: background 170ms ease, transform 170ms ease;
+}
+.mm-home-hero-secondary:hover { background: rgba(255,255,255,.21); }
+.mm-home-hero-secondary:active { transform: scale(.985); }
+.mm-home-vehicle-options button {
+  min-height: 40px !important;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 13px;
+  padding: 7px 4px;
+  color: #f0fbff !important;
+  background: rgba(5,46,63,.42);
+  font-size: 11px !important;
+  font-weight: 900;
+  line-height: 1.2;
+  transition: background 170ms ease, color 170ms ease, border-color 170ms ease, transform 170ms ease;
+}
+.mm-home-vehicle-options button.is-active {
+  border-color: #ffffff;
+  color: #075d49 !important;
+  background: #ffffff;
+  box-shadow: 0 5px 13px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.mm-home-vehicle-options button:active { transform: scale(.97); }
+.mm-home-vehicle-description {
+  color: #f0fbff !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.55 !important;
+}
+.mm-home-vehicle-book {
+  min-height: 46px !important;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 15px !important;
+  padding: 9px 15px !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 9px 21px rgba(4,89,104,.22), inset 0 1px 0 rgba(255,255,255,.22);
+  transition: transform 170ms ease, filter 170ms ease, box-shadow 170ms ease;
+}
+.mm-home-vehicle-book:hover { filter: brightness(1.07); }
+.mm-home-vehicle-book:active { transform: scale(.985); }
+.portal-shell .mm-home-service-grid > button {
+  min-height: 118px;
+  border-radius: 22px !important;
+  padding: 14px !important;
+  text-align: left;
+}
+.portal-shell .mm-home-service-grid > button > span:nth-child(2) {
+  color: #16384e !important;
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+.portal-shell .mm-home-service-grid > button > span:nth-child(3) {
+  color: #4b6478 !important;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.portal-shell .mm-home-tools > button small {
+  color: #526b7e !important;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.portal-shell .mm-home-hero-primary:focus-visible,
+.portal-shell .mm-home-hero-secondary:focus-visible,
+.portal-shell .mm-home-vehicle-options button:focus-visible,
+.portal-shell .mm-home-vehicle-book:focus-visible {
+  outline: 3px solid #b9efff;
+  outline-offset: 3px;
+}
+.portal-shell .mm-ride-location-sheet label > input {
+  color: #122f43;
+  font-size: 16px;
+  font-weight: 650;
+}
+.portal-shell .mm-ride-location-sheet label > input::placeholder {
+  color: #6b8294;
+  opacity: 1;
+}
+.portal-shell .mm-ride-location-sheet button:not(:disabled):active {
+  transform: scale(.985);
+}
+.portal-shell .mm-ride-location-sheet button:focus-visible {
+  outline: 3px solid rgba(22,145,194,.75);
+  outline-offset: 2px;
+}
+.portal-shell .mm-ride-location-sheet button:disabled {
+  cursor: not-allowed;
+}
+.portal-shell .mm-ride-location-sheet [role="status"] {
+  border: 1px solid #d6edf6;
+  color: #17465d;
+  background: #eff9fd;
+}
+.portal-shell .mm-ride-location-sheet [role="alert"] {
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  background: #fff1f2;
+}
+@media (max-width: 640px) {
+  .mm-home-hero-primary { width: 100%; min-height: 56px; }
+  .mm-home-hero-secondary { min-height: 48px; }
+  .mm-home-vehicle-options { gap: .42rem; }
+  .mm-home-vehicle-options button { min-height: 40px !important; font-size: 11px !important; }
+  .mm-home-vehicle-description { font-size: 13px !important; }
+  .portal-shell .mm-home-service-grid > button > span:nth-child(3) { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-home-hero-primary,
+  .mm-home-hero-secondary,
+  .mm-home-vehicle-options button,
+  .mm-home-vehicle-book,
+  .portal-shell .mm-ride-location-sheet button {
+    transition: none !important;
+    animation: none !important;
+  }
+}
