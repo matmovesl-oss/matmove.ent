@@ -129,7 +129,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/Math\.max\(164/);
  assert.match(picker,/fixed inset-x-0 bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\]/);
  assert.match(picker,/height:locationSheetDragging/);
- assert.match(picker,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
+ assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.match(picker,/Plan your ride/);
  assert.match(picker,/Pickup & destination/);
 });
