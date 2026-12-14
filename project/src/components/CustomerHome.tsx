@@ -106,7 +106,6 @@ export default function CustomerHome({profile,onNavigate}:Props){
     </button>
   </section>}
   </section>
-  </section>
 
   <section data-slide-index="1" className={`mm-home-slide mm-home-feed ${activeSlide===1?"is-active":""}`}><CustomerHomePosts userId={profile.id}/></section>
 
