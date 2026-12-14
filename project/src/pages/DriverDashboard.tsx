@@ -518,7 +518,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       const status = await readCashRideStatus(booking.id);
       if (!mounted.current || currentDriver.current !== profile.id || status.booking?.id !== booking.id) return;
       radarMutation.current++;
-      if (status.payment?.status === 'settled') {
+      if (status.success === true && status.pending === false && status.payment?.status === 'settled') {
         setActiveRequests(previous=>previous.filter(item=>item.id!==booking.id));
         setRideNotice('');
         setCashSuccessOpen(true);
