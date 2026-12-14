@@ -42,3 +42,4 @@ jobs:
       - name: Build production bundle
         run: npm run build
 # Validation rerun after latest UI adjustments.
+# Set 4 MapLibre branch: keep UI checks active for the stacked passcode-free feature PR.
