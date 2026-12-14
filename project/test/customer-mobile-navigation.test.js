@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use a four-tab Liquid Glass dock that hides contextually and follows scroll direction', async () => {
+test('all customer roles use a four-tab blue dock with readable labels and no scroll hiding', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
@@ -168,14 +168,8 @@ test('Account Services entry is compact and the Services directory uses separate
   assert.match(services, /More from MatMove|Explore more/);
   assert.match(services, /fixed inset-0 z-\[100\]/);
   assert.match(services, /servicePage === 'travel'/);
-  assert.match(services, /servicePage === 'games' && gamesEnabled/);
-  assert.match(services, /selectedGame && gamesEnabled/);
-  assert.match(services, /const \[gamesEnabled, setGamesEnabled\] = useState\(false\)/);
-  assert.match(services, /action: 'customer_feature_status'/);
-  const extraStart = services.indexOf('const extraServices = [');
-  const extraEnd = services.indexOf('const serviceRow =', extraStart);
-  assert.ok(extraStart >= 0 && extraEnd > extraStart);
-  assert.match(services.slice(extraStart, extraEnd), /gamesEnabled \? \[\{ title: 'Games & entertainment'/);
+  assert.doesNotMatch(appSource, /ArcadeGames|viewingGames|Games — Spin & Win/);
+  assert.doesNotMatch(services, /ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
   assert.match(services, /servicePage === 'concierge'/);
   assert.match(services, /panel === 'events' && <EventsModal/);
   assert.match(services, /fixed inset-0 z-\[120\]/);
