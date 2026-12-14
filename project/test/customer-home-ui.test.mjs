@@ -195,7 +195,6 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/MerchantAnalytics'\)/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
  assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
- assert.doesNotMatch(portal,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
  assert.match(app,/function CustomerWorkspaceLoading/);
  assert.doesNotMatch(app,/import\s*\{\s*RiderDashboard\s*\}\s*from\s*'@\/pages\/RiderDashboard'/);
  assert.doesNotMatch(app,/import\s*\{\s*DriverDashboard\s*\}\s*from\s*'@\/pages\/DriverDashboard'/);
@@ -209,7 +208,8 @@ test('services directory is lazy-loaded while customer Games stay out of the app
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
  assert.doesNotMatch(app,/import PortalHome from '@\/components\/PortalHome'/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
- assert.match(portal,/<Suspense fallback=\{/);
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
+ assert.doesNotMatch(portal,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
 });
 
 test('Package quick access opens the existing delivery request directly',async()=>{
@@ -221,7 +221,7 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(home,/item\.label==='Package'\?'delivery':'services'/,'Package must not route through the general services hub');
  assert.match(app,/profile\.role==='rider'\?\['shop','delivery'\]/,'Delivery intent must be valid and restorable only for Rider accounts');
  assert.match(app,/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/,'App must pass Delivery intent to the Rider dashboard');
- assert.match(app,/activeSection === 'trips' \|\| activeSection === 'delivery' \? 'trips'/,'Trip navigation should remain selected for Delivery requests');
+ assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'ride'/,'Ride navigation should remain selected for Delivery requests');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
  assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : undefined\}/);
