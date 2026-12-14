@@ -163,7 +163,13 @@ test('Account Services entry is compact and the Services directory uses separate
   assert.match(services, /More from MatMove|Explore more/);
   assert.match(services, /fixed inset-0 z-\[100\]/);
   assert.match(services, /servicePage === 'travel'/);
-  assert.match(services, /servicePage === 'games'/);
+  assert.match(services, /servicePage === 'games' && CUSTOMER_GAMES_ENABLED/);
+  assert.match(services, /selectedGame && CUSTOMER_GAMES_ENABLED/);
+  assert.match(services, /const CUSTOMER_GAMES_ENABLED = false/);
+  const extraStart = services.indexOf('const extraServices = [');
+  const extraEnd = services.indexOf('const serviceRow =', extraStart);
+  assert.ok(extraStart >= 0 && extraEnd > extraStart);
+  assert.doesNotMatch(services.slice(extraStart, extraEnd), /Games & entertainment|setServicePage\('games'\)/);
   assert.match(services, /servicePage === 'concierge'/);
   assert.match(services, /panel === 'events' && <EventsModal/);
   assert.match(services, /fixed inset-0 z-\[120\]/);
