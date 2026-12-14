@@ -614,8 +614,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       isFrozen={isFrozen}
       isApproved={isApproved}
       canAddMoney={canTransact && hasSleAccount && !isSettingUpWallet}
-      canSendMoney={canTransact && hasSleAccount}
-      canWithdraw={canTransact && hasSleAccount}
+      canSendMoney={canTransact && hasSleAccount && !isSettingUpWallet}
+      canWithdraw={canTransact && hasSleAccount && !isSettingUpWallet}
       onAddMoney={() => setIsLoadModalOpen(true)}
       onSendMoney={() => setIsTransferModalOpen(true)}
       onWithdraw={() => setIsPayoutModalOpen(true)}
