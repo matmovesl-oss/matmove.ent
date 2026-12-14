@@ -2,6 +2,7 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpError, assertAllowed, keyFor, verifiedAccount, monime, dbClient } from './wallet-security.js';
 import { spinProfileEligibility } from '../shared/spin-rules.js';
+import { customerSpinFeatureEnabled } from './spin-payments.js';
 import { ARCADE_GAMES, validateArcadeSettings, arcadeEntry, drawArcadeValues } from '../shared/arcade-payment-rules.js';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +35,8 @@ export async function publicArcadeConfig(db) {
   // ONLY settings, never player identities, account IDs, balances or transfer keys.
   const wheel=await db.from('matmove_spin_configs').select('id,enabled,bundle_tiers').order('id',{ascending:false}).limit(1);
   if(wheel.error||!wheel.data?.[0]?.bundle_tiers)throw new HttpError(503,'The wheel preview settings are unavailable.');
-  return {config:c,spin:{id:Number(wheel.data[0].id),enabled:wheel.data[0].enabled===true&&isEnabled(),tiers:wheel.data[0].bundle_tiers},moneyEnabled:isEnabled()};
+  const featureEnabled = await customerSpinFeatureEnabled(db, wheel.data[0]);
+  return {config:c,spin:{id:Number(wheel.data[0].id),enabled:featureEnabled,tiers:wheel.data[0].bundle_tiers},moneyEnabled:featureEnabled};
 }
 async function readRound(db,id,userId) {
   if(!uuid.test(String(id||'')))throw new HttpError(400,'A valid game ID is required.');
@@ -109,14 +111,16 @@ export async function arcadeAction(req,res,{provider=monime,verifyAccount=verifi
     const needed=[...open.data];
     const latestFree=free.data[0];
     if(latestFree&&Date.parse(latestFree.created_at)>Date.now()-86400000&&!needed.some(r=>r.id===latestFree.id))needed.push(latestFree);
+    const featureEnabled=await customerSpinFeatureEnabled(db);
     const eligible=spinProfileEligibility(profile,wallets),sle=wallets.filter(w=>w.currency==='SLE');
     let availableMinor=null,balanceError=null;
     if(sle.length===1){try{availableMinor=arcadeBalance(await verifyAccount(db,sle[0]));}catch{balanceError='Refresh to confirm your available SLE balance.';}}else balanceError='One owned SLE wallet is required.';
-    return res.status(200).json({config:c,moneyEnabled:isEnabled(),eligibility:eligible,availableMinor,balanceError,rounds:await Promise.all(needed.map(r=>arcadeSnapshot(db,r)))});
+    return res.status(200).json({config:c,moneyEnabled:featureEnabled,eligibility:eligible,availableMinor,balanceError,rounds:await Promise.all(needed.map(r=>arcadeSnapshot(db,r)))});
   }
   if(b.action==='arcade_quote'){
     const c=await configFor(db);if(!ARCADE_GAMES.includes(b.game))throw new HttpError(400,'Choose a valid game.');
-    return res.status(200).json({configId:c.id,game:b.game,rules:c.settings[b.game],enabled:c.settings[b.game].enabled&&isEnabled(),...entryFor(b.game,b.prediction,c.settings)});
+    const featureEnabled=await customerSpinFeatureEnabled(db);
+    return res.status(200).json({configId:c.id,game:b.game,rules:c.settings[b.game],enabled:c.settings[b.game].enabled&&featureEnabled,...entryFor(b.game,b.prediction,c.settings)});
   }
   if(b.action==='arcade_cancel'){
     const canceled=await rpc(db,'matmove_arcade_cancel',{p_key:keyFor(user.id,'arcade-entry',b.requestKey),p_user:user.id});
@@ -148,7 +152,7 @@ export async function arcadeAction(req,res,{provider=monime,verifyAccount=verifi
     return respond(db,res,await reconcileArcadeRound(db,r.id,provider));
   }
   const c=await configFor(db),entry=entryFor(b.game,b.prediction,c.settings);
-  if(!isEnabled()||!c.settings[b.game].enabled)throw new HttpError(409,'New entries for this game are paused.');
+  if(!(await customerSpinFeatureEnabled(db))||!isEnabled()||!c.settings[b.game].enabled)throw new HttpError(409,'New entries for this game are paused.');
   if(b.acceptRules!==true||b.configId!==c.id||b.acceptedEntryMinor!==entry.entryMinor||(b.game==='dice'&&b.acceptedPayoutMinor!==entry.maximumPrizeMinor))throw new HttpError(409,'Review and accept the current entry amount and payout.');
   customerCanPlay(profile,wallets);
   const sle=wallets.filter(w=>w.currency==='SLE');if(sle.length!==1)throw new HttpError(409,'One owned SLE wallet is required.');
