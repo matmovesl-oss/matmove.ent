@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 const migration = await readFile(
-  new URL('../supabase/migrations/20261214160000_matmove_remove_customer_passcode_v1.sql', import.meta.url),
+  new URL('../supabase/migrations/20261214151513_matmove_remove_customer_passcode_v1.sql', import.meta.url),
   'utf8'
 );
 
