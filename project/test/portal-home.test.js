@@ -80,7 +80,7 @@ test('Skipped-KYC customers can save preferences, while drivers cannot add cards
  }finally{await pg.close();}
 });
 
-test('Home navigation retains old ride, KYC and games routes and never initiates card payments',async()=>{
+test('Home navigation preserves ride and KYC behavior while customer arcade routes stay owner-gated',async()=>{
  const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
  assert.match(app,/activeSection === 'home' && <CustomerHome/);
@@ -90,6 +90,14 @@ test('Home navigation retains old ride, KYC and games routes and never initiates
  assert.match(home,/balanceAvailable === true/);assert.match(home,/wallet\?\.user_id === uid/);
  assert.match(home,/Card payments are not active/);assert.match(home,/Never enter a full card number, CVV or PIN/);
  assert.doesNotMatch(home,/cc-number|cc-csc|p_card_number|p_cvv/);
+ assert.match(home,/const CUSTOMER_GAMES_ENABLED = false/);
+ assert.match(home,/if \(selectedGame && CUSTOMER_GAMES_ENABLED\)/);
+ assert.match(home,/if \(servicePage === 'games' && CUSTOMER_GAMES_ENABLED\)/);
+ assert.match(home,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
+ const extraStart=home.indexOf('const extraServices = [');
+ const extraEnd=home.indexOf('const serviceRow =',extraStart);
+ assert.ok(extraStart>=0&&extraEnd>extraStart);
+ assert.doesNotMatch(home.slice(extraStart,extraEnd),/Games & entertainment|setServicePage\('games'\)/);
  assert.doesNotMatch(home.split('// Component: RiderMain')[0],/create-monime-transfer|create-monime-payout|create-monime-checkout/);
  assert.match(home,/p_user_id: uid/);assert.match(home,/mutex\.current/);
  const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');assert.match(css,/safe-area-inset-bottom/);assert.doesNotMatch(css,/touch-action:\s*none/);
@@ -108,7 +116,7 @@ test('all three roles receive compact service navigation without starting paymen
   for(const role of ['rider','driver','merchant']){
    const html=renderToStaticMarkup(React.createElement(Home,{profile:{id:rider,role,first_name:'Richard'},onNavigate(){}}));
    assert.match(html,/Services/);if(role==='driver')assert.match(html,/Earnings &amp; wallet/);else if(role==='merchant')assert.match(html,/Business wallet/);else assert.match(html,/Wallet &amp; payments/);assert.doesNotMatch(html,/Wallet balance is not available yet|Loading wallet/);
-   assert.match(html,/Loading saved places/);assert.match(html,/Travel to Ghana/);assert.match(html,/Events &amp; tickets|Events & tickets/);assert.match(html,/Games &amp; entertainment|Games & entertainment/);
+   assert.match(html,/Loading saved places/);assert.match(html,/Travel to Ghana/);assert.match(html,/Events &amp; tickets|Events & tickets/);assert.doesNotMatch(html,/Games &amp; entertainment|Games & entertainment|Play MatMove Games|Spin Wheel|RICH DICE|Fruity Flue|CRANKLING/);
    if(role==='driver'){assert.match(html,/Driver radar/);assert.doesNotMatch(html,/Payment references/);}
    else assert.match(html,/Payment references/);
    if(role==='merchant')assert.match(html,/My business &amp; orders|My business & orders/);
