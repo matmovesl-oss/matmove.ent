@@ -484,6 +484,7 @@ function PortalContent() {
           activeSection={activeSection}
           onNavigate={setActiveSection}
           role={role}
+          forceHidden={activeSection === 'account'}
         />
       </div>
       </>
@@ -549,6 +550,7 @@ function PortalContent() {
         activeSection={activeSection}
         onNavigate={(section:PortalSection)=>setActiveSection(section)}
         role={role}
+        forceHidden={activeSection === 'account'}
       />
     </div>
     </>
@@ -1602,7 +1604,27 @@ function AccountSection({
   );
 }
 
-function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole }) {
+function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole; forceHidden?: boolean }) {
+  const [scrollHidden, setScrollHidden] = useState(false);
+
+  useEffect(() => {
+    let previousScrollY = Math.max(0, window.scrollY || 0);
+    const handleScroll = () => {
+      const currentScrollY = Math.max(0, window.scrollY || 0);
+      const movement = currentScrollY - previousScrollY;
+      if (currentScrollY <= 24) setScrollHidden(false);
+      else if (movement > 4) setScrollHidden(true);
+      else if (movement < -4) setScrollHidden(false);
+      previousScrollY = currentScrollY;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    setScrollHidden(false);
+  }, [activeSection]);
+
   const first = role === 'driver'
     ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
     : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
@@ -1616,12 +1638,12 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
     : activeSection === 'trips' || activeSection === 'delivery' ? 'trips'
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : role === 'driver' ? 'ride' : 'home';
-  return <nav className="mm-portal-nav" aria-label="Main navigation">
+  return <nav className="mm-portal-nav" aria-label="Main navigation" data-scroll-hidden={scrollHidden ? 'true' : 'false'} hidden={forceHidden}>
     <div className="mm-portal-nav-inner">
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;
-        return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
+        return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => { setScrollHidden(false); onNavigate(item.section); }}>
           <span className="mm-portal-nav-icon"><Icon size={20} strokeWidth={active ? 2.45 : 2}/></span>
           <span className="mm-portal-nav-label">{item.label}</span>
         </button>;
@@ -1629,7 +1651,6 @@ function PortalNavigation({ activeSection, onNavigate, role }: { activeSection: 
     </div>
   </nav>;
 }
-
 function CustomerPortal() {
   const {
     session,
