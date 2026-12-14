@@ -155,12 +155,12 @@ test('Light-only appearance keeps portal and landing text and icons legible', as
     readFile(new URL('../src/context/CustomerAppearance.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8'),
   ]);
-  assert.match(css, /data-matmove-theme="light"\\] \\.portal-shell :is\\(/);
-  assert.match(css, /\\.text-slate-400/);
-  assert.match(css, /\\.text-gray-400/);
-  assert.match(css, /:root\\[data-matmove-theme="light"\\] :is\\(/);
-  assert.match(css, /svg\\.text-slate-400[\\s\\S]*?stroke: currentColor/);
-  assert.match(css, /mm-install-card > small[\\s\\S]*?#526b7b/);
+  assert.match(css, /data-matmove-theme="light"\] \.portal-shell :is\(/);
+  assert.match(css, /\.text-slate-400/);
+  assert.match(css, /\.text-gray-400/);
+  assert.match(css, /:root\[data-matmove-theme="light"\] :is\(/);
+  assert.match(css, /svg\.text-slate-400[\s\S]*?stroke: currentColor/);
+  assert.match(css, /mm-install-card > small[\s\S]*?#526b7b/);
   assert.ok(appearance.includes("CustomerAppearanceMode = 'light'"));
   assert.ok(appearance.includes("root.dataset.matmoveTheme = 'light'"));
   assert.ok(appearance.includes("root.style.colorScheme = 'light'"));
