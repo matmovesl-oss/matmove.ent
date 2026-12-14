@@ -191,10 +191,11 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/RiderDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/DriverDashboard'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/pages\/MerchantDashboard'\)/);
- assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/ActivityAnalytics'\)/);
  assert.match(app,/lazy\(\(\)\s*=>\s*import\('@\/components\/MerchantAnalytics'\)/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
+ assert.doesNotMatch(portal,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
  assert.match(app,/function CustomerWorkspaceLoading/);
  assert.doesNotMatch(app,/import\s*\{\s*RiderDashboard\s*\}\s*from\s*'@\/pages\/RiderDashboard'/);
  assert.doesNotMatch(app,/import\s*\{\s*DriverDashboard\s*\}\s*from\s*'@\/pages\/DriverDashboard'/);
@@ -208,9 +209,7 @@ test('services directory is lazy-loaded while customer Games stay out of the app
  assert.match(app,/const PortalHome = lazy\(\(\)\s*=>\s*import\('@\/components\/PortalHome'\)\)/);
  assert.doesNotMatch(app,/import PortalHome from '@\/components\/PortalHome'/);
  assert.match(app,/<Suspense fallback=\{<CustomerWorkspaceLoading \/>\}>/);
- assert.match(portal,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
  assert.match(portal,/<Suspense fallback=\{/);
- assert.doesNotMatch(portal,/import\s*\{\s*ArcadeGames\s*\}\s*from\s*'@\/components\/ArcadeGames'/);
 });
 
 test('Package quick access opens the existing delivery request directly',async()=>{
