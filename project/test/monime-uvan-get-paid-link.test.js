@@ -70,7 +70,7 @@ test('USD wallet does not show the SLE mobile-money Get Paid URL', async () => {
   assert.equal(result.usdWallet.monime_payment_url, undefined);
 });
 
-test('Wallet Cards keep IDs private while Get Paid only exposes the secure payment link', async () => {
+test('Wallet Cards show account IDs only in Wallet Details while Get Paid exposes the secure link', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.ok(cards.includes('<img src="/logo.jpg" alt="MatMove"'));
