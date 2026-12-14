@@ -16,6 +16,8 @@ test('emergency incident schema is private by default and supports only the requ
   }
   assert.match(sql, /revoke all on public\.matmove_emergency_incidents,public\.matmove_emergency_messages,public\.matmove_emergency_events from public,anon,authenticated/);
   assert.match(sql, /grant select on public\.matmove_emergency_incidents,public\.matmove_emergency_messages to authenticated/);
+  assert.doesNotMatch(sql, /grant select on public\.matmove_public_contacts/,
+    'support phone must be exposed through a narrow RPC rather than table access');
   assert.match(sql, /customer_id=\(select auth\.uid\(\)\) or public\.matmove_admin_can\('support'\)/);
   assert.match(sql, /i\.customer_id=\(select auth\.uid\(\)\) or public\.matmove_admin_can\('support'\)/);
   assert.match(sql, /public\.matmove_emergency_customer_actor\(\)/);
