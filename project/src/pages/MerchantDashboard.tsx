@@ -445,8 +445,8 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       isFrozen={isFrozen}
       isApproved={isApproved}
       canAddMoney={canTransact && hasSleAccount && !isSettingUpWallet}
-      canSendMoney={canTransact && hasSleAccount}
-      canWithdraw={canTransact && hasSleAccount}
+      canSendMoney={canTransact && hasSleAccount && !isSettingUpWallet}
+      canWithdraw={canTransact && hasSleAccount && !isSettingUpWallet}
       onAddMoney={() => setIsLoadModalOpen(true)}
       onSendMoney={() => setIsTransferModalOpen(true)}
       onWithdraw={() => setIsPayoutModalOpen(true)}
