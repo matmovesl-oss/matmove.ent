@@ -117,6 +117,24 @@ begin
 end;
 $function$;
 
+create or replace function public.matmove_emergency_public_support_contact()
+returns jsonb
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select jsonb_build_object(
+    'whatsapp_phone', regexp_replace(c.whatsapp_phone, '[^0-9]', '', 'g')
+  )
+  from public.matmove_public_contacts c
+  where c.kind='whatsapp'
+    and c.is_active is true
+    and nullif(regexp_replace(coalesce(c.whatsapp_phone,''), '[^0-9]', '', 'g'),'') is not null
+  order by c.display_order asc, c.id asc
+  limit 1;
+$function$;
+
 create or replace function public.matmove_emergency_log_incident_update()
 returns trigger
 language plpgsql
@@ -442,6 +460,7 @@ $function$;
 
 revoke all on function public.matmove_emergency_customer_actor() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_actor() from public,anon,authenticated;
+revoke all on function public.matmove_emergency_public_support_contact() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_log_incident_update() from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_open(uuid,text,text,text,uuid,double precision,double precision) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_customer_list() from public,anon,authenticated;
@@ -453,6 +472,7 @@ revoke all on function public.matmove_emergency_admin_events(uuid) from public,a
 revoke all on function public.matmove_emergency_admin_update(uuid,text,uuid) from public,anon,authenticated;
 revoke all on function public.matmove_emergency_admin_reply(uuid,uuid,text,text) from public,anon,authenticated;
 
+grant execute on function public.matmove_emergency_public_support_contact() to authenticated;
 grant execute on function public.matmove_emergency_customer_open(uuid,text,text,text,uuid,double precision,double precision) to authenticated;
 grant execute on function public.matmove_emergency_customer_list() to authenticated;
 grant execute on function public.matmove_emergency_customer_messages(uuid) to authenticated;
