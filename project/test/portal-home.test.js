@@ -80,25 +80,22 @@ test('Skipped-KYC customers can save preferences, while drivers cannot add cards
  }finally{await pg.close();}
 });
 
-test('Home navigation preserves ride and KYC behavior while customer arcade routes stay owner-gated',async()=>{
+test('Home navigation preserves ride and KYC behavior while Games are removed from customer surfaces',async()=>{
  const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
  assert.match(app,/activeSection === 'home' && <CustomerHome/);
  assert.match(app,/activeSection === 'services' && <PortalHome/);
  assert.equal((app.match(/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/g)||[]).length,3);
- for(const token of ['ArcadeGames','KycWorkspace','KycStatusNotice','RiderDashboard','DriverDashboard','MerchantDashboard'])assert.ok(app.includes(token));
+ for(const token of ['KycWorkspace','KycStatusNotice','RiderDashboard','DriverDashboard','MerchantDashboard'])assert.ok(app.includes(token));
+ assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
  assert.match(home,/balanceAvailable === true/);assert.match(home,/wallet\?\.user_id === uid/);
  assert.match(home,/Card payments are not active/);assert.match(home,/Never enter a full card number, CVV or PIN/);
  assert.doesNotMatch(home,/cc-number|cc-csc|p_card_number|p_cvv/);
- assert.match(home,/const \[gamesEnabled, setGamesEnabled\] = useState\(false\)/);
- assert.match(home,/action: 'customer_feature_status'/);
- assert.match(home,/if \(selectedGame && gamesEnabled\)/);
- assert.match(home,/if \(servicePage === 'games' && gamesEnabled\)/);
- assert.match(home,/lazy\(\(\)\s*=>\s*import\('@\/components\/ArcadeGames'\)/);
+ assert.doesNotMatch(home,/ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|Spin Wheel|Play MatMove Games/);
  const extraStart=home.indexOf('const extraServices = [');
  const extraEnd=home.indexOf('const serviceRow =',extraStart);
  assert.ok(extraStart>=0&&extraEnd>extraStart);
- assert.match(home.slice(extraStart,extraEnd),/gamesEnabled \? \[\{ title: 'Games & entertainment'/);
+ assert.doesNotMatch(home.slice(extraStart,extraEnd),/Games|Spin & Win|entertainment/i);
  assert.doesNotMatch(home.split('// Component: RiderMain')[0],/create-monime-transfer|create-monime-payout|create-monime-checkout/);
  assert.match(home,/p_user_id: uid/);assert.match(home,/mutex\.current/);
  const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');assert.match(css,/safe-area-inset-bottom/);assert.doesNotMatch(css,/touch-action:\s*none/);
