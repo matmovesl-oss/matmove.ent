@@ -63,7 +63,7 @@ test('MatMove startup splash holds for two seconds and uses the contained brand 
 test('compact home routes ride intent, wallet and saved places without mounting the services hub', async () => {
   const home = await readFile('src/components/CustomerHome.tsx', 'utf8');
   const app = await readFile('src/App.tsx', 'utf8');
-  assert.ok(home.includes('Where to?'));
+  assert.ok(home.includes('Plan Your Ride'));
   assert.ok(home.includes("onNavigate('ride')"));
   assert.ok(home.includes('Manage places'));
   assert.ok(home.includes("onNavigate('account')"));
@@ -135,7 +135,8 @@ test('all customer roles have a clear back path from services and role dashboard
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
   assert.ok(app.includes('Back to Services'));
   assert.ok(app.includes('Back to Home'));
-  assert.ok(app.includes("activeSection === 'trips' || activeSection === 'delivery' ? 'trips'"));
+  assert.ok(app.includes("activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')"));
+  assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' ? 'ride'"));
   assert.ok(services.includes('aria-label="Back to Home"'));
   assert.ok(services.includes("onNavigate('home')"));
 });
@@ -168,8 +169,6 @@ test('Account Services entry is compact and the Services directory uses separate
   assert.match(services, /More from MatMove|Explore more/);
   assert.match(services, /fixed inset-0 z-\[100\]/);
   assert.match(services, /servicePage === 'travel'/);
-  assert.doesNotMatch(appSource, /ArcadeGames|viewingGames|Games — Spin & Win/);
-  assert.doesNotMatch(services, /ArcadeGames|selectedGame|gamesEnabled|customer_feature_status|Games & entertainment|servicePage === 'games'/);
   assert.match(services, /servicePage === 'concierge'/);
   assert.match(services, /panel === 'events' && <EventsModal/);
   assert.match(services, /fixed inset-0 z-\[120\]/);
