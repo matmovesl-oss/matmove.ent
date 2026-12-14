@@ -46,9 +46,8 @@ export default function SafetyEmergency({userId,role,onBack}:{userId:string;role
 
  useEffect(()=>{
   let live=true;
-  void supabase.from('matmove_public_contacts').select('whatsapp_phone')
-   .eq('kind','whatsapp').eq('is_active',true).order('display_order',{ascending:true})
-   .limit(1).maybeSingle().then(({data,error})=>{
+  void supabase.rpc('matmove_emergency_public_support_contact')
+   .then(({data,error})=>{
     if(live&&!error)setPhone(normalizePhone(data?.whatsapp_phone));
    });
   return()=>{live=false;};
