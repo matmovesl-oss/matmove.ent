@@ -51,3 +51,42 @@
   display: block;
   max-width: none !important;
 }
+
+/* Accessible, distinct customer and driver trip markers on the light MatMove map. */
+.mm-trip-marker {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  color: #087b5a;
+  background: #e8f7f0;
+  box-shadow: 0 2px 10px rgb(15 45 68 / 28%);
+}
+.mm-trip-marker svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+.mm-trip-marker-driver {
+  color: #087b5a;
+  background: #e8f7f0;
+  border-color: #087b5a;
+}
+.mm-trip-marker-customer {
+  color: #147eaa;
+  background: #eaf6fc;
+  border-color: #1599c8;
+}
+.mm-trip-marker-pickup {
+  color: #087b5a;
+  background: #ffffff;
+}
+.mm-trip-marker-destination {
+  color: #147eaa;
+  background: #ffffff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-trip-marker { transition: none !important; }
+}
