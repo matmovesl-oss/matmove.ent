@@ -12,7 +12,7 @@ test('customer landing uses the shared geographic Sierra Leone map and authentic
 });
 test('customer home starts with ride intent, role-aware services and no more than three home updates',async()=>{
  const [home,posts]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/components/CustomerHomePosts.tsx')]);
- assert.match(home,/Where to\?/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
+ assert.match(home,/Plan Your Ride/);assert.match(home,/Driver radar/);assert.match(home,/My shop/);
  assert.match(home,/CustomerHomePosts/);assert.match(posts,/\.limit\(3\)/);assert.match(posts,/matmove_submit_homepage_post_enquiry/);
 });
 test('customer portal opens directly after authentication and preserves workspace navigation state',async()=>{
@@ -239,7 +239,7 @@ test('merchant home makes passenger rides a first-class action without hiding sh
  assert.match(merchant,/label:'Ride'/);
  assert.match(merchant,/label:'My shop'/);
  assert.match(merchant,/label:'Explore businesses'/);
- assert.match(home,/merchant\?'Request a ride'/);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/onClick=\{openRide\}/);
  assert.match(home,/item\.label==='Ride'\?'ride'/);
  assert.match(app,/role === 'merchant'/);
@@ -410,7 +410,7 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
   read('../src/index.css')
  ]);
  assert.match(home,/className="mm-home-plan-ride-card mm-home-hero-primary"/);
- assert.match(home,/Where to\?/);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/Choose a vehicle, pickup and destination/);
  assert.match(home,/text-sky-50/);
  assert.match(home,/text-sm leading-5 text-slate-600/);
