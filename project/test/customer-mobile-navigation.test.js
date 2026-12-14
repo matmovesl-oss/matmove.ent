@@ -41,7 +41,7 @@ test('all customer roles use a four-tab Liquid Glass dock that hides contextuall
   assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
 
   const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
-  assert.match(rider, /className="mm-ride-booking-sheet fixed inset-x-0[^"]*" data-snap-state=\{bookingSheetSnap\}/);
+  assert.match(rider, /id="mm-ride-booking-sheet" data-snap-state=\{bookingSheetSnap\} className="mm-ride-booking-sheet fixed inset-x-0/);
 });
 
 test('MatMove startup splash holds for two seconds and uses the contained brand mark', async () => {
