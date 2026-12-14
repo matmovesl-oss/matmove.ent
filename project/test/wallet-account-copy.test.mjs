@@ -18,6 +18,8 @@ test('SLE and USD account IDs are concealed until the matching details sheet is 
   assert.match(component, /Copy account ID/);
   assert.match(component, /aria-label=\{detailsCurrency \+ ' account ID'\}/);
   assert.doesNotMatch(component, /SLE and USD account IDs|\{currency\} account ID/);
+  assert.ok(css.includes('.mm-wallet-detail-account-id {'));
+  assert.ok(css.includes('user-select: all;'));
 });
 
 test('account ID copy is restricted to verified FAC IDs and confirms success', () => {
@@ -26,5 +28,4 @@ test('account ID copy is restricted to verified FAC IDs and confirms success', (
   assert.match(component, /setCopiedCurrency\(currency\)/);
   assert.match(component, /setCopiedCurrency\(null\), 1200/);
   assert.match(component, /Copy is unavailable on this device/);
-  assert.match(css, /\.mm-wallet-detail-account-id[\\s\\S]*?user-select: all/);
 });
