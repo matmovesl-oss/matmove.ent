@@ -94,12 +94,12 @@ test('retired customer passcode database objects are removed without touching id
     });
 
     const wallet = (await pg.query('select balance from public.wallets')).rows[0];
-    assert.equal(wallet.balance, 42.5);
+    assert.equal(wallet.balance, '42.50');
 
     // The migration is safe to re-run and leaves the unrelated profile/wallet data intact.
     await pg.exec(migration);
     assert.equal((await pg.query('select count(*)::int as count from public.profiles')).rows[0].count, 1);
-    assert.equal((await pg.query('select balance from public.wallets')).rows[0].balance, 42.5);
+    assert.equal((await pg.query('select balance from public.wallets')).rows[0].balance, '42.50');
   } finally {
     await pg.close();
   }
