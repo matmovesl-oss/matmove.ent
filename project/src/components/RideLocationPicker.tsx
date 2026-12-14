@@ -105,6 +105,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
       setMapReady(false);
+      setLocating(false);
       setReady(false);
       return;
     }
