@@ -23,7 +23,7 @@ test('six-digit passcodes privately migrate and persist rate limits without KYC 
  const home=await readFile('docs/PORTAL_HOME_SETUP.sql','utf8');await pg.exec(home.slice(home.indexOf('create or replace function public.matmove_preferences_role('),home.indexOf('create or replace function public.matmove_home_preferences(')));
  const sql=await readFile('docs/PASSCODE_SECURITY_SETUP.sql','utf8');await pg.exec(sql);
  const nineDigitMigration=await readFile('supabase/migrations/20261122224429_matmove_customer_passcode_new_pin_six_to_nine_digits_v1.sql','utf8');await pg.exec(nineDigitMigration);
- const appLockMigration=await readFile('supabase/migrations/20261208113000_matmove_customer_app_lock_preferences_v1.sql','utf8');await pg.exec(appLockMigration);
+ const appLockMigration=await readFile('supabase/migrations/20261208072715_matmove_customer_app_lock_preferences_v1.sql','utf8');await pg.exec(appLockMigration);
  const session=async(id,role='authenticated')=>{await pg.exec('reset role');await pg.query("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await pg.exec('set role '+role);};
  const rpc=async(action,pin=null,next=null)=>(await pg.query('select public.matmove_customer_passcode($1,$2,$3) d',[action,pin,next])).rows[0].d;
  const lockStatus=async()=>(await pg.query('select public.matmove_customer_passcode_app_lock_status() d')).rows[0].d;

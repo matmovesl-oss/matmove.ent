@@ -320,7 +320,7 @@ test('MatMove eFootball Gala migrations replay and unify online and Admin manual
     const names = [
       '20261126133052_matmove_efootball_gala_applications_v1.sql',
       '20261126133117_matmove_efootball_gala_manual_reference_fix_v1.sql',
-      '20261126133518_matmove_efootball_gala_review_after_close_v1.sql',
+      '20261126133518_matmove_efootball_gala_review_after_close_fix_v1.sql',
       '20261126133548_matmove_efootball_gala_approval_capacity_lock_v1.sql',
       '20261126133832_matmove_efootball_gala_application_fk_indexes_v1.sql',
       '20261126134046_matmove_efootball_gala_admin_account_status_v1.sql',

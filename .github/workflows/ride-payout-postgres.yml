@@ -1,0 +1,43 @@
+name: MatMove ride payout PostgreSQL concurrency
+
+on:
+  pull_request:
+    paths:
+      - "project/docs/ride-payout-freeze-serialization-migration-draft.sql"
+      - "project/test/postgres/**"
+      - "project/scripts/test-ride-payout-freeze-postgres.sh"
+      - ".github/workflows/ride-payout-postgres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-concurrency:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ensure PostgreSQL client is installed
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Run true two-session payout/freeze race tests
+        working-directory: project
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: bash scripts/test-ride-payout-freeze-postgres.sh
