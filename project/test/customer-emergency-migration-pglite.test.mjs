@@ -138,6 +138,11 @@ test('emergency migration executes in an isolated PostgreSQL engine and enforces
     const publicContact=await rpc('matmove_emergency_public_support_contact');
     assert.deepEqual(publicContact,{whatsapp_phone:'23276123456'},
       'customer receives only the active WhatsApp number, not direct table access');
+    await assert.rejects(
+      db.query('select whatsapp_phone from public.matmove_public_contacts'),
+      /permission denied/,
+      'authenticated customers must not receive table-level access to the contacts table'
+    );
 
     const opened=await rpc('matmove_emergency_customer_open',[
       requestA,'rider','personal_safety','I need help near my pickup.',bookingA,8.4840,-13.2299
