@@ -36,7 +36,10 @@ test('SECURITY DEFINER helpers are schema-qualified, use an empty search path an
     assert.match(block, /set search_path=''/);
     const name = block.match(/create or replace function public\.([a-z0-9_]+)/i)?.[1];
     assert.ok(name, 'Every SECURITY DEFINER function must have a public schema name');
-    const revokeLine = sql.split('\\n').find(line => line.startsWith(`revoke all on function public.${name}(`));
+    const revokeStart = `revoke all on function public.${name}(`;
+    const revokeIndex = sql.indexOf(revokeStart);
+    const revokeEnd = sql.indexOf(String.fromCharCode(10), revokeIndex);
+    const revokeLine = revokeIndex >= 0 ? sql.slice(revokeIndex, revokeEnd < 0 ? undefined : revokeEnd) : '';
     assert.ok(revokeLine?.endsWith(' from public,anon,authenticated;'),
       name + ' must not be directly executable by PUBLIC, anon or authenticated');
   }
