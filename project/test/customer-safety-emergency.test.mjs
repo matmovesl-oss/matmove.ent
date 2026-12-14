@@ -30,7 +30,7 @@ test('SECURITY DEFINER helpers are schema-qualified, use an empty search path an
     .map(match => match[0])
     .filter(block => /security definer/i.test(block));
   const paths = [...sql.matchAll(/set search_path=''/g)];
-  assert.equal(definers.length, 12, 'All emergency RPC/helper functions should be Security Definer');
+  assert.equal(definers.length, 13, 'All emergency RPC/helper functions should be Security Definer');
   assert.equal(paths.length, definers.length, 'Every Security Definer function must pin an empty search_path');
   for (const block of definers) {
     assert.match(block, /set search_path=''/);
@@ -47,6 +47,7 @@ test('SECURITY DEFINER helpers are schema-qualified, use an empty search path an
   assert.match(sql, /grant execute on function public\.matmove_emergency_customer_open\(uuid,text,text,text,uuid,double precision,double precision\) to authenticated/);
   assert.doesNotMatch(sql, /grant execute on function public\.matmove_emergency_customer_open\(uuid,text,text,uuid,double precision,double precision\)/);
   for (const name of [
+    'matmove_emergency_public_support_contact',
     'matmove_emergency_customer_list',
     'matmove_emergency_customer_messages',
     'matmove_emergency_customer_message',
@@ -79,8 +80,9 @@ test('customer incident reporting binds the signed-in customer, role, booking an
 
 test('safety contact uses the Admin-managed public WhatsApp contact and never hardcodes a phone number', async () => {
   const page = await read('../src/components/SafetyEmergency.tsx');
-  assert.match(page, /matmove_public_contacts/);
-  assert.match(page, /whatsapp_phone/);
+  assert.match(page, /matmove_emergency_public_support_contact/);
+  assert.match(page, /data\?\.whatsapp_phone/);
+  assert.doesNotMatch(page, /from\(['\"]matmove_public_contacts['\"]\)/);
   assert.match(page, /tel:\+'/);
   assert.match(page, /https:\/\/wa\.me\//);
   assert.doesNotMatch(page, /tel:\+232|\+232\s*903\s*30362/);
