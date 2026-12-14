@@ -162,7 +162,7 @@ test('ride booking sheet height tracks the drag handle and snaps smoothly on rel
  assert.match(page,/snaps\.sort\(\(a,b\)=>Math\.abs\(a\.height-height\)-Math\.abs\(b\.height-height\)\)/);
  assert.match(page,/setBookingSheetSnap\(value=>value==='collapsed'\?'half':value==='half'\?'expanded':'collapsed'\)/);
  assert.ok(page.includes("calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px)"));
- assert.match(page,/height 380ms cubic-bezier\(\.22,1,\.36,1\)/);
+ assert.match(page,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.ok(page.includes("position:'collapsed' as const"));
  assert.ok(page.includes("position:'half' as const"));
  assert.ok(page.includes("position:'expanded' as const"));
