@@ -26,6 +26,7 @@ async function fixture(){
  `);
  for(const name of ['SPIN_GAME_SETUP.sql','SPIN_TIERS_SETUP.sql','SPIN_SIX_SEGMENTS_SETUP.sql','SPIN_BUNDLES_V2_SETUP.sql'])await pg.exec(await readFile(new URL('../docs/'+name,import.meta.url),'utf8'));
  await pg.exec(await migration());await pg.exec(await migration());
+ await pg.exec(`create table matmove_admin_feature_flags(feature_key text primary key,enabled boolean not null);insert into matmove_admin_feature_flags values('spin_win',true);`);
  const rpc=async(name,args={})=>{
   const keys=Object.keys(args),values=keys.map(k=>k==='p_values'?'{'+args[k].join(',')+'}':args[k]&&typeof args[k]==='object'?JSON.stringify(args[k]):args[k]);
   const result=await pg.query(`select public.${name}(${keys.map((k,i)=>`${k}=>$${i+1}`).join(',')}) as data`,values);return result.rows[0].data;
@@ -183,12 +184,23 @@ test('entry keys are idempotent, changed predictions conflict and cancellation p
 test('purchased snapshots survive Admin changes and disabling future purchases',()=>withFixture(async f=>{
  const r=await f.prepare('crankling',{luckyNumber:1});await reconcileArcadeRound(f.db,r.id,f.provider);
  await f.session(admin);const settings=structuredClone(f.settings);settings.crankling.enabled=false;settings.crankling.prizeMinor=9000;
- await f.rpc('matmove_arcade_admin_save',{p_expected:f.config.id,p_settings:settings});await f.session(null);
+ await f.rpc('matmove_arcade_admin_save',{p_expected:f.config.id,p_settings:settings});await f.pg.exec("update matmove_admin_feature_flags set enabled=false where feature_key='spin_win'");await f.session(null);
  const o=await f.draw(r.id,1,[1,1,1]);assert.equal(o.prize_minor,5000);assert.equal((await reconcileArcadeRound(f.db,r.id,f.provider)).state,'active');
 }));
 
+test('Main Owner flag blocks new Arcade quotes and entries without affecting paid round recovery',()=>withFixture(async f=>{
+ const r=await f.prepare('fruity',{},'c'.repeat(64));await reconcileArcadeRound(f.db,r.id,f.provider);
+ await f.pg.exec("update matmove_admin_feature_flags set enabled=false where feature_key='spin_win'");
+ const quote=await f.action({action:'arcade_quote',game:'fruity',prediction:{}});
+ assert.equal(quote.body.enabled,false);
+ await assert.rejects(()=>f.action({action:'arcade_enter',game:'fruity',prediction:{},requestKey:'77777777-7777-4777-8777-777777777777',configId:f.config.id,acceptedEntryMinor:0,acceptRules:true}),/paused/);
+ const status=await f.action({action:'arcade_status',roundId:r.id});
+ assert.equal(status.body.round.id,r.id);
+ assert.equal(f.posted.length,1);
+}));
+
 test('quotes are read-only, low user balance blocks entry and exact accepted totals are required',()=>withFixture(async f=>{
- const quote=await f.action({action:'arcade_quote',game:'dice',prediction:{stakeMinor:500,target:7,comparison:'equal'}});assert.equal(quote.body.quote.payoutMinor,2700);assert.equal(f.posted.length,0);
+ const quote=await f.action({action:'arcade_quote',game:'dice',prediction:{stakeMinor:500,target:7,comparison:'equal'}});assert.equal(quote.body.quote.payoutMinor,2700);assert.equal(quote.body.enabled,true);assert.equal(f.posted.length,0);
  const body={action:'arcade_enter',game:'dice',prediction:{stakeMinor:500,target:7,comparison:'equal'},requestKey:request,configId:f.config.id,acceptedEntryMinor:500,acceptedPayoutMinor:2700,acceptRules:true};
  await assert.rejects(()=>f.action({...body,acceptedEntryMinor:499}),/accept the current/);
  f.balances['fac-user']=499;await assert.rejects(()=>f.action(body),/too low/);assert.equal(f.posted.length,0);
