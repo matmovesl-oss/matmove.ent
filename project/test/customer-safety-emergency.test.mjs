@@ -34,9 +34,10 @@ test('SECURITY DEFINER helpers are schema-qualified, use an empty search path an
   assert.equal(paths.length, definers.length, 'Every Security Definer function must pin an empty search_path');
   for (const block of definers) {
     assert.match(block, /set search_path=''/);
-    const name = block.match(/create or replace function public\\.([a-z0-9_]+)/i)?.[1];
+    const name = block.match(/create or replace function public\.([a-z0-9_]+)/i)?.[1];
     assert.ok(name, 'Every SECURITY DEFINER function must have a public schema name');
-    assert.match(sql, new RegExp('revoke all on function public\\\\.' + name + '\\\\('),
+    const revokeLine = sql.split('\\n').find(line => line.startsWith(`revoke all on function public.${name}(`));
+    assert.ok(revokeLine?.endsWith(' from public,anon,authenticated;'),
       name + ' must not be directly executable by PUBLIC, anon or authenticated');
   }
   assert.match(sql, /revoke all on function public\.matmove_emergency_customer_open\(uuid,text,text,text,uuid,double precision,double precision\) from public,anon,authenticated/);
