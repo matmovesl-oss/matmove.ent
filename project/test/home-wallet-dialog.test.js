@@ -9,7 +9,7 @@ const uid='11111111-1111-4111-8111-111111111111';
 function nodes(n){if(!n||typeof n!=='object')return[];if(Array.isArray(n))return n.flatMap(nodes);return[n,...nodes(n.props?.children)];}
 function text(n){if(n==null||typeof n==='boolean')return'';if(typeof n!=='object')return String(n);if(Array.isArray(n))return n.map(text).join('');return text(n.props?.children);}
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve};};
-async function page(name,fn,{role='rider',saved=null,preferencesError=null}={}){
+async function page(name,fn,{role='rider',saved=null,preferencesError=null,gamesEnabled=false}={}){
  const dir=await mkdtemp(join(process.cwd(),'.home-dialog-')),out=join(dir,'ui.mjs');
  const previous={window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage};
  const slots=[],effects=[],calls=[],timers=new Map(),store=new Map();let cursor=0,dirty=true,tree,closed=0,modalOpens=0,unmounted=false,timer=0;
@@ -32,7 +32,7 @@ async function page(name,fn,{role='rider',saved=null,preferencesError=null}={}){
    b.onResolve({filter:/^@\/lib\/(supabase|apiFetch)$/},a=>({path:a.path.endsWith('supabase')?'db':'wallet',namespace:'mock'}));
    b.onResolve({filter:/^@\/services\/payoutService$/},()=>({path:'payout',namespace:'mock'}));
    b.onResolve({filter:/^@\/components\/ArcadeGames$/},()=>({path:'arcade',namespace:'mock'}));
-   b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:{hooks:'export const {useState,useRef,useEffect,useCallback}=globalThis.__hwHooks;export const lazy=load=>function Lazy(props){return {type:"ArcadeGames",props};};export function Suspense({children}){return children;}',db:'export const supabase=globalThis.__hwDb;',wallet:`export const walletFetch=async()=>({response:{ok:true},data:{sleWallet:{user_id:'${uid}',balanceAvailable:true,balance:2}},finish(){}});`,payout:'export const payoutRequest=(body)=>globalThis.__hwPayout(body);',arcade:'export function ArcadeGames(){return null;}'}[a.path]}));
+   b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:{hooks:'export const {useState,useRef,useEffect,useCallback}=globalThis.__hwHooks;export const lazy=load=>function Lazy(props){return {type:"ArcadeGames",props};};export function Suspense({children}){return children;}',db:'export const supabase=globalThis.__hwDb;',wallet:`export const walletFetch=async(_url,body)=>({response:{ok:true},data:body?.action==='customer_feature_status'?{gamesEnabled:${gamesEnabled}}:{sleWallet:{user_id:'${uid}',balanceAvailable:true,balance:2}},finish(){}});`,payout:'export const payoutRequest=(body)=>globalThis.__hwPayout(body);',arcade:'export function ArcadeGames(){return null;}'}[a.path]}));
   }}]});
   const {default:Component}=await import(pathToFileURL(out));
   function render(){cursor=0;dirty=false;tree=name==='PortalHome'?Component({profile:{id:uid,role,first_name:'Test'},onNavigate:s=>calls.push({kind:'navigate',section:s})}):Component({userId:uid,allowed:true,onClose:()=>closed++,onBalanceChange:()=>calls.push({kind:'balance'})});
@@ -50,6 +50,12 @@ for(const role of ['rider','driver','merchant'])test(`${role} Services keeps arc
  for(const label of ['Games & entertainment','Play MatMove Games','Spin Wheel','RICH DICE','Fruity Flue','CRANKLING'])assert.ok(!h.text.includes(label),` ${label} should remain hidden from the customer Services screen`.trim());
  assert.equal(h.nodes.some(n=>n.type==='button'&&/Games & entertainment|Spin Wheel|RICH DICE/.test(text(n))),false);
 },{role}));
+test('Main Owner enabled games appear in Services only after the server feature check',()=>page('PortalHome',async h=>{
+ await h.settle();
+ assert.match(h.text,/Games & entertainment/);
+ await h.click('Games & entertainment');
+ assert.match(h.text,/MATMOVE GAMES/);
+},{gamesEnabled:true}));
 test('Home shows the actionable preferences error without claiming the user has no saved places',()=>page('PortalHome',async h=>{
  assert.match(h.text,/ACCESS: Customer account setup required/);assert.doesNotMatch(h.text,/Add your home address/);
 },{preferencesError:{message:'ACCESS: Customer account setup required'}}));
