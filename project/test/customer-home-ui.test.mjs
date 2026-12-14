@@ -406,12 +406,12 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
   read('../src/components/RideLocationPicker.tsx'),
   read('../src/index.css')
  ]);
- assert.match(home,/className="mm-home-hero-primary"/);
- assert.match(home,/Where to\?/);
- assert.match(home,/Set pickup & destination/);
+ assert.match(home,/Move smarter\. Live better\./);
+ assert.match(home,/Plan Your Ride/);
  assert.match(home,/text-sky-50/);
- assert.match(home,/text-sm leading-5 text-slate-600/);
- assert.match(home,/mm-home-vehicle-options/);
+ assert.match(home,/text-sm text-slate-600/);
+ assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-plan-ride/);
  assert.match(ride,/Plan your ride/);
  assert.match(ride,/min-h-\[52px\]/);
  assert.match(ride,/placeholder:text-slate-500/);
