@@ -91,9 +91,6 @@ const DriverDashboard = lazy(() =>
 const MerchantDashboard = lazy(() =>
   import('@/pages/MerchantDashboard').then(module => ({default: module.MerchantDashboard}))
 );
-const ArcadeGames = lazy(() =>
-  import('@/components/ArcadeGames').then(module => ({default: module.ArcadeGames}))
-);
 const ActivityAnalytics = lazy(() => import('@/components/ActivityAnalytics'));
 const MerchantAnalytics = lazy(() => import('@/components/MerchantAnalytics'));
 const InviteEarn = lazy(() => import('@/components/InviteEarn'));
@@ -597,7 +594,6 @@ function AccountSection({
   const navigate = useNavigate();
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
-  const [viewingGames, setViewingGames] = useState(false);
   const [viewingWallet, setViewingWallet] = useState(false);
   const [
     showDeleteConfirm,
@@ -1034,15 +1030,7 @@ function AccountSection({
   );
   const visibleRiderOrders = showAllRiderOrders ? filteredRiderOrders : filteredRiderOrders.slice(0, 5);
 
-  if (viewingGames) {
-    return (
-      <Suspense fallback={<CustomerWorkspaceLoading label="Preparing MatMove Games…" />}>
-        <ArcadeGames key={profile.id} userId={profile.id} onBack={() => setViewingGames(false)} />
-      </Suspense>
-    );
-  }
-
-  if (viewingAnalytics && (profile.role === 'rider' || profile.role === 'driver')) {
+if (viewingAnalytics && (profile.role === 'rider' || profile.role === 'driver')) {
     return (
       <Suspense fallback={<CustomerWorkspaceLoading label="Preparing your activity…" />}>
         <ActivityAnalytics role={profile.role} onBack={() => setViewingAnalytics(false)} />
@@ -1579,13 +1567,7 @@ function AccountSection({
         {profile.role === 'rider' && <button type="button" onClick={() => setViewingCartOrders(true)} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><ShoppingCart size={19}/></span><span className="min-w-0 flex-1"><b>My Cart & Orders</b><small>{cartItems.length} items in cart · {riderOrdersTotal} orders</small></span><ArrowRight size={18}/></button>}
       </div>
 
-      <button type="button" onClick={() => setViewingGames(true)} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-purple-950 to-slate-950 p-4 text-left text-white">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-300"><Gift size={20}/></span><span className="min-w-0 flex-1"><b className="block text-sm text-amber-300">Games — Spin & Win</b><small className="mt-1 block text-xs text-slate-300">Choose a fee · Six segments · One possible free bonus · 18+</small></span><ArrowRight size={18} className="text-amber-300"/>
-      </button>
-
-
-
-      <section className="mb-4 rounded-2xl border border-red-100 bg-white p-4">
+<section className="mb-4 rounded-2xl border border-red-100 bg-white p-4">
         <h2 className="mb-2 flex items-center gap-2 font-bold text-red-600"><ShieldAlert size={18}/>Danger Zone</h2>
         <p className="mb-3 text-sm text-slate-600">Request account closure securely. MatMove checks for unsettled wallet funds, active trips, orders and pending payments first. Your login and historical financial records are not erased automatically.</p>
         {deleteRequestStatus&&deleteRequestStatus!=='rejected'&&<p role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Deletion request status: <b>{deleteRequestStatus.replace('_',' ')}</b>. Your account remains available while the request is reviewed.</p>}
@@ -1604,26 +1586,6 @@ function AccountSection({
 }
 
 function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole; forceHidden?: boolean }) {
-  const [scrollHidden, setScrollHidden] = useState(false);
-
-  useEffect(() => {
-    let previousScrollY = Math.max(0, window.scrollY || 0);
-    const handleScroll = () => {
-      const currentScrollY = Math.max(0, window.scrollY || 0);
-      const movement = currentScrollY - previousScrollY;
-      if (currentScrollY <= 24) setScrollHidden(false);
-      else if (movement > 4) setScrollHidden(true);
-      else if (movement < -4) setScrollHidden(false);
-      previousScrollY = currentScrollY;
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
-    setScrollHidden(false);
-  }, [activeSection]);
-
   const first = role === 'driver'
     ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
     : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
@@ -1637,12 +1599,12 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     : activeSection === 'trips' || activeSection === 'delivery' ? 'trips'
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : role === 'driver' ? 'ride' : 'home';
-  return <nav className="mm-portal-nav" aria-label="Main navigation" data-scroll-hidden={scrollHidden ? 'true' : 'false'} hidden={forceHidden}>
+  return <nav className="mm-portal-nav" aria-label="Main navigation" hidden={forceHidden}>
     <div className="mm-portal-nav-inner">
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;
-        return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => { setScrollHidden(false); onNavigate(item.section); }}>
+        return <button key={item.id} type="button" aria-label={item.label} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.section)}>
           <span className="mm-portal-nav-icon"><Icon size={20} strokeWidth={active ? 2.45 : 2}/></span>
           <span className="mm-portal-nav-label">{item.label}</span>
         </button>;
