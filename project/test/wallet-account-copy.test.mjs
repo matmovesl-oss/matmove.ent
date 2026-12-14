@@ -6,6 +6,10 @@ const component = await readFile(
   new URL('../src/components/WalletCards.tsx', import.meta.url),
   'utf8'
 );
+const css = await readFile(
+  new URL('../src/index.css', import.meta.url),
+  'utf8'
+);
 
 test('SLE and USD account IDs are concealed until the matching details sheet is opened', () => {
   assert.match(component, /function verifiedAccountId/);
@@ -22,5 +26,5 @@ test('account ID copy is restricted to verified FAC IDs and confirms success', (
   assert.match(component, /setCopiedCurrency\(currency\)/);
   assert.match(component, /setCopiedCurrency\(null\), 1200/);
   assert.match(component, /Copy is unavailable on this device/);
-  assert.match(component, /user-select: all/);
+  assert.match(css, /\.mm-wallet-detail-account-id[\\s\\S]*?user-select: all/);
 });
