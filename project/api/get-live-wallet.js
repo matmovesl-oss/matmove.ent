@@ -7,7 +7,7 @@ import { liveWallet, loadMoreTransactionHistory } from '../server/live-wallet.js
 import { syncMonimeWalletLabels } from '../server/create-wallet.js';
 import { activityAnalyticsAction } from '../server/activity-analytics.js';
 import { reconcileMatMovePayments } from '../server/payment-reconciliation.js';
-import { spinAction, reconcileSpins } from '../server/spin-payments.js';
+import { spinAction, reconcileSpins, customerSpinFeatureEnabled } from '../server/spin-payments.js';
 import { arcadeAction, publicArcadeConfig, reconcileArcades } from '../server/arcade-payments.js';
 import { manageReceiveLink, getPublicReceiveLink, handleReceiveUssdExchange } from '../server/receive-money.js';
 
@@ -15,6 +15,11 @@ const spinActions = new Set(['spin_config','spin_enter','spin_status','spin_draw
 const arcadeActions = new Set(['arcade_config','arcade_quote','arcade_enter','arcade_cancel','arcade_status','arcade_draw']);
 const customer = protectedWallet('read', async (req, res) => {
   const action = req.body.action;
+  if (action === 'customer_feature_status') {
+    let gamesEnabled = false;
+    try { gamesEnabled = await customerSpinFeatureEnabled(dbClient()); } catch { gamesEnabled = false; }
+    return res.status(200).json({ gamesEnabled });
+  }
   if (action === 'transactions_page') return res.status(200).json(await loadMoreTransactionHistory(req.matmove, req.body.cursors));
   if (action === 'sync_account_labels') return res.status(200).json(await syncMonimeWalletLabels(req.matmove));
   if (action === 'receive_link_manage') return res.status(200).json(await manageReceiveLink(req.matmove, req.body || {}));

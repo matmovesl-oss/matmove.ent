@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import {spinOdds,spinEconomics,validateSpinSectors} from '../shared/spin-rules.js';
-import {runSpinLeg,reconcileSpinRound,spinAction,reconcileSpins,matchesSpinReceipt} from '../server/spin-payments.js';
+import {spinOdds,spinEconomics,validateSpinSectors,defaultSpinTiers} from '../shared/spin-rules.js';
+import {runSpinLeg,reconcileSpinRound,spinAction,reconcileSpins,matchesSpinReceipt,customerSpinFeatureEnabled} from '../server/spin-payments.js';
 const user='11111111-1111-4111-8111-111111111111', wallet='22222222-2222-4222-8222-222222222222';
 const other='33333333-3333-4333-8333-333333333333', admin='44444444-4444-4444-8444-444444444444';
 const five=[100,500,1000,1500,2000].map((prizeMinor,i)=>({digit:String(i),prizeMinor}));
@@ -19,6 +19,7 @@ async function fixture(){
  insert into wallets(id,user_id,currency,monime_account_id) values('${wallet}','${user}','SLE','fac-user');
  insert into admins(id,role) values('${admin}','super_admin');`);
  await pg.exec(await readFile(new URL('../docs/SPIN_GAME_SETUP.sql',import.meta.url),'utf8'));
+ await pg.exec(`create table matmove_admin_feature_flags(feature_key text primary key,enabled boolean not null);insert into matmove_admin_feature_flags values('spin_win',true);`);
  await pg.exec(`update matmove_spin_configs set enabled=true;insert into matmove_spin_access(user_id,verified_adult,approved) values('${user}',true,true);`);
  const db={rpc:async(name,args)=>{try{const values=Object.values(args).map(v=>Array.isArray(v)?JSON.stringify(v):v);const r=await pg.query(`select public.${name}(${values.map((_,i)=>'$'+(i+1)).join(',')}) data`,values);return {data:r.rows[0].data,error:null};}catch(e){return {data:null,error:{message:e.message,code:e.code}};}},from:table=>{
   const conditions=[],values=[];let ordering='',lim='';
@@ -108,6 +109,24 @@ test('receipt matcher rejects amount or provider changes',()=>{
  assert.ok(matchesSpinReceipt(result,leg));assert.equal(matchesSpinReceipt({...result,id:'trn-2'},leg),false);assert.equal(matchesSpinReceipt({...result,amount:{value:1,currency:'SLE'}},leg),false);
 });
 
+test('Main Owner flag is required for new customer game entries; paid rounds remain recoverable',()=>withFixture(async f=>{
+ const old=process.env.MATMOVE_SPIN_ENABLED;process.env.MATMOVE_SPIN_ENABLED='true';
+ try {
+  await f.pg.exec(await readFile(new URL('../docs/SPIN_TIERS_SETUP.sql',import.meta.url),'utf8'));
+  await f.pg.query('update matmove_spin_configs set tiers=$1::jsonb, enabled=true', [JSON.stringify(defaultSpinTiers())]);
+  assert.equal(await customerSpinFeatureEnabled(f.db),true);
+  await f.pg.exec("update matmove_admin_feature_flags set enabled=false where feature_key='spin_win'");
+  assert.equal(await customerSpinFeatureEnabled(f.db),false);
+  const res={status(n){this.code=n;return this;},json(data){this.body=data;return this;}};
+  const profile={id:user,role:'rider',kyc_status:'approved',is_wallet_frozen:false};
+  const wallets=[{id:wallet,user_id:user,currency:'SLE',monime_account_id:'fac-user'}];
+  await spinAction({body:{action:'spin_config'},matmove:{db:f.db,user:{id:user},profile,wallets}},res,{verifyAccount:async()=>({currency:'SLE',balance:{available:{currency:'SLE',value:100000}}})});
+  assert.equal(res.body.config.enabled,false);
+  await assert.rejects(spinAction({body:{action:'spin_enter',requestKey:'66666666-6666-4666-8666-666666666666',tierMinor:500,configId:1},matmove:{db:f.db,user:{id:user},profile,wallets}},res),/paused by MatMove/);
+  assert.equal(f.posts,0);
+ } finally {if(old===undefined)delete process.env.MATMOVE_SPIN_ENABLED;else process.env.MATMOVE_SPIN_ENABLED=old;}
+}));
+
 test('freeze after entry retains the paid round without drawing or sending a prize',()=>withFixture(async f=>{
  const p=await f.prepare();await reconcileSpinRound(f.db,p.data.id,f.provider);
  await f.pg.exec(`update wallets set is_frozen=true where id='${wallet}'`);
@@ -115,7 +134,7 @@ test('freeze after entry retains the paid round without drawing or sending a pri
  const r=await reconcileSpinRound(f.db,p.data.id,f.provider);assert.equal(r.state,'active');
 }));
 test('disabling future entries does not change or cancel purchased spins',()=>withFixture(async f=>{
- const p=await f.prepare();await reconcileSpinRound(f.db,p.data.id,f.provider);await f.pg.exec('update matmove_spin_configs set enabled=false');
+ const p=await f.prepare();await reconcileSpinRound(f.db,p.data.id,f.provider);await f.pg.exec("update matmove_admin_feature_flags set enabled=false where feature_key='spin_win';");
  const d=await f.draw(p.data.id,1,20);assert.equal(d.error,null);await reconcileSpinRound(f.db,p.data.id,f.provider);assert.equal(f.posts,2);
 }));
 test('a daily entry limit blocks a third round and the game cannot draw a fourth spin',()=>withFixture(async f=>{

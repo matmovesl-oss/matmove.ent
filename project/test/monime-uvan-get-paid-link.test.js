@@ -70,13 +70,14 @@ test('USD wallet does not show the SLE mobile-money Get Paid URL', async () => {
   assert.equal(result.usdWallet.monime_payment_url, undefined);
 });
 
-test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure payment link', async () => {
+test('Wallet Cards show account IDs only in Wallet Details while Get Paid exposes the secure link', async () => {
   const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
   const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
   assert.ok(cards.includes('<img src="/logo.jpg" alt="MatMove"'));
-  assert.ok(cards.includes('{currency} account ID'));
-  assert.ok(cards.includes('Copy ${currency}'));
-  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title/);
+  assert.match(cards, /function verifiedAccountId/);
+  assert.match(cards, /id="mm-wallet-details-dialog"/);
+  assert.match(cards, /Copy account ID/);
+  assert.doesNotMatch(cards, /SLE and USD account IDs|\{currency\} account ID|Copy \$\{currency\}/);
   assert.match(panel, /role="dialog"/);
   assert.match(panel, /Your MatMove payment link/);
   assert.match(panel, /Share your payment link with the person who is paying you/);
@@ -84,9 +85,10 @@ test('Wallet Cards retain wallet IDs while Get Paid focuses only on the secure p
   assert.match(panel, /Share link/);
   assert.match(panel, /Open link/);
   assert.ok(panel.includes('https://pay.monime.io/'));
-  assert.match(panel, /SLE and USD account IDs remain visible in Wallet Cards/);
+  assert.match(panel, /Your account IDs are kept off the wallet overview/);
   assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID|currency: 'USD'|currency: 'SLE'/);
 });
+
 
 test('Get Paid link is delivered through the existing wallet API; the twelve-route limit remains unchanged', async () => {
   const api = await readdir(new URL('../api/', import.meta.url));
@@ -229,7 +231,7 @@ test('date-filtered transactions show every matching record rather than the five
   assert.match(source, /recent && !dateFilterActive \? dateRows\.slice\(0, 5\) : dateRows/);
 });
 
-test('Get Paid is available beside wallet actions while SLE and USD IDs stay in Wallet Cards', async () => {
+test('Get Paid remains available while wallet IDs are private in their matching Wallet Details sheet', async () => {
  const pages = await Promise.all([
   readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
@@ -239,17 +241,21 @@ test('Get Paid is available beside wallet actions while SLE and USD IDs stay in 
  const panel = await readFile(new URL('../src/components/ReceiveMoneyPanel.tsx', import.meta.url), 'utf8');
  const portal = await readFile(new URL('../src/components/PortalHome.tsx', import.meta.url), 'utf8');
  for (const page of pages) {
-  assert.ok(page.includes('Wallet Actions'));
-  assert.ok(page.includes('Get Paid'));
+  assert.match(page, /WalletCardsView/);
+  assert.match(page, /onGetPaid=\{\(\) => setIsGetPaidOpen\(true\)\}/);
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
+  assert.match(page, /onTransactions=\{\(\) =>/);
  }
-  assert.ok(cards.includes('{currency} account ID'));
-   assert.ok(cards.includes("(['SLE', 'USD'] as const).map(currency"));
-  assert.ok(cards.includes('Copy ${currency}'));
-  assert.ok(cards.includes('wallet?.monime_account_id || wallet?.metadata?.monime_account_id'));
-  assert.doesNotMatch(cards, /selectedAccount|wallet-id-title|role="dialog"/);
-  assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID/);
+ assert.match(cards, /function verifiedAccountId/);
+ assert.match(cards, /setDetailsCurrency\(currency\)/);
+ assert.match(cards, /id="mm-wallet-details-dialog"/);
+ assert.match(cards, /Copy account ID/);
+ assert.match(cards, /role="dialog"/);
+ assert.doesNotMatch(cards, /SLE and USD account IDs|\{currency\} account ID/);
+ assert.match(panel, /Your account IDs are kept off the wallet overview/);
+ assert.match(panel, /open Wallet Details on the matching card/);
+ assert.doesNotMatch(panel, /monime_account_id|usdWallet|Copy account ID/);
  assert.match(panel, /Copy link/);
  assert.match(panel, /Share link/);
  assert.match(portal, /<ReceiveMoneyPanel sleWallet=\{sleWallet\} onClose=/);
@@ -267,17 +273,32 @@ test('SLE/USD account ID and Get Paid copy actions show accessible success feedb
   assert.match(panel, /role="status"/);
 });
 
-test('Rider, Driver and Merchant wallet action cards share a balanced mobile and desktop grid', async () => {
+test('Rider, Driver and Merchant share the responsive expandable wallet action grid', async () => {
   const pages = await Promise.all([
     readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
   ]);
+  const cards = await readFile(new URL('../src/components/WalletCards.tsx', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
   for (const page of pages) {
-    assert.match(page, /grid grid-cols-2 sm:grid-cols-4 gap-4 w-full/);
-    assert.match(page, /min-h-\[112px\]/);
-    assert.match(page, /min-h-\[132px\]/);
+    assert.match(page, /WalletCardsView/);
+    assert.match(page, /canAddMoney=/);
+    assert.match(page, /canSendMoney=/);
+    assert.match(page, /canWithdraw=/);
+    assert.match(page, /onTransactions=/);
+    assert.match(page, /id="mm-wallet-transactions" ref=\{walletTransactionsRef\}/);
   }
+  assert.match(cards, /mm-wallet-action-grid/);
+  assert.match(cards, /Add Money/);
+  assert.match(cards, /Send Money/);
+  assert.match(cards, /Withdraw/);
+  assert.match(cards, /Transactions/);
+  assert.match(cards, /aria-expanded=\{actionsExpanded\}/);
+  const walletStyles = css.slice(css.lastIndexOf('/* MatMove Set 2 —'));
+  assert.match(walletStyles, /grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(walletStyles, /grid-template-columns: repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(walletStyles, /prefers-reduced-motion: reduce/);
 });
 
 test('Payout phone entry uses visible black text and customer surfaces use responsive glass interactions', async () => {
