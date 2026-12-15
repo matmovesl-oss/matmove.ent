@@ -1,7 +1,7 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
 import VehicleArtwork from '@/components/VehicleArtwork';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
-import { ProductGallery, catalogMoney, catalogCheckoutAllowed } from '@/components/ProductCatalog';
+import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } from '@/components/ProductCatalog';
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 import WalletCardsView from '@/components/WalletCards';
@@ -48,8 +48,10 @@ type RiderPricingRate = { min: number; perKm: number };
 type RiderProduct = {
   id: string; name: string; price: number | string;
   currency?: string | null; description?: string | null; whatsapp_number?: string | null; deleted_at?: string | null;
+  merchant_id?: string | null; image_url?: string | null; image_paths?: string[] | null; is_available?: boolean | null;
   [key: string]: unknown;
 };
+type RiderCartItem = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | null };
 type RiderDashboardProps = {
   profile: RiderProfile; wallet?: WalletRecord | null; activeSection?: string;
   initialServiceType?: 'ride' | 'delivery' | 'scheduled';
@@ -1098,27 +1100,110 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
   const [productDetailOpen, setProductDetailOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [orderQty, setOrderQty] = useState(1);
+  const [checkoutTitle, setCheckoutTitle] = useState('Order checkout');
+  const [checkoutItems, setCheckoutItems] = useState<{ productId: string; quantity: number }[]>([]);
+  const [checkoutCartItemIds, setCheckoutCartItemIds] = useState<string[]>([]);
   const checkoutDialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const dialog = checkoutDialog.current;
     if (orderModalOpen && dialog && !dialog.open) dialog.showModal();
     else if (!orderModalOpen && dialog?.open) dialog.close();
   }, [orderModalOpen]);
+
+  const [cartItems, setCartItems] = useState<RiderCartItem[]>([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartError, setCartError] = useState('');
+  const [cartMutationId, setCartMutationId] = useState<string | null>(null);
+  const cartMutationLock = useRef(false);
+  const cartFetchGeneration = useRef(0);
   const cartWriteLock = useRef(false);
   const [cartBusy, setCartBusy] = useState(false);
   const [cartNotice, setCartNotice] = useState('');
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
 
+  const fetchCart = useCallback(async (): Promise<RiderCartItem[] | null> => {
+    const generation = ++cartFetchGeneration.current;
+    setCartLoading(true);
+    setCartError('');
+    try {
+      const session = await supabase.auth.getSession();
+      if (session.error || session.data.session?.user.id !== profile.id) {
+        throw new Error('Your sign-in changed. Reopen the Shop.');
+      }
+      const result = await supabase.from('cart_items')
+        .select('id,rider_id,product_id,quantity,created_at,product:products!cart_items_product_id_fkey(id,name,price,currency,description,image_url,image_paths,is_available,deleted_at,merchant_id,whatsapp_number)')
+        .eq('rider_id', profile.id)
+        .order('created_at', { ascending: false });
+      if (result.error) throw result.error;
+      if (!Array.isArray(result.data) || result.data.some((row: any) =>
+        row.rider_id !== profile.id || typeof row.id !== 'string' ||
+        typeof row.product_id !== 'string' || !Number.isInteger(row.quantity) || row.quantity < 1
+      )) {
+        throw new Error('Your cart could not be verified. Refresh before changing it.');
+      }
+      const normalized = result.data.map((row: any) => ({
+        ...row,
+        product: Array.isArray(row.product) ? (row.product[0] || null) : (row.product || null),
+      })) as RiderCartItem[];
+      if (generation === cartFetchGeneration.current) setCartItems(normalized);
+      return normalized;
+    } catch (error: unknown) {
+      if (generation === cartFetchGeneration.current) {
+        setCartError(errorMessage(error, 'Your cart could not be loaded.'));
+      }
+      return null;
+    } finally {
+      if (generation === cartFetchGeneration.current) setCartLoading(false);
+    }
+  }, [profile.id]);
+
+  useEffect(() => {
+    void fetchCart();
+    let live = true;
+    const channel = supabase.channel('rider-shop-cart-' + profile.id)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'cart_items', filter: 'rider_id=eq.' + profile.id
+      }, () => { if (live) void fetchCart(); })
+      .subscribe();
+    return () => {
+      live = false;
+      cartFetchGeneration.current++;
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchCart, profile.id]);
+
+  useEffect(() => {
+    if (!cartOpen && !productDetailOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [cartOpen, productDetailOpen]);
+
+  const cartProductIds = new Set(cartItems.map(item => item.product_id));
+  const cartItemCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+  const cartSubtotalMinor = cartItems.reduce((total, item) => {
+    if (!item.product || item.product.currency && item.product.currency !== 'SLE') return total;
+    const price = Number(item.product.price);
+    return Number.isFinite(price) && price > 0 ? total + Math.round(price * 100) * item.quantity : total;
+  }, 0);
+  const cartGroups = Object.values(cartItems.reduce<Record<string, RiderCartItem[]>>((groups, item) => {
+    const key = item.product?.merchant_id || 'unavailable:' + item.id;
+    (groups[key] ||= []).push(item);
+    return groups;
+  }, {}));
+
   const fetchShopProducts = useCallback(async () => {
     setProductsLoading(true); setProductsError('');
     try {
-      const result = await supabase.from('products').select('*').is('deleted_at',null).order('created_at', { ascending: false });
+      const result = await supabase.from('products').select('*').is('deleted_at', null).order('created_at', { ascending: false });
       if (result.error) throw result.error;
-      setProducts(result.data || []);
-    } catch {
-      setProductsError('Could not load shop products.');
+      if (!Array.isArray(result.data)) throw new Error('The product catalog could not be verified.');
+      setProducts(result.data);
+    } catch (error: unknown) {
+      setProductsError(errorMessage(error, 'Could not load shop products.'));
     } finally {
       setProductsLoading(false);
     }
@@ -1136,78 +1221,254 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
 
   const handleAddToCart = async (product: RiderProduct) => {
     if (cartWriteLock.current || !catalogCheckoutAllowed(product)) return;
-    cartWriteLock.current = true; setCartBusy(true);
+    if (cartProductIds.has(product.id)) {
+      setCartNotice(product.name + ' is already in your cart.');
+      return;
+    }
+    cartWriteLock.current = true;
+    setCartBusy(true);
+    setCartNotice('');
     try {
       const session = await supabase.auth.getSession();
-      if (!session.data.session) throw new Error('Sign in again.');
+      if (session.error || session.data.session?.user.id !== profile.id) throw new Error('Sign in again.');
       const { error } = await supabase.from('cart_items').insert({
         rider_id: profile.id,
         product_id: product.id,
-        quantity: 1
+        quantity: 1,
       });
+      if (error?.code === '23505') {
+        await fetchCart();
+        setCartNotice(product.name + ' is already in your cart.');
+        return;
+      }
       if (error) throw error;
-      setCartNotice(`${product.name} added to cart.`);
-    } catch (e: unknown) {
-      setCartNotice(errorMessage(e, 'Could not update cart.'));
+      const refreshed = await fetchCart();
+      if (!refreshed) throw new Error('The item was added, but the cart could not be refreshed. Reopen the cart before continuing.');
+      setCartNotice(product.name + ' added to your cart.');
+    } catch (error: unknown) {
+      setCartNotice(errorMessage(error, 'Could not update your cart.'));
     } finally {
-      cartWriteLock.current = false; setCartBusy(false);
+      cartWriteLock.current = false;
+      setCartBusy(false);
     }
+  };
+
+  const changeCartQuantity = async (item: RiderCartItem, quantity: number) => {
+    if (cartMutationLock.current || quantity < 1 || quantity > 100) return;
+    cartMutationLock.current = true;
+    setCartMutationId(item.id);
+    setCartNotice('');
+    try {
+      const session = await supabase.auth.getSession();
+      if (session.error || session.data.session?.user.id !== profile.id) throw new Error('Sign in again.');
+      const result = await supabase.from('cart_items').update({ quantity })
+        .eq('id', item.id).eq('rider_id', profile.id).select('id,quantity').maybeSingle();
+      if (result.error) throw result.error;
+      if (result.data?.id !== item.id || result.data.quantity !== quantity) {
+        throw new Error('The quantity change was not confirmed. Refresh your cart.');
+      }
+      const refreshed = await fetchCart();
+      if (!refreshed) throw new Error('The quantity changed, but the cart could not be refreshed.');
+    } catch (error: unknown) {
+      setCartNotice(errorMessage(error, 'Could not update the quantity.'));
+    } finally {
+      cartMutationLock.current = false;
+      setCartMutationId(null);
+    }
+  };
+
+  const removeCartItem = async (item: RiderCartItem) => {
+    if (cartMutationLock.current) return;
+    cartMutationLock.current = true;
+    setCartMutationId(item.id);
+    setCartNotice('');
+    try {
+      const session = await supabase.auth.getSession();
+      if (session.error || session.data.session?.user.id !== profile.id) throw new Error('Sign in again.');
+      const result = await supabase.from('cart_items').delete()
+        .eq('id', item.id).eq('rider_id', profile.id).select('id').maybeSingle();
+      if (result.error) throw result.error;
+      const refreshed = await fetchCart();
+      if (!refreshed) throw new Error('The cart item was removed, but your cart could not be refreshed.');
+      setCartNotice('Item removed from your cart.');
+    } catch (error: unknown) {
+      setCartNotice(errorMessage(error, 'Could not remove this item.'));
+    } finally {
+      cartMutationLock.current = false;
+      setCartMutationId(null);
+    }
+  };
+
+  const openProductOrder = (product: RiderProduct) => {
+    setSelectedProduct(product);
+    setCheckoutTitle(product.name);
+    setCheckoutItems([{ productId: product.id, quantity: 1 }]);
+    setCheckoutCartItemIds([]);
+    setOrderQty(1);
+    setOrderModalOpen(true);
+  };
+
+  const openMerchantCartOrder = (group: RiderCartItem[]) => {
+    const orderable = group.filter(item => item.product && catalogCheckoutAllowed(item.product));
+    if (!orderable.length) return;
+    setSelectedProduct(null);
+    setCheckoutTitle('Review merchant order');
+    setCheckoutItems(orderable.map(item => ({ productId: item.product_id, quantity: item.quantity })));
+    setCheckoutCartItemIds(orderable.map(item => item.id));
+    setOrderQty(1);
+    setOrderModalOpen(true);
+  };
+
+  const handleCheckoutPaid = async () => {
+    if (!checkoutCartItemIds.length) return;
+    const completedIds = [...checkoutCartItemIds];
+    const { error } = await supabase.from('cart_items').delete()
+      .eq('rider_id', profile.id).in('id', completedIds);
+    if (error) throw error;
+    const refreshed = await fetchCart();
+    if (!refreshed) throw new Error('Payment is complete, but your cart could not be refreshed. Retry this same cart update.');
+    if (refreshed.some(item => completedIds.includes(item.id))) {
+      throw new Error('Payment is complete, but the purchased items remain in your cart. Retry the same cart update.');
+    }
+    setCheckoutCartItemIds([]);
+    setCheckoutItems([]);
+    setCartNotice('Paid items have been removed from your cart.');
+  };
+
+  const openOrderDialog = () => {
+    setOrderModalOpen(true);
   };
 
   return (
     <div className="relative mx-auto max-w-5xl">
-      <div className={productDetailOpen ? 'hidden' : 'space-y-6 p-6'}>
-      <div className="flex items-center gap-3 mb-6">
-        <ShoppingCart className="text-blue-600" size={28} />
-        <h1 className="text-3xl font-bold text-slate-900">Shop Marketplace</h1>
-      </div>
-      {cartNotice && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm">{cartNotice}</p>}
-      {productsLoading ? (
-        <div className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="animate-spin mx-auto mb-2" /> Loading products…</div>
-      ) : productsError ? (
-        <div className="p-4 bg-red-50 text-red-800 text-sm rounded-xl">{productsError}</div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map(p => {
-            const chatUrl = productWhatsAppUrl(p);
-            return (
-            <div key={p.id} className="mm-shop-product-card overflow-hidden flex flex-col">
-              <ProductGallery product={p} onOpen={() => openProductDetails(p)} />
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <button type="button" onClick={() => openProductDetails(p)} className="text-left font-bold text-base text-slate-900 underline-offset-4 hover:underline">{p.name}</button>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
-                </div>
-                <div className="mt-4 pt-3">
-                  <span className="text-lg font-black text-[#087b5a] block mb-3">{catalogMoney(p.price, p.currency ?? 'SLE')}</span>
-                  <div className={`mm-shop-card-actions grid ${chatUrl ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
-                    <button
-                      disabled={cartBusy || !catalogCheckoutAllowed(p)}
-                      onClick={() => handleAddToCart(p)}
-                      className="mm-shop-product-action bg-white text-slate-700 text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"
-                    >
-                      <ShoppingCart size={14} /> Add to Cart
-                    </button>
-                    <button
-                      disabled={!catalogCheckoutAllowed(p)}
-                      onClick={() => openProductDetails(p)}
-                      className="mm-shop-product-action mm-shop-order-action text-white text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"
-                    >
-                      <ArrowRight size={14} /> Order
-                    </button>
-                    {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label={`Chat with the merchant about ${p.name} on WhatsApp`} className="mm-shop-product-action mm-shop-whatsapp-action text-[11px] font-bold py-2.5 rounded-xl flex items-center justify-center gap-1"><MessageCircle size={14}/>WhatsApp</a>}
+      <div className={productDetailOpen || cartOpen ? 'hidden' : 'space-y-6 p-4 sm:p-6'}>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <ShoppingCart className="shrink-0 text-blue-600" size={28} />
+            <div><h1 className="text-xl font-black text-slate-950 sm:text-2xl">Shop Marketplace</h1><p className="mt-1 text-xs text-slate-500">Discover products from MatMove merchants.</p></div>
+          </div>
+          <button type="button" onClick={() => { setCartOpen(true); void fetchCart(); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 text-sm font-extrabold text-sky-900 shadow-sm">
+            <ShoppingCart size={17} /> Cart <span className="rounded-full bg-sky-700 px-2 py-0.5 text-xs font-black text-white">{cartItemCount}</span>
+          </button>
+        </header>
+        {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
+        {productsLoading ? (
+          <div role="status" className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="mx-auto mb-2 animate-spin" /> Loading products…</div>
+        ) : productsError ? (
+          <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={() => void fetchShopProducts()} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map(product => {
+              const chatUrl = productWhatsAppUrl(product);
+              const alreadyAdded = cartProductIds.has(product.id);
+              return (
+                <article key={product.id} className="mm-shop-product-card overflow-hidden rounded-3xl">
+                  <ProductGallery product={product} onOpen={() => openProductDetails(product)} />
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <button type="button" onClick={() => openProductDetails(product)} className="text-left text-base font-extrabold text-slate-950 underline-offset-4 hover:underline">{product.name}</button>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{product.description}</p>
+                    </div>
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <span className="mb-3 block text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency ?? 'SLE')}</span>
+                      <div className="mm-shop-card-actions grid grid-cols-2 gap-2">
+                        <button type="button" disabled={cartBusy || alreadyAdded || !catalogCheckoutAllowed(product)} onClick={() => void handleAddToCart(product)} className="mm-shop-product-action flex items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-3 text-xs font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60">
+                          <ShoppingCart size={14} /> {alreadyAdded ? 'Already added' : cartBusy ? 'Adding…' : 'Add to Cart'}
+                        </button>
+                        <button type="button" disabled={!catalogCheckoutAllowed(product)} onClick={() => openProductDetails(product)} className="mm-shop-product-action mm-shop-order-action flex items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-extrabold text-white disabled:opacity-50">
+                          <ArrowRight size={14} /> Preview
+                        </button>
+                        {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label={'Chat with the merchant about ' + product.name + ' on WhatsApp'} className="mm-shop-product-action mm-shop-whatsapp-action col-span-2 flex items-center justify-center gap-2 rounded-xl px-2 py-3 text-xs font-extrabold"><MessageCircle size={14} /> WhatsApp merchant</a>}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </div>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {cartOpen && (
+        <main className="mm-shop-cart" aria-label="Your shopping cart">
+          <div className="mx-auto w-full max-w-3xl space-y-5 px-4 sm:px-6">
+            <header className="flex items-center gap-3">
+              <button type="button" onClick={() => setCartOpen(false)} aria-label="Back to Shop" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white bg-white text-slate-800 shadow-sm"><ArrowLeft size={19} /></button>
+              <div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-700">MatMove Marketplace</p><h1 className="text-2xl font-black text-slate-950">Your Cart</h1><p className="mt-1 text-xs text-slate-500">{cartItemCount} item{cartItemCount === 1 ? '' : 's'} · {cartItems.length} product{cartItems.length === 1 ? '' : 's'}</p></div>
+            </header>
+            {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
+            {cartLoading && !cartItems.length ? (
+              <div role="status" className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" /> Loading your cart…</div>
+            ) : cartError ? (
+              <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-800">{cartError}<button type="button" onClick={() => void fetchCart()} className="ml-2 underline">Retry</button></div>
+            ) : !cartItems.length ? (
+              <section className="rounded-3xl border border-white bg-white p-8 text-center shadow-sm">
+                <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-sky-50 text-sky-700"><ShoppingCart size={28} /></span>
+                <h2 className="mt-4 text-lg font-black text-slate-950">Your cart is empty</h2>
+                <p className="mt-2 text-sm text-slate-600">Products you add will appear here with their photos and quantities.</p>
+                <button type="button" onClick={() => setCartOpen(false)} className="mt-5 min-h-11 rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-5 text-sm font-extrabold text-white">Browse the Shop</button>
+              </section>
+            ) : (
+              <>
+                <p className="rounded-2xl border border-sky-100 bg-sky-50/80 p-3 text-xs leading-5 text-sky-950">Each product appears once. Adjust its quantity here. Products from different merchants are reviewed in separate orders.</p>
+                {cartGroups.map((group, index) => {
+                  const orderable = group.filter(item => item.product && catalogCheckoutAllowed(item.product));
+                  const groupTotalMinor = orderable.reduce((sum, item) => {
+                    const price = Number(item.product?.price);
+                    return Number.isFinite(price) && price > 0 ? sum + Math.round(price * 100) * item.quantity : sum;
+                  }, 0);
+                  return (
+                    <section key={group[0]?.product?.merchant_id || group[0]?.id || index} className="space-y-3 rounded-3xl border border-white bg-white p-3 shadow-sm sm:p-4">
+                      <header className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div><h2 className="text-sm font-black text-slate-950">Merchant order {index + 1}</h2><p className="mt-1 text-xs text-slate-500">{group.length} product{group.length === 1 ? '' : 's'} in this order</p></div>
+                        <span className="text-sm font-black text-emerald-800">SLE {(groupTotalMinor / 100).toFixed(2)}</span>
+                      </header>
+                      {group.map(item => {
+                        const product = item.product;
+                        const photo = product ? catalogPhotos(product)[0] : '';
+                        return (
+                          <article key={item.id} className="grid grid-cols-[92px_minmax(0,1fr)] gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                            <div className="h-24 w-[92px] overflow-hidden rounded-2xl bg-slate-100">
+                              {photo ? <img src={photo} alt={product?.name || 'Cart product'} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-slate-400"><ShoppingCart size={25} /></div>}
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="break-words text-sm font-extrabold text-slate-950">{product?.name || 'Product no longer available'}</h3>
+                              <p className="mt-1 text-xs text-slate-500">{product ? catalogMoney(product.price, product.currency ?? 'SLE', item.quantity) : 'This listing is no longer available.'}</p>
+                              {product?.is_available === false && <p className="mt-1 text-xs font-bold text-rose-700">Currently unavailable</p>}
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+                                  <button type="button" aria-label={'Decrease quantity for ' + (product?.name || 'cart item')} disabled={item.quantity <= 1 || cartMutationId === item.id} onClick={() => void changeCartQuantity(item, item.quantity - 1)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 disabled:opacity-40"><Minus size={14} /></button>
+                                  <span className="min-w-8 text-center text-xs font-black tabular-nums">{item.quantity}</span>
+                                  <button type="button" aria-label={'Increase quantity for ' + (product?.name || 'cart item')} disabled={item.quantity >= 100 || cartMutationId === item.id} onClick={() => void changeCartQuantity(item, item.quantity + 1)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 disabled:opacity-40"><Plus size={14} /></button>
+                                </div>
+                                <button type="button" disabled={cartMutationId === item.id} onClick={() => void removeCartItem(item)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-rose-700 disabled:opacity-50"><Trash2 size={13} /> Remove</button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                        <p className="text-xs text-slate-500">Only available SLE products can use wallet checkout.</p>
+                        <button type="button" disabled={!orderable.length} onClick={() => openMerchantCartOrder(group)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-4 text-xs font-extrabold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-45">
+                          <ArrowRight size={15} /> Review order
+                        </button>
+                      </footer>
+                    </section>
+                  );
+                })}
+                <section className="rounded-3xl border border-sky-100 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-slate-600">Available SLE cart subtotal</span><strong className="text-xl font-black text-emerald-800">SLE {(cartSubtotalMinor / 100).toFixed(2)}</strong></div>
+                  <p className="mt-2 text-xs leading-5 text-slate-500">Delivery and MatMove payment fees are calculated separately when you review each merchant order.</p>
+                </section>
+                <button type="button" onClick={() => setCartOpen(false)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700">Continue shopping</button>
+              </>
+            )}
+          </div>
+        </main>
       )}
 
-      </div>
       {productDetailOpen && selectedProduct && (
-        <main className="mm-shop-detail mx-auto max-w-3xl px-4 pb-4 pt-2 sm:px-6" aria-label={`Product details for ${selectedProduct.name}`}>
+        <main className="mm-shop-detail mx-auto max-w-3xl px-4 pb-4 pt-2 sm:px-6" aria-label={'Product details for ' + selectedProduct.name}>
           <header className="mb-4 flex items-center gap-3">
             <button type="button" onClick={() => setProductDetailOpen(false)} aria-label="Back to all products" title="Back to all products" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white bg-[#edf4f2] text-slate-700 shadow-[5px_5px_12px_rgba(22,56,72,.09),-5px_-5px_12px_rgba(255,255,255,.95)]">
               <ArrowLeft size={19}/>
@@ -1220,40 +1481,40 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
           <section className="mt-5 rounded-[1.7rem] border border-white bg-gradient-to-br from-[#f7fbfa] to-[#eaf1f0] p-5 shadow-[8px_8px_20px_rgba(37,68,83,.075),-7px_-7px_18px_rgba(255,255,255,.92)]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-[.14em] text-emerald-700">Product</p><h1 className="mt-1 break-words text-2xl font-black tracking-tight text-slate-950">{selectedProduct.name}</h1></div>
-              <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${selectedProduct.is_available === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800'}`}>{selectedProduct.is_available === false ? 'Sold out' : 'Available'}</span>
+              <span className={'rounded-full px-3 py-1.5 text-xs font-bold ' + (selectedProduct.is_available === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800')}>{selectedProduct.is_available === false ? 'Sold out' : 'Available'}</span>
             </div>
             <p className="mt-3 text-2xl font-black text-emerald-800">{catalogMoney(selectedProduct.price, selectedProduct.currency ?? 'SLE')}</p>
             <div className="my-4 h-px bg-slate-200/80"/>
             <h2 className="text-sm font-extrabold text-slate-900">About this product</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{selectedProduct.description?.trim() || 'The merchant has not added a product description yet.'}</p>
-            <p className="mt-4 text-xs leading-5 text-slate-500">Product photos are supplied by the merchant. Availability and wallet checkout are checked again when you place your order.</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedProduct.description?.trim() || 'The merchant has not added a product description yet.'}</p>
+            <p className="mt-4 text-xs leading-5 text-slate-600">Product photos are supplied by the merchant. Availability and wallet checkout are checked again when you place your order.</p>
           </section>
           {cartNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{cartNotice}</p>}
-          <div className={`mm-shop-detail-actions mt-4 grid gap-2 ${productWhatsAppUrl(selectedProduct) ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <button type="button" disabled={cartBusy || !catalogCheckoutAllowed(selectedProduct)} onClick={() => void handleAddToCart(selectedProduct)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white bg-[#edf4f2] px-3 text-sm font-bold text-slate-800 shadow-[5px_5px_12px_rgba(22,56,72,.07),-5px_-5px_12px_rgba(255,255,255,.92)] disabled:opacity-45">
-              <ShoppingCart size={17}/>{cartBusy ? 'Adding…' : 'Add to cart'}
+          <div className="mm-shop-detail-actions mt-4 grid gap-2">
+            <button type="button" disabled={cartBusy || cartProductIds.has(selectedProduct.id) || !catalogCheckoutAllowed(selectedProduct)} onClick={() => void handleAddToCart(selectedProduct)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white bg-[#edf4f2] px-3 text-sm font-bold text-slate-800 shadow-[5px_5px_12px_rgba(22,56,72,.07),-5px_-5px_12px_rgba(255,255,255,.92)] disabled:opacity-45">
+              <ShoppingCart size={17}/>{cartProductIds.has(selectedProduct.id) ? 'Already added' : cartBusy ? 'Adding…' : 'Add to cart'}
             </button>
-            <button type="button" disabled={!catalogCheckoutAllowed(selectedProduct)} onClick={() => { setOrderQty(1); setOrderModalOpen(true); }} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-sky-700 px-3 text-xs font-bold text-white shadow-lg shadow-emerald-900/15 disabled:opacity-45">
+            <button type="button" disabled={!catalogCheckoutAllowed(selectedProduct)} onClick={() => openProductOrder(selectedProduct)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-sky-700 px-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/15 disabled:opacity-45">
               <ArrowRight size={17}/>Order now
             </button>
-            {productWhatsAppUrl(selectedProduct) && <a href={productWhatsAppUrl(selectedProduct)} target="_blank" rel="noopener noreferrer" aria-label={`Chat with the merchant about ${selectedProduct.name} on WhatsApp`} className="mm-shop-whatsapp-action flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-xs font-bold"><MessageCircle size={17}/>Chat</a>}
+            {productWhatsAppUrl(selectedProduct) && <a href={productWhatsAppUrl(selectedProduct)} target="_blank" rel="noopener noreferrer" aria-label={'Chat with the merchant about ' + selectedProduct.name + ' on WhatsApp'} className="mm-shop-whatsapp-action flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-sm font-bold"><MessageCircle size={17}/>Chat with merchant</a>}
           </div>
         </main>
       )}
-      <dialog ref={checkoutDialog} onClose={() => setOrderModalOpen(false)} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
-        <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">{selectedProduct?.name || 'Order Checkout'}</h2><button type="button" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
+
+      <dialog ref={checkoutDialog} onClose={() => { setOrderModalOpen(false); setSelectedProduct(null); setCheckoutCartItemIds([]); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl font-bold">{checkoutTitle}</h2><button type="button" aria-label="Close order checkout" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
         {selectedProduct && (
-          <label className="block text-xs font-bold text-slate-700 mb-3">
+          <label className="mb-3 block text-xs font-bold text-slate-700">
             Quantity
-            <input type="number" min="1" max="100" value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full border rounded-xl p-2.5 text-sm" />
+            <input type="number" min="1" max="100" value={orderQty} onChange={event => setOrderQty(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </label>
         )}
-        <MerchantCheckout userId={profile?.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : []} initialPhone={profile?.phone || profile?.phone_number || ''} />
+        <MerchantCheckout userId={profile.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : checkoutItems} initialPhone={profile.phone || profile.phone_number || ''} onPaid={handleCheckoutPaid}/>
       </dialog>
     </div>
   );
 }
-
 function RiderTrips({ profile, onResume }: { profile: RiderProfile; onResume?: (bookingId: string) => void }) {
   return <TripHistory userId={profile.id} role="rider" accountLabel={profile?.full_name || 'Rider'} accountEmail={profile?.email || undefined} onResume={onResume} />;
 }
