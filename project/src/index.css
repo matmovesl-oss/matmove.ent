@@ -4278,3 +4278,55 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     transition: none !important;
   }
 }
+
+
+/* Shop product actions follow the description instead of covering it or sitting above the app tabs. */
+.mm-shop-detail-actions {
+  position: static !important;
+  inset: auto !important;
+  bottom: auto !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin: 1.1rem auto 0 !important;
+  padding: .75rem !important;
+  border: 1px solid rgba(220, 235, 237, .9);
+  border-radius: 1.35rem;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 10px 26px rgba(14,47,61,.09);
+}
+.mm-shop-detail-actions > :last-child:nth-child(3) { grid-column: 1 / -1; }
+.mm-shop-detail-actions > button,
+.mm-shop-detail-actions > a { min-height: 48px; white-space: normal; }
+
+.mm-shop-cart {
+  position: fixed;
+  z-index: 510;
+  inset: 0;
+  width: 100%;
+  max-width: none !important;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f1f6f4;
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  animation: mm-section-glass-in 220ms cubic-bezier(.18,.78,.22,1) both;
+}
+.mm-shop-cart img { display: block; max-width: 100%; }
+.portal-shell:has(.mm-shop-detail) .mm-portal-nav,
+.portal-shell:has(.mm-shop-cart) .mm-portal-nav {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 16px, 0);
+}
+@media (max-width: 420px) {
+  .mm-shop-cart > div { padding-inline: .8rem; }
+  .mm-shop-detail-actions { grid-template-columns: 1fr; }
+  .mm-shop-detail-actions > :last-child:nth-child(3) { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-shop-cart { animation: none !important; }
+}
