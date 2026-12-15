@@ -156,7 +156,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
     setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
     return;
    }
-   const feature={type:'Feature',properties:{source:'Valhalla / OpenStreetMap'},geometry:{type:'LineString',coordinates}} as const;
+   const feature={type:'Feature',properties:{source:'Geoapify / OpenStreetMap'},geometry:{type:'LineString',coordinates}} as const;
    if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
    else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
    if(!map.current.getLayer('matmove-active-route')){
