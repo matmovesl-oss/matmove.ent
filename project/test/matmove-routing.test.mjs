@@ -34,10 +34,10 @@ function encodePolyline6(points) {
 async function loadRoutingModule() {
   const built = await transform(source, { loader: 'ts', format: 'esm', target: 'es2022' });
   const code = built.code.replace(
-    'import.meta.env.VITE_MATMOVE_ROUTING_URL',
+    'import.meta.env?.VITE_MATMOVE_ROUTING_URL',
     JSON.stringify('https://valhalla.test.invalid'),
   ) + `\\n// Isolated test module instance ${++moduleInstance}`;
-  assert.ok(!code.includes('import.meta.env.VITE_MATMOVE_ROUTING_URL'));
+  assert.ok(!code.includes('import.meta.env?.VITE_MATMOVE_ROUTING_URL'));
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 
@@ -146,7 +146,7 @@ test('Valhalla adapter rejects invalid coordinates and unusable provider respons
 test('Valhalla route service is bounded, identifiable and does not use Google Routes', () => {
   assert.match(source, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.match(source, /CACHE_TTL_MS = 20_000/);
-  assert.match(source, /['\"]X-Client-Id['\"]:\\s*CLIENT_ID/);
+  assert.match(source, /'X-Client-Id': CLIENT_ID/);
   assert.match(source, /decodeValhallaPolyline6/);
   assert.match(source, /https:\/\/valhalla1\.openstreetmap\.de/);
   assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
