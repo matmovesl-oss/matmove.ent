@@ -36,7 +36,7 @@ test('customer ETA uses fresh GPS and targets pickup before acceptance, destinat
   assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
   assert.match(routing, /searchParams\.set\('mode', mode\)/);
   
-  assert.match(routing, /searchParams\\.set\\('units', 'metric'\\)/);
+  assert.ok(routing.includes("url.searchParams.set('units', 'metric')"));
   
   assert.doesNotMatch(map, /api\.mapbox\.com\/directions|VITE_MAPBOX_TOKEN|DirectionsService/);
   assert.match(map, /matmove-active-route/);
