@@ -101,7 +101,7 @@ test('MapLibre landing routes use the shared Google Maps Directions service and 
   assert.match(map, /Google Maps Directions driving route/);
   assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
   assert.match(loader, /maps\.googleapis\.com\/maps\/api\/js/);
-  assert.match(picker, /@\/lib\/googleMapsLoader/);
+  assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
   assert.doesNotMatch(picker, /export function loadGoogleMaps/);
 });
