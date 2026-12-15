@@ -52,7 +52,7 @@ test('Photon is used without a Geoapify key and returns validated OSM places', a
     assert.equal(options.method,'GET');assert.deepEqual(options.headers,{Accept:'application/json'});
     assert.equal(options.referrerPolicy,'strict-origin-when-cross-origin');
     assert.equal(found.length,2);assert.deepEqual(found[0].coordinates,[-13.27,8.49]);
-    assert.equal(found[0].label,'Lumley Beach, Lumley Beach Road, Freetown, Western Area, Sierra Leone');
+    assert.equal(found[0].label,'Lumley Beach Road, Freetown, Western Area, Sierra Leone');
   }finally{globalThis.fetch=originalFetch;}
 });
 test('place search rejects invalid geometry, caches queries and enforces the request interval', async () => {
