@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { transform } from 'esbuild';
 
 const source = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
+let moduleInstance = 0;
 
 function encodeSigned(value) {
   let encoded = value < 0 ? ~(value << 1) : value << 1;
@@ -35,7 +36,7 @@ async function loadRoutingModule() {
   const code = built.code.replace(
     'import.meta.env.VITE_MATMOVE_ROUTING_URL',
     JSON.stringify('https://valhalla.test.invalid'),
-  );
+  ) + `\\n// Isolated test module instance ${++moduleInstance}`;
   assert.ok(!code.includes('import.meta.env.VITE_MATMOVE_ROUTING_URL'));
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
@@ -133,7 +134,7 @@ test('Valhalla adapter rejects invalid coordinates and unusable provider respons
     );
     assert.equal(calls, 0);
     await assert.rejects(
-      requestMatMoveRoute({ lat: 8.48, lng: -13.23 }, { lat: 8.50, lng: -13.21 }),
+      requestMatMoveRoute({ lat: 8.47, lng: -13.25 }, { lat: 8.49, lng: -13.22 }),
       /No path could be found/,
     );
     assert.equal(calls, 1);
@@ -145,7 +146,7 @@ test('Valhalla adapter rejects invalid coordinates and unusable provider respons
 test('Valhalla route service is bounded, identifiable and does not use Google Routes', () => {
   assert.match(source, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.match(source, /CACHE_TTL_MS = 20_000/);
-  assert.match(source, /X-Client-Id: CLIENT_ID/);
+  assert.match(source, /['\"]X-Client-Id['\"]:\\s*CLIENT_ID/);
   assert.match(source, /decodeValhallaPolyline6/);
   assert.match(source, /https:\/\/valhalla1\.openstreetmap\.de/);
   assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
