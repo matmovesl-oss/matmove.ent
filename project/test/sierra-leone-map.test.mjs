@@ -81,27 +81,19 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
 
-test('MapLibre landing routes use the shared Google Maps Directions service and the configured Google key', async () => {
+test('MapLibre Sierra Leone overview uses the shared Valhalla route adapter without Google Maps content', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
-  const loader = await readFile(new URL('../src/lib/googleMapsLoader.ts', import.meta.url), 'utf8');
+  const routing = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
-  assert.match(map, /loadGoogleMaps\(apiKey\)/);
-  assert.match(map, /VITE_GOOGLE_MAPS_API_KEY/);
-  const sdkLoad = map.indexOf('void loadGoogleMaps(apiKey).then(() => {');
-  const request = map.indexOf('const request: google.maps.DirectionsRequest = {');
-  const travelMode = map.indexOf('travelMode: google.maps.TravelMode.DRIVING');
-  const directionsService = map.indexOf('new google.maps.DirectionsService()');
-  assert.ok(sdkLoad >= 0 && request > sdkLoad && travelMode > sdkLoad && directionsService > sdkLoad,
-    'Google Maps runtime objects and enums must be accessed only after the SDK loader resolves');
-  assert.equal(map.slice(0, sdkLoad).includes('google.maps.TravelMode'), false);
-  assert.match(map, /new google\.maps\.DirectionsService\(\)/);
-  assert.match(map, /google\.maps\.TravelMode\.DRIVING/);
-  assert.match(map, /overview_path/);
-  assert.match(map, /Google Maps Directions driving route/);
-  assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
-  assert.match(loader, /maps\.googleapis\.com\/maps\/api\/js/);
+  assert.match(map, /requestMatMoveRoute\(/);
+  assert.match(map, /route\.coordinates/);
+  assert.match(map, /Valhalla \/ OpenStreetMap road route/);
+  assert.match(map, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
+  assert.match(map, /Road-route previews are disabled in this no-budget Preview/);
+  assert.doesNotMatch(map, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
+  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
+  assert.match(routing, /costing: 'auto'/);
   assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
-  assert.doesNotMatch(picker, /export function loadGoogleMaps/);
-});
+});;
