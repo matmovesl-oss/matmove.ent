@@ -48,8 +48,8 @@ test('rider cart migration consolidates repeat taps and prevents a second row fo
     assert.equal(uniqueIndex.rows.length, 1);
 
     await assert.rejects(
-      db.query(`insert into public.cart_items(rider_id,product_id,quantity)
-        values ('20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1)`),
+      db.query(`insert into public.cart_items(id,rider_id,product_id,quantity)
+        values ('10000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1)`),
       /duplicate key|unique/i,
       'a second cart row for the same rider/product pair is rejected'
     );
