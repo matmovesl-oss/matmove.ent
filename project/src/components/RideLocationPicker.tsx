@@ -511,7 +511,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       }
       const feature = {
         type: 'Feature' as const,
-        properties: { source: 'Valhalla / OpenStreetMap' },
+        properties: { source: 'Geoapify / OpenStreetMap' },
         geometry: { type: 'LineString' as const, coordinates: route.coordinates },
       };
       const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
