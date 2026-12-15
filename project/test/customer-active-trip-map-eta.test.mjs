@@ -28,14 +28,14 @@ test('customer ETA uses fresh GPS and targets pickup before acceptance, destinat
   assert.match(map, /Destination arrival in about/);
   assert.match(map, /ETA \$\{etaClock\}/);
   assert.match(map, /Waiting for the driver to share a fresh GPS location/);
-  assert.match(map, /Arrival times use the latest fresh GPS location and a Geoapify route based on OpenStreetMap road data/);
+  assert.match(map, /Arrival times use the latest fresh GPS location and a Valhalla / OpenStreetMap road route/);
   assert.match(map, /requestMatMoveRoute/);
   assert.match(map, /route\.instructions/);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
-  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
-  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
-  assert.match(routing, /searchParams\.set\('mode', mode\)/);
-  assert.match(routing, /searchParams\.set\('units', 'metric'\)/);
+  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
+  assert.match(routing, /costing: 'auto'/);
+  assert.match(routing, /units: 'kilometers'/);
+  
   assert.doesNotMatch(map, /api\.mapbox\.com\/directions|VITE_MAPBOX_TOKEN|DirectionsService/);
   assert.match(map, /matmove-active-route/);
   assert.match(map, /mm-place-labels/);
