@@ -43,7 +43,6 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const textsRef = useRef({ pickup: '', destination: '' });
   const pinRef = useRef<Target | null>(null);
   const timers = useRef(new Set<number>());
-  const debounce=useRef<number|null>(null);
   const automaticRoute=useRef<number|null>(null);
   const voiceCancel=useRef<(()=>void)|null>(null);
   const [listening,setListening]=useState<Target|null>(null);
@@ -172,8 +171,6 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     setEditingRoute(true);
     onRouteEditingChange?.(true);
     searchEpoch.current++;
-    if(debounce.current!==null){window.clearTimeout(debounce.current);timers.current.delete(debounce.current);debounce.current=null;}
-    setSuggestions(null);setActiveSuggestion(-1);
     tokens.current[target]++; value.current[target] = null;
     textsRef.current[target] = text;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null);
@@ -197,8 +194,6 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     stopVoice();
     if(!validCoords(point.coords)){setMessage('This location has invalid coordinates. Choose another result or place a map pin.');return;}
     searchEpoch.current++;
-    if(debounce.current!==null){window.clearTimeout(debounce.current);timers.current.delete(debounce.current);debounce.current=null;}
-    setSuggestions(null);setActiveSuggestion(-1);
     tokens.current[target]++;
     value.current[target] = point; textsRef.current[target] = point.address;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null); clearRoute();
