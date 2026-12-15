@@ -57,8 +57,8 @@ test('Merchant deletion is owner-scoped, reversible and hidden from every custom
   assert.match(editor,/matmove_merchant_delete_product/);
   assert.match(editor,/Existing orders and payment records were retained/);
   assert.match(legacy,/matmove_merchant_delete_product/);
-  assert.match(merchant,/is\('deleted_at',null\)/);
-  assert.match(rider,/is\('deleted_at',null\)/);
+  assert.match(merchant,/is\('deleted_at',\s*null\)/);
+  assert.match(rider,/is\('deleted_at',\s*null\)/);
 });
 
 test('Admin notification withdrawal refreshes customer inboxes from the shared message record',async()=>{
@@ -73,7 +73,7 @@ test('Concierge presents configured SLE and USD prices and hides deleted service
   const customer=await fs.readFile('src/components/ConciergeServices.tsx','utf8');
   assert.match(customer,/price_sle/);
   assert.match(customer,/price_usd/);
-  assert.match(customer,/is\('deleted_at',null\)/);
+  assert.match(customer,/is\('deleted_at',\s*null\)/);
   assert.match(customer,/conciergePrice/);
 });
 

@@ -360,9 +360,11 @@ test('shop product tiles and full product details expose secure direct WhatsApp 
  assert.match(shop,/https:\/\/wa\.me\//);
  assert.match(shop,/target="_blank" rel="noopener noreferrer"/);
  assert.match(shop,/Chat with the merchant about/);
- assert.match(shop,/handleAddToCart\(p\)/);
- assert.match(shop,/catalogCheckoutAllowed\(p\)/);
+ assert.match(shop,/handleAddToCart\(product\)/);
+ assert.match(shop,/catalogCheckoutAllowed\(product\)/);
  assert.match(shop,/productWhatsAppUrl\(selectedProduct\)/);
+  assert.match(shop,/Already added/);
+  assert.match(shop,/Your Cart/);
 });
 
 
