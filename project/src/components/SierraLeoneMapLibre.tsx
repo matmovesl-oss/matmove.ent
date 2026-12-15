@@ -410,7 +410,7 @@ export default function SierraLeoneMapLibre({
         type: 'FeatureCollection',
         features: [{
           type: 'Feature',
-          properties: { source: 'Geoapify / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
+          properties: { source: 'Valhalla / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
           geometry: { type: 'LineString', coordinates: line },
         }],
       } as any);
@@ -578,8 +578,8 @@ export default function SierraLeoneMapLibre({
           </div>
           <p className="mm-sierra-map-disclaimer">
             District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO.
-            Road route lines use Geoapify with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
-            Road routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
+            Road route lines use Valhalla with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
+            Road routing via <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noreferrer">Valhalla</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
           </p>
         </div>
       )}
