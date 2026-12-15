@@ -1,34 +1,26 @@
 export type MatMoveGeocodedPlace = { id: string; label: string; coordinates: [number, number] };
 export type MatMoveGeocodingBias = { lat: number; lng: number };
-
-type GeoapifyFeature = {
-  type?: unknown;
-  geometry?: { type?: unknown; coordinates?: unknown };
-  properties?: Record<string, unknown>;
-};
+type PlaceFeature = { type?: unknown; geometry?: { type?: unknown; coordinates?: unknown }; properties?: Record<string, unknown> };
 type GeoapifyResponse = { features?: unknown; message?: unknown };
-
 const GEOAPIFY_API_KEY = (import.meta.env?.VITE_GEOAPIFY_API_KEY || '').trim();
+const PHOTON_BASE_URL = (import.meta.env?.VITE_MATMOVE_GEOCODING_URL || '').trim();
 const GEOAPIFY_GEOCODING_URL = 'https://api.geoapify.com/v1/geocode/autocomplete';
-const MIN_REQUEST_INTERVAL_MS = 1100;
-const CACHE_TTL_MS = 30_000;
+const MIN_REQUEST_INTERVAL_MS = 1100, CACHE_TTL_MS = 30_000;
+export const matMoveGeocodingProviderName = GEOAPIFY_API_KEY ? 'Geoapify' : 'Photon';
+export const matMoveGeocodingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoapify.com/' : 'https://github.com/komoot/photon';
 const resultCache = new Map<string, { expiresAt: number; places: MatMoveGeocodedPlace[] }>();
-let providerRequestQueue: Promise<void> = Promise.resolve();
-let nextProviderRequestAt = 0;
-
-const textValue = (value: unknown) => typeof value === 'string' ? value.trim() : '';
-
-function validBias(bias?: MatMoveGeocodingBias): bias is MatMoveGeocodingBias {
-  return !!bias && Number.isFinite(bias.lat) && Math.abs(bias.lat) <= 90 &&
-    Number.isFinite(bias.lng) && Math.abs(bias.lng) <= 180;
+let providerRequestQueue: Promise<void> = Promise.resolve(), nextProviderRequestAt = 0;
+const textValue = (v: unknown) => typeof v === 'string' ? v.trim() : '';
+function validBias(b?: MatMoveGeocodingBias): b is MatMoveGeocodingBias {
+  return !!b && Number.isFinite(b.lat) && Math.abs(b.lat) <= 90 && Number.isFinite(b.lng) && Math.abs(b.lng) <= 180;
 }
 function abortError() { return new DOMException('Place search cancelled.', 'AbortError'); }
-function wait(milliseconds: number, signal?: AbortSignal) {
+function wait(ms: number, signal?: AbortSignal) {
   if (signal?.aborted) return Promise.reject(abortError());
   return new Promise<void>((resolve, reject) => {
     const finish = () => { signal?.removeEventListener('abort', abort); resolve(); };
     const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(abortError()); };
-    const timer = setTimeout(finish, milliseconds);
+    const timer = setTimeout(finish, ms);
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) abort();
   });
@@ -44,55 +36,80 @@ function waitForProviderSlot(signal?: AbortSignal) {
   providerRequestQueue = queued.catch(() => undefined);
   return queued;
 }
-function formatGeoapifyPlace(feature: GeoapifyFeature): MatMoveGeocodedPlace | null {
+function formatPlace(feature: PlaceFeature): MatMoveGeocodedPlace | null {
   if (feature?.geometry?.type !== 'Point' || !Array.isArray(feature.geometry.coordinates)) return null;
-  const [longitude, latitude] = feature.geometry.coordinates;
+  const longitude = feature.geometry.coordinates[0], latitude = feature.geometry.coordinates[1];
   if (typeof longitude !== 'number' || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
       typeof latitude !== 'number' || !Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
-  const properties = feature.properties || {};
-  const label = textValue(properties.formatted) ||
-    [properties.name, properties.city, properties.state, properties.country].map(textValue)
-      .filter(Boolean).filter((part, index, all) => all.indexOf(part) === index).join(', ');
+  const p = feature.properties || {};
+  const name = textValue(p.name);
+  const street = [textValue(p.housenumber), textValue(p.street)].filter(Boolean).join(' ');
+  const city = textValue(p.city) || textValue(p.town) || textValue(p.village);
+  const parts = [p.formatted, name, street, city, p.state || p.county, p.country]
+    .map(textValue).filter((x, i, all) => x && all.indexOf(x) === i);
+  const label = textValue(p.formatted) || parts.slice(1).join(', ');
   if (!label) return null;
-  const id = textValue(properties.place_id) || `${longitude.toFixed(6)}:${latitude.toFixed(6)}:${label.toLowerCase()}`;
+  const id = textValue(p.place_id) ||
+    (textValue(p.osm_type) && (typeof p.osm_id === 'number' || typeof p.osm_id === 'string')
+      ? textValue(p.osm_type) + ':' + p.osm_id
+      : longitude.toFixed(6) + ':' + latitude.toFixed(6) + ':' + label.toLowerCase());
   return { id, label, coordinates: [longitude, latitude] };
 }
 function cacheKey(query: string, bias?: MatMoveGeocodingBias) {
-  const location = validBias(bias) ? `${bias.lat.toFixed(3)},${bias.lng.toFixed(3)}` : '';
-  return `${query.trim().toLocaleLowerCase('en')}: ${location}`;
+  const location = validBias(bias) ? bias.lat.toFixed(3) + ',' + bias.lng.toFixed(3) : '';
+  return query.trim().toLocaleLowerCase('en') + ': ' + location;
 }
-/** Explicit user-submitted place search using Geoapify's OSM-backed autocomplete. */
-export async function searchMatMovePlaces(
-  query: string,
-  options: { bias?: MatMoveGeocodingBias; signal?: AbortSignal } = {},
-): Promise<MatMoveGeocodedPlace[]> {
-  const normalizedQuery = typeof query === 'string' ? query.trim().slice(0, 300) : '';
-  if (normalizedQuery.length < 3) throw new Error('Enter at least three characters to search for a place.');
-  if (!GEOAPIFY_API_KEY) throw new Error('MatMove place search is not configured yet. Please try again later.');
-  const key = cacheKey(normalizedQuery, options.bias);
-  const cached = resultCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.places;
-  if (cached) resultCache.delete(key);
-  await waitForProviderSlot(options.signal);
-  const url = new URL(GEOAPIFY_GEOCODING_URL);
-  url.searchParams.set('text', normalizedQuery);
-  url.searchParams.set('limit', '6');
-  url.searchParams.set('lang', 'en');
-  url.searchParams.set('format', 'geojson');
-  if (validBias(options.bias)) url.searchParams.set('bias', `proximity:${options.bias.lng},${options.bias.lat}`);
-  url.searchParams.set('apiKey', GEOAPIFY_API_KEY);
+async function fetchPlaces(query: string, bias?: MatMoveGeocodingBias, signal?: AbortSignal) {
+  let url: URL;
+  if (GEOAPIFY_API_KEY) {
+    url = new URL(GEOAPIFY_GEOCODING_URL);
+    url.searchParams.set('text', query);
+    url.searchParams.set('limit', '6');
+    url.searchParams.set('lang', 'en');
+    url.searchParams.set('format', 'geojson');
+    if (validBias(bias)) url.searchParams.set('bias', 'proximity:' + bias.lng + ',' + bias.lat);
+    url.searchParams.set('apiKey', GEOAPIFY_API_KEY);
+  } else {
+    let endpoint: URL;
+    try { endpoint = new URL(PHOTON_BASE_URL); }
+    catch { throw new Error('MatMove place search is not configured yet. Please try again later.'); }
+    if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) {
+      throw new Error('Place search requires a secure HTTPS endpoint.');
+    }
+    url = new URL('/api/', endpoint);
+    url.searchParams.set('q', query);
+    url.searchParams.set('limit', '6');
+    url.searchParams.set('lang', 'en');
+    if (validBias(bias)) {
+      url.searchParams.set('lat', String(bias.lat));
+      url.searchParams.set('lon', String(bias.lng));
+    }
+  }
   const response = await fetch(url.toString(), {
     method: 'GET', headers: { Accept: 'application/json' },
-    referrerPolicy: 'strict-origin-when-cross-origin', signal: options.signal,
+    referrerPolicy: 'strict-origin-when-cross-origin', signal,
   });
   if (!response.ok) {
     if (response.status === 429) throw new Error('Place search is busy. Wait a moment and retry.');
     if (response.status === 401 || response.status === 403) throw new Error('MatMove place search could not authorize this request. Please contact support.');
-    throw new Error(`Place search is temporarily unavailable (HTTP ${response.status}).`);
+    throw new Error('Place search is temporarily unavailable (HTTP ' + response.status + ').');
   }
   const payload = await response.json() as GeoapifyResponse;
-  const features = Array.isArray(payload?.features) ? payload.features as GeoapifyFeature[] : [];
-  const places = features.map(formatGeoapifyPlace).filter((place): place is MatMoveGeocodedPlace => !!place).slice(0, 6);
+  const features = Array.isArray(payload?.features) ? payload.features as PlaceFeature[] : [];
+  return features.map(formatPlace).filter((p): p is MatMoveGeocodedPlace => !!p).slice(0, 6);
+}
+export async function searchMatMovePlaces(
+  query: string,
+  options: { bias?: MatMoveGeocodingBias; signal?: AbortSignal } = {},
+): Promise<MatMoveGeocodedPlace[]> {
+  const normalized = typeof query === 'string' ? query.trim().slice(0, 300) : '';
+  if (normalized.length < 3) throw new Error('Enter at least three characters to search for a place.');
+  if (!GEOAPIFY_API_KEY && !PHOTON_BASE_URL) throw new Error('MatMove place search is not configured yet. Please try again later.');
+  const key = cacheKey(normalized, options.bias), cached = resultCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.places;
+  if (cached) resultCache.delete(key);
+  await waitForProviderSlot(options.signal);
+  const places = await fetchPlaces(normalized, options.bias, options.signal);
   resultCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, places });
   if (resultCache.size > 100) {
     const now = Date.now();
