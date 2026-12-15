@@ -362,7 +362,9 @@ test('shop product tiles and full product details expose secure direct WhatsApp 
  assert.match(shop,/Chat with the merchant about/);
  assert.match(shop,/handleAddToCart\(product\)/);
  assert.match(shop,/catalogCheckoutAllowed\(product\)/);
- assert.match(shop,/productWhatsAppUrl\(selectedProduct\)/);\n  assert.match(shop,/Already added/);\n  assert.match(shop,/Your Cart/);
+ assert.match(shop,/productWhatsAppUrl\(selectedProduct\)/);
+  assert.match(shop,/Already added/);
+  assert.match(shop,/Your Cart/);
 });
 
 
