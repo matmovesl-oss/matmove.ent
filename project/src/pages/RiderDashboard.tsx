@@ -1184,7 +1184,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const cartProductIds = new Set(cartItems.map(item => item.product_id));
   const cartItemCount = cartItems.reduce((count, item) => count + item.quantity, 0);
   const cartSubtotalMinor = cartItems.reduce((total, item) => {
-    if (!item.product || !catalogCheckoutAllowed(item.product)) return total;
+    if (!item.product || item.product.deleted_at || !catalogCheckoutAllowed(item.product)) return total;
     const price = Number(item.product.price);
     return Number.isFinite(price) && price > 0 ? total + Math.round(price * 100) * item.quantity : total;
   }, 0);
@@ -1308,7 +1308,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   };
 
   const openMerchantCartOrder = (group: RiderCartItem[]) => {
-    const orderable = group.filter(item => item.product && catalogCheckoutAllowed(item.product));
+    const orderable = group.filter(item => item.product && !item.product.deleted_at && catalogCheckoutAllowed(item.product));
     if (!orderable.length) return;
     setSelectedProduct(null);
     setCheckoutTitle('Review merchant order');
@@ -1430,7 +1430,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                             <div className="min-w-0">
                               <h3 className="break-words text-sm font-extrabold text-slate-950">{product?.name || 'Product no longer available'}</h3>
                               <p className="mt-1 text-xs text-slate-500">{product ? catalogMoney(product.price, product.currency ?? 'SLE', item.quantity) : 'This listing is no longer available.'}</p>
-                              {product?.is_available === false && <p className="mt-1 text-xs font-bold text-rose-700">Currently unavailable</p>}
+                              {(product?.is_available === false || product?.deleted_at) && <p className="mt-1 text-xs font-bold text-rose-700">Currently unavailable</p>}
                               <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
                                   <button type="button" aria-label={'Decrease quantity for ' + (product?.name || 'cart item')} disabled={item.quantity <= 1 || cartMutationId === item.id} onClick={() => void changeCartQuantity(item, item.quantity - 1)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-700 disabled:opacity-40"><Minus size={14} /></button>
