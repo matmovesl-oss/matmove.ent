@@ -81,20 +81,20 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
 
-test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Maps content', async () => {
+test('MapLibre Sierra Leone overview uses the shared Valhalla adapter without Google Maps content', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
   const routing = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
   assert.match(map, /requestMatMoveRoute\(/);
   assert.match(map, /route\.coordinates/);
-  assert.match(map, /Geoapify \/ OpenStreetMap road route/);
+  assert.match(map, /Valhalla \/ OpenStreetMap road route/);
   assert.match(map, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
   assert.match(map, /Road-route previews are disabled in this no-budget Preview/);
-  assert.match(map, /Road routing powered by Geoapify/);
-  assert.doesNotMatch(map, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
-  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
-  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
-  assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
+  assert.match(map, /Road routing via Valhalla/);
+  assert.doesNotMatch(map, /Geoapify|loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions|Mapbox Directions/);
+  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
+  assert.match(routing, /costing: 'auto'/);
+  assert.doesNotMatch(picker, /Geoapify|@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
-});
+});;
