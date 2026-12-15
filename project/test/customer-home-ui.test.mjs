@@ -143,7 +143,8 @@ test('booking and active trip maps use the shared MapLibre renderer with touch g
  assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
  assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
  assert.match(active,/MatMoveMap/);
- assert.match(active,/Route\.computeRoutes/);
+ assert.match(active,/requestMatMoveRoute/);
+ assert.doesNotMatch(active,/google\.maps\.importLibrary\('routes'\)|computeRoutes/);
  assert.doesNotMatch(active,/NavigationControl/);
  assert.match(matmoveMap,/scrollZoom: true/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
