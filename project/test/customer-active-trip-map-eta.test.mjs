@@ -28,7 +28,7 @@ test('customer ETA uses fresh GPS and targets pickup before acceptance, destinat
   assert.match(map, /Destination arrival in about/);
   assert.match(map, /ETA \$\{etaClock\}/);
   assert.match(map, /Waiting for the driver to share a fresh GPS location/);
-  assert.match(map, /Arrival times use the latest fresh GPS location and a Valhalla \/ OpenStreetMap road route/);
+  assert.match(map, /Arrival times use the latest fresh GPS location and a Geoapify route based on OpenStreetMap road data/);
   assert.match(map, /requestMatMoveRoute/);
   assert.match(map, /route\.instructions/);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
