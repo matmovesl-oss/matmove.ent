@@ -579,7 +579,7 @@ export default function SierraLeoneMapLibre({
           <p className="mm-sierra-map-disclaimer">
             District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO.
             Road route lines use Geoapify with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
-            Road routing powered by Geoapify · Map data © OpenStreetMap contributors.
+            Road routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
           </p>
         </div>
       )}
