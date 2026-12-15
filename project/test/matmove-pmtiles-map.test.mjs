@@ -119,7 +119,7 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.ok(previewRouteGuard >= 0 && previewRouteGuard < providerRequest, 'No-budget Preview must exit before making a route-provider request');
   assert.match(mapLibreLanding, /requestMatMoveRoute/);
   assert.match(mapLibreLanding, /Geoapify \/ OpenStreetMap road route/);
-  assert.match(mapLibreLanding, /Road routing via Valhalla/);
+  assert.match(mapLibreLanding, /Road routing powered by[\\s\\S]*Geoapify/);
   assert.doesNotMatch(mapLibreLanding, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
   assert.doesNotMatch(mapLibreLanding, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
   assert.match(mapLibreLanding, /names\.length !== 16/);
