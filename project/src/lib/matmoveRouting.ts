@@ -23,8 +23,7 @@ type ValhallaResponse = {
   error_code?: number;
 };
 
-const ROUTING_BASE_URL =
-  (import.meta.env?.VITE_MATMOVE_ROUTING_URL || 'https://valhalla1.openstreetmap.de').trim();
+const ROUTING_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();
 const CLIENT_ID = 'matmove.space';
 const MIN_REQUEST_INTERVAL_MS = 1100;
 const CACHE_TTL_MS = 20_000;
