@@ -78,27 +78,7 @@ function routeKey(origin: MatMoveRoutePoint, destination: MatMoveRoutePoint) {
     .join(':');
 }
 
-function waitForProviderSlot(signal?: AbortSignal) {
-  const delay = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
-  if (signal?.aborted) return Promise.reject(new DOMException('Route request cancelled.', 'AbortError'));
-  if (delay === 0) {
-    lastRequestAt = Date.now();
-    return Promise.resolve();
-  }
-  return new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      signal?.removeEventListener('abort', abort);
-      lastRequestAt = Date.now();
-      resolve();
-    }, delay);
-    const abort = () => {
-      window.clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
-      reject(new DOMException('Route request cancelled.', 'AbortError'));
-    };
-    signal?.addEventListener('abort', abort, { once: true });
-  });
-}
+
 
 export function decodeValhallaPolyline6(encoded: string): [number, number][] {
   if (typeof encoded !== 'string' || !encoded.length || encoded.length > 2_000_000) return [];
