@@ -1506,7 +1506,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
             <input type="number" min="1" max="100" value={orderQty} onChange={event => setOrderQty(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} className="mt-1 w-full rounded-xl border p-2.5 text-sm" />
           </label>
         )}
-        <MerchantCheckout userId={profile.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : checkoutItems} initialPhone={profile.phone || profile.phone_number || ''} onPaid={handleCheckoutPaid}/>
+        <MerchantCheckout key={JSON.stringify(selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : checkoutItems)} userId={profile.id} items={selectedProduct ? [{ productId: selectedProduct.id, quantity: orderQty }] : checkoutItems} initialPhone={profile.phone || profile.phone_number || ''} onPaid={handleCheckoutPaid}/>
       </dialog>
     </div>
   );
