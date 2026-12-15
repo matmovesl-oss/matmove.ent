@@ -7,6 +7,7 @@ import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
+import type { MerchantPayment } from '@/services/merchantPaymentService';
 import TripHistory from '@/components/TripHistory';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
@@ -52,6 +53,7 @@ type RiderProduct = {
   [key: string]: unknown;
 };
 type RiderCartItem = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | null };
+type RawRiderCartRow = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | RiderProduct[] | null };
 type RiderDashboardProps = {
   profile: RiderProfile; wallet?: WalletRecord | null; activeSection?: string;
   initialServiceType?: 'ride' | 'delivery' | 'scheduled';
@@ -1137,16 +1139,23 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         .eq('rider_id', profile.id)
         .order('created_at', { ascending: false });
       if (result.error) throw result.error;
-      if (!Array.isArray(result.data) || result.data.some((row: any) =>
-        row.rider_id !== profile.id || typeof row.id !== 'string' ||
-        typeof row.product_id !== 'string' || !Number.isInteger(row.quantity) || row.quantity < 1
-      )) {
+      const rawRows = result.data as unknown;
+      if (!Array.isArray(rawRows) || rawRows.some((entry: unknown) => {
+        if (!entry || typeof entry !== 'object') return true;
+        const row = entry as Partial<RawRiderCartRow>;
+        return row.rider_id !== profile.id || typeof row.id !== 'string' ||
+          typeof row.product_id !== 'string' || typeof row.quantity !== 'number' ||
+          !Number.isInteger(row.quantity) || row.quantity < 1;
+      })) {
         throw new Error('Your cart could not be verified. Refresh before changing it.');
       }
-      const normalized = result.data.map((row: any) => ({
-        ...row,
+      const normalized: RiderCartItem[] = (rawRows as RawRiderCartRow[]).map(row => ({
+        id: row.id,
+        rider_id: row.rider_id,
+        product_id: row.product_id,
+        quantity: row.quantity,
         product: Array.isArray(row.product) ? (row.product[0] || null) : (row.product || null),
-      })) as RiderCartItem[];
+      }));
       if (generation === cartFetchGeneration.current) setCartItems(normalized);
       return normalized;
     } catch (error: unknown) {
@@ -1161,6 +1170,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
 
   useEffect(() => {
     void fetchCart();
+    const cartFetchGenerationRef = cartFetchGeneration;
     let live = true;
     const channel = supabase.channel('rider-shop-cart-' + profile.id)
       .on('postgres_changes', {
@@ -1169,7 +1179,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
       .subscribe();
     return () => {
       live = false;
-      cartFetchGeneration.current++;
+      cartFetchGenerationRef.current++;
       void supabase.removeChannel(channel);
     };
   }, [fetchCart, profile.id]);
@@ -1318,10 +1328,12 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     setOrderModalOpen(true);
   };
 
-  const handleCheckoutPaid = async (payment: any) => {
-    const paidProductIds = Array.isArray(payment?.items)
-      ? [...new Set(payment.items.map((item: any) => String(item?.productId || '')).filter((id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))]
-      : [];
+  const handleCheckoutPaid = async (payment: MerchantPayment) => {
+    const paidProductIds = [...new Set(
+      payment.items
+        .map(item => item.productId)
+        .filter(productId => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId))
+    )];
     const cartProductIdsToRemove = paidProductIds.filter(id => cartItems.some(item => item.product_id === id));
     if (!cartProductIdsToRemove.length) return;
     const { error } = await supabase.from('cart_items').delete()
