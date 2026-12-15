@@ -78,6 +78,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sun,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 
@@ -1589,6 +1591,16 @@ function AccountSection({
 }
 
 function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole; forceHidden?: boolean }) {
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return sessionStorage.getItem('matmove:portal-nav-collapsed:v1') === '1'; }
+    catch { return false; }
+  });
+  const toggleCollapsed = () => setCollapsed(current => {
+    const next = !current;
+    try { sessionStorage.setItem('matmove:portal-nav-collapsed:v1', next ? '1' : '0'); }
+    catch { /* The dock still works when session storage is unavailable. */ }
+    return next;
+  });
   const first = role === 'driver'
     ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
     : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
@@ -1606,8 +1618,20 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : activeSection === 'ride' || activeSection === 'delivery' ? 'ride'
     : role === 'driver' ? 'ride' : 'home';
-  return <nav className="mm-portal-nav" aria-label="Main navigation" hidden={forceHidden}>
-    <div className="mm-portal-nav-inner">
+  return <nav className="mm-portal-nav" aria-label="Main navigation" data-collapsed={collapsed ? 'true' : 'false'} hidden={forceHidden}>
+    <button
+      type="button"
+      className="mm-portal-nav-toggle"
+      aria-label={collapsed ? 'Expand bottom navigation' : 'Collapse bottom navigation'}
+      aria-controls="mm-portal-nav-tabs"
+      aria-expanded={!collapsed}
+      title={collapsed ? 'Show navigation tabs' : 'Hide navigation tabs'}
+      onClick={toggleCollapsed}
+    >
+      {collapsed ? <ChevronUp size={15} strokeWidth={2.7}/> : <ChevronDown size={15} strokeWidth={2.7}/>}
+      <span>{collapsed ? 'Show tabs' : 'Hide tabs'}</span>
+    </button>
+    <div id="mm-portal-nav-tabs" className="mm-portal-nav-inner" hidden={collapsed}>
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;
