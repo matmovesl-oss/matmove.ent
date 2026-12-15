@@ -6,78 +6,52 @@ import { transform } from 'esbuild';
 const source = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
 let moduleInstance = 0;
 
-function encodeSigned(value) {
-  let encoded = value < 0 ? ~(value << 1) : value << 1;
-  let output = '';
-  while (encoded >= 0x20) {
-    output += String.fromCharCode((0x20 | (encoded & 0x1f)) + 63);
-    encoded >>= 5;
-  }
-  return output + String.fromCharCode(encoded + 63);
-}
-
-function encodePolyline6(points) {
-  let previousLat = 0;
-  let previousLng = 0;
-  let encoded = '';
-  for (const [lng, lat] of points) {
-    const scaledLat = Math.round(lat * 1_000_000);
-    const scaledLng = Math.round(lng * 1_000_000);
-    encoded += encodeSigned(scaledLat - previousLat);
-    encoded += encodeSigned(scaledLng - previousLng);
-    previousLat = scaledLat;
-    previousLng = scaledLng;
-  }
-  return encoded;
-}
-
-async function loadRoutingModule() {
+async function loadRoutingModule(apiKey = 'test-geoapify-key') {
   const built = await transform(source, { loader: 'ts', format: 'esm', target: 'es2022' });
   const code = built.code.replace(
-    'import.meta.env?.VITE_MATMOVE_ROUTING_URL',
-    JSON.stringify('https://valhalla.test.invalid'),
-  ) + `
-// Isolated test module instance ${++moduleInstance}`;
-  assert.ok(!code.includes('import.meta.env?.VITE_MATMOVE_ROUTING_URL'));
+    'import.meta.env?.VITE_GEOAPIFY_API_KEY',
+    JSON.stringify(apiKey),
+  ) + `\n// Isolated test module instance ${++moduleInstance}`;
+  assert.ok(!code.includes('import.meta.env?.VITE_GEOAPIFY_API_KEY'));
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 
-test('Valhalla polyline6 decoder returns valid GeoJSON-order coordinates', async () => {
-  const { decodeValhallaPolyline6 } = await loadRoutingModule();
-  const expected = [[-13.23, 8.48], [-13.22, 8.49], [-13.21, 8.50]];
-  const encoded = encodePolyline6(expected);
-  const decoded = decodeValhallaPolyline6(encoded);
-  assert.equal(decoded.length, expected.length);
-  decoded.forEach((point, index) => {
-    assert.ok(Math.abs(point[0] - expected[index][0]) < 0.000001);
-    assert.ok(Math.abs(point[1] - expected[index][1]) < 0.000001);
-  });
-  assert.deepEqual(decodeValhallaPolyline6(''), []);
-  assert.throws(() => decodeValhallaPolyline6('!'), /Invalid route geometry/);
-});
+function geoapifyFeature({
+  geometry = {
+    type: 'MultiLineString',
+    coordinates: [
+      [[-13.23, 8.48], [-13.22, 8.49]],
+      [[-13.22, 8.49], [-13.21, 8.50]],
+    ],
+  },
+  distance = 2400,
+  distanceUnits = 'meters',
+  time = 420,
+  instructions = ['Head east on Main Street.', 'Turn right.'],
+} = {}) {
+  return {
+    type: 'Feature',
+    geometry,
+    properties: {
+      distance,
+      distance_units: distanceUnits,
+      time,
+      legs: [{
+        steps: instructions.map(text => ({ instruction: { text } })),
+      }],
+    },
+  };
+}
 
-test('MatMove route adapter sends an identified, user-scoped Valhalla request and maps the route response', async () => {
+test('Geoapify route adapter requests an OSM driving route and validates GeoJSON geometry', async () => {
   const { requestMatMoveRoute } = await loadRoutingModule();
   const originalFetch = globalThis.fetch;
-  const routeCoordinates = [[-13.23, 8.48], [-13.22, 8.49], [-13.21, 8.50]];
-  const shape = encodePolyline6(routeCoordinates);
   const calls = [];
-
   globalThis.fetch = async (url, options) => {
-    calls.push({ url: String(url), options });
+    calls.push({ url: new URL(String(url)), options });
     return new Response(JSON.stringify({
-      trip: {
-        status: 0,
-        status_message: 'Found route between points',
-        summary: { length: 2.4, time: 420 },
-        legs: [{
-          shape,
-          maneuvers: [
-            { instruction: 'Head east on Main Street.' },
-            { instruction: 'Turn right.' },
-          ],
-        }],
-      },
+      type: 'FeatureCollection',
+      features: [geoapifyFeature()],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 
@@ -86,25 +60,23 @@ test('MatMove route adapter sends an identified, user-scoped Valhalla request an
       { lat: 8.48, lng: -13.23 },
       { lat: 8.50, lng: -13.21 },
     );
-
     assert.equal(route.distanceKm, 2.4);
     assert.equal(route.durationSeconds, 420);
     assert.deepEqual(route.instructions, ['Head east on Main Street.', 'Turn right.']);
-    assert.equal(route.coordinates.length, 3);
+    assert.deepEqual(route.coordinates, [[-13.23, 8.48], [-13.22, 8.49], [-13.21, 8.5]]);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, 'https://valhalla.test.invalid/route');
-    assert.equal(calls[0].options.method, 'POST');
-    assert.equal(calls[0].options.headers['X-Client-Id'], 'matmove.space');
-
-    const body = JSON.parse(calls[0].options.body);
-    assert.deepEqual(body.locations, [
-      { lat: 8.48, lon: -13.23, type: 'break' },
-      { lat: 8.50, lon: -13.21, type: 'break' },
-    ]);
-    assert.equal(body.costing, 'auto');
-    assert.equal(body.units, 'kilometers');
-    assert.equal(body.language, 'en-GB');
-    assert.equal(body.format, 'json');
+    const { url, options } = calls[0];
+    assert.equal(url.origin, 'https://api.geoapify.com');
+    assert.equal(url.pathname, '/v1/routing');
+    assert.equal(url.searchParams.get('waypoints'), '8.48,-13.23|8.5,-13.21');
+    assert.equal(url.searchParams.get('mode'), 'drive');
+    assert.equal(url.searchParams.get('details'), 'instruction_details');
+    assert.equal(url.searchParams.get('units'), 'metric');
+    assert.equal(url.searchParams.get('format'), 'geojson');
+    assert.equal(url.searchParams.get('apiKey'), 'test-geoapify-key');
+    assert.equal(options.method, 'GET');
+    assert.deepEqual(options.headers, { Accept: 'application/json' });
+    assert.equal(options.referrerPolicy, 'strict-origin-when-cross-origin');
 
     const cached = await requestMatMoveRoute(
       { lat: 8.48, lng: -13.23 },
@@ -117,14 +89,44 @@ test('MatMove route adapter sends an identified, user-scoped Valhalla request an
   }
 });
 
-test('Valhalla adapter rejects invalid coordinates and unusable provider responses', async () => {
+test('Geoapify adapter supports motorbike modes and converts imperial distances safely', async () => {
+  const { requestMatMoveRoute } = await loadRoutingModule();
+  const originalFetch = globalThis.fetch;
+  let requestedMode;
+  globalThis.fetch = async url => {
+    const parsed = new URL(String(url));
+    requestedMode = parsed.searchParams.get('mode');
+    return new Response(JSON.stringify({
+      features: [geoapifyFeature({ distance: 1, distanceUnits: 'miles', geometry: {
+        type: 'LineString', coordinates: [[-13.23, 8.48], [-13.22, 8.49]],
+      }, instructions: ['Continue.'] })],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const route = await requestMatMoveRoute(
+      { lat: 8.48, lng: -13.23 },
+      { lat: 8.49, lng: -13.22 },
+      { mode: 'motorcycle' },
+    );
+    assert.equal(requestedMode, 'motorcycle');
+    assert.ok(Math.abs(route.distanceKm - 1.609344) < 0.000001);
+    assert.deepEqual(route.instructions, ['Continue.']);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Geoapify adapter rejects invalid coordinates and unusable route responses', async () => {
   const { requestMatMoveRoute } = await loadRoutingModule();
   const originalFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => {
     calls++;
     return new Response(JSON.stringify({
-      trip: { status: 170, status_message: 'No path could be found', legs: [] },
+      type: 'FeatureCollection',
+      features: [geoapifyFeature({
+        geometry: { type: 'LineString', coordinates: [[-13.23, 8.48], [200, 8.5]] },
+      })],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 
@@ -136,7 +138,7 @@ test('Valhalla adapter rejects invalid coordinates and unusable provider respons
     assert.equal(calls, 0);
     await assert.rejects(
       requestMatMoveRoute({ lat: 8.47, lng: -13.25 }, { lat: 8.49, lng: -13.22 }),
-      /No path could be found/,
+      /outside valid map coordinates/,
     );
     assert.equal(calls, 1);
   } finally {
@@ -144,31 +146,32 @@ test('Valhalla adapter rejects invalid coordinates and unusable provider respons
   }
 });
 
-test('Valhalla route service is bounded, identifiable and does not use Google Routes', () => {
-  assert.match(source, /MIN_REQUEST_INTERVAL_MS = 1100/);
-  assert.match(source, /CACHE_TTL_MS = 20_000/);
-  assert.match(source, /'X-Client-Id': CLIENT_ID/);
-  assert.match(source, /decodeValhallaPolyline6/);
-  assert.ok(source.includes("const ROUTING_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();"));
-  assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
+test('routing is safely disabled when no Geoapify key is configured', async () => {
+  const { requestMatMoveRoute } = await loadRoutingModule('');
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('unexpected fetch'); };
+  try {
+    await assert.rejects(
+      requestMatMoveRoute({ lat: 8.48, lng: -13.23 }, { lat: 8.5, lng: -13.21 }),
+      /not configured yet/,
+    );
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('parallel map components share one serialized Valhalla request interval', async () => {
+test('simultaneous map components serialize Geoapify routing calls below provider rate limits', async () => {
   const { requestMatMoveRoute } = await loadRoutingModule();
   const originalFetch = globalThis.fetch;
   const times = [];
-  const shape = encodePolyline6([[-13.23, 8.48], [-13.22, 8.49], [-13.21, 8.50]]);
   globalThis.fetch = async () => {
     times.push(Date.now());
-    return new Response(JSON.stringify({
-      trip: {
-        status: 0,
-        summary: { length: 2.4, time: 420 },
-        legs: [{ shape, maneuvers: [{ instruction: 'Continue.' }] }],
-      },
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ features: [geoapifyFeature()] }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
   };
-
   try {
     await Promise.all([
       requestMatMoveRoute({ lat: 8.480001, lng: -13.230001 }, { lat: 8.500001, lng: -13.210001 }),
@@ -180,4 +183,12 @@ test('parallel map components share one serialized Valhalla request interval', a
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('routing calls Geoapify only, with bounded caching and no Google route content', () => {
+  assert.match(source, /MIN_REQUEST_INTERVAL_MS = 1100/);
+  assert.match(source, /CACHE_TTL_MS = 20_000/);
+  assert.match(source, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(source, /api\.geoapify\.com\/v1\/routing/);
+  assert.doesNotMatch(source, /valhalla|VITE_MATMOVE_ROUTING_URL|google\.maps|computeRoutes|DirectionsService/i);
 });
