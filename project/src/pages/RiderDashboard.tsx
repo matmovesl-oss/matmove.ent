@@ -1184,7 +1184,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const cartProductIds = new Set(cartItems.map(item => item.product_id));
   const cartItemCount = cartItems.reduce((count, item) => count + item.quantity, 0);
   const cartSubtotalMinor = cartItems.reduce((total, item) => {
-    if (!item.product || item.product.currency && item.product.currency !== 'SLE') return total;
+    if (!item.product || !catalogCheckoutAllowed(item.product)) return total;
     const price = Number(item.product.price);
     return Number.isFinite(price) && price > 0 ? total + Math.round(price * 100) * item.quantity : total;
   }, 0);
