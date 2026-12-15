@@ -113,7 +113,7 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /mm-sl-place-labels/);
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
   assert.match(mapLibreLanding, /if \(import\.meta\.env\.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'\)/);
-  assert.match(mapLibreLanding, /Live road-route requests are disabled in this no-budget Preview/);
+  assert.match(mapLibreLanding, /Road-route previews are disabled in this no-budget Preview/);
   const previewRouteGuard = mapLibreLanding.indexOf("VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'");
   const billableDirectionsLoad = mapLibreLanding.indexOf('loadGoogleMaps(apiKey)');
   assert.ok(previewRouteGuard >= 0 && previewRouteGuard < billableDirectionsLoad, 'No-budget Preview must exit before loading Google Directions');
