@@ -36,7 +36,8 @@ async function loadRoutingModule() {
   const code = built.code.replace(
     'import.meta.env?.VITE_MATMOVE_ROUTING_URL',
     JSON.stringify('https://valhalla.test.invalid'),
-  ) + `\\n// Isolated test module instance ${++moduleInstance}`;
+  ) + `
+// Isolated test module instance ${++moduleInstance}`;
   assert.ok(!code.includes('import.meta.env?.VITE_MATMOVE_ROUTING_URL'));
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
@@ -148,6 +149,6 @@ test('Valhalla route service is bounded, identifiable and does not use Google Ro
   assert.match(source, /CACHE_TTL_MS = 20_000/);
   assert.match(source, /'X-Client-Id': CLIENT_ID/);
   assert.match(source, /decodeValhallaPolyline6/);
-  assert.match(source, /VITE_MATMOVE_ROUTING_URL \\|\\| ''/);
+  assert.ok(source.includes("const ROUTING_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();"));
   assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
 });
