@@ -17,8 +17,8 @@ test('Photon place search is explicit, global and uses the map center only as a 
   assert.doesNotMatch(source, /google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
   assert.match(geocoding, /VITE_MATMOVE_GEOCODING_URL/);
   assert.match(geocoding, /api\.geoapify\.com\/v1\/geocode\/autocomplete/);
-  assert.match(geocoding, /searchParams\.set\('text', normalizedQuery\)/);
-  assert.match(geocoding, /searchParams\.set\('bias',/);
+  assert.match(geocoding, /searchParams\.set\('q', normalizedQuery\)/);
+  assert.match(geocoding, /searchParams\.set\('lat', String\(options\.bias\.lat\)\)/);
   assert.match(geocoding, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.match(geocoding, /CACHE_TTL_MS = 30_000/);
   const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
