@@ -109,7 +109,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const usdSetupBusy = useRef(false);
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([]);
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Record<string, unknown> | null>(null);
   const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
@@ -304,7 +303,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
-    setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
@@ -318,7 +316,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       setWalletNotice(!networkOnline ? 'Offline · showing your last confirmed wallet information.' : errorMessage(err, 'Wallet refresh failed.'));
     } finally {
       balanceBusy.current = false;
-      setIsRefreshing(false);
     }
   }, [profile?.id, networkOnline]);
 
@@ -365,6 +362,52 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   useEffect(() => {
     void fetchLiveBalance();
   }, [fetchLiveBalance]);
+
+  useEffect(() => {
+    if (!profile?.id) return;
+    let active = true;
+    let queuedRefresh = false;
+
+    const refresh = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (balanceBusy.current) {
+        queuedRefresh = true;
+        return;
+      }
+      void fetchLiveBalance().finally(() => {
+        if (active && queuedRefresh && document.visibilityState === 'visible') {
+          queuedRefresh = false;
+          refresh();
+        }
+      });
+    };
+
+    // Wallet row updates are immediate; the 30-second poll is a recovery path.
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+
+    const channel = supabase
+      .channel('rider-wallet-balance:' + profile.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'wallets',
+        filter: 'user_id=eq.' + profile.id,
+      }, refresh)
+      .subscribe();
+
+    return () => {
+      active = false;
+      queuedRefresh = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [profile?.id, fetchLiveBalance]);
 
   const hasUsdAccount = /^fac-[A-Za-z0-9_-]+$/i.test(String(usdWallet?.monime_account_id || usdWallet?.metadata?.monime_account_id || ''));
   const handleCreateUsdWallet = useCallback(async () => {
@@ -618,7 +661,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       usdWallet={usdWallet}
       role="rider"
       refresh={fetchLiveBalance}
-      refreshing={isRefreshing}
       createUsd={handleCreateUsdWallet}
       creatingUsd={isCreatingUsd}
       isFrozen={isFrozen}
