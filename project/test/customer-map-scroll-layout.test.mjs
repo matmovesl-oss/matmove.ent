@@ -11,7 +11,8 @@ test('map-first ride location picker participates in page flow and leaves the ma
   assert.match(map, /scrollZoom: true/);
   assert.match(map, /touchZoomRotate: true/);
   assert.match(map, /dragPan: true/);
-  assert.match(map, /cooperativeGestures: true/);
+  assert.match(map, /cooperativeGestures: false/);
+  assert.doesNotMatch(map, /cooperativeGestures: true/);
   assert.doesNotMatch(source, /mapFirst\?"fixed inset-0/);
   assert.doesNotMatch(source, /fixed inset-x-0 bottom-\[calc\(64px/);
   assert.doesNotMatch(source, /fixed bottom-\[calc\(82px/);

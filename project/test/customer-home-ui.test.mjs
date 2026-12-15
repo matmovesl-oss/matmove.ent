@@ -148,7 +148,8 @@ test('booking and active trip maps use the shared MapLibre renderer with touch g
  assert.match(matmoveMap,/scrollZoom: true/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
  assert.match(matmoveMap,/dragPan: true/);
- assert.match(matmoveMap,/cooperativeGestures: true/);
+ assert.match(matmoveMap,/cooperativeGestures: false/);
+  assert.doesNotMatch(matmoveMap,/cooperativeGestures: true/);
  assert.match(matmoveMap,/AttributionControl\(\{ compact: false \}\)/);
  assert.match(matmoveMap,/showNavigationControls = false/);
  assert.doesNotMatch(active,/showNavigationControls/);

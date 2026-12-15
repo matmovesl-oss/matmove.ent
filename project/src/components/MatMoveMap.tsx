@@ -136,7 +136,7 @@ export default function MatMoveMap({
         scrollZoom: true,
         touchZoomRotate: true,
         dragPan: true,
-        cooperativeGestures: true,
+        cooperativeGestures: false,
         pitchWithRotate: false,
         dragRotate: false,
         renderWorldCopies: false,

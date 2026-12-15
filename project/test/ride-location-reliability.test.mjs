@@ -51,7 +51,8 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.match(picker, /new google\.maps\.Geocoder/);
   assert.match(picker, /google\.maps\.importLibrary\('routes'\)/);
   assert.match(picker, /library\.Route\.computeRoutes\(/);
-  assert.match(picker, /fields: \['path', 'distanceMeters'\]/);
+  assert.match(picker, /routingPreference: 'TRAFFIC_UNAWARE'/);
+  assert.match(picker, /fields: \['path', 'distanceMeters', 'durationMillis'\]/);
   assert.match(picker, /route\.path/);
   assert.match(picker, /distanceMeters/);
   assert.doesNotMatch(picker, /DirectionsService/);
@@ -68,4 +69,43 @@ test('pickup and destination use the MatMove MapLibre renderer while Google rema
   assert.doesNotMatch(picker, /new google\.maps\.Map/);
   assert.doesNotMatch(picker, /new google\.maps\.Marker/);
   assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
+});
+
+  
+test('one-finger map panning and pinch zoom remain enabled without the two-finger prompt', () => {
+  const map = readFileSync(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /dragPan: true/);
+  assert.match(map, /touchZoomRotate: true/);
+  assert.match(map, /cooperativeGestures: false/);
+});
+
+test('pickup GPS is available as soon as the MatMove map is ready, independent of Google Places loading', () => {
+  assert.match(picker, /const \[mapReady, setMapReady\] = useState\(false\)/);
+  assert.match(picker, /mapCanvasReady\.current = true;\s*setMapReady\(true\)/);
+  assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
+  assert.match(picker, /\}, \[mapReady\]\)/);
+  assert.match(picker, /disabled=\{!mapReady \|\| locating\}/);
+  assert.match(picker, /setMapReady\(false\);\s*setLocating\(false\)/);
+  assert.match(picker, /position => acceptPosition\(position\)/);
+  assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
+});
+
+
+test('route preview includes a driving-time estimate and a high-contrast branded route line', () => {
+  assert.match(picker, /const formatEstimatedDriveTime=/);
+  assert.ok(picker.includes('Math.ceil(durationMillis/60000)'));
+  assert.ok(picker.includes('setEstimatedDriveTime(formatEstimatedDriveTime(route.durationMillis))'));
+  assert.match(picker, /ROUTE_CASING_LAYER_ID/);
+  assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
+  assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
+  assert.match(picker, /aria-label="Route preview summary"/);
+  assert.match(picker, /Estimated drive/);
+  assert.match(picker, /Time is a base driving estimate/);
+  assert.ok(picker.includes('setEstimatedDriveTime(null)'));
+});
+
+test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
+  assert.match(picker, /Drive time unavailable/);
+  assert.match(picker, /estimatedDriveTime/);
+  assert.match(picker, /Route ready/);
 });

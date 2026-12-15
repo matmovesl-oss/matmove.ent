@@ -12,6 +12,7 @@ const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
 type MapLibreModule = typeof import('maplibre-gl');
 type RideMapMarker = import('maplibre-gl').Marker;
 const ROUTE_SOURCE_ID = 'mm-ride-preview-route';
+const ROUTE_CASING_LAYER_ID = 'mm-ride-preview-route-casing';
 const ROUTE_LAYER_ID = 'mm-ride-preview-route';
 
 type Point = { coords: [number, number]; address: string };
@@ -19,6 +20,12 @@ type Target = 'pickup' | 'destination';
 type Prediction = google.maps.places.PlacePrediction;
 type MatMovePlace={id:string;name:string;category:string;address:string;city:string|null;region:string|null;country_code:string;latitude:number;longitude:number;notes:string|null;display_order:number};
 const validCoords=(coords:[number,number])=>Number.isFinite(coords[0])&&Number.isFinite(coords[1])&&Math.abs(coords[0])<=180&&Math.abs(coords[1])<=90;
+const formatEstimatedDriveTime=(durationMillis?:number|null)=>{
+  if(typeof durationMillis!=='number'||!Number.isFinite(durationMillis)||durationMillis<=0)return null;
+  const totalMinutes=Math.max(1,Math.ceil(durationMillis/60000));
+  const hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;
+  return hours>0?(minutes?`${hours} hr ${minutes} min`:`${hours} hr`):`${totalMinutes} min`;
+};
 type SavedPlace = { kind: 'home' | 'work'; address: string; latitude: number | null; longitude: number | null; version: number };
 export type TripLocations = { pickup: Point | null; destination: Point | null; distanceKm: number | null };
 const CENTER = { lat: 8.4808, lng: -13.2290 };
@@ -53,6 +60,8 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const saveBusy = useRef(false);
   const [texts, setTexts] = useState({ pickup: '', destination: '' });
   const [ready, setReady] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [retry, setRetry] = useState(0);
   const [mapError, setMapError] = useState('');
   const [editingRoute,setEditingRoute]=useState(true);
@@ -64,6 +73,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const locationWasDragged=useRef(false);
   const [message, setMessage] = useState('');
   const [distance, setDistance] = useState<number | null>(null);
+  const [estimatedDriveTime, setEstimatedDriveTime] = useState<string | null>(null);
   const [routing, setRouting] = useState(false);
   const [searching, setSearching] = useState<Target | null>(null);
   const [results, setResults] = useState<{ target: Target; items: google.maps.GeocoderResult[] } | null>(null);
@@ -90,6 +100,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     const instance = map.current;
     if (!instance) return;
     if (instance.getLayer(ROUTE_LAYER_ID)) instance.removeLayer(ROUTE_LAYER_ID);
+    if (instance.getLayer(ROUTE_CASING_LAYER_ID)) instance.removeLayer(ROUTE_CASING_LAYER_ID);
     if (instance.getSource(ROUTE_SOURCE_ID)) instance.removeSource(ROUTE_SOURCE_ID);
   };
 
@@ -102,6 +113,8 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       mapClickHandler.current = null;
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
+      setMapReady(false);
+      setLocating(false);
       setReady(false);
       return;
     }
@@ -121,11 +134,13 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       mapClickHandler.current = clickHandler;
       instance.on('click', clickHandler);
       mapCanvasReady.current = true;
+      setMapReady(true);
       setReady(googleServicesReady.current);
     }).catch(() => {
       if (map.current === instance) {
         mapLibreModule.current = null;
         mapCanvasReady.current = false;
+        setMapReady(false);
         setReady(false);
         setMapError('MatMove map tools could not start. Retry when connected.');
       }
@@ -162,7 +177,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const clearRoute = () => {
     if(automaticRoute.current!==null){window.clearTimeout(automaticRoute.current);timers.current.delete(automaticRoute.current);automaticRoute.current=null;}
     tokens.current.route++; value.current.distanceKm = null;
-    setDistance(null); setRouting(false); removeRouteOverlay();
+    setDistance(null); setEstimatedDriveTime(null); setRouting(false); removeRouteOverlay();
   };
   const invalidate = (target: Target, text: string) => {
     stopVoice();
@@ -255,68 +270,89 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     const ownGeneration = generation.current;
     const token = ++tokens.current.pickup;
     const isCurrent = () => generation.current === ownGeneration && tokens.current.pickup === token;
-    const report = (message: string) => { if (isCurrent()) setMessage(message); };
+    let finished = false;
+    const report = (message: string, complete = false) => {
+      if (!isCurrent() || finished) return;
+      setMessage(message);
+      if (complete) {
+        finished = true;
+        setLocating(false);
+      }
+    };
 
     if (!navigator.geolocation) {
-      report('This browser does not provide GPS access. Allow location for MatMove, or search for your pickup or place a map pin.');
+      report('This browser does not provide GPS access. Allow location for MatMove, or search for your pickup or place a map pin.', true);
       return;
     }
 
+    setLocating(true);
     report(explicit ? 'Finding your current phone location…' : 'Checking your phone GPS for the pickup location…');
 
     const acceptPosition = (position: GeolocationPosition, networkFallback = false) => {
-      if (!isCurrent()) return;
+      if (!isCurrent() || finished) return;
       const { latitude, longitude, accuracy } = position.coords;
       const ageMs = Date.now() - position.timestamp;
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-          !Number.isFinite(accuracy) || accuracy < 0 ||
+      const coords: [number, number] = [longitude, latitude];
+      if (!validCoords(coords) || !Number.isFinite(accuracy) || accuracy < 0 ||
           !Number.isFinite(position.timestamp) || ageMs > 60000 || ageMs < -15000) {
-        report('The phone returned an old or invalid GPS reading. Tap Use live location to retry, or choose your pickup on the map.');
+        report('The phone returned an old or invalid GPS reading. Tap Use live location to retry, or choose your pickup on the map.', true);
         return;
       }
-      if (accuracy > 1000) {
-        report(`Your phone location is too approximate (about ${Math.ceil(accuracy)} m accuracy). Move to a clearer GPS signal, then retry, or search/place your pickup pin.`);
+
+      // A pickup needs a useful position, not merely a city-level network estimate.
+      const accuracyLimit = networkFallback ? 500 : 250;
+      if (accuracy > accuracyLimit) {
+        report(`Your phone location is too approximate (about ${Math.ceil(accuracy)} m accuracy). Move to a clearer GPS signal, then retry, or search/place your pickup pin.`, true);
         return;
       }
-      selectCoordinates('pickup', [longitude, latitude]);
-      report(`Phone GPS selected your pickup (about ${Math.ceil(accuracy)} m accuracy)${networkFallback ? ' using the available network-assisted location' : ''}. Check the map pin before requesting.`);
+
+      selectCoordinates('pickup', coords);
+      report(`Phone GPS selected your pickup (about ${Math.ceil(accuracy)} m accuracy)${networkFallback ? ' using the available network-assisted location' : ''}. Check the map pin before requesting.`, true);
     };
 
     if (typeof navigator.permissions?.query === 'function') {
       void navigator.permissions.query({ name: 'geolocation' }).then(permission => {
-        if (!isCurrent()) return;
+        if (!isCurrent() || finished) return;
         if (permission.state === 'denied') {
-          report('Location permission is blocked for MatMove. Allow Location for this site in your browser settings, then tap Use live location.');
-          return;
+          report('Location permission is blocked for MatMove. Allow Location for this site in your browser settings, then tap Use live location.', true);
+        } else if (permission.state === 'prompt') {
+          report('MatMove needs permission to use your phone location. Choose Allow when your phone asks.');
         }
-        if (permission.state === 'prompt') report('MatMove needs permission to use your phone location. Choose Allow when your phone asks.');
       }).catch(() => {});
     }
 
     const retryWithNetworkLocation = (reason: GeolocationPositionError) => {
-      if (!isCurrent()) return;
+      if (!isCurrent() || finished) return;
       if (reason.code === 1) {
-        report('MatMove does not have location permission. Allow Location for MatMove in your browser or phone settings, then tap Use live location.');
+        report('MatMove does not have location permission. Allow Location for MatMove in your browser or phone settings, then tap Use live location.', true);
         return;
       }
       report('GPS is taking longer than expected. Trying the phone’s network-assisted location…');
-      navigator.geolocation.getCurrentPosition(
-        position => acceptPosition(position, true),
-        fallbackError => {
-          if (!isCurrent()) return;
-          report(fallbackError.code === 3
-            ? 'Your phone GPS timed out. Check that Location Services are on, then tap Use live location again or choose a map pin.'
-            : 'Your phone could not provide a usable location. Check Location Services, move near a window or outdoors, then retry or place a map pin.');
-        },
-        { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
-      );
+      try {
+        navigator.geolocation.getCurrentPosition(
+          position => acceptPosition(position, true),
+          fallbackError => {
+            if (!isCurrent() || finished) return;
+            report(fallbackError.code === 3
+              ? 'Your phone GPS timed out. Check that Location Services are on, then tap Use live location again or choose a map pin.'
+              : 'Your phone could not provide a usable location. Check Location Services, move near a window or outdoors, then retry or place a map pin.', true);
+          },
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
+        );
+      } catch {
+        report('Your phone could not start a location request. Check Location Services, then retry or choose a map pin.', true);
+      }
     };
 
-    navigator.geolocation.getCurrentPosition(
-      position => acceptPosition(position),
-      retryWithNetworkLocation,
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
-    );
+    try {
+      navigator.geolocation.getCurrentPosition(
+        position => acceptPosition(position),
+        retryWithNetworkLocation,
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+      );
+    } catch {
+      report('Your browser could not start GPS. Check Location permission for MatMove, then retry or choose a map pin.', true);
+    }
   }
 
   useEffect(()=>{
@@ -363,6 +399,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       map.current = null;
       mapLibreModule.current = null;
       mapCanvasReady.current = false;
+      setMapReady(false);
       geocoder.current = null;
       googleServicesReady.current = false;
       sessions.current={};setSuggestions(null);setSearching(null);
@@ -370,12 +407,12 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   }, [retry]);
 
   useEffect(() => {
-    if (!ready || !map.current || !mapLibreModule.current) return;
+    if (!mapReady || !map.current || !mapLibreModule.current) return;
     for (const target of ['pickup','destination'] as Target[]) {
       if (value.current[target]) putPoint(target, value.current[target]!);
     }
     if (!value.current.pickup && !textsRef.current.pickup) locate(false);
-  }, [ready]);
+  }, [mapReady]);
 
   useEffect(() => {
     let disposed = false;
@@ -516,7 +553,8 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         origin: { lat: pickup.coords[1], lng: pickup.coords[0] },
         destination: { lat: destination.coords[1], lng: destination.coords[0] },
         travelMode: 'DRIVING',
-        fields: ['path', 'distanceMeters'],
+        routingPreference: 'TRAFFIC_UNAWARE',
+        fields: ['path', 'distanceMeters', 'durationMillis'],
       });
       stopTimeout();
       if (completed || !isCurrent()) return;
@@ -539,13 +577,22 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
         if (existing) existing.setData(feature as any);
         else map.current.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature as any });
+        if (!map.current.getLayer(ROUTE_CASING_LAYER_ID)) {
+          map.current.addLayer({
+            id: ROUTE_CASING_LAYER_ID,
+            type: 'line',
+            source: ROUTE_SOURCE_ID,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.98 },
+          }, 'mm-place-labels');
+        }
         if (!map.current.getLayer(ROUTE_LAYER_ID)) {
           map.current.addLayer({
             id: ROUTE_LAYER_ID,
             type: 'line',
             source: ROUTE_SOURCE_ID,
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#14765d', 'line-width': 5, 'line-opacity': 0.92 },
+            paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
           }, 'mm-place-labels');
         }
         const bounds = new mapLibreModule.current.LngLatBounds(coordinates[0], coordinates[0]);
@@ -553,7 +600,8 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
         value.current.distanceKm = meters / 1000;
         setDistance(meters / 1000);
-        setMessage('Route preview ready. Check both pins and the fare before requesting.');
+        setEstimatedDriveTime(formatEstimatedDriveTime(route.durationMillis));
+        setMessage('Route preview ready. Check both pins, the estimated drive time and the fare before requesting.');
         setEditingRoute(true);
         onRouteEditingChange?.(true);
         emit();
@@ -576,7 +624,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       </Suspense>
       <MapScrollCue/><div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+14px)] whitespace-nowrap rounded-full border border-white/70 bg-white/95 px-3 py-2 text-[11px] font-extrabold tracking-wide text-slate-700 shadow-md"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500"/>SIERRA LEONE · LIVE MAP</div></div>}
     {mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection&&<button type="button" onClick={()=>{setEditingRoute(true);onRouteEditingChange?.(true);onBackToSelection();}} aria-label="Back to plan your ride" title="Change pickup and destination" className="absolute left-4 top-[calc(env(safe-area-inset-top)+24px)] z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-white/90 bg-white text-slate-900 shadow-lg transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>}
-    {mapFirst&&bookingReady&&!editingRoute&&<div className="absolute left-16 right-4 top-[calc(env(safe-area-inset-top)+24px)] z-20 mx-auto max-w-xl rounded-2xl border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur"><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Route selected</p><p className="truncate text-xs font-bold text-slate-800">From: {textsRef.current.pickup||'Pickup selected'}</p><p className="truncate text-xs text-slate-500">To: {textsRef.current.destination||'Destination selected'}</p></div></div>}
+    {mapFirst&&bookingReady&&!editingRoute&&<div className="absolute left-16 right-4 top-[calc(env(safe-area-inset-top)+24px)] z-20 mx-auto max-w-xl rounded-2xl border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur"><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Route selected</p><p className="truncate text-xs font-bold text-slate-800">From: {textsRef.current.pickup||'Pickup selected'}</p><p className="truncate text-xs text-slate-500">To: {textsRef.current.destination||'Destination selected'}</p>{distance!==null&&<p className="mt-1 text-xs font-extrabold text-sky-800">{distance.toFixed(1)} km · {estimatedDriveTime||'Drive time unavailable'}</p>}</div></div>}
     {(!mapFirst||!bookingReady||editingRoute)&&<div id={mapFirst?'mm-ride-location-sheet':undefined} data-snap-state={mapFirst?locationSheetSnap:undefined} className={mapFirst?'mm-ride-location-sheet fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-5xl min-w-0 overflow-y-auto overscroll-contain rounded-t-[2rem] border border-white/80 bg-white/95 px-4 pb-5 pt-2 shadow-[0_-18px_50px_rgba(15,23,42,.22)] backdrop-blur-2xl sm:px-6':"relative z-20 space-y-3"} style={mapFirst?{height:locationSheetDragging?'clamp(164px,calc('+locationDragStartHeight.current+'px - '+locationDragDelta+'px),min(72dvh,720px))':locationSheetSnap==='expanded'?'min(72dvh,720px)':locationSheetSnap==='half'?'min(48dvh,480px)':'164px',maxHeight:'min(72dvh,720px)',transition:locationSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}:undefined}>
       
       {mapFirst&&<><button type="button" aria-controls="mm-ride-location-sheet" aria-expanded={locationSheetSnap!=='collapsed'} aria-label={locationSheetSnap==='collapsed'?'Expand Plan your ride panel':locationSheetSnap==='half'?'Expand or reduce Plan your ride panel':'Reduce Plan your ride panel'} onPointerDown={event=>{locationWasDragged.current=false;locationPointerStart.current=event.clientY;const max=Math.min(window.innerHeight*.72,720),half=Math.min(max,Math.max(240,window.innerHeight*.48));locationDragStartHeight.current=locationSheetSnap==='expanded'?max:locationSheetSnap==='half'?half:164;setLocationSheetDragging(true);setLocationDragDelta(0);event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={event=>{if(locationPointerStart.current!==null){const max=Math.min(window.innerHeight*.72,720),delta=event.clientY-locationPointerStart.current;setLocationDragDelta(Math.max(locationDragStartHeight.current-max,Math.min(locationDragStartHeight.current-164,delta)));}}} onPointerUp={event=>{const startY=locationPointerStart.current;if(startY===null)return;const delta=event.clientY-startY;if(Math.abs(delta)>6){locationWasDragged.current=true;const max=Math.min(window.innerHeight*.72,720),half=Math.min(max,Math.max(240,window.innerHeight*.48)),height=Math.max(164,Math.min(max,locationDragStartHeight.current-delta)),snaps=[{position:'collapsed' as const,height:164},{position:'half' as const,height:half},{position:'expanded' as const,height:max}];snaps.sort((a,b)=>Math.abs(a.height-height)-Math.abs(b.height-height));setLocationSheetSnap(snaps[0].position);}locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onPointerCancel={()=>{locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onClick={()=>{if(locationWasDragged.current){locationWasDragged.current=false;return;}setLocationSheetSnap(value=>value==='collapsed'?'half':value==='half'?'expanded':'collapsed');}} className="mx-auto mb-2 flex h-7 w-20 touch-none select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><span className="h-1.5 w-12 rounded-full bg-slate-300"/></button><div className="sticky top-0 z-20 -mx-4 mb-3 flex items-center justify-between gap-3 border-b border-slate-100 bg-white/95 px-4 pb-2 pt-1 backdrop-blur sm:-mx-6 sm:px-6"><div><p className="text-xs font-black uppercase tracking-[.14em] text-emerald-800">MatMove · Global place search</p><h2 className="mt-0.5 text-xl font-black tracking-tight text-slate-950">Plan your ride</h2></div><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-900">Pickup & destination</span></div></>}
@@ -593,12 +641,12 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         {userId && value.current[target] && <div className="mt-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-3"><div className="mb-2"><p className="text-xs font-extrabold text-slate-900">Save this {target}</p><p className="mt-0.5 text-xs text-slate-600">Keep this address ready for your next MatMove trip.</p></div><div className="grid grid-cols-2 gap-2">{(['home','work'] as const).map(kind => {const existing=saved.find(place=>place.kind===kind);const PlaceIcon=kind==='home'?Home:Briefcase;return <button key={kind} type="button" disabled={saving || savedLoading || !!savedError} onClick={() => void savePlace(target,kind)} className="group flex min-h-[66px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/60 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-700"><PlaceIcon size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold capitalize text-slate-800">{existing?'Update':'Save as'} {kind}</span><span className="mt-0.5 block truncate text-[11px] text-slate-600">{existing?existing.address:'Save this location'}</span></span><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 group-hover:bg-emerald-100 group-hover:text-emerald-700">{existing?<Check size={12}/>:<span className="text-xs">+</span>}</span></button>;})}</div></div>}
       </div>)}
     </div>
-    <div className="flex flex-wrap gap-2"><button type="button" disabled={!ready} onClick={() => {stopVoice();locate(true);}} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50">Use live location</button>{(['pickup','destination'] as Target[]).map(target => <button type="button" key={target} disabled={!ready} aria-pressed={pinTarget === target} onClick={() => { stopVoice();tokens.current.pickup++; tokens.current.destination++; setSearching(null); setResults(null); pinRef.current=target; setPinTarget(target); setMessage(`Tap the map to choose ${target}. Drag the pin to adjust it.`); }} className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50 ${pinTarget === target ? 'border-sky-700 bg-sky-700 text-white hover:bg-sky-700' : ''}`}>Pin {target}</button>)}<button type="button" onClick={()=>previewRoute()} disabled={!ready || routing || !value.current.pickup || !value.current.destination} className="min-h-11 rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-4 text-[13px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[.99] disabled:opacity-45">{routing ? 'Finding route…' : 'Preview route'}</button></div>
+    <div className="flex flex-wrap gap-2"><button type="button" disabled={!mapReady || locating} onClick={() => {stopVoice();locate(true);}} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50">{locating ? 'Finding location…' : 'Use live location'}</button>{(['pickup','destination'] as Target[]).map(target => <button type="button" key={target} disabled={!ready} aria-pressed={pinTarget === target} onClick={() => { stopVoice();tokens.current.pickup++; tokens.current.destination++; setSearching(null); setResults(null); pinRef.current=target; setPinTarget(target); setMessage(`Tap the map to choose ${target}. Drag the pin to adjust it.`); }} className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50 ${pinTarget === target ? 'border-sky-700 bg-sky-700 text-white hover:bg-sky-700' : ''}`}>Pin {target}</button>)}<button type="button" onClick={()=>previewRoute()} disabled={!ready || routing || !value.current.pickup || !value.current.destination} className="min-h-11 rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-4 text-[13px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[.99] disabled:opacity-45">{routing ? 'Finding route…' : 'Preview route'}</button></div>
     {message && <p role="status" className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-6 text-sky-950">{message}</p>}
-    {distance !== null && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-extrabold text-emerald-900">Route distance: {distance.toFixed(1)} km</p>}
+    {distance !== null && <section aria-label="Route preview summary" className="rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50 p-3.5" aria-live="polite"><div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.14em] text-emerald-800">Route preview ready</p><p className="mt-0.5 text-xs font-medium text-slate-600">Check the road route before continuing.</p></div><span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold text-emerald-800">Driving</span></div><div className="grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/90 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Distance</p><p className="mt-1 text-lg font-black tabular-nums text-slate-950">{distance.toFixed(1)} <span className="text-xs font-bold text-slate-600">km</span></p></div><div className="rounded-xl bg-white/90 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Estimated drive</p><p className="mt-1 text-lg font-black tabular-nums text-slate-950">{estimatedDriveTime||'Unavailable'}</p></div></div><p className="mt-2 text-[11px] leading-5 text-slate-600">Time is a base driving estimate. Actual journey time may vary with traffic and road conditions.</p></section>}
     {mapError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{mapError} <button type="button" className="min-h-10 px-2 font-bold underline" onClick={() => setRetry(n => n+1)}>Retry map</button></p> : !ready && <p role="status" className="p-3 text-sm text-slate-600">Loading map…</p>}
     </div>}
-    {mapFirst&&bookingReady&&!editingRoute&&<div className="relative z-20 mx-auto my-3 max-w-xl px-4 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-xs font-bold text-slate-700 shadow-md"><span className="h-2 w-2 rounded-full bg-emerald-500"/>{distance!==null?`Route ready · ${distance.toFixed(1)} km`:'Route selected'} · Review your fare below</span></div>}
+    {mapFirst&&bookingReady&&!editingRoute&&<div className="relative z-20 mx-auto my-3 max-w-xl px-4 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-xs font-bold text-slate-700 shadow-md"><span className="h-2 w-2 rounded-full bg-emerald-500"/>{distance!==null?`Route ready · ${distance.toFixed(1)} km${estimatedDriveTime?` · ${estimatedDriveTime}`:''}`:'Route selected'} · Review your fare below</span></div>}
     {!mapFirst&&<div style={{height:'clamp(260px,42dvh,440px)',minHeight:260}} className="w-full overflow-hidden rounded-xl bg-slate-100">
       <Suspense fallback={<div role="status" className="flex h-full items-center justify-center text-sm text-slate-500">Loading MatMove map…</div>}>
         <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
