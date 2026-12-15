@@ -40,7 +40,7 @@ test('all customer roles refresh their provider-backed balance after wallet row 
 });
 
 test('wallet pages no longer drive a perpetual refresh spinner from automatic polling', () => {
-  for (const [name, source] of [['Rider', rider], ['Merchant', merchant], ['Driver', driver]]) {
+  for (const [name, source] of [['Rider', rider], ['Merchant', merchant], ['Driver', driver], ['PortalHome', portal]]) {
     assert.doesNotMatch(source, /isRefreshing/ , name + ' should not animate the refresh control during automatic balance sync');
     assert.doesNotMatch(source, /refreshing=\{/ , name + ' should not pass spinner state into the shared wallet cards');
   }
@@ -49,13 +49,13 @@ test('wallet pages no longer drive a perpetual refresh spinner from automatic po
 
 test('shared PortalHome wallet refresh stays static and follows live wallet updates', () => {
   assert.doesNotMatch(portal, /isRefreshing/);
-  assert.doesNotMatch(portal, /refreshing=\\{/);
-  assert.match(portal, /channel\\('portal-rider-wallet-balance:' \\+ profile\\.id\\)/);
-  assert.match(portal, /filter: 'user_id=eq\\.' \\+ profile\\.id/);
+  assert.doesNotMatch(portal, /refreshing=\{/);
+  assert.match(portal, /channel\('portal-rider-wallet-balance:' \+ profile\.id\)/);
+  assert.match(portal, /filter: 'user_id=eq\.' \+ profile\.id/);
   assert.match(portal, /table: 'wallets'/);
-  assert.match(portal, /window\\.setInterval\\(refresh, 30_000\\)/);
-  assert.match(portal, /window\\.addEventListener\\('focus', refresh\\)/);
-  assert.match(portal, /window\\.addEventListener\\('online', refresh\\)/);
-  assert.match(portal, /supabase\\.removeChannel\\(channel\\)/);
+  assert.match(portal, /window\.setInterval\(refresh, 30_000\)/);
+  assert.match(portal, /window\.addEventListener\('focus', refresh\)/);
+  assert.match(portal, /window\.addEventListener\('online', refresh\)/);
+  assert.match(portal, /supabase\.removeChannel\(channel\)/);
   assert.ok(portal.includes('table: \'wallets\', filter: `user_id=eq.${uid}`'));
 });
