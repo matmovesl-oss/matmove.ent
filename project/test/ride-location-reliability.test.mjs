@@ -43,21 +43,19 @@ test('ride page back returns Home while map back reopens pickup and destination'
   }
 });
 
-test('pickup and destination use the MatMove MapLibre renderer while Google remains the places and routing service', () => {
+test('pickup and destination use the MatMove MapLibre renderer with Valhalla routes and Google address lookup only', () => {
   assert.match(picker, /MatMoveMap/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
   assert.match(picker, /new maplibre\.Marker/);
   assert.match(picker, /draggable: true/);
   assert.match(picker, /new google\.maps\.Geocoder/);
-  assert.match(picker, /google\.maps\.importLibrary\('routes'\)/);
-  assert.match(picker, /library\.Route\.computeRoutes\(/);
-  assert.match(picker, /routingPreference: 'TRAFFIC_UNAWARE'/);
-  assert.match(picker, /fields: \['path', 'distanceMeters', 'durationMillis'\]/);
-  assert.match(picker, /route\.path/);
-  assert.match(picker, /distanceMeters/);
+  assert.match(picker, /requestMatMoveRoute/);
+  assert.match(picker, /route\.coordinates/);
+  assert.match(picker, /route\.distanceKm/);
+  assert.match(picker, /route\.durationSeconds/);
+  assert.doesNotMatch(picker, /routesLibrary|computeRoutes|DirectionsService/);
   assert.doesNotMatch(picker, /DirectionsService/);
   assert.doesNotMatch(picker, /new google\.maps\.DirectionsService/);
-  assert.match(picker, /routesLibrary\.current = null/);
   assert.match(picker, /googleViewportBounds/);
   assert.match(picker, /mm-ride-preview-route/);
   assert.match(picker, /mm-place-labels/);
