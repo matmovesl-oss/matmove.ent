@@ -2,21 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('OpenStreetMap place search is explicit, global and uses the map viewport as a location bias',async()=>{
+test('OpenStreetMap place search is explicit, global and uses the current map center only as a location bias',async()=>{
  const source=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
+ const geocoding=await readFile(new URL('../src/lib/matmoveGeocoding.ts',import.meta.url),'utf8');
  assert.doesNotMatch(source,/includedRegionCodes/);
  assert.doesNotMatch(source,/componentRestrictions:\s*\{\s*country:\s*['"]SL/);
  assert.doesNotMatch(source,/region:\s*['"]SL['"]/);
- assert.match(source,/searchMatMovePlaces\(query,\{bias:viewport/);
- assert.match(source,/const viewport = map\.current\?\.getCenter\(\)/);
- assert.match(source,/OpenStreetMap place search/);
+ assert.match(source,/const center = map\.current\?\.getCenter\(\)/);
+ assert.match(source,/searchMatMovePlaces\(query,/);
+ assert.match(source,/bias: center \? \{ lat: center\.lat, lng: center\.lng \} : undefined/);
+ assert.match(source,/onClick=\{\(\) => searchAddress\(target\)\}/);
+ assert.match(source,/MatMove · OpenStreetMap place search/);
  assert.doesNotMatch(source,/google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
+ assert.match(geocoding,/VITE_MATMOVE_GEOCODING_URL/);
+ assert.match(geocoding,/searchParams\.set\('q', normalizedQuery\)/);
+ assert.match(geocoding,/searchParams\.set\('lat', String\(options\.bias\.lat\)\)/);
+ assert.match(geocoding,/MIN_REQUEST_INTERVAL_MS = 1100/);
+ assert.match(geocoding,/CACHE_TTL_MS = 30_000/);
  const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
- assert.match(source,/searchMatMovePlaces/);
- assert.match(source,/VITE_MATMOVE_GEOCODING_URL/);
  assert.match(map,/minZoom:\s*4/);
- assert.match(source,/OpenStreetMap place search/);
-});
+});;
 
 test('customer picker reads only active MatMove-curated places and refreshes them through Realtime',async()=>{
  const source=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
