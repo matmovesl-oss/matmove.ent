@@ -26,6 +26,7 @@ test('cart screen displays product photos, quantity controls and merchant-scoped
   assert.match(shop, /changeCartQuantity/);
   assert.match(shop, /removeCartItem/);
   assert.match(shop, /Review order/);
+  assert.match(shop, /key=\{JSON\.stringify\(selectedProduct \?/);
   assert.match(shop, /group\.filter\(item => item\.product && catalogCheckoutAllowed\(item\.product\)\)/);
   assert.match(shop, /items=\{selectedProduct \? \[\{ productId: selectedProduct\.id, quantity: orderQty \}\] : checkoutItems\}/);
   assert.match(shop, /handleCheckoutPaid/);
