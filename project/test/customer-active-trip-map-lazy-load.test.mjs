@@ -42,7 +42,7 @@ test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eage
   assert.ok(map.includes('requestMatMoveRoute'));
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
   assert.match(routing, /X-Client-Id/);
-  assert.match(routing, /https:\/\/valhalla1\.openstreetmap\.de/);
+  assert.ok(routing.includes("const ROUTING_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();"));
   assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions|DirectionsService/);
 
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {
