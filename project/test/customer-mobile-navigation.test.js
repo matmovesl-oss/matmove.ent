@@ -23,6 +23,15 @@ test('all customer roles use a four-tab blue dock with readable labels and no sc
   assert.match(nav, /role === 'driver'/);
   assert.match(nav, /label: 'Ride'/);
   assert.match(nav, /forceHidden\?: boolean/);
+  assert.match(nav, /const \[collapsed, setCollapsed\] = useState/);
+  assert.match(nav, /sessionStorage\.getItem\('matmove:portal-nav-collapsed:v1'\)/);
+  assert.match(nav, /sessionStorage\.setItem\('matmove:portal-nav-collapsed:v1'/);
+  assert.match(nav, /aria-controls="mm-portal-nav-tabs"/);
+  assert.match(nav, /aria-expanded=\{!collapsed\}/);
+  assert.match(nav, /aria-label=\{collapsed \? 'Expand bottom navigation' : 'Collapse bottom navigation'\}/);
+  assert.match(nav, /collapsed \? 'Show tabs' : 'Hide tabs'/);
+  assert.match(nav, /hidden=\{collapsed\}/);
+  assert.match(nav, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
   assert.match(nav, /hidden=\{forceHidden\}/);
   assert.doesNotMatch(nav, /id: 'profile'|mm-portal-nav-indicator|mm-portal-nav-notch/);
   assert.match(app, /title="Profile"/);
@@ -40,6 +49,10 @@ test('all customer roles use a four-tab blue dock with readable labels and no sc
   assert.match(css, /\.portal-shell:has\(\.mm-ride-booking-sheet\[data-snap-state="expanded"\]\) \.mm-portal-nav/);
   assert.match(css, /\.portal-shell:has\(\.fixed\.inset-0\) \.mm-portal-nav/);
   assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
+  assert.match(css, /\.portal-shell \.mm-portal-nav \{[\s\S]*?flex-direction: column/);
+  assert.match(css, /\.mm-portal-nav-toggle/);
+  assert.match(css, /\.mm-portal-nav\[data-collapsed="true"\]/);
+  assert.match(css, /\.mm-portal-nav-inner\[hidden\] \{[\s\S]*?display: none !important/);
 
   const appSource = await readFile('src/App.tsx', 'utf8');
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
