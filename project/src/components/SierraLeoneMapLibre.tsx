@@ -486,7 +486,7 @@ export default function SierraLeoneMapLibre({
           <p className="mm-sierra-map-copy">{SERVICE_DETAILS[activeService]} · {vehicleLabel}</p>
         </div>
         <span className="mm-sierra-map-chip">
-          {mapState === 'ready' && routeState === 'ready' ? 'REAL ROAD DIRECTIONS' : 'GEOGRAPHIC DISTRICT MAP'}
+          {mapState === 'ready' && routeState === 'ready' ? 'OPENSTREETMAP ROAD ROUTE' : 'GEOGRAPHIC DISTRICT MAP'}
         </span>
       </div>
 
