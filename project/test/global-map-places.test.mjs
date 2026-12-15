@@ -2,18 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('Google Places autocomplete searches globally and uses the visible map viewport only as a bias',async()=>{
+test('OpenStreetMap place search is explicit, global and uses the map viewport as a location bias',async()=>{
  const source=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(source,/includedRegionCodes/);
  assert.doesNotMatch(source,/componentRestrictions:\s*\{\s*country:\s*['"]SL/);
  assert.doesNotMatch(source,/region:\s*['"]SL['"]/);
- assert.match(source,/const bounds = map\.current\?\.getBounds\(\)/);
- assert.match(source,/new google\.maps\.LatLngBounds/);
+ assert.match(source,/searchMatMovePlaces\(query,\{bias:viewport/);
+ assert.match(source,/const viewport = map\.current\?\.getCenter\(\)/);
+ assert.match(source,/OpenStreetMap place search/);
+ assert.doesNotMatch(source,/google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
  const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
- assert.match(source,/request\.locationBias=viewport/);
- assert.match(source,/geocoder\.current\.geocode\(request/);
+ assert.match(source,/searchMatMovePlaces/);
+ assert.match(source,/VITE_MATMOVE_GEOCODING_URL/);
  assert.match(map,/minZoom:\s*4/);
- assert.match(source,/Global place search/);
+ assert.match(source,/OpenStreetMap place search/);
 });
 
 test('customer picker reads only active MatMove-curated places and refreshes them through Realtime',async()=>{
