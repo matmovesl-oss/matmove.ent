@@ -378,13 +378,16 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_settings', filter: 'id=eq.bus_ghana' }, () => { void fetchTravelAndEvents(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_bookings' }, () => { void fetchTravelAndEvents(); travelHistoryRefreshRef.current(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_events' }, () => { void fetchTravelAndEvents(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wallets', filter: `user_id=eq.${uid}` }, () => { void refreshWallets(); })
       .subscribe();
     document.addEventListener('visibilitychange', refreshVisible);
+    window.addEventListener('focus', refreshVisible);
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     return () => {
       mounted.current = false; window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshVisible);
+      window.removeEventListener('focus', refreshVisible);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       void supabase.removeChannel(liveChannel);
@@ -581,7 +584,6 @@ function RiderMain({ profile, wallet, activeSection }: any) {
   transactionOwnerRef.current=profile?.id;
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<any>(null);
 
@@ -702,10 +704,9 @@ function RiderMain({ profile, wallet, activeSection }: any) {
     setShowPolicy(false);
   };
 
-  const fetchLiveBalance = async () => {
+  const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
-    setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
@@ -722,9 +723,8 @@ function RiderMain({ profile, wallet, activeSection }: any) {
       setSleWallet((previous: any) => previous ? { ...previous, balanceAvailable: false } : null);
     } finally {
       balanceBusy.current = false;
-      setIsRefreshing(false);
     }
-  };
+  }, [profile?.id]);
 
 
   const loadMoreTransactions = async () => {
@@ -809,8 +809,50 @@ function RiderMain({ profile, wallet, activeSection }: any) {
   ) : null;
 
   useEffect(() => {
-    fetchLiveBalance();
-  }, [profile?.id]);
+    if (!profile?.id) return;
+    let active = true;
+    let queuedRefresh = false;
+
+    const refresh = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (balanceBusy.current) {
+        queuedRefresh = true;
+        return;
+      }
+      void fetchLiveBalance().finally(() => {
+        if (active && queuedRefresh && document.visibilityState === 'visible') {
+          queuedRefresh = false;
+          refresh();
+        }
+      });
+    };
+
+    void fetchLiveBalance();
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+
+    const channel = supabase
+      .channel('portal-rider-wallet-balance:' + profile.id)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'wallets',
+        filter: 'user_id=eq.' + profile.id,
+      }, refresh)
+      .subscribe();
+
+    return () => {
+      active = false;
+      queuedRefresh = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [profile?.id, fetchLiveBalance]);
 
   const handleCreateUsdWallet = async () => {
     if (!canLoad || isCreatingUsd) { setWalletNotice('Wallet access is unavailable.'); return; }
@@ -995,7 +1037,6 @@ function RiderMain({ profile, wallet, activeSection }: any) {
       sleWallet={sleWallet}
       usdWallet={usdWallet}
       refresh={fetchLiveBalance}
-      refreshing={isRefreshing}
       createUsd={handleCreateUsdWallet}
       creatingUsd={isCreatingUsd}
       role={profile?.role === 'driver' || profile?.role === 'merchant' ? profile.role : 'rider'}
