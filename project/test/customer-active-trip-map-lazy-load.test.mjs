@@ -41,7 +41,8 @@ test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eage
 
   assert.ok(map.includes('requestMatMoveRoute'));
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
-  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
+  assert.match(routing, /costing: 'auto'/);
   assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
   assert.match(routing, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions|DirectionsService/);
