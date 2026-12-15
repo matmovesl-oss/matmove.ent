@@ -148,6 +148,6 @@ test('Valhalla route service is bounded, identifiable and does not use Google Ro
   assert.match(source, /CACHE_TTL_MS = 20_000/);
   assert.match(source, /'X-Client-Id': CLIENT_ID/);
   assert.match(source, /decodeValhallaPolyline6/);
-  assert.match(source, /https:\/\/valhalla1\.openstreetmap\.de/);
+  assert.match(source, /VITE_MATMOVE_ROUTING_URL \\|\\| ''/);
   assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
 });
