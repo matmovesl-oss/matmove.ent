@@ -1,41 +1,33 @@
 export type MatMoveRoutePoint = { lat: number; lng: number };
 export type MatMoveRouteMode = 'drive' | 'motorcycle' | 'scooter' | 'bicycle';
-export type MatMoveRoute = {
-  coordinates: [number, number][];
-  distanceKm: number;
-  durationSeconds: number;
-  instructions: string[];
-};
-
+export type MatMoveRoute = { coordinates: [number, number][]; distanceKm: number; durationSeconds: number; instructions: string[] };
 type GeoapifyStep = { instruction?: unknown; transition_instruction?: unknown; pre_transition_instruction?: unknown };
-type GeoapifyLeg = { steps?: unknown };
-type GeoapifyRouteFeature = {
-  geometry?: { type?: unknown; coordinates?: unknown };
-  properties?: { distance?: unknown; distance_units?: unknown; time?: unknown; legs?: unknown };
-};
+type GeoapifyRouteFeature = { geometry?: { type?: unknown; coordinates?: unknown }; properties?: { distance?: unknown; distance_units?: unknown; time?: unknown; legs?: unknown } };
 type GeoapifyResponse = { features?: unknown; message?: unknown };
-
+type ValhallaLeg = { shape?: unknown; maneuvers?: { instruction?: unknown }[] };
+type ValhallaResponse = { trip?: { status?: number; status_message?: string; summary?: { length?: unknown; time?: unknown }; legs?: ValhallaLeg[] }; error?: string };
 const GEOAPIFY_API_KEY = (import.meta.env?.VITE_GEOAPIFY_API_KEY || '').trim();
+const VALHALLA_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();
 const GEOAPIFY_ROUTING_URL = 'https://api.geoapify.com/v1/routing';
-const MIN_REQUEST_INTERVAL_MS = 1100;
-const CACHE_TTL_MS = 20_000;
+const MIN_REQUEST_INTERVAL_MS = 1100, CACHE_TTL_MS = 20_000;
+export const matMoveRoutingProviderName = GEOAPIFY_API_KEY ? 'Geoapify' : 'Valhalla';
+export const matMoveRoutingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoapify.com/' : 'https://valhalla.github.io/valhalla/';
+const VALHALLA_COSTING: Record<MatMoveRouteMode, string> = {
+  drive: 'auto', motorcycle: 'motorcycle', scooter: 'motor_scooter', bicycle: 'bicycle',
+};
 const routeCache = new Map<string, { expiresAt: number; route: MatMoveRoute }>();
-let providerRequestQueue: Promise<void> = Promise.resolve();
-let nextProviderRequestAt = 0;
-
+let providerRequestQueue: Promise<void> = Promise.resolve(), nextProviderRequestAt = 0;
 function abortError() { return new DOMException('Route request cancelled.', 'AbortError'); }
-
-function wait(milliseconds: number, signal?: AbortSignal) {
+function wait(ms: number, signal?: AbortSignal) {
   if (signal?.aborted) return Promise.reject(abortError());
   return new Promise<void>((resolve, reject) => {
     const finish = () => { signal?.removeEventListener('abort', abort); resolve(); };
     const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(abortError()); };
-    const timer = setTimeout(finish, milliseconds);
+    const timer = setTimeout(finish, ms);
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) abort();
   });
 }
-
 function waitForProviderSlot(signal?: AbortSignal) {
   const queued = providerRequestQueue.then(async () => {
     if (signal?.aborted) throw abortError();
@@ -47,112 +39,151 @@ function waitForProviderSlot(signal?: AbortSignal) {
   providerRequestQueue = queued.catch(() => undefined);
   return queued;
 }
-
-const validPoint = (point: MatMoveRoutePoint) =>
-  Number.isFinite(point.lat) && Math.abs(point.lat) <= 90 &&
-  Number.isFinite(point.lng) && Math.abs(point.lng) <= 180;
-
-function routeKey(origin: MatMoveRoutePoint, destination: MatMoveRoutePoint, mode: MatMoveRouteMode) {
-  return [origin, destination].map(point => `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`).concat(mode).join(':');
+const validPoint = (p: MatMoveRoutePoint) => Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lng) && Math.abs(p.lng) <= 180;
+function routeKey(a: MatMoveRoutePoint, b: MatMoveRoutePoint, mode: MatMoveRouteMode) {
+  return [a, b].map(p => p.lat.toFixed(6) + ',' + p.lng.toFixed(6)).concat(mode).join(':');
 }
-
-function routeCoordinates(feature: GeoapifyRouteFeature): [number, number][] {
+function geoapifyCoordinates(feature: GeoapifyRouteFeature): [number, number][] {
   const geometry = feature?.geometry;
   if (!geometry || !Array.isArray(geometry.coordinates)) return [];
-  let lines: unknown[] = [];
-  if (geometry.type === 'LineString') lines = [geometry.coordinates];
-  else if (geometry.type === 'MultiLineString') lines = geometry.coordinates;
-  else throw new Error('The routing service returned an unsupported route shape.');
+  const lines = geometry.type === 'LineString' ? [geometry.coordinates] :
+    geometry.type === 'MultiLineString' ? geometry.coordinates : [];
   const coordinates: [number, number][] = [];
   for (const line of lines) {
     if (!Array.isArray(line)) continue;
     for (const item of line) {
       if (!Array.isArray(item) || item.length < 2) throw new Error('The routing service returned invalid route geometry.');
-      const longitude = item[0], latitude = item[1];
-      if (typeof longitude !== 'number' || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
-          typeof latitude !== 'number' || !Number.isFinite(latitude) || Math.abs(latitude) > 90) {
-        throw new Error('The route geometry is outside valid map coordinates.');
-      }
-      const previous = coordinates[coordinates.length - 1];
-      if (!previous || previous[0] !== longitude || previous[1] !== latitude) coordinates.push([longitude, latitude]);
-      if (coordinates.length > 100_000) throw new Error('The route geometry is too large.');
+      const lng = item[0], lat = item[1];
+      if (typeof lng !== 'number' || !Number.isFinite(lng) || Math.abs(lng) > 180 ||
+          typeof lat !== 'number' || !Number.isFinite(lat) || Math.abs(lat) > 90) throw new Error('Route geometry is outside valid map coordinates.');
+      const prev = coordinates[coordinates.length - 1];
+      if (!prev || prev[0] !== lng || prev[1] !== lat) coordinates.push([lng, lat]);
+      if (coordinates.length > 100_000) throw new Error('Route geometry is too large.');
     }
   }
   return coordinates;
 }
-
-function routeInstructions(legsValue: unknown): string[] {
+function geoapifyInstructions(legsValue: unknown): string[] {
   if (!Array.isArray(legsValue)) return [];
-  return (legsValue as GeoapifyLeg[]).flatMap(leg => Array.isArray(leg?.steps) ? leg.steps as GeoapifyStep[] : [])
-    .map(step => {
-      const instruction = step?.instruction;
-      if (typeof instruction === 'string') return instruction.trim();
-      if (instruction && typeof instruction === 'object' && typeof (instruction as { text?: unknown }).text === 'string') {
-        return ((instruction as { text: string }).text).trim();
-      }
-      return typeof step?.transition_instruction === 'string' ? step.transition_instruction.trim()
-        : typeof step?.pre_transition_instruction === 'string' ? step.pre_transition_instruction.trim() : '';
-    }).filter(Boolean).slice(0, 40);
+  return (legsValue as { steps?: unknown }[]).flatMap(leg => Array.isArray(leg?.steps) ? leg.steps as GeoapifyStep[] : [])
+    .map(step => typeof step.instruction === 'string' ? step.instruction.trim() :
+      (step.instruction && typeof step.instruction === 'object' && typeof (step.instruction as { text?: unknown }).text === 'string'
+        ? String((step.instruction as { text: string }).text).trim()
+        : typeof step.transition_instruction === 'string' ? step.transition_instruction.trim()
+        : typeof step.pre_transition_instruction === 'string' ? step.pre_transition_instruction.trim() : ''))
+    .filter(Boolean).slice(0, 40);
 }
-
-function validateRoute(payload: GeoapifyResponse): MatMoveRoute {
-  const feature = Array.isArray(payload?.features) ? payload.features[0] as GeoapifyRouteFeature : null;
-  if (!feature?.geometry || !feature.properties) {
-    throw new Error(typeof payload?.message === 'string' ? payload.message : 'No drivable route was found between these locations.');
-  }
-  const coordinates = routeCoordinates(feature);
-  const distance = Number(feature.properties.distance);
-  const durationSeconds = Number(feature.properties.time);
+function validateGeoapify(payload: GeoapifyResponse): MatMoveRoute {
+  const feature = Array.isArray(payload.features) ? payload.features[0] as GeoapifyRouteFeature : null;
+  if (!feature?.geometry || !feature.properties) throw new Error(typeof payload.message === 'string' ? payload.message : 'No drivable route was found.');
+  const coordinates = geoapifyCoordinates(feature);
+  const distance = Number(feature.properties.distance), durationSeconds = Number(feature.properties.time);
   const units = typeof feature.properties.distance_units === 'string' ? feature.properties.distance_units.toLowerCase() : 'meters';
-  const distanceMeters = units.startsWith('mile') ? distance * 1609.344 : distance;
-  const distanceKm = distanceMeters / 1000;
-  if (coordinates.length < 2 || !Number.isFinite(distanceKm) || distanceKm <= 0 ||
-      !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+  const distanceKm = (units.startsWith('mile') ? distance * 1609.344 : distance) / 1000;
+  if (coordinates.length < 2 || !Number.isFinite(distanceKm) || distanceKm <= 0 || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
     throw new Error('The routing service returned incomplete route data.');
   }
-  return { coordinates, distanceKm, durationSeconds, instructions: routeInstructions(feature.properties.legs) };
+  return { coordinates, distanceKm, durationSeconds, instructions: geoapifyInstructions(feature.properties.legs) };
 }
-
-/** OSM-derived route from Geoapify. This base estimate does not include live traffic. */
-export async function requestMatMoveRoute(
-  origin: MatMoveRoutePoint,
-  destination: MatMoveRoutePoint,
-  options: { signal?: AbortSignal; mode?: MatMoveRouteMode } = {},
-): Promise<MatMoveRoute> {
-  if (!validPoint(origin) || !validPoint(destination)) throw new Error('Choose valid pickup and destination points before routing.');
-  if (Math.abs(origin.lat - destination.lat) < 1e-7 && Math.abs(origin.lng - destination.lng) < 1e-7) {
-    throw new Error('Pickup and destination must be different locations.');
+export function decodeValhallaPolyline6(encoded: string): [number, number][] {
+  if (typeof encoded !== 'string' || !encoded.length || encoded.length > 2_000_000) return [];
+  const coordinates: [number, number][] = [];
+  let index = 0, latValue = 0, lngValue = 0;
+  const delta = () => {
+    let result = 0, shift = 0, byte = 0;
+    do {
+      if (index >= encoded.length || shift > 30) throw new Error('Invalid route geometry.');
+      byte = encoded.charCodeAt(index++) - 63;
+      if (byte < 0 || byte > 63) throw new Error('Invalid route geometry.');
+      result |= (byte & 0x1f) << shift; shift += 5;
+    } while (byte >= 0x20);
+    return (result & 1) ? ~(result >> 1) : (result >> 1);
+  };
+  while (index < encoded.length) {
+    latValue += delta(); lngValue += delta();
+    const lat = latValue / 1_000_000, lng = lngValue / 1_000_000;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error('Route geometry is outside valid map coordinates.');
+    coordinates.push([lng, lat]);
+    if (coordinates.length > 100_000) throw new Error('Route geometry is too large.');
   }
-  if (!GEOAPIFY_API_KEY) throw new Error('MatMove road routing is not configured yet. Please try again later.');
-  const mode = options.mode || 'drive';
-  const key = routeKey(origin, destination, mode);
-  const cached = routeCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.route;
-  if (cached) routeCache.delete(key);
-  await waitForProviderSlot(options.signal);
+  return coordinates;
+}
+function validateValhalla(payload: ValhallaResponse): MatMoveRoute {
+  const trip = payload.trip, legs = Array.isArray(trip?.legs) ? trip.legs : [];
+  if (!trip || trip.status !== 0 || !legs.length) throw new Error(payload.error || trip?.status_message || 'No drivable route was found.');
+  const coordinates: [number, number][] = [];
+  for (const leg of legs) {
+    if (typeof leg.shape !== 'string') continue;
+    for (const pt of decodeValhallaPolyline6(leg.shape)) {
+      const prev = coordinates[coordinates.length - 1];
+      if (!prev || prev[0] !== pt[0] || prev[1] !== pt[1]) coordinates.push(pt);
+    }
+  }
+  const distanceKm = Number(trip.summary?.length), durationSeconds = Number(trip.summary?.time);
+  if (coordinates.length < 2 || !Number.isFinite(distanceKm) || distanceKm <= 0 || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new Error('The routing service returned incomplete route data.');
+  }
+  const instructions = legs.flatMap(leg => Array.isArray(leg.maneuvers) ? leg.maneuvers : [])
+    .map(m => typeof m.instruction === 'string' ? m.instruction.trim() : '').filter(Boolean).slice(0, 40);
+  return { coordinates, distanceKm, durationSeconds, instructions };
+}
+async function requestGeoapify(origin: MatMoveRoutePoint, dest: MatMoveRoutePoint, mode: MatMoveRouteMode, signal?: AbortSignal) {
   const url = new URL(GEOAPIFY_ROUTING_URL);
-  url.searchParams.set('waypoints', `${origin.lat},${origin.lng}|${destination.lat},${destination.lng}`);
+  url.searchParams.set('waypoints', origin.lat + ',' + origin.lng + '|' + dest.lat + ',' + dest.lng);
   url.searchParams.set('mode', mode);
   url.searchParams.set('details', 'instruction_details');
   url.searchParams.set('units', 'metric');
   url.searchParams.set('lang', 'en');
   url.searchParams.set('format', 'geojson');
   url.searchParams.set('apiKey', GEOAPIFY_API_KEY);
-  const response = await fetch(url.toString(), {
-    method: 'GET', headers: { Accept: 'application/json' },
-    referrerPolicy: 'strict-origin-when-cross-origin', signal: options.signal,
-  });
+  const response = await fetch(url.toString(), { method: 'GET', headers: { Accept: 'application/json' }, referrerPolicy: 'strict-origin-when-cross-origin', signal });
   if (!response.ok) {
     if (response.status === 429) throw new Error('Road routing is busy. Wait a moment and retry.');
     if (response.status === 401 || response.status === 403) throw new Error('MatMove road routing could not authorize this request. Please contact support.');
-    throw new Error(`Road routing is temporarily unavailable (HTTP ${response.status}).`);
+    throw new Error('Road routing is temporarily unavailable (HTTP ' + response.status + ').');
   }
-  const payload = await response.json() as GeoapifyResponse;
-  const route = validateRoute(payload);
+  return validateGeoapify(await response.json() as GeoapifyResponse);
+}
+async function requestValhalla(origin: MatMoveRoutePoint, dest: MatMoveRoutePoint, mode: MatMoveRouteMode, signal?: AbortSignal) {
+  let endpoint: URL;
+  try { endpoint = new URL(VALHALLA_BASE_URL); }
+  catch { throw new Error('MatMove road routing is not configured yet. Please try again later.'); }
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) throw new Error('MatMove road routing requires a secure HTTPS endpoint.');
+  const response = await fetch(endpoint.toString().replace(/\/+$/, '') + '/route', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Client-Id': 'matmove.space' },
+    body: JSON.stringify({
+      locations: [{ lat: origin.lat, lon: origin.lng, type: 'break' }, { lat: dest.lat, lon: dest.lng, type: 'break' }],
+      costing: VALHALLA_COSTING[mode], units: 'kilometers', language: 'en-GB', directions_type: 'instructions', format: 'json'
+    }),
+    signal
+  });
+  if (!response.ok) {
+    if (response.status === 429) throw new Error('Road routing is busy. Wait a moment and retry.');
+    throw new Error('Road routing is temporarily unavailable (HTTP ' + response.status + ').');
+  }
+  return validateValhalla(await response.json() as ValhallaResponse);
+}
+export async function requestMatMoveRoute(
+  origin: MatMoveRoutePoint,
+  destination: MatMoveRoutePoint,
+  options: { signal?: AbortSignal; mode?: MatMoveRouteMode } = {},
+): Promise<MatMoveRoute> {
+  if (!validPoint(origin) || !validPoint(destination)) throw new Error('Choose valid pickup and destination points before routing.');
+  if (Math.abs(origin.lat - destination.lat) < 1e-7 && Math.abs(origin.lng - destination.lng) < 1e-7) throw new Error('Pickup and destination must be different locations.');
+  const mode = options.mode || 'drive';
+  if (!GEOAPIFY_API_KEY && !VALHALLA_BASE_URL) throw new Error('MatMove road routing is not configured yet. Please try again later.');
+  const key = routeKey(origin, destination, mode), cached = routeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.route;
+  if (cached) routeCache.delete(key);
+  await waitForProviderSlot(options.signal);
+  const route = GEOAPIFY_API_KEY
+    ? await requestGeoapify(origin, destination, mode, options.signal)
+    : await requestValhalla(origin, destination, mode, options.signal);
   routeCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, route });
   if (routeCache.size > 100) {
     const now = Date.now();
-    for (const [cacheKey, entry] of routeCache) if (entry.expiresAt <= now) routeCache.delete(cacheKey);
+    for (const [k, entry] of routeCache) if (entry.expiresAt <= now) routeCache.delete(k);
     while (routeCache.size > 100) routeCache.delete(routeCache.keys().next().value as string);
   }
   return route;
