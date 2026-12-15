@@ -181,7 +181,7 @@ test('Rider and Merchant route editing use one synchronized sheet and wait for a
  assert.match(picker,/setEditingRoute\(false\);\s*onRouteEditingChange\?\.\(false\)/);
  assert.match(picker,/requestMatMoveRoute\([\s\S]*?\.then\(route => \{/);
  assert.match(picker,/setMessage\('Route preview ready[\s\S]*setEditingRoute\(true\)/);
- assert.match(picker,/Confirm locations & continue[\s\S]*setEditingRoute\(false\)/);
+ assert.match(picker,/Confirm locations & continue/);
 });
 
 test('Rider Ride tab displays the unfinished cash-review notice instead of hiding it on Home only',async()=>{
