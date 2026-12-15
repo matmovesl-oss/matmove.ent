@@ -43,31 +43,26 @@ test('ride page back returns Home while map back reopens pickup and destination'
   }
 });
 
-test('pickup and destination use the MatMove MapLibre renderer with Valhalla routes and Google address lookup only', () => {
+test('pickup and destination use MapLibre with MatMove and OpenStreetMap place search', () => {
   assert.match(picker, /MatMoveMap/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
   assert.match(picker, /new maplibre\.Marker/);
   assert.match(picker, /draggable: true/);
-  assert.match(picker, /new google\.maps\.Geocoder/);
+  assert.match(picker, /searchMatMovePlaces/);
+  assert.match(picker, /MatMove verified places/);
+  assert.match(picker, /OpenStreetMap place search/);
   assert.match(picker, /requestMatMoveRoute/);
   assert.match(picker, /route\.coordinates/);
   assert.match(picker, /route\.distanceKm/);
   assert.match(picker, /route\.durationSeconds/);
   assert.doesNotMatch(picker, /routesLibrary|computeRoutes|DirectionsService/);
-  assert.doesNotMatch(picker, /DirectionsService/);
-  assert.doesNotMatch(picker, /new google\.maps\.DirectionsService/);
-  assert.match(picker, /googleViewportBounds/);
+  assert.doesNotMatch(picker, /google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
   assert.match(picker, /mm-ride-preview-route/);
   assert.match(picker, /mm-place-labels/);
   assert.match(picker, /fitBounds\(bounds/);
   assert.match(picker, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
-  assert.match(picker, /new maplibre\.Marker/);
-  assert.match(picker, /draggable: true/);
   assert.match(picker, /element\.innerHTML = markerSvg/);
-  assert.doesNotMatch(picker, /new google\.maps\.Map/);
-  assert.doesNotMatch(picker, /new google\.maps\.Marker/);
-  assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
-});
+});;
 
   
 test('one-finger map panning and pinch zoom remain enabled without the two-finger prompt', () => {
