@@ -31,7 +31,7 @@ test('rider marketplace opens a full product preview before ordering and keeps c
   assert.match(rider, /Add to cart/);
   assert.match(rider, /Order now/);
   assert.match(rider, /<ProductGallery product=\{selectedProduct\} size="detail"\/>/);
-  assert.match(rider, /onClick=\{\(\) => openProductDetails\(p\)\}/);
+  assert.match(rider, /onClick=\{\(\) => openProductDetails\(product\)\}/);
   assert.match(gallery, /onOpen\?:\(\)=>void/);
   assert.match(gallery, /size\?:'card'\|'detail'/);
   assert.match(gallery, /View \$\{product\.name\} details and photos/);
