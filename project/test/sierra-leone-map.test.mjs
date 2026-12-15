@@ -88,13 +88,13 @@ test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Ma
   const driver = await readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
   assert.match(map, /requestMatMoveRoute\(/);
   assert.match(map, /route\.coordinates/);
-  assert.match(map, /Geoapify \/ OpenStreetMap road route/);
+  assert.match(map, /matMoveRoutingProviderName \+ ' \/ OpenStreetMap road route'/);
   assert.match(map, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
   assert.match(map, /Road-route previews are disabled in this no-budget Preview/);
   assert.match(map, /Road routing powered by[\\s\\S]*Geoapify/);
   assert.match(map, /href="https:\/\/www\.geoapify\.com\//);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
-  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);\n  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
   assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
   assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
