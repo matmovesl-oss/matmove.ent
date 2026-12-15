@@ -143,7 +143,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
         if(error)throw error;
         if(live)setMatmovePlaces(Array.isArray(data)?data as MatMovePlace[]:[]);
       }catch{
-        // Google Places remains available if the optional curated MatMove directory cannot load.
+        // The map can still be pinned directly when the optional curated directory is unavailable.
       }finally{busy=false;}
     };
     void load();
