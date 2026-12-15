@@ -137,6 +137,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   routeTimer.current=setTimeout(()=>{
    if(isCurrent()){
     routeAttempt.current++;
+    lastRoute.current={key:'',time:0};
     controller.abort();routeController.current=null;
     setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');
    }
@@ -179,7 +180,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   }).catch(error=>{
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    if(routeController.current===controller)routeController.current=null;
-   if(isCurrent()&&error?.name!=='AbortError')setRouteText(error instanceof Error?error.message:'Road routing is temporarily unavailable. Saved trip pins remain visible.');
+   if(isCurrent()&&error?.name!=='AbortError'){lastRoute.current={key:'',time:0};setRouteText(error instanceof Error?error.message:'Road routing is temporarily unavailable. Saved trip pins remain visible.');}
   });
  },[navigating,driver,mapReady,snapshot,userId,bookingId]);
  useEffect(()=>()=>{
