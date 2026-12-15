@@ -14,12 +14,15 @@ test('Geoapify place search is explicit, global and uses map center only as a lo
   assert.match(source, /onClick=\{\(\) => searchAddress\(target\)\}/);
   assert.match(source, /MatMove · Place search/);
   assert.match(source, /Search powered by/);
-  assert.match(source, /matMoveGeocodingProviderName/);\n  assert.match(source, /matMoveGeocodingProviderUrl/);
+  assert.match(source, /matMoveGeocodingProviderName/);
+  assert.match(source, /matMoveGeocodingProviderUrl/);
   assert.doesNotMatch(source, /google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
   assert.match(geocoding, /VITE_GEOAPIFY_API_KEY/);
   assert.match(geocoding, /api\.geoapify\.com\/v1\/geocode\/autocomplete/);
   assert.ok(geocoding.includes("url.searchParams.set('text', query)"));
-  assert.ok(geocoding.includes("url.searchParams.set('bias',"));\n  assert.match(geocoding, /PHOTON_BASE_URL/);\n  assert.match(geocoding, /GEOAPIFY_API_KEY \\? 'Geoapify' : 'Photon'/);
+  assert.ok(geocoding.includes("url.searchParams.set('bias',"));
+  assert.match(geocoding, /PHOTON_BASE_URL/);
+  assert.match(geocoding, /GEOAPIFY_API_KEY\s*\?\s*'Geoapify'\s*:\s*'Photon'/);
   assert.match(geocoding, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.match(geocoding, /CACHE_TTL_MS = 30_000/);
   const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
