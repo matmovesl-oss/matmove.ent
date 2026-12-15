@@ -170,7 +170,7 @@ test('ride location picker shows provider attribution and no Google Places conte
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /MatMove verified places/);
-  assert.match(picker, /OpenStreetMap place search/);
+  assert.match(picker, /MatMove · Place search/);
   assert.match(picker, /Pinned location/);
   assert.doesNotMatch(picker, /google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
 });
