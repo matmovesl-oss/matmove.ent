@@ -152,3 +152,32 @@ test('Valhalla route service is bounded, identifiable and does not use Google Ro
   assert.ok(source.includes("const ROUTING_BASE_URL = (import.meta.env?.VITE_MATMOVE_ROUTING_URL || '').trim();"));
   assert.doesNotMatch(source, /google\.maps|computeRoutes|DirectionsService/);
 });
+
+test('parallel map components share one serialized Valhalla request interval', async () => {
+  const { requestMatMoveRoute } = await loadRoutingModule();
+  const originalFetch = globalThis.fetch;
+  const times = [];
+  const shape = encodePolyline6([[-13.23, 8.48], [-13.22, 8.49], [-13.21, 8.50]]);
+  globalThis.fetch = async () => {
+    times.push(Date.now());
+    return new Response(JSON.stringify({
+      trip: {
+        status: 0,
+        summary: { length: 2.4, time: 420 },
+        legs: [{ shape, maneuvers: [{ instruction: 'Continue.' }] }],
+      },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    await Promise.all([
+      requestMatMoveRoute({ lat: 8.480001, lng: -13.230001 }, { lat: 8.500001, lng: -13.210001 }),
+      requestMatMoveRoute({ lat: 8.481001, lng: -13.231001 }, { lat: 8.501001, lng: -13.211001 }),
+    ]);
+    assert.equal(times.length, 2);
+    const elapsed = Math.abs(times[1] - times[0]);
+    assert.ok(elapsed >= 1000, `Expected at least one second between provider requests, got ${elapsed}ms.`);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
