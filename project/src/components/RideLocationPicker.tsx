@@ -20,7 +20,7 @@ type Target = 'pickup' | 'destination';
 type Prediction = google.maps.places.PlacePrediction;
 type MatMovePlace={id:string;name:string;category:string;address:string;city:string|null;region:string|null;country_code:string;latitude:number;longitude:number;notes:string|null;display_order:number};
 const validCoords=(coords:[number,number])=>Number.isFinite(coords[0])&&Number.isFinite(coords[1])&&Math.abs(coords[0])<=180&&Math.abs(coords[1])<=90;
-const formatEstimatedDriveTime=(durationMillis?:number)=>{
+const formatEstimatedDriveTime=(durationMillis?:number|null)=>{
   if(typeof durationMillis!=='number'||!Number.isFinite(durationMillis)||durationMillis<=0)return null;
   const totalMinutes=Math.max(1,Math.ceil(durationMillis/60000));
   const hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;
