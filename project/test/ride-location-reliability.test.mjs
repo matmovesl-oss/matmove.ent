@@ -50,7 +50,8 @@ test('pickup and destination use MapLibre with Geoapify OSM search and MatMove v
   assert.match(picker, /draggable: true/);
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /MatMove verified places/);
-  assert.match(picker, /MatMove · Place search/);\n  assert.match(picker, /Search powered by/);
+  assert.match(picker, /MatMove · Place search/);
+  assert.match(picker, /Search powered by/);
   assert.match(picker, /requestMatMoveRoute/);
   assert.match(picker, /route\.coordinates/);
   assert.match(picker, /route\.distanceKm/);
