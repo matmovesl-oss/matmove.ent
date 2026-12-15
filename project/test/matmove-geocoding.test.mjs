@@ -6,45 +6,37 @@ import { transform } from 'esbuild';
 const source = await readFile(new URL('../src/lib/matmoveGeocoding.ts', import.meta.url), 'utf8');
 let moduleInstance = 0;
 
-async function loadGeocodingModule(baseUrl = 'https://photon.test.invalid') {
+async function loadGeocodingModule(apiKey = 'test-geoapify-key') {
   const built = await transform(source, { loader: 'ts', format: 'esm', target: 'es2022' });
   const code = built.code.replace(
-    'import.meta.env?.VITE_MATMOVE_GEOCODING_URL',
-    JSON.stringify(baseUrl),
+    'import.meta.env?.VITE_GEOAPIFY_API_KEY',
+    JSON.stringify(apiKey),
   ) + `\n// Isolated geocoding test module instance ${++moduleInstance}`;
-  assert.ok(!code.includes('import.meta.env?.VITE_MATMOVE_GEOCODING_URL'));
+  assert.ok(!code.includes('import.meta.env?.VITE_GEOAPIFY_API_KEY'));
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 
-function photonFeature({
-  name = 'Lumley Beach',
-  street = 'Lumley Beach Road',
-  city = 'Freetown',
-  district = 'Western Area',
-  state = 'Western Area',
-  country = 'Sierra Leone',
-  longitude = -13.2700,
-  latitude = 8.4900,
-  osmType = 'W',
-  osmId = 123,
+function geoapifyFeature({
+  label = 'Lumley Beach, Freetown, Western Area, Sierra Leone',
+  longitude = -13.27,
+  latitude = 8.49,
+  placeId = '5123456789',
 } = {}) {
   return {
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [longitude, latitude] },
     properties: {
-      name,
-      street,
-      city,
-      district,
-      state,
-      country,
-      osm_type: osmType,
-      osm_id: osmId,
+      formatted: label,
+      place_id: placeId,
+      name: 'Lumley Beach',
+      city: 'Freetown',
+      state: 'Western Area',
+      country: 'Sierra Leone',
     },
   };
 }
 
-test('Photon search maps OpenStreetMap features to safe MatMove place selections', async () => {
+test('Geoapify autocomplete maps OSM place features into safe MatMove selections', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule();
   const originalFetch = globalThis.fetch;
   let requestUrl;
@@ -53,16 +45,14 @@ test('Photon search maps OpenStreetMap features to safe MatMove place selections
     requestUrl = new URL(String(url));
     requestOptions = options;
     return new Response(JSON.stringify({
+      type: 'FeatureCollection',
       features: [
-        photonFeature(),
-        photonFeature({
-          name: 'Aberdeen Ferry Terminal',
-          street: 'Cape Road',
-          city: 'Freetown',
+        geoapifyFeature(),
+        geoapifyFeature({
+          label: 'Aberdeen Ferry Terminal, Cape Road, Freetown, Sierra Leone',
           longitude: -13.255,
-          latitude: 8.500,
-          osmType: 'N',
-          osmId: 456,
+          latitude: 8.5,
+          placeId: '5678',
         }),
       ],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -72,20 +62,21 @@ test('Photon search maps OpenStreetMap features to safe MatMove place selections
     const places = await searchMatMovePlaces('  Lumley Beach  ', {
       bias: { lat: 8.48, lng: -13.23 },
     });
-    assert.equal(requestUrl.origin, 'https://photon.test.invalid');
-    assert.equal(requestUrl.pathname, '/api/');
-    assert.equal(requestUrl.searchParams.get('q'), 'Lumley Beach');
+    assert.equal(requestUrl.origin, 'https://api.geoapify.com');
+    assert.equal(requestUrl.pathname, '/v1/geocode/autocomplete');
+    assert.equal(requestUrl.searchParams.get('text'), 'Lumley Beach');
     assert.equal(requestUrl.searchParams.get('limit'), '6');
     assert.equal(requestUrl.searchParams.get('lang'), 'en');
-    assert.equal(requestUrl.searchParams.get('lat'), '8.48');
-    assert.equal(requestUrl.searchParams.get('lon'), '-13.23');
+    assert.equal(requestUrl.searchParams.get('format'), 'geojson');
+    assert.equal(requestUrl.searchParams.get('bias'), 'proximity:-13.23,8.48');
+    assert.equal(requestUrl.searchParams.get('apiKey'), 'test-geoapify-key');
     assert.equal(requestOptions.method, 'GET');
     assert.deepEqual(requestOptions.headers, { Accept: 'application/json' });
     assert.equal(requestOptions.referrerPolicy, 'strict-origin-when-cross-origin');
     assert.equal(places.length, 2);
     assert.deepEqual(places[0], {
-      id: 'W:123',
-      label: 'Lumley Beach, Lumley Beach Road, Freetown, Western Area, Sierra Leone',
+      id: '5123456789',
+      label: 'Lumley Beach, Freetown, Western Area, Sierra Leone',
       coordinates: [-13.27, 8.49],
     });
     assert.deepEqual(places[1].coordinates, [-13.255, 8.5]);
@@ -94,7 +85,7 @@ test('Photon search maps OpenStreetMap features to safe MatMove place selections
   }
 });
 
-test('Photon results reject invalid geometry and cache the same query in memory', async () => {
+test('Geoapify results reject invalid geometry and cache the same query in memory', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule();
   const originalFetch = globalThis.fetch;
   let calls = 0;
@@ -102,9 +93,9 @@ test('Photon results reject invalid geometry and cache the same query in memory'
     calls++;
     return new Response(JSON.stringify({
       features: [
-        photonFeature(),
-        photonFeature({ longitude: 190 }),
-        { type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: { name: 'Not a point' } },
+        geoapifyFeature(),
+        geoapifyFeature({ longitude: 190 }),
+        { type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: { formatted: 'Not a point' } },
         { type: 'Feature', geometry: { type: 'Point', coordinates: [-13.2, 8.4] }, properties: {} },
       ],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -121,7 +112,7 @@ test('Photon results reject invalid geometry and cache the same query in memory'
   }
 });
 
-test('Photon searches enforce input validation and surface service rate limits', async () => {
+test('Geoapify searches validate input and surface provider rate limits', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule();
   const originalFetch = globalThis.fetch;
   let calls = 0;
@@ -129,7 +120,6 @@ test('Photon searches enforce input validation and surface service rate limits',
     calls++;
     return new Response('Too many requests', { status: 429 });
   };
-
   try {
     await assert.rejects(searchMatMovePlaces('  '), /at least three characters/);
     assert.equal(calls, 0);
@@ -140,18 +130,16 @@ test('Photon searches enforce input validation and surface service rate limits',
   }
 });
 
-test('simultaneous map components serialize Photon requests', async () => {
+test('simultaneous map components serialize Geoapify search requests', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule();
   const originalFetch = globalThis.fetch;
   const times = [];
   globalThis.fetch = async () => {
     times.push(Date.now());
-    return new Response(JSON.stringify({ features: [photonFeature()] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    return new Response(JSON.stringify({ features: [geoapifyFeature()] }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
     });
   };
-
   try {
     await Promise.all([
       searchMatMovePlaces('Lumley Beach'),
@@ -165,12 +153,20 @@ test('simultaneous map components serialize Photon requests', async () => {
   }
 });
 
-test('geocoding is disabled safely when no MatMove endpoint is configured', async () => {
+test('place search is safely disabled when no Geoapify key is configured', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule('');
-  await assert.rejects(searchMatMovePlaces('Freetown'), /not configured in this MatMove environment/);
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('unexpected fetch'); };
+  try {
+    await assert.rejects(searchMatMovePlaces('Freetown'), /not configured yet/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('ride location picker no longer imports Google Places or Geocoding content', async () => {
+test('ride location picker shows provider attribution and no Google Places content', async () => {
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /MatMove verified places/);
