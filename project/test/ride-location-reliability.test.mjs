@@ -43,14 +43,14 @@ test('ride page back returns Home while map back reopens pickup and destination'
   }
 });
 
-test('pickup and destination use MapLibre with MatMove and OpenStreetMap place search', () => {
+test('pickup and destination use MapLibre with Geoapify OSM search and MatMove verified places', () => {
   assert.match(picker, /MatMoveMap/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
   assert.match(picker, /new maplibre\.Marker/);
   assert.match(picker, /draggable: true/);
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /MatMove verified places/);
-  assert.match(picker, /OpenStreetMap place search/);
+  assert.match(picker, /MatMove · Place search/);\n  assert.match(picker, /Search powered by/);
   assert.match(picker, /requestMatMoveRoute/);
   assert.match(picker, /route\.coordinates/);
   assert.match(picker, /route\.distanceKm/);
