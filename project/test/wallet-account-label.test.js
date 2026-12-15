@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { customerCapabilities } from '../shared/customer-access.js';
-import { monimeWalletDisplayName } from '../server/create-wallet.js';
+import { monimeWalletDisplayName, monimeWalletMetadata } from '../server/create-wallet.js';
 
 test('Monime account label includes the verified MatMove user name, every service role and currency', () => {
   assert.equal(
@@ -121,4 +121,48 @@ test('USD account creation is authenticated, role-gated and idempotent before pr
   assert.ok(service.includes(String.fromCharCode(96) + 'wallet-${user.id}-${currency}' + String.fromCharCode(96)));
   assert.match(service, /matches\.length > 1[\s\S]{0,100}Wallet reference is duplicated/);
   assert.match(service, /found\s*\|\|\s*await monime\(/);
+});
+
+test('Monime account metadata includes MatMove user identity, verified roles and currency', () => {
+  assert.deepEqual(
+    monimeWalletMetadata({ id: 'user-123', roles: ['driver', 'rider'] }, 'SLE'),
+    {
+      matmove_platform: 'matmove',
+      matmove_user_id: 'user-123',
+      matmove_role: 'driver,rider',
+      matmove_currency: 'SLE'
+    }
+  );
+  assert.deepEqual(
+    monimeWalletMetadata({ id: 'user-456', role: 'merchant', username: 'aminata_s' }, 'USD'),
+    {
+      matmove_platform: 'matmove',
+      matmove_user_id: 'user-456',
+      matmove_role: 'merchant',
+      matmove_currency: 'USD',
+      matmove_username: 'aminata_s'
+    }
+  );
+});
+
+test('Monime wallet metadata refuses an invented username and requires an authenticated identity', () => {
+  const metadata = monimeWalletMetadata({ id: 'user-789', role: 'rider', email: 'musa@example.com' }, 'USD');
+  assert.equal(Object.hasOwn(metadata, 'matmove_username'), false);
+  assert.throws(() => monimeWalletMetadata({ role: 'rider' }, 'USD'), /verified MatMove customer identity/);
+  assert.throws(() => monimeWalletMetadata({ id: 'user-789', role: 'admin' }, 'USD'), /verified MatMove customer role/);
+});
+
+test('Monime wallet create and repair requests attach metadata and preserve existing provider metadata', async () => {
+  const source = await readFile(new URL('../server/create-wallet.js', import.meta.url), 'utf8');
+  assert.match(source, /metadata:\s*monimeWalletMetadata\(req\.matmove\.profile, currency\)/);
+  assert.match(source, /\.\.\.\(account\?\.metadata[\s\S]{0,180}\.\.\.monimeWalletMetadata\(profile, currency\)/);
+  assert.match(source, /body: JSON\.stringify\(\{ name, metadata \}\)/);
+  assert.match(source, /Object\.entries\(metadata\)\.every/);
+});
+
+test('wallet authorization forwards only an Auth-supplied username metadata field', async () => {
+  const source = await readFile(new URL('../server/wallet-security.js', import.meta.url), 'utf8');
+  assert.match(source, /username:\s*String\(user\.user_metadata\?\.username \|\| user\.user_metadata\?\.user_name \|\| ''\)/);
+  assert.match(source, /if\(!assignedRoles\.includes\(role\)\)assignedRoles\.push\(role\)/);
+  assert.doesNotMatch(source, /username:[\s\S]{0,100}user\.email/);
 });
