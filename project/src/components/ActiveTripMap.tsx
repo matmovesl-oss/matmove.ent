@@ -181,12 +181,12 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
    if(routeController.current===controller)routeController.current=null;
    if(isCurrent()&&error?.name!=='AbortError')setRouteText(error instanceof Error?error.message:'Road routing is temporarily unavailable. Saved trip pins remain visible.');
   });
-  return ()=>{
-   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-   controller.abort();
-   if(routeController.current===controller)routeController.current=null;
-  };
  },[navigating,driver,mapReady,snapshot,userId,bookingId]);
+ useEffect(()=>()=>{
+  routeAttempt.current++;
+  if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+  routeController.current?.abort();routeController.current=null;
+ },[]);
  useEffect(()=>{if(navigating&&snapshot?.locationState==='fresh'&&snapshot.position&&map.current)map.current.easeTo({center:[snapshot.position.lng,snapshot.position.lat],duration:400});},[navigating,snapshot]);
  const fresh=snapshot?.locationState==='fresh'&&snapshot.position;
  const destination=driver?(snapshot?.status==='accepted'?snapshot.pickup:snapshot?.destination):null;
