@@ -10,7 +10,8 @@ test('rider marketplace reads merchant WhatsApp from the product row without an 
   const loader = source.slice(start, end);
 
   assert.match(loader, /from\('products'\)\.select\('\*'\)/);
-  assert.match(loader, /setProducts\(result\.data \|\| \[\]\)/);
+  assert.match(loader, /Array\.isArray\(result\.data\)/);
+  assert.match(loader, /setProducts\(result\.data\)/);
   assert.doesNotMatch(loader, /merchant:merchant_id\([^)]*whatsapp_number/i);
   assert.doesNotMatch(loader, /profiles!.*whatsapp_number/i);
   assert.doesNotMatch(loader, /if \(result\.error\).*select\('\*'\)/s, 'the obsolete invalid embedded lookup must not be retried');
