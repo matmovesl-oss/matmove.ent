@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import MatMoveMap from '@/components/MatMoveMap';
-import { requestMatMoveRoute } from '@/lib/matmoveRouting';
+import { requestMatMoveRoute, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
 
 type Coordinate = [number, number];
 type Place = { name: string; region: string; coordinates: Coordinate };
@@ -410,7 +410,7 @@ export default function SierraLeoneMapLibre({
         type: 'FeatureCollection',
         features: [{
           type: 'Feature',
-          properties: { source: 'Geoapify / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
+          properties: { source: matMoveRoutingProviderName + ' / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
           geometry: { type: 'LineString', coordinates: line },
         }],
       } as any);
@@ -578,8 +578,8 @@ export default function SierraLeoneMapLibre({
           </div>
           <p className="mm-sierra-map-disclaimer">
             District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO.
-            Road route lines use Geoapify with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
-            Road routing powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
+            Road route lines use {matMoveRoutingProviderName} with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
+            Road routing via <a href={matMoveRoutingProviderUrl} target="_blank" rel="noreferrer">{matMoveRoutingProviderName}</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
           </p>
         </div>
       )}
