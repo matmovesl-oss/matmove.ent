@@ -15,7 +15,6 @@ type PhotonFeature = {
 type PhotonResponse = { features?: unknown };
 
 const GEOCODING_BASE_URL = (import.meta.env?.VITE_MATMOVE_GEOCODING_URL || '').trim();
-const CLIENT_ID = 'matmove.space';
 const MIN_REQUEST_INTERVAL_MS = 1100;
 const CACHE_TTL_MS = 30_000;
 const resultCache = new Map<string, { expiresAt: number; places: MatMoveGeocodedPlace[] }>();
@@ -146,8 +145,8 @@ export async function searchMatMovePlaces(
     method: 'GET',
     headers: {
       Accept: 'application/json',
-      'X-Client-Id': CLIENT_ID,
     },
+    referrerPolicy: 'strict-origin-when-cross-origin',
     signal: options.signal,
   });
   if (!response.ok) {
