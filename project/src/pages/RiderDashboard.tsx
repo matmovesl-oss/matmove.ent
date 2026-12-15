@@ -22,7 +22,7 @@ import { supabase } from '@/lib/supabase';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
-  Check, Clock, Loader2, MessageCircle
+  Check, Clock, Loader2, MessageCircle, Trash2
 } from 'lucide-react';
 
 type RiderProfile = {
