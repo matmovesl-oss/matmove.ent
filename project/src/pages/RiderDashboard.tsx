@@ -1104,7 +1104,6 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const [orderQty, setOrderQty] = useState(1);
   const [checkoutTitle, setCheckoutTitle] = useState('Order checkout');
   const [checkoutItems, setCheckoutItems] = useState<{ productId: string; quantity: number }[]>([]);
-  const [checkoutCartItemIds, setCheckoutCartItemIds] = useState<string[]>([]);
   const checkoutDialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const dialog = checkoutDialog.current;
@@ -1303,7 +1302,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     setSelectedProduct(product);
     setCheckoutTitle(product.name);
     setCheckoutItems([{ productId: product.id, quantity: 1 }]);
-    setCheckoutCartItemIds([]);
+
     setOrderQty(1);
     setOrderModalOpen(true);
   };
@@ -1314,29 +1313,26 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     setSelectedProduct(null);
     setCheckoutTitle('Review merchant order');
     setCheckoutItems(orderable.map(item => ({ productId: item.product_id, quantity: item.quantity })));
-    setCheckoutCartItemIds(orderable.map(item => item.id));
+
     setOrderQty(1);
     setOrderModalOpen(true);
   };
 
-  const handleCheckoutPaid = async () => {
-    if (!checkoutCartItemIds.length) return;
-    const completedIds = [...checkoutCartItemIds];
+  const handleCheckoutPaid = async (payment: any) => {
+    const paidProductIds = Array.isArray(payment?.items)
+      ? [...new Set(payment.items.map((item: any) => String(item?.productId || '')).filter((id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))]
+      : [];
+    const cartProductIdsToRemove = paidProductIds.filter(id => cartItems.some(item => item.product_id === id));
+    if (!cartProductIdsToRemove.length) return;
     const { error } = await supabase.from('cart_items').delete()
-      .eq('rider_id', profile.id).in('id', completedIds);
+      .eq('rider_id', profile.id).in('product_id', cartProductIdsToRemove);
     if (error) throw error;
     const refreshed = await fetchCart();
     if (!refreshed) throw new Error('Payment is complete, but your cart could not be refreshed. Retry this same cart update.');
-    if (refreshed.some(item => completedIds.includes(item.id))) {
+    if (refreshed.some(item => cartProductIdsToRemove.includes(item.product_id))) {
       throw new Error('Payment is complete, but the purchased items remain in your cart. Retry the same cart update.');
     }
-    setCheckoutCartItemIds([]);
-    setCheckoutItems([]);
     setCartNotice('Paid items have been removed from your cart.');
-  };
-
-  const openOrderDialog = () => {
-    setOrderModalOpen(true);
   };
 
   return (
@@ -1502,7 +1498,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         </main>
       )}
 
-      <dialog ref={checkoutDialog} onClose={() => { setOrderModalOpen(false); setSelectedProduct(null); setCheckoutCartItemIds([]); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
+      <dialog ref={checkoutDialog} onClose={() => { setOrderModalOpen(false); setSelectedProduct(null); }} className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border-0 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60">
         <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl font-bold">{checkoutTitle}</h2><button type="button" aria-label="Close order checkout" className="text-slate-400" onClick={() => setOrderModalOpen(false)}><X size={20} /></button></div>
         {selectedProduct && (
           <label className="mb-3 block text-xs font-bold text-slate-700">
