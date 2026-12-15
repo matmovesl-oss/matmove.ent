@@ -398,7 +398,7 @@ export default function SierraLeoneMapLibre({
       { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
       { signal: controller.signal },
     ).then(route => {
-      if (controller.signal.aborted || map !== mapRef.current) return;
+      if (controller.signal.aborted) return;
       const line = route.coordinates;
       if (!validLine(line)) {
         setRouteState('error');
