@@ -12,7 +12,7 @@ test('OpenStreetMap place search is explicit, global and uses the current map ce
  assert.match(source,/searchMatMovePlaces\(query,/);
  assert.match(source,/bias: center \? \{ lat: center\.lat, lng: center\.lng \} : undefined/);
  assert.match(source,/onClick=\{\(\) => searchAddress\(target\)\}/);
- assert.match(source,/MatMove · OpenStreetMap place search/);
+ assert.match(source,/MatMove · Place search/);
  assert.doesNotMatch(source,/google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
  assert.match(geocoding,/VITE_MATMOVE_GEOCODING_URL/);
  assert.match(geocoding,/searchParams\.set\('q', normalizedQuery\)/);
