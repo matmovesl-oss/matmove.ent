@@ -28,7 +28,43 @@ const CLIENT_ID = 'matmove.space';
 const MIN_REQUEST_INTERVAL_MS = 1100;
 const CACHE_TTL_MS = 20_000;
 const routeCache = new Map<string, { expiresAt: number; route: MatMoveRoute }>();
-let lastRequestAt = 0;
+let providerRequestQueue: Promise<void> = Promise.resolve();
+let nextProviderRequestAt = 0;
+
+function abortError() {
+  return new DOMException('Route request cancelled.', 'AbortError');
+}
+
+function wait(milliseconds: number, signal?: AbortSignal) {
+  if (signal?.aborted) return Promise.reject(abortError());
+  return new Promise<void>((resolve, reject) => {
+    const finish = () => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    };
+    const abort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      reject(abortError());
+    };
+    const timer = setTimeout(finish, milliseconds);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+  });
+}
+
+function waitForProviderSlot(signal?: AbortSignal) {
+  const queued = providerRequestQueue.then(async () => {
+    if (signal?.aborted) throw abortError();
+    const delay = Math.max(0, nextProviderRequestAt - Date.now());
+    if (delay > 0) await wait(delay, signal);
+    if (signal?.aborted) throw abortError();
+    nextProviderRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
+  });
+  // A cancelled request must not poison the queue for later users of the map.
+  providerRequestQueue = queued.catch(() => undefined);
+  return queued;
+}
 
 const validPoint = (point: MatMoveRoutePoint) =>
   Number.isFinite(point.lat) &&
@@ -38,7 +74,7 @@ const validPoint = (point: MatMoveRoutePoint) =>
 
 function routeKey(origin: MatMoveRoutePoint, destination: MatMoveRoutePoint) {
   return [origin, destination]
-    .map(point => `${point.lat.toFixed(5)},${point.lng.toFixed(5)}`)
+    .map(point => `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`)
     .join(':');
 }
 
