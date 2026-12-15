@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('Photon place search is explicit, global and uses the map center only as a location bias', async () => {
+test('Geoapify place search is explicit, global and uses the map center only as a location bias', async () => {
   const source = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   const geocoding = await readFile(new URL('../src/lib/matmoveGeocoding.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /includedRegionCodes/);
@@ -13,9 +13,9 @@ test('Photon place search is explicit, global and uses the map center only as a 
   assert.match(source, /bias: center \? \{ lat: center\.lat, lng: center\.lng \} : undefined/);
   assert.match(source, /onClick=\{\(\) => searchAddress\(target\)\}/);
   assert.match(source, /MatMove · Place search/);
-  assert.match(source, /Place search via/);
+  assert.match(source, /Search powered by/);
   assert.doesNotMatch(source, /google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
-  assert.match(geocoding, /VITE_MATMOVE_GEOCODING_URL/);
+  assert.match(geocoding, /VITE_GEOAPIFY_API_KEY/);
   assert.match(geocoding, /api\.geoapify\.com\/v1\/geocode\/autocomplete/);
   assert.match(geocoding, /searchParams\.set\('text', normalizedQuery\)/);
   assert.match(geocoding, /searchParams\.set\('bias',/);
