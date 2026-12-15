@@ -43,7 +43,7 @@ test('ride page back returns Home while map back reopens pickup and destination'
   }
 });
 
-test('pickup and destination use MapLibre with Photon OSM search and MatMove verified places', () => {
+test('pickup and destination use MapLibre with Geoapify OSM search and MatMove verified places', () => {
   assert.match(picker, /MatMoveMap/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
   assert.match(picker, /new maplibre\.Marker/);
@@ -51,7 +51,7 @@ test('pickup and destination use MapLibre with Photon OSM search and MatMove ver
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /MatMove verified places/);
   assert.match(picker, /MatMove · Place search/);
-  assert.match(picker, /Place search via/);
+  assert.match(picker, /Search powered by/);
   assert.match(picker, /requestMatMoveRoute/);
   assert.match(picker, /route\.coordinates/);
   assert.match(picker, /route\.distanceKm/);
