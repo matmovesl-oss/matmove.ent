@@ -7,6 +7,7 @@ import MapScrollCue from '@/components/MapScrollCue';
 import { Home, Briefcase, Check, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { loadGoogleMaps } from '@/lib/googleMapsLoader';
+import { requestMatMoveRoute } from '@/lib/matmoveRouting';
 
 const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
 type MapLibreModule = typeof import('maplibre-gl');
@@ -35,7 +36,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   const mapClickHandler = useRef<((event: MapMouseEvent) => void) | null>(null);
   const markers = useRef<Partial<Record<Target, RideMapMarker>>>({});
   const geocoder = useRef<google.maps.Geocoder | null>(null);
-  const routesLibrary = useRef<Promise<google.maps.RoutesLibrary> | null>(null);
+  const routeAbort = useRef<AbortController | null>(null);
   const mapCanvasReady = useRef(false);
   const googleServicesReady = useRef(false);
   const onChangeRef = useRef(onChange); onChangeRef.current = onChange;
@@ -176,6 +177,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
   },[bookingReady]);
   const clearRoute = () => {
     if(automaticRoute.current!==null){window.clearTimeout(automaticRoute.current);timers.current.delete(automaticRoute.current);automaticRoute.current=null;}
+    routeAbort.current?.abort();routeAbort.current=null;
     tokens.current.route++; value.current.distanceKm = null;
     setDistance(null); setEstimatedDriveTime(null); setRouting(false); removeRouteOverlay();
   };
@@ -390,6 +392,7 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
       voiceCancel.current?.();voiceCancel.current=null;
       disposed = true; generation.current++;
       tokens.current.pickup++; tokens.current.destination++; tokens.current.route++;
+      routeAbort.current?.abort();routeAbort.current=null;
       for (const timer of timers.current) window.clearTimeout(timer); timers.current.clear();
       removeRouteOverlay();
       for (const marker of Object.values(markers.current)) marker?.remove();
@@ -537,82 +540,73 @@ export function RideLocationPicker({ onChange, userId, layout = 'default', onBac
     const { pickup, destination } = value.current;
     if (!map.current || !mapLibreModule.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
     clearRoute(); emit(); const token = tokens.current.route, ownGeneration = generation.current;
-    setRouting(true); setMessage('Previewing your driving route…'); let completed = false;
+    const controller = new AbortController(); routeAbort.current = controller;
+    setRouting(true); setMessage('Previewing your OpenStreetMap driving route…'); let completed = false;
     const isCurrent = () => generation.current === ownGeneration && tokens.current.route === token;
     const stopTimeout = later(() => {
-      if (isCurrent()) { completed = true; setRouting(false); setMessage('Route lookup timed out. Please retry.'); }
+      if (isCurrent()) {
+        completed = true; controller.abort(); routeAbort.current = null;
+        setRouting(false); setMessage('Road routing timed out. Your selected pins remain available; retry when connected.');
+      }
     }, 15000);
 
-    // Load the current Routes API only when the user previews a driving route.
-    if (!routesLibrary.current) {
-      routesLibrary.current = google.maps.importLibrary('routes') as Promise<google.maps.RoutesLibrary>;
-    }
-    void routesLibrary.current.then(async library => {
-      if (completed || !isCurrent()) return;
-      const response = await library.Route.computeRoutes({
-        origin: { lat: pickup.coords[1], lng: pickup.coords[0] },
-        destination: { lat: destination.coords[1], lng: destination.coords[0] },
-        travelMode: 'DRIVING',
-        routingPreference: 'TRAFFIC_UNAWARE',
-        fields: ['path', 'distanceMeters', 'durationMillis'],
-      });
+    void requestMatMoveRoute(
+      { lat: pickup.coords[1], lng: pickup.coords[0] },
+      { lat: destination.coords[1], lng: destination.coords[0] },
+      { signal: controller.signal },
+    ).then(route => {
       stopTimeout();
       if (completed || !isCurrent()) return;
       completed = true; setRouting(false);
-      const route = response.routes?.[0];
-      const meters = route?.distanceMeters;
-      if (route && typeof meters === 'number' && Number.isFinite(meters) && meters > 0) {
-        const coordinates = (route.path || [])
-          .map(point => [point.lng, point.lat] as [number,number])
-          .filter(([lng,lat]) => Number.isFinite(lng) && Number.isFinite(lat) && validCoords([lng,lat]));
-        if (coordinates.length < 2 || !map.current || !mapLibreModule.current) {
-          setMessage('The route service returned no usable road geometry. Check both pins and retry.');
-          return;
-        }
-        const feature = {
-          type: 'Feature' as const,
-          properties: {},
-          geometry: { type: 'LineString' as const, coordinates },
-        };
-        const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
-        if (existing) existing.setData(feature as any);
-        else map.current.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature as any });
-        if (!map.current.getLayer(ROUTE_CASING_LAYER_ID)) {
-          map.current.addLayer({
-            id: ROUTE_CASING_LAYER_ID,
-            type: 'line',
-            source: ROUTE_SOURCE_ID,
-            layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.98 },
-          }, 'mm-place-labels');
-        }
-        if (!map.current.getLayer(ROUTE_LAYER_ID)) {
-          map.current.addLayer({
-            id: ROUTE_LAYER_ID,
-            type: 'line',
-            source: ROUTE_SOURCE_ID,
-            layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
-          }, 'mm-place-labels');
-        }
-        const bounds = new mapLibreModule.current.LngLatBounds(coordinates[0], coordinates[0]);
-        coordinates.slice(1).forEach(coordinate => bounds.extend(coordinate));
-        map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
-        value.current.distanceKm = meters / 1000;
-        setDistance(meters / 1000);
-        setEstimatedDriveTime(formatEstimatedDriveTime(route.durationMillis));
-        setMessage('Route preview ready. Check both pins, the estimated drive time and the fare before requesting.');
-        setEditingRoute(true);
-        onRouteEditingChange?.(true);
-        emit();
-      } else setMessage('Could not calculate this driving route. Check both pins and retry.');
-    }).catch(() => {
+      if (route.coordinates.length < 2 || !map.current || !mapLibreModule.current) {
+        routeAbort.current = null;
+        setMessage('The route service returned no usable road geometry. Check both pins and retry.');
+        return;
+      }
+      const feature = {
+        type: 'Feature' as const,
+        properties: { source: 'Valhalla / OpenStreetMap' },
+        geometry: { type: 'LineString' as const, coordinates: route.coordinates },
+      };
+      const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
+      if (existing) existing.setData(feature as any);
+      else map.current.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature as any });
+      if (!map.current.getLayer(ROUTE_CASING_LAYER_ID)) {
+        map.current.addLayer({
+          id: ROUTE_CASING_LAYER_ID,
+          type: 'line',
+          source: ROUTE_SOURCE_ID,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.98 },
+        }, 'mm-place-labels');
+      }
+      if (!map.current.getLayer(ROUTE_LAYER_ID)) {
+        map.current.addLayer({
+          id: ROUTE_LAYER_ID,
+          type: 'line',
+          source: ROUTE_SOURCE_ID,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
+        }, 'mm-place-labels');
+      }
+      const bounds = new mapLibreModule.current.LngLatBounds(route.coordinates[0], route.coordinates[0]);
+      route.coordinates.slice(1).forEach(coordinate => bounds.extend(coordinate));
+      map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
+      value.current.distanceKm = route.distanceKm;
+      setDistance(route.distanceKm);
+      setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000));
+      routeAbort.current = null;
+      setMessage('Route preview ready. Check both pins, the estimated drive time and the fare before requesting. Route geometry uses OpenStreetMap data and does not include live traffic.');
+      setEditingRoute(true);
+      onRouteEditingChange?.(true);
+      emit();
+    }).catch(error => {
       stopTimeout();
-      routesLibrary.current = null;
-      if (completed || !isCurrent()) return;
+      if (routeAbort.current === controller) routeAbort.current = null;
+      if (completed || !isCurrent() || error?.name === 'AbortError') return;
       completed = true;
       setRouting(false);
-      setMessage('Route service could not start. Check your connection and retry the preview.');
+      setMessage(error instanceof Error ? error.message : 'Road routing is temporarily unavailable. Check your connection and retry.');
     });
   }
 
