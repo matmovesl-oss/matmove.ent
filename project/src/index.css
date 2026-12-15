@@ -4217,3 +4217,64 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion: reduce) {
   .mm-home-vehicle-card, .mm-home-plan-ride { transition: none !important; animation: none !important; }
 }
+
+
+/* MatMove customer navigation: user-controlled compact dock. */
+.portal-shell .mm-portal-nav {
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.portal-shell .mm-portal-nav[data-collapsed="true"] {
+  gap: 0;
+}
+.portal-shell .mm-portal-nav .mm-portal-nav-toggle {
+  display: inline-flex;
+  min-width: 82px;
+  min-height: 27px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid rgba(195, 232, 255, .72);
+  border-radius: 999px;
+  background: linear-gradient(125deg, #0756a8 0%, #087fbe 100%);
+  color: #f7fbff !important;
+  box-shadow: 0 5px 13px rgba(5, 46, 105, .20), inset 0 1px 0 rgba(255,255,255,.24);
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: .02em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 170ms ease, filter 170ms ease, box-shadow 170ms ease;
+}
+.portal-shell .mm-portal-nav .mm-portal-nav-toggle::before {
+  display: none;
+}
+.portal-shell .mm-portal-nav .mm-portal-nav-toggle:hover {
+  filter: brightness(1.07);
+}
+.portal-shell .mm-portal-nav .mm-portal-nav-toggle:active {
+  transform: scale(.96);
+}
+.portal-shell .mm-portal-nav .mm-portal-nav-toggle:focus-visible {
+  outline: 2px solid #9fe6d1;
+  outline-offset: 3px;
+}
+.portal-shell .mm-portal-nav-inner[hidden] {
+  display: none !important;
+}
+@media (max-width: 380px) {
+  .portal-shell .mm-portal-nav .mm-portal-nav-toggle {
+    min-height: 26px;
+    min-width: 78px;
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .mm-portal-nav .mm-portal-nav-toggle {
+    transition: none !important;
+  }
+}
