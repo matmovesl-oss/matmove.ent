@@ -62,7 +62,7 @@ test('pickup and destination use MapLibre with MatMove and OpenStreetMap place s
   assert.match(picker, /fitBounds\(bounds/);
   assert.match(picker, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
   assert.match(picker, /element\.innerHTML = markerSvg/);
-});;
+});
 
   
 test('one-finger map panning and pinch zoom remain enabled without the two-finger prompt', () => {
@@ -72,7 +72,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
   assert.match(map, /cooperativeGestures: false/);
 });
 
-test('pickup GPS is available as soon as the MatMove map is ready, independent of Google Places loading', () => {
+test('pickup GPS is available as soon as the MatMove map is ready, independent of external place search', () => {
   assert.match(picker, /const \[mapReady, setMapReady\] = useState\(false\)/);
   assert.match(picker, /mapCanvasReady\.current = true;\s*setMapReady\(true\)/);
   assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
