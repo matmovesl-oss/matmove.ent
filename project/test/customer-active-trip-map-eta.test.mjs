@@ -32,7 +32,9 @@ test('customer ETA uses fresh GPS and targets pickup before acceptance, destinat
   assert.match(map, /requestMatMoveRoute/);
   assert.match(map, /route\.instructions/);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
-  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);\n  assert.match(routing, /api\\.geoapify\\.com\\/v1\\/routing/);\n  assert.match(routing, /searchParams\\.set\\('mode', mode\\)/);
+  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
+  assert.match(routing, /searchParams\.set\('mode', mode\)/);
   
   assert.match(routing, /searchParams\\.set\\('units', 'metric'\\)/);
   
