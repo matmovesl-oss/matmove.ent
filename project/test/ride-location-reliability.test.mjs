@@ -93,15 +93,15 @@ test('pickup GPS is available as soon as the MatMove map is ready, independent o
 
 test('route preview includes a driving-time estimate and a high-contrast branded route line', () => {
   assert.match(picker, /const formatEstimatedDriveTime=/);
-  assert.match(picker, /Math\\.ceil\\(durationMillis\\/60000\\)/);
-  assert.match(picker, /setEstimatedDriveTime\\(formatEstimatedDriveTime\\(route\\.durationMillis\\)\\)/);
+  assert.ok(picker.includes('Math.ceil(durationMillis/60000)'));
+  assert.ok(picker.includes('setEstimatedDriveTime(formatEstimatedDriveTime(route.durationMillis))'));
   assert.match(picker, /ROUTE_CASING_LAYER_ID/);
   assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
   assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
   assert.match(picker, /aria-label="Route preview summary"/);
   assert.match(picker, /Estimated drive/);
   assert.match(picker, /Time is a base driving estimate/);
-  assert.match(picker, /setEstimatedDriveTime\\(null\\)/);
+  assert.ok(picker.includes('setEstimatedDriveTime(null)'));
 });
 
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
