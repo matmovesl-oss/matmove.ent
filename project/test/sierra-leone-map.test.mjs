@@ -81,7 +81,7 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
 
-test('MapLibre Sierra Leone overview uses Valhalla OSM routing without Google Maps content', async () => {
+test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Maps content', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
   const routing = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
@@ -91,11 +91,11 @@ test('MapLibre Sierra Leone overview uses Valhalla OSM routing without Google Ma
   assert.match(map, /Geoapify \/ OpenStreetMap road route/);
   assert.match(map, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
   assert.match(map, /Road-route previews are disabled in this no-budget Preview/);
-  assert.match(map, /Road routing via Valhalla/);
-  assert.match(map, /href="https:\/\/www\.geoapify\.com\/"/);
+  assert.match(map, /Road routing powered by Geoapify/);
+  assert.match(map, /href="https:\/\/www\.geoapify\.com\//);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
-  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
-  assert.match(routing, /costing: 'auto'/);
+  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
   assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
 });
