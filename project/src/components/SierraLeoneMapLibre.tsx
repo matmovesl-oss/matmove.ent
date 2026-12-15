@@ -410,7 +410,7 @@ export default function SierraLeoneMapLibre({
         type: 'FeatureCollection',
         features: [{
           type: 'Feature',
-          properties: { source: 'Valhalla / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
+          properties: { source: 'Geoapify / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
           geometry: { type: 'LineString', coordinates: line },
         }],
       } as any);
@@ -579,7 +579,7 @@ export default function SierraLeoneMapLibre({
           <p className="mm-sierra-map-disclaimer">
             District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO.
             Route lines are returned by Mapbox Directions driving routing. Moving vehicle is a visual route preview, not live tracking.
-            Map data © OpenStreetMap contributors.
+            Road routing powered by Geoapify · Map data © OpenStreetMap contributors.
           </p>
         </div>
       )}
