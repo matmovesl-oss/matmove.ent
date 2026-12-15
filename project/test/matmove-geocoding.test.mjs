@@ -80,7 +80,8 @@ test('Photon search maps OpenStreetMap features to safe MatMove place selections
     assert.equal(requestUrl.searchParams.get('lat'), '8.48');
     assert.equal(requestUrl.searchParams.get('lon'), '-13.23');
     assert.equal(requestOptions.method, 'GET');
-    assert.equal(requestOptions.headers['X-Client-Id'], 'matmove.space');
+    assert.deepEqual(requestOptions.headers, { Accept: 'application/json' });
+    assert.equal(requestOptions.referrerPolicy, 'strict-origin-when-cross-origin');
     assert.equal(places.length, 2);
     assert.deepEqual(places[0], {
       id: 'W:123',
@@ -139,7 +140,7 @@ test('Photon searches enforce input validation and surface service rate limits',
   }
 });
 
-test('simultaneous map components serialize Photon requests and identify MatMove', async () => {
+test('simultaneous map components serialize Photon requests', async () => {
   const { searchMatMovePlaces } = await loadGeocodingModule();
   const originalFetch = globalThis.fetch;
   const times = [];
