@@ -173,7 +173,6 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     }
     return '';
   };
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const requestsLoadedOwner = useRef('');
   const [requestsError, setRequestsError] = useState('');
@@ -224,7 +223,6 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
-    setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
@@ -238,7 +236,6 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       setSleWallet((previous: any) => previous ? { ...previous, balanceAvailable: false } : null);
     } finally {
       balanceBusy.current = false;
-      setIsRefreshing(false);
     }
   }, [profile?.id]);
 
@@ -608,7 +605,6 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       usdWallet={usdWallet}
       role="driver"
       refresh={fetchLiveBalance}
-      refreshing={isRefreshing}
       createUsd={handleCreateUsdWallet}
       creatingUsd={isCreatingUsd}
       isFrozen={isFrozen}

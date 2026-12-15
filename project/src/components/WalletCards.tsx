@@ -10,7 +10,6 @@ type Props = {
   sleWallet: any;
   usdWallet: any;
   refresh: () => unknown;
-  refreshing: boolean;
   createUsd: () => unknown;
   creatingUsd: boolean;
   role: 'rider' | 'driver' | 'merchant';
@@ -37,7 +36,6 @@ export default function WalletCards({
   sleWallet,
   usdWallet,
   refresh,
-  refreshing,
   createUsd,
   creatingUsd,
   role,
@@ -208,11 +206,10 @@ export default function WalletCards({
                     <button
                       type="button"
                       aria-label={'Refresh ' + currency + ' balance'}
-                      disabled={refreshing}
                       onClick={() => void refresh()}
                       className="mm-wallet-card-control rounded-xl bg-white/15 p-2"
                     >
-                      <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''}/>
+                      <RefreshCw size={17}/>
                     </button>
                   </div>
                 </div>

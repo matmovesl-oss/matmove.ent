@@ -57,7 +57,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const [txFilter, setTxFilter] = useState<'recent' | 'all'>('recent');
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedTx, setSelectedTx] = useState<any>(null);
   const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
@@ -176,7 +175,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const fetchLiveBalance = useCallback(async () => {
     if (!profile?.id || balanceBusy.current) return;
     balanceBusy.current = true;
-    setIsRefreshing(true);
     try {
       const { response, data } = await walletFetch('/api/get-live-wallet', {});
       if (!response.ok) throw new Error(data.error || 'Unable to read wallet balances.');
@@ -190,7 +188,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       setSleWallet((previous: any) => previous ? { ...previous, balanceAvailable: false } : null);
     } finally {
       balanceBusy.current = false;
-      setIsRefreshing(false);
     }
   }, [profile?.id]);
 
@@ -439,7 +436,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       usdWallet={usdWallet}
       role="merchant"
       refresh={fetchLiveBalance}
-      refreshing={isRefreshing}
       createUsd={handleCreateUsdWallet}
       creatingUsd={isCreatingUsd}
       isFrozen={isFrozen}
