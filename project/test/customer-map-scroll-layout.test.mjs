@@ -58,11 +58,17 @@ test('active-trip and driver map surfaces retain their contextual scroll cue whi
   assert.match(driver, /MapScrollCue/);
 });
 
-test('rider cash-review notice is compact while retaining the full original reconciliation explanation', async () => {
+test('cash-review information appears in Wallet payments, not Home or Ride', async () => {
   const rider = await readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8');
-  assert.match(rider, /A previous cash request is under review/);
-  assert.match(rider, /Review in Trips/);
-  assert.match(rider, /<details className="mt-2 border-t border-blue-200 pt-2 text-xs text-blue-900">/);
-  assert.match(rider, /No cash settlement or refund has been recorded/);
-  assert.match(rider, /do not make a duplicate payment/i);
+  const merchant = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
+  for (const source of [rider, merchant]) {
+    assert.match(source, /Cash payment review/);
+    assert.match(source, /View payment case/);
+    assert.match(source, /No cash settlement or refund has been recorded/);
+    assert.match(source, /Do not make a duplicate payment/i);
+  }
+  assert.match(rider, /activeSection === 'wallet' && \(/);
+  assert.match(merchant, /activeSection === 'wallet' && \(/);
+  assert.doesNotMatch(rider, /Review in Trips/);
+  assert.doesNotMatch(merchant, /Review cash case in Trips/);
 });
