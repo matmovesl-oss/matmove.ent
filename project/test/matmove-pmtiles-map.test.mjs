@@ -112,9 +112,9 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
   assert.match(mapLibreLanding, /mm-sl-place-labels/);
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
-  assert.match(mapLibreLanding, /if \(import\.meta\.env\.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'\)/);
+  assert.match(mapLibreLanding, /if \(import\.meta\.env\.VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1'\)/);
   assert.match(mapLibreLanding, /Road-route animation is disabled in this Preview configuration/);
-  const previewRouteGuard = mapLibreLanding.indexOf("VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'");
+  const previewRouteGuard = mapLibreLanding.indexOf("VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1'");
   const providerRequest = mapLibreLanding.indexOf('void requestMatMoveRoute(');
   assert.ok(previewRouteGuard >= 0 && previewRouteGuard < providerRequest, 'No-budget Preview must exit before making a route-provider request');
   assert.match(mapLibreLanding, /requestMatMoveRoute/);
