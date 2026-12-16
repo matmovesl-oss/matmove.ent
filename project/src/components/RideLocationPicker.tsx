@@ -28,7 +28,7 @@ const formatEstimatedDriveTime=(durationMillis?:number|null)=>{
 type SavedPlace = { kind: 'home' | 'work'; address: string; latitude: number | null; longitude: number | null; version: number };
 export type TripLocations = { pickup: Point | null; destination: Point | null; distanceKm: number | null };
 const CENTER = { lat: 8.4808, lng: -13.2290 };
-export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layout = 'default', onBack, hasSelectedRoute = false, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; vehicleType?: string | null; layout?: 'default' | 'map-first'; onBack?: () => void; hasSelectedRoute?: boolean; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
+export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layout = 'default', onBack, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; vehicleType?: string | null; layout?: 'default' | 'map-first'; onBack?: () => void; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
   const map = useRef<MapLibreMap | null>(null);
   const mapLibreModule = useRef<MapLibreModule | null>(null);
   const mapClickHandler = useRef<((event: MapMouseEvent) => void) | null>(null);
