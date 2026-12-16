@@ -580,6 +580,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
               layout="map-first"
               key={profile.id}
               userId={profile.id}
+              vehicleType={vehicleType}
               onBack={onBack || (() => {
                 setRouteEditing(true);
                 setPickup('');
