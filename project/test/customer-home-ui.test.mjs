@@ -125,7 +125,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/position:'half' as const/);
  assert.match(picker,/position:'expanded' as const/);
  assert.match(picker,/Math\.max\(164/);
- assert.match(picker,/fixed inset-x-0 bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\]/);
+ assert.match(picker,/fixed inset-x-0 bottom-0 z-40/);
  assert.match(picker,/height:locationSheetDragging/);
  assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.match(picker,/Plan your ride/);
@@ -144,12 +144,12 @@ test('booking and active trip maps use the shared MapLibre renderer with touch g
  assert.match(active,/requestMatMoveRoute/);
  assert.doesNotMatch(active,/google\.maps\.importLibrary\('routes'\)|computeRoutes/);
  assert.doesNotMatch(active,/NavigationControl/);
- assert.match(matmoveMap,/scrollZoom: true/);
+ assert.match(matmoveMap,/scrollZoom: false/);
  assert.match(matmoveMap,/touchZoomRotate: true/);
  assert.match(matmoveMap,/dragPan: true/);
  assert.match(matmoveMap,/cooperativeGestures: false/);
   assert.doesNotMatch(matmoveMap,/cooperativeGestures: true/);
- assert.match(matmoveMap,/AttributionControl\(\{ compact: false \}\)/);
+ assert.match(matmoveMap,/AttributionControl\(\{ compact: true \}\)/);
  assert.match(matmoveMap,/showNavigationControls = false/);
  assert.doesNotMatch(active,/showNavigationControls/);
 });
