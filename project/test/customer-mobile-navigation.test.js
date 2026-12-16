@@ -103,8 +103,10 @@ test('ride booking uses the full map-first location picker for rider and merchan
   assert.ok(picker.includes('bottom-0 z-40'));
   assert.ok(picker.includes('Use live location for pickup'));
   assert.ok(!picker.includes('MapScrollCue'));
-  assert.ok(picker.includes('mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection'));
-  assert.ok(picker.includes('hasSelectedRoute&&onBackToSelection'));
+  assert.ok(picker.includes('mapFirst&&bookingReady&&!editingRoute&&<div'));
+  assert.ok(picker.includes('onBackToSelection&&<button'));
+  assert.ok(picker.includes('>Edit route</button>'));
+  assert.ok(picker.includes('mapFirst&&onBack'));
   assert.ok(rider.includes('onBackToSelection={() => { setRouteEditing(true); setViewMode(\'new\'); setBookingSheetExpanded(true); }}'));
   assert.ok(merchant.includes('onBackToSelection={() => setRouteEditing(false)}'));
   assert.ok(picker.includes("Route selected"));
