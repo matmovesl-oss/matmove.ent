@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
 import {supabase} from '@/lib/supabase';
-import {requestMatMoveRoute,matMoveRoutingProviderName,matMoveRoutingProviderUrl} from '@/lib/matmoveRouting';
+import {requestMatMoveRoute,matMoveRouteModeForVehicleType,matMoveRoutingProviderName,matMoveRoutingProviderUrl} from '@/lib/matmoveRouting';
 import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
@@ -47,7 +47,7 @@ export async function tripLocationRpc(userId:string,bookingId:string,action:'rea
   if(error)throw Error('Trip location is unavailable. Retry after checking your connection.');const after=await supabase.auth.getSession();if(after.error||after.data.session?.user.id!==userId)throw Error('Your sign-in changed. Reopen your trip.');return data;
  }finally{clearTimeout(timer);}
 }
-export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:string;bookingId:string;driver?:boolean}){
+export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType='car'}:{userId:string;bookingId:string;driver?:boolean;vehicleType?:string|null}){
  const [customerSnapshot,setCustomerSnapshot]=useState<Snapshot|null>(null),[customerLocationError,setCustomerLocationError]=useState('');
  const [safetyOpen,setSafetyOpen]=useState(false);
  const wantsSharing=useRef(false);
@@ -146,7 +146,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   void requestMatMoveRoute(
    {lat:position.lat,lng:position.lng},
    {lat:target.lat,lng:target.lng},
-   {signal:controller.signal}
+   {signal:controller.signal,mode:matMoveRouteModeForVehicleType(vehicleType)}
   ).then(route=>{
    if(!isCurrent())return;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
