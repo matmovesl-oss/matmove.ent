@@ -467,11 +467,11 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       {((rideNotice&&!tripRequest.retained)||walletNotice) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice&&!tripRequest.retained&&<p>{rideNotice}</p>}{walletNotice&&<p>{walletNotice}</p>}</div>}
       {activeSection==='home'&&tripRequest.retained&&<section role="status" className="m-3 space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-4"><div><p className="font-extrabold text-amber-950">An earlier request needs checking</p><p className="mt-1 text-sm text-amber-900">MatMove retained the original request reference. Open Trips to check that exact booking before attempting another request.</p></div><button type="button" onClick={()=>onOpenTrips?.()} className="min-h-11 rounded-xl bg-amber-900 px-4 font-bold text-white">Go to Trips</button></section>}
       {activeSection==='home'&&tripRequest.error&&!tripRequest.retained&&<p role="alert" className="m-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{tripRequest.error}</p>}
-      {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && (
+      {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && !hasCashReviewCases && (
         <section className="m-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-          <h2 className="font-bold text-blue-950">{hasCashReviewCases ? 'A previous cash request is under review' : 'You have an unfinished request'}</h2>
-          <p className="mt-1 text-sm text-blue-900">{hasCashReviewCases ? 'Its live dispatch has been closed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. You can make a fresh request while the case remains visible in Trips.' : 'Existing requests are kept in Trips, separate from creating another request. Open Trips to review the original delivery or ride, verify cash or digital payment status and continue that same request.'}</p>
-          <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-11 rounded-xl bg-blue-700 px-4 font-bold text-white">{hasCashReviewCases ? 'Review cash case in Trips' : 'Open Trips'}</button>
+          <h2 className="font-bold text-blue-950">You have an unfinished request</h2>
+          <p className="mt-1 text-sm text-blue-900">Existing requests are kept in Trips, separate from creating another request. Open Trips to review the original delivery or ride, verify payment status and continue that same request.</p>
+          <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-11 rounded-xl bg-blue-700 px-4 font-bold text-white">Open Trips</button>
         </section>
       )}
       {(activeSection === 'home' || activeSection === 'ride') && (activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && (
@@ -610,6 +610,13 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       {activeSection === 'wallet' && (
         <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
           <h2 className="text-2xl font-bold">My Wallets</h2>
+          {hasCashReviewCases && !activeBooking && (
+            <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
+              <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
+              <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
+            </section>
+          )}
           {walletCards}
           <div className="mm-wallet-access-notice" role="status">
         { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }
