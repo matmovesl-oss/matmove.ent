@@ -182,7 +182,7 @@ test('Rider and Merchant route editing use one synchronized sheet and wait for a
  assert.match(picker,/requestMatMoveRoute\([\s\S]*?\.then\(route => \{/);
  assert.match(picker,/setMessage\(''\);\s*setEditingRoute\(true\);\s*setShowRoutePreview\(true\)/);
  assert.match(picker,/Preview route/);
- assert.match(picker,/>Continue<\\/button>/);
+ assert.ok(picker.includes('>Continue</button>'));
 });
 
 test('cash payment review is available from Wallet and is not shown on the Ride tab',async()=>{
