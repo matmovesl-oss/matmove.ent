@@ -34,6 +34,17 @@ test('Geoapify is preferred when an API key is configured',async()=>{
   assert.equal(route.durationSeconds,420);assert.equal(options.method,'GET');
  }finally{globalThis.fetch=originalFetch;}
 });
+test('Geoapify uses its dedicated light-truck profile for MatMove vans',async()=>{
+ const {requestMatMoveRoute,matMoveRouteModeForVehicleType}=await loadRoutingModule();
+ const originalFetch=globalThis.fetch;let url;
+ globalThis.fetch=async(u)=>{url=new URL(String(u));return new Response(JSON.stringify({features:[geoFeature()]}),{status:200,headers:{'Content-Type':'application/json'}});};
+ try{
+  const mode=matMoveRouteModeForVehicleType('van');
+  await requestMatMoveRoute({lat:8.48,lng:-13.23},{lat:8.5,lng:-13.21},{mode});
+  assert.equal(mode,'light_truck');
+  assert.equal(url.searchParams.get('mode'),'light_truck');
+ }finally{globalThis.fetch=originalFetch;}
+});
 test('Valhalla is the no-key fallback and decodes road geometry and directions',async()=>{
  const {requestMatMoveRoute,matMoveRoutingProviderName}=await loadRoutingModule('','https://valhalla.test.invalid');
  const originalFetch=globalThis.fetch;let url,options;
@@ -57,10 +68,10 @@ test('Valhalla costing profiles map MatMove vehicle modes correctly',async()=>{
  globalThis.fetch=async(_u,o)=>{modes.push(JSON.parse(o.body).costing);return new Response(JSON.stringify(valhallaPayload(shape)),{status:200,headers:{'Content-Type':'application/json'}});};
  try{
   const points=[
-   ['drive',8.4801],['motorcycle',8.4802],['scooter',8.4803],['bicycle',8.4804]
+   ['drive',8.4801],['light_truck',8.48015],['motorcycle',8.4802],['scooter',8.4803],['bicycle',8.4804]
   ];
   await Promise.all(points.map(([mode,lat])=>requestMatMoveRoute({lat,lng:-13.23},{lat:lat+0.01,lng:-13.22},{mode})));
-  assert.deepEqual(modes.sort(),['auto','bicycle','motor_scooter','motorcycle']);
+  assert.deepEqual(modes.sort(),['auto','auto','bicycle','motor_scooter','motorcycle']);
  }finally{globalThis.fetch=originalFetch;}
 });
 test('MatMove vehicle types select their matching routing profile', async()=>{
