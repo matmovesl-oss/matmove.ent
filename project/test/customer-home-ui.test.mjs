@@ -46,27 +46,25 @@ test('homepage feed replaces the decorative route demo with admin-published movi
 });
 
 
-test('ride booking uses an inline responsive map and lets the customer page scroll naturally',async()=>{
- const [picker,ride,app]=await Promise.all([
-  read('../src/components/RideLocationPicker.tsx'),
-  read('../src/pages/RiderDashboard.tsx'),
-  read('../src/App.tsx')
- ]);
- assert.match(picker,/relative z-10 w-full min-w-0 bg-\[#e9eef1\]/,'map section should be inline and full width');
- assert.match(picker,/h-\[min\(56dvh,520px\)\]/,'map viewport should be bounded to a responsive height');
- assert.match(picker,/MatMoveMap/,'map should use the shared MatMove MapLibre renderer');
- assert.doesNotMatch(picker,/mapFirst\?"fixed inset-0/,'map must not be fixed over the full viewport');
- assert.doesNotMatch(picker,/fixed inset-x-0 bottom-\[calc\(64px/,'location form must not be a fixed overlay');
- assert.match(picker,/Back to plan your ride/,'map back control must return to route planning after confirmation');
- assert.doesNotMatch(picker,/Back to Home/,'map-only Back must remain hidden while pickup and destination are being planned');
- assert.match(picker,/hasSelectedRoute&&onBackToSelection/,'map back must distinguish a selected route from a fresh map');
-  assert.match(picker,/aria-label="Back to plan your ride"/,'the single map back arrow must provide the location edit action');
-  assert.doesNotMatch(picker,/Change locations<\/button>/,'the duplicate location edit control must not appear');
- assert.match(ride,/bookingReady=\{Boolean\(pickupCoords && destinationCoords && !routeEditing\)\}/,'ride readiness must collapse location editing after route selection');
- assert.match(ride,/onRouteEditingChange=\{setRouteEditing\}/,'route edit state must remain controlled by the rider page');
- assert.match(app,/onBack=\{\s*\(\) =>\s*setActiveSection\('home'\)\s*\}/,'map back action must return to the MatMove home section');
+test('ride booking uses a fixed full-screen map, draggable overlay panel and a fixed Back action',async()=>{
+  const [picker,ride,app]=await Promise.all([
+   read('../src/components/RideLocationPicker.tsx'),
+   read('../src/pages/RiderDashboard.tsx'),
+   read('../src/App.tsx')
+  ]);
+  assert.match(picker,/fixed inset-0 z-30 h-\[100dvh\]/,'map should fill the viewport');
+  assert.match(picker,/absolute inset-0 z-0 w-full/,'map should stay fixed behind the ride panel');
+  assert.match(picker,/fixed inset-x-0 bottom-0 z-40/,'location panel should sit at the bottom edge');
+  assert.match(picker,/overflow-y-auto overscroll-contain/,'panel content should scroll independently');
+  assert.match(picker,/aria-label="Back to Home"/,'back arrow should remain fixed and reachable');
+  assert.match(picker,/>Edit route<\/button>/,'selected routes should expose a separate edit action');
+  assert.doesNotMatch(picker,/Back to plan your ride|MapScrollCue|ChevronDown/);
+  assert.match(picker,/target==='pickup'/,'live location belongs only to Pickup');
+  assert.match(picker,/Use live location for pickup/);
+  assert.match(ride,/bookingReady=\{Boolean\(pickupCoords && destinationCoords && !routeEditing\)\}/);
+  assert.match(ride,/onRouteEditingChange=\{setRouteEditing\}/);
+  assert.match(app,/onBack=\{\s*\(\) =>\s*setActiveSection\('home'\)\s*\}/);
 });
-
 test('ride vehicle selector and map pins use branded visual markers instead of plain text or default pins',async()=>{
  const [ride,picker]=await Promise.all([
   read('../src/pages/RiderDashboard.tsx'),
