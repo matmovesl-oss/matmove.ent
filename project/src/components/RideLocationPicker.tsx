@@ -4,7 +4,7 @@ import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft, Mic, MicOff } fro
 import { supabase } from '@/lib/supabase';
 import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
 import { requestMatMoveRoute, matMoveRouteModeForVehicleType, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
-import { startLocationVoice } from '@/lib/voiceLocation';
+import { locationVoiceAvailable, startLocationVoice } from '@/lib/voiceLocation';
 
 const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
 type MapLibreModule = typeof import('maplibre-gl');
@@ -375,6 +375,15 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     voiceCancelRef.current?.();
     setActiveTarget(target);
     setMessage('');
+    if (!locationVoiceAvailable()) {
+      const userAgent = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      document.getElementById(`mm-${target}-address`)?.focus();
+      setMessage(isIOS
+        ? `To speak your ${target}, tap the microphone on your iPhone keyboard. Your spoken words will fill this field for MatMove to search.`
+        : 'Voice recognition is not supported in this browser. You can type the address instead.');
+      return;
+    }
     setVoiceTarget(target);
     voiceCancelRef.current = startLocationVoice({
       onText: transcript => typeAddress(target, transcript),
