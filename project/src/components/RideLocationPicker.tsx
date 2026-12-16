@@ -144,6 +144,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     setDistance(null); setEstimatedDriveTime(null); setRouting(false); removeRouteOverlay();
   };
   const invalidate = (target: Target, text: string) => {
+    if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}
     placeSearchAbort.current?.abort(); placeSearchAbort.current = null;
     setEditingRoute(true);
     onRouteEditingChange?.(true);
@@ -160,7 +161,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     map.current?.easeTo({ center: [position.lng, position.lat], zoom: Math.max(map.current?.getZoom()||0,15), duration: 350 });
     const address=[place.address,place.city,place.region,place.country_code].filter(Boolean).join(', ');
     putPoint(target,{coords,address:address||place.name});
-    setMessage(`${place.name} selected from MatMove's verified places. Your route previews automatically once both locations are selected.`);
+    setMessage('');
   }
 
   function later(callback: () => void, ms = 12000) {
@@ -389,7 +390,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true;
       controller.abort();
       setSearching(null);
-      setMessage('Place search timed out. Retry, choose a MatMove verified place, or pin the map.');
+      setMessage('Place search timed out. Try again.');
     }, 12000);
 
     try {
@@ -438,22 +439,23 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       if (generation.current !== ownGeneration) return;
       if (!data || data.kind !== kind) throw new Error('Address save could not be confirmed. Reload saved places before retrying.');
       savedRef.current = [...savedRef.current.filter(p => p.kind !== kind), data]; setSaved(savedRef.current);
-      setMessage(`${kind === 'home' ? 'Home' : 'Work'} saved. You can edit it from Home → Manage places.`);
+      setMessage(`${kind === 'home' ? 'Home' : 'Work'} saved.`);
     } catch (error: any) {
-      if (generation.current === ownGeneration) { setSavedError(error.message || 'Could not save the address.'); setMessage('Your trip locations remain selected. Reload saved places before saving again.'); }
+      if (generation.current === ownGeneration) { setSavedError(error.message || 'Could not save the address.'); setMessage('Your locations are still selected. Retry saving.'); }
     } finally { saveBusy.current = false; if (generation.current === ownGeneration) setSaving(false); }
   }
   function previewRoute() {
     const { pickup, destination } = value.current;
     if (!map.current || !mapLibreModule.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
-    clearRoute(); emit(); const token = tokens.current.route, ownGeneration = generation.current;
+    if(Math.abs(pickup.coords[0]-destination.coords[0])<1e-7&&Math.abs(pickup.coords[1]-destination.coords[1])<1e-7){setMessage('Choose two different locations.');return;}
+    clearRoute(); setShowRoutePreview(false); emit(); const token = tokens.current.route, ownGeneration = generation.current;
     const controller = new AbortController(); routeAbort.current = controller;
-    setRouting(true); setMessage('Previewing your OpenStreetMap route…'); let completed = false;
+    setRouting(true); setMessage('Finding route…'); let completed = false;
     const isCurrent = () => generation.current === ownGeneration && tokens.current.route === token;
     const stopTimeout = later(() => {
       if (isCurrent()) {
         completed = true; controller.abort(); routeAbort.current = null;
-        setRouting(false); setMessage('Road routing timed out. Your selected pins remain available; retry when connected.');
+        setRouting(false); setMessage('Route request timed out. Try again.');
       }
     }, 15000);
 
@@ -467,7 +469,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true; setRouting(false);
       if (route.coordinates.length < 2 || !map.current || !mapLibreModule.current) {
         routeAbort.current = null;
-        setMessage('The route service returned no usable road geometry. Check both pins and retry.');
+        setMessage('No road route found. Check the selected locations and retry.');
         return;
       }
       const feature = {
@@ -496,15 +498,18 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
           paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
         }, 'mm-place-labels');
       }
-      const bounds = new mapLibreModule.current.LngLatBounds(route.coordinates[0], route.coordinates[0]);
-      route.coordinates.slice(1).forEach(coordinate => bounds.extend(coordinate));
-      map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
+      const bounds = new mapLibreModule.current.LngLatBounds(pickup.coords, pickup.coords);
+      bounds.extend(destination.coords);
+      route.coordinates.forEach(coordinate => bounds.extend(coordinate));
+      map.current.fitBounds(bounds, { padding: { top: 92, right: 36, bottom: 252, left: 36 }, duration: 700, maxZoom: 15 });
       value.current.distanceKm = route.distanceKm;
       setDistance(route.distanceKm);
       setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000));
       routeAbort.current = null;
-      setMessage('Route preview ready. Check both pins, the estimated drive time and the fare before requesting. Route geometry uses OpenStreetMap data and does not include live traffic.');
+      setMessage('');
       setEditingRoute(true);
+      setShowRoutePreview(true);
+      setLocationSheetSnap('collapsed');
       onRouteEditingChange?.(true);
       emit();
     }).catch(error => {
@@ -513,11 +518,12 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       if (completed || !isCurrent() || error?.name === 'AbortError') return;
       completed = true;
       setRouting(false);
-      setMessage(error instanceof Error ? error.message : 'Road routing is temporarily unavailable. Check your connection and retry.');
+      setMessage(error instanceof Error ? error.message : 'Road routing is unavailable. Check your connection and retry.');
     });
   }
 
   const mapFirst = layout === 'map-first';
+  const routePreviewReady = Boolean(showRoutePreview && editingRoute && value.current.pickup && value.current.destination && distance !== null && !routing);
   return <section className={mapFirst?"fixed inset-0 z-30 h-[100dvh] w-full overflow-hidden bg-[#e9eef1]":"relative z-10 w-full min-w-0 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} aria-label="Trip locations">
     {mapFirst&&<div className="absolute inset-0 z-0 w-full overflow-hidden bg-[#e9eef1]">
       <Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
