@@ -1616,7 +1616,8 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
       previousScrollY.current = nextY;
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+    return () => { window.removeEventListener('scroll', handleScroll); document.removeEventListener('scroll', handleScroll, true); };
   }, [activeSection]);
 
   const first = role === 'driver'
