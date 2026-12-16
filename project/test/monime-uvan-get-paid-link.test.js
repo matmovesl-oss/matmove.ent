@@ -245,7 +245,7 @@ test('Get Paid remains available while wallet IDs are private in their matching 
   assert.match(page, /onGetPaid=\{\(\) => setIsGetPaidOpen\(true\)\}/);
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
-  assert.match(page, /onTransactions=\{\(\) =>/);
+  assert.doesNotMatch(page, /onTransactions=/);
  }
  assert.match(cards, /function verifiedAccountId/);
  assert.match(cards, /setDetailsCurrency\(currency\)/);
