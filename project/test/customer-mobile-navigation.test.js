@@ -55,7 +55,8 @@ test('customer navigation uses a scroll-aware four-tab dock without a manual sho
   assert.doesNotMatch(appSource, /ArcadeGames|viewingGames|Games — Spin & Win/);
   assert.doesNotMatch(services, /ArcadeGames|Games & entertainment|customer_feature_status|servicePage === 'games'/);
   const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
-  assert.match(rider, /id="mm-ride-booking-sheet" data-snap-state=\{bookingSheetSnap\}/);\n  assert.match(rider, /activeSection === 'ride' \? 'bottom-0'/);
+  assert.match(rider, /id="mm-ride-booking-sheet" data-snap-state=\{bookingSheetSnap\}/);
+  assert.match(rider, /activeSection === 'ride' \? 'bottom-0'/);
 });
 
 test('MatMove startup splash holds for two seconds and uses the contained brand mark', async () => {
