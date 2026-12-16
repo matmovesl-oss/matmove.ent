@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
-import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft } from 'lucide-react';
+import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft, Mic, MicOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
 import { requestMatMoveRoute, matMoveRouteModeForVehicleType, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
+import { startLocationVoice } from '@/lib/voiceLocation';
 
 const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
 type MapLibreModule = typeof import('maplibre-gl');
@@ -43,8 +44,10 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const saveBusy = useRef(false);
   const [texts, setTexts] = useState({ pickup: '', destination: '' });
   const [activeTarget, setActiveTarget] = useState<Target>('pickup');
+  const [voiceTarget, setVoiceTarget] = useState<Target | null>(null);
   const [ready, setReady] = useState(false);
   const placeSearchAbort = useRef<AbortController | null>(null);
+  const voiceCancelRef = useRef<(() => void) | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -259,21 +262,10 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       putPoint('pickup', { coords, address: 'Current location' });
     };
 
-    if (typeof navigator.permissions?.query === 'function') {
-      void navigator.permissions.query({ name: 'geolocation' }).then(permission => {
-        if (!isCurrent() || finished) return;
-        if (permission.state === 'denied') {
-          report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
-        } else if (permission.state === 'prompt') {
-          report('MatMove needs permission to use your phone location. Choose Allow when your phone asks.');
-        }
-      }).catch(() => {});
-    }
-
     const retryWithNetworkLocation = (reason: GeolocationPositionError) => {
       if (!isCurrent() || finished) return;
       if (reason.code === 1) {
-        report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
+        report('Chrome could not access your iPhone location. Check Settings → Privacy & Security → Location Services → Chrome, then retry. You can also search for your pickup manually.', true);
         return;
       }
       report('GPS is taking longer than expected. Trying the phone’s network-assisted location…');
@@ -282,9 +274,11 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
           position => acceptPosition(position, true),
           fallbackError => {
             if (!isCurrent() || finished) return;
-            report(fallbackError.code === 3
-              ? 'Location timed out. Try again or enter pickup manually.'
-              : 'Could not get your location. Check device Location settings or enter pickup manually.', true);
+            report(fallbackError.code === 1
+              ? 'Chrome could not access your iPhone location. Check iPhone Location Services for Chrome, then retry or search for your pickup manually.'
+              : fallbackError.code === 3
+                ? 'Location timed out. Try again or enter pickup manually.'
+                : 'Your phone could not provide a location. Check device Location Services or enter pickup manually.', true);
           },
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
         );
@@ -300,7 +294,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
       );
     } catch {
-      report('Could not start location. Check browser permission or enter pickup manually.', true);
+      report('Could not start location in Chrome. Check iPhone Location Services for Chrome, then retry or enter pickup manually.', true);
     }
   }
 
@@ -321,6 +315,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       placeSearchAbort.current?.abort();placeSearchAbort.current=null;
       routeAbort.current?.abort();routeAbort.current=null;
       for (const timer of timers.current) window.clearTimeout(timer); timers.current.clear();
+      voiceCancelRef.current?.(); voiceCancelRef.current = null;
       removeRouteOverlay();
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
@@ -368,6 +363,27 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         void searchAddress(target);
       },420);
     }
+  }
+
+  function speakAddress(target: Target) {
+    if (voiceTarget === target) {
+      voiceCancelRef.current?.();
+      voiceCancelRef.current = null;
+      setVoiceTarget(null);
+      return;
+    }
+    voiceCancelRef.current?.();
+    setActiveTarget(target);
+    setMessage('');
+    setVoiceTarget(target);
+    voiceCancelRef.current = startLocationVoice({
+      onText: transcript => typeAddress(target, transcript),
+      onMessage: setMessage,
+      onEnd: () => {
+        voiceCancelRef.current = null;
+        setVoiceTarget(null);
+      },
+    });
   }
 
   async function searchAddress(target: Target, savedPlace?: SavedPlace) {
@@ -553,7 +569,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
               const verified=query.length>=2?matmovePlaces.filter(place=>[place.name,place.address,place.city,place.region,place.country_code].some(part=>String(part||'').toLocaleLowerCase('en').includes(query))).slice(0,4):[];
               const hasSuggestions=verified.length>0||results?.target===target||searching===target;
               return <div key={target} className={`relative min-w-0 ${hasSuggestions?'z-[70]':'z-10'}`}>
-                <label htmlFor={'mm-'+target+'-address'} className="mb-1 block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{target}</label>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label htmlFor={'mm-'+target+'-address'} className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{target}</label>
+                  <button type="button" onClick={() => speakAddress(target)} disabled={voiceTarget !== null && voiceTarget !== target} aria-label={voiceTarget === target ? `Stop speaking ${target}` : `Speak ${target}`} aria-pressed={voiceTarget === target} className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 disabled:opacity-40 ${voiceTarget === target ? 'bg-sky-100 text-sky-800' : 'text-sky-700 hover:bg-sky-50'}`}>
+                    {voiceTarget === target ? <MicOff size={15}/> : <Mic size={15}/>}
+                    <span>{voiceTarget === target ? 'Listening…' : `Speak ${target}`}</span>
+                  </button>
+                </div>
                 <div className="relative">
                   <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>setActiveTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 ${target==='pickup'?'pr-16':'pr-4'} text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
                   {target==='pickup'&&<button type="button" disabled={!mapReady||locating} onClick={()=>{setActiveTarget('pickup');locate(true);}} aria-label="Use live location for pickup" title="Use live location" className="absolute right-1 top-1 flex min-h-12 min-w-12 items-center justify-center rounded-xl text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"><Crosshair size={21}/></button>}
