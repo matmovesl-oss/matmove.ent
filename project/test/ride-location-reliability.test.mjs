@@ -123,8 +123,8 @@ test('Plan Your Ride typeahead shows address suggestions without Find, voice or 
   assert.match(picker, /min-h-12 w-full/);
   assert.match(picker, /pr-16/);
   assert.match(picker, /Preview route/);
-  assert.match(picker, /Speak pickup/);
-  assert.match(picker, /Speak destination/);
+  assert.match(picker, /Speak \$\{target\}/);
+  assert.match(picker, /aria-pressed=\{voiceTarget === target\}/);
   assert.match(picker, /startLocationVoice/);
   assert.match(picker, /voiceCancelRef/);
   assert.doesNotMatch(picker, /Pin pickup|Pin destination|Find pickup|Find destination|Press Find to search/);
