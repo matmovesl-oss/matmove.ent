@@ -93,9 +93,23 @@ test('route preview includes a driving-time estimate and a high-contrast branded
   assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
   assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
   assert.match(picker, /aria-label="Route preview summary"/);
-  assert.match(picker, /Estimated drive/);
-  assert.match(picker, /Time is a base driving estimate/);
+  assert.match(picker, /Estimated journey/);
+  assert.match(picker, /Time is a base route estimate/);
   assert.ok(picker.includes('setEstimatedDriveTime(null)'));
+});
+
+test('ride planning and active-trip maps use the selected or confirmed MatMove vehicle type', () => {
+  const rider = readFileSync(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8');
+  const merchant = readFileSync(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
+  const driver = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
+  const routing = readFileSync(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
+  assert.ok(rider.includes('vehicleType={vehicleType}'));
+  assert.ok(merchant.includes('vehicleType={vehicleType}'));
+  assert.ok(rider.includes('vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}'));
+  assert.ok(merchant.includes('vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}'));
+  assert.ok(driver.includes('vehicleType={activeTrackedTrip.matmove_confirmed_vehicle_type || profile.vehicle_type || activeTrackedTrip.vehicle_type}'));
+  assert.ok(picker.includes('mode: matMoveRouteModeForVehicleType(vehicleType)'));
+  assert.ok(routing.includes("MatMove's Bike option is the motorbike/Okada service"));
 });
 
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
