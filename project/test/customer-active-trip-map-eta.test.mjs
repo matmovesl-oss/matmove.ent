@@ -31,6 +31,8 @@ test('customer ETA uses fresh GPS and targets pickup before acceptance, destinat
   assert.match(map, /Arrival times use the latest fresh GPS location and a {matMoveRoutingProviderName} route based on OpenStreetMap road data/);
   assert.match(map, /requestMatMoveRoute/);
   assert.match(map, /route\.instructions/);
+  assert.ok(map.includes('mode:matMoveRouteModeForVehicleType(vehicleType)'));
+  assert.ok(map.includes('vehicleType]);'));
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
   assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
   assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
