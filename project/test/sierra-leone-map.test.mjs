@@ -89,9 +89,9 @@ test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Ma
   assert.match(map, /requestMatMoveRoute\(/);
   assert.match(map, /route\.coordinates/);
   assert.match(map, /matMoveRoutingProviderName \+ ' \/ OpenStreetMap road route'/);
-  assert.match(map, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
-  assert.match(map, /Road-route previews are disabled in this no-budget Preview/);
-  assert.match(map, /Road routing via/);
+  assert.match(map, /VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1'/);
+  assert.match(map, /Road-route animation is disabled in this Preview configuration/);
+  assert.match(map, /Road routing via/);\n  assert.match(map, /VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED/);
   assert.match(map, /matMoveRoutingProviderUrl/);
   assert.match(map, /matMoveRoutingProviderUrl/);
   assert.doesNotMatch(map, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
