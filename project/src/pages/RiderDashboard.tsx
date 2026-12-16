@@ -717,7 +717,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
               <button type="button" onClick={() => onOpenTrips?.()} className="min-h-10 shrink-0 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white">Open Trips</button>
             </div>
           </section>
-        )}}
+        )}
       </div>
       <div className="mx-auto max-w-7xl space-y-4 px-0 pb-8 sm:px-4">
         {(activeSection === 'home' || activeSection === 'ride' || !activeSection) && (
