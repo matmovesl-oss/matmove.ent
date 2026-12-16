@@ -15,7 +15,7 @@ test('Geoapify place search is explicit, global and uses map center only as a lo
   assert.match(source, /text\.trim\(\)\.length>=3/);
   assert.match(source, /searchAddress\(target\)/);
   assert.match(source, /role="listbox"/);
-  assert.match(source, /Pickup · Destination/);
+  assert.doesNotMatch(source, /SIERRA LEONE · LIVE MAP|Pickup · Destination/);
   assert.match(source, /matMoveGeocodingProviderName/);
   assert.match(source, /matMoveGeocodingProviderUrl/);
   assert.doesNotMatch(source, /google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
