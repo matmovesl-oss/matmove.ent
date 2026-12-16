@@ -2,7 +2,14 @@
 type VoiceResult={isFinal:boolean;[index:number]:{transcript:string}};
 type Recognition={lang:string;continuous:boolean;interimResults:boolean;maxAlternatives:number;onresult:((e:{resultIndex:number;results:ArrayLike<VoiceResult>})=>void)|null;onerror:((e:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;abort:()=>void};
 type SpeechWindow=Window&{SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
-export function locationVoiceAvailable(){return typeof window!=='undefined'&&window.isSecureContext!==false&&!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition);}
+export function locationVoiceAvailable(){
+ if(typeof window==='undefined'||window.isSecureContext===false)return false;
+ const userAgent=typeof navigator==='undefined'?'':navigator.userAgent||'';
+ // iOS Chrome is a WKWebView embedder: it can expose webkitSpeechRecognition
+ // without providing a working recognition service. Use the iPhone keyboard dictation fallback there.
+ const chromeOnIOS=/iP(?:hone|ad|od)/i.test(userAgent)&&/CriOS\//i.test(userAgent);
+ return !chromeOnIOS&&!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition);
+}
 export function startLocationVoice({onText,onMessage,onEnd}:{onText:(text:string)=>void;onMessage:(text:string)=>void;onEnd:()=>void}):()=>void{
  if(!locationVoiceAvailable()){onMessage('Voice entry is unavailable in this browser. Type the address, use your location or choose a map pin.');onEnd();return()=>{};}
  const Constructor=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition!;
