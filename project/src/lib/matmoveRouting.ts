@@ -12,6 +12,19 @@ const GEOAPIFY_ROUTING_URL = 'https://api.geoapify.com/v1/routing';
 const MIN_REQUEST_INTERVAL_MS = 1100, CACHE_TTL_MS = 20_000;
 export const matMoveRoutingProviderName = GEOAPIFY_API_KEY ? 'Geoapify' : 'Valhalla';
 export const matMoveRoutingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoapify.com/' : 'https://valhalla.github.io/valhalla/';
+
+/**
+ * MatMove's Bike option is the motorbike/Okada service. Keke is a motor
+ * tricycle and uses the normal road-vehicle profile; car and van do too.
+ */
+export function matMoveRouteModeForVehicleType(vehicleType: unknown): MatMoveRouteMode {
+  const normalized = typeof vehicleType === 'string'
+    ? vehicleType.toLowerCase().replace(/[\\s_-]+/g, '')
+    : '';
+  return ['bike', 'motorbike', 'motorcycle', 'okada'].some(kind => normalized.includes(kind))
+    ? 'motorcycle'
+    : 'drive';
+}
 const VALHALLA_COSTING: Record<MatMoveRouteMode, string> = {
   drive: 'auto', motorcycle: 'motorcycle', scooter: 'motor_scooter', bicycle: 'bicycle',
 };
