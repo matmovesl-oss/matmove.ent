@@ -91,9 +91,9 @@ test('wallet uses a compact centered snap carousel, private details and working 
   assert.match(wallet,/setDetailsCurrency\(currency\)/);
   assert.match(wallet,/Copy account ID/);
   assert.match(wallet,/Add Money/);
-  assert.match(wallet,/Send Money/);
+  assert.match(wallet,/Send/);
   assert.match(wallet,/Withdraw/);
-  assert.match(wallet,/Transactions/);
+  assert.doesNotMatch(wallet,/Transactions|onTransactions|History/);
   assert.match(wallet,/aria-expanded=\{actionsExpanded\}/);
   assert.match(wallet,/aria-pressed=\{!!visible\[currency\]\}/);
   assert.match(wallet,/createUsd\(\)/);
@@ -102,7 +102,7 @@ test('wallet uses a compact centered snap carousel, private details and working 
   assert.match(wallet,/onAddMoney/);
   assert.match(wallet,/onSendMoney/);
   assert.match(wallet,/onWithdraw/);
-  assert.match(wallet,/onTransactions/);
+  assert.doesNotMatch(wallet,/onTransactions/);
   assert.doesNotMatch(wallet,/SLE and USD account IDs|touchStartX|onTouchStart|is-behind-left|is-behind-right/);
   const set2 = css.slice(css.lastIndexOf('/* MatMove Set 2 —'));
   assert.match(set2,/display: flex !important/);
