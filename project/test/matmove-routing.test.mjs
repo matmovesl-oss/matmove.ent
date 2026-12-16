@@ -70,7 +70,7 @@ test('MatMove vehicle types select their matching routing profile', async()=>{
  assert.equal(matMoveRouteModeForVehicleType('okada'),'motorcycle');
  assert.equal(matMoveRouteModeForVehicleType('keke'),'drive');
  assert.equal(matMoveRouteModeForVehicleType('car'),'drive');
- assert.equal(matMoveRouteModeForVehicleType('van'),'drive');
+ assert.equal(matMoveRouteModeForVehicleType('van'),'light_truck');
  assert.equal(matMoveRouteModeForVehicleType(null),'drive');
 });
 test('route adapters reject invalid pins and fail closed without a configured provider',async()=>{
@@ -95,7 +95,7 @@ test('MatMove routing serializes concurrent provider requests and retains bounde
 });
 test('route adapter source contains no Google Maps route services',()=>{
  assert.match(source,/VITE_GEOAPIFY_API_KEY/);assert.match(source,/VITE_MATMOVE_ROUTING_URL/);
- assert.match(source,/VITE_MATMOVE_ROUTING_URL/);assert.match(source,/VALHALLA_COSTING/);
+ assert.match(source,/VITE_MATMOVE_ROUTING_URL/);assert.match(source,/VALHALLA_COSTING/);assert.match(source,/light_truck: 'auto'/);
  assert.match(source,/MIN_REQUEST_INTERVAL_MS = 1100/);assert.match(source,/CACHE_TTL_MS = 20_000/);
  assert.doesNotMatch(source,/google\.maps|computeRoutes|DirectionsService/i);
 });
