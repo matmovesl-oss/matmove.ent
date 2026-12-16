@@ -1,8 +1,5 @@
-import {locationVoiceAvailable,startLocationVoice} from '@/lib/voiceLocation';
-
-
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { Map as MapLibreMap, GeoJSONSource, MapMouseEvent } from 'maplibre-gl';
+import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
 import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
@@ -31,7 +28,6 @@ const CENTER = { lat: 8.4808, lng: -13.2290 };
 export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layout = 'default', onBack, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; vehicleType?: string | null; layout?: 'default' | 'map-first'; onBack?: () => void; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
   const map = useRef<MapLibreMap | null>(null);
   const mapLibreModule = useRef<MapLibreModule | null>(null);
-  const mapClickHandler = useRef<((event: MapMouseEvent) => void) | null>(null);
   const markers = useRef<Partial<Record<Target, RideMapMarker>>>({});
   const routeAbort = useRef<AbortController | null>(null);
   const mapCanvasReady = useRef(false);
@@ -40,13 +36,8 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const generation = useRef(0);
   const tokens = useRef({ pickup: 0, destination: 0, route: 0 });
   const textsRef = useRef({ pickup: '', destination: '' });
-  const pinRef = useRef<Target | null>(null);
   const timers = useRef(new Set<number>());
-  const automaticRoute=useRef<number|null>(null);
-  const voiceCancel=useRef<(()=>void)|null>(null);
-  const [listening,setListening]=useState<Target|null>(null);
-  const [voiceAvailable,setVoiceAvailable]=useState(false);
-  const stopVoice=()=>{voiceCancel.current?.();voiceCancel.current=null;setListening(null);};
+  const placeSearchDebounce = useRef<number | null>(null);
   const searchEpoch=useRef(0);
   const savedRef = useRef<SavedPlace[]>([]);
   const saveBusy = useRef(false);
@@ -71,7 +62,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const [searching, setSearching] = useState<Target | null>(null);
   const [results, setResults] = useState<{ target: Target; items: MatMoveGeocodedPlace[] } | null>(null);
   const [matmovePlaces,setMatmovePlaces]=useState<MatMovePlace[]>([]);
-  const [pinTarget, setPinTarget] = useState<Target | null>(null);
+  const [showRoutePreview, setShowRoutePreview] = useState(false);
   const [saved, setSaved] = useState<SavedPlace[]>([]);
   const [savedLoading, setSavedLoading] = useState(!!userId);
   const [savedError, setSavedError] = useState('');
@@ -94,7 +85,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       mapCanvasReady.current = false;
       map.current = null;
       mapLibreModule.current = null;
-      mapClickHandler.current = null;
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
       setMapReady(false);
@@ -107,16 +97,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     void import('maplibre-gl').then(module => {
       if (map.current !== instance) return;
       mapLibreModule.current = module;
-      const clickHandler = (event: MapMouseEvent) => {
-        if (map.current !== instance || !pinRef.current) return;
-        const target = pinRef.current;
-        selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
-        pinRef.current = null;
-        setPinTarget(null);
-        setMessage('Pin selected. Your route previews automatically once both pins are selected.');
-      };
-      mapClickHandler.current = clickHandler;
-      instance.on('click', clickHandler);
       mapCanvasReady.current = true;
       setMapReady(true);
       setReady(true);
@@ -159,14 +139,12 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     else{setEditingRoute(true);onRouteEditingChange?.(true);}
   },[bookingReady]);
   const clearRoute = () => {
-    if(automaticRoute.current!==null){window.clearTimeout(automaticRoute.current);timers.current.delete(automaticRoute.current);automaticRoute.current=null;}
     routeAbort.current?.abort();routeAbort.current=null;
     tokens.current.route++; value.current.distanceKm = null;
     setDistance(null); setEstimatedDriveTime(null); setRouting(false); removeRouteOverlay();
   };
   const invalidate = (target: Target, text: string) => {
     placeSearchAbort.current?.abort(); placeSearchAbort.current = null;
-    stopVoice();
     setEditingRoute(true);
     onRouteEditingChange?.(true);
     searchEpoch.current++;
@@ -190,17 +168,18 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     timers.current.add(id); return () => { window.clearTimeout(id); timers.current.delete(id); };
   }
   function putPoint(target: Target, point: Point) {
-    stopVoice();
-    if(!validCoords(point.coords)){setMessage('This location has invalid coordinates. Choose another result or place a map pin.');return;}
+    if(!validCoords(point.coords)){setMessage('This location could not be confirmed. Choose another result.');return;}
+    if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}
+    placeSearchAbort.current?.abort();placeSearchAbort.current=null;
     searchEpoch.current++;
     tokens.current[target]++;
     value.current[target] = point; textsRef.current[target] = point.address;
-    setTexts({ ...textsRef.current }); setResults(null); setSearching(null); clearRoute();
+    setTexts({ ...textsRef.current }); setResults(null); setSearching(null); setShowRoutePreview(false); clearRoute();
     const position = { lat: point.coords[1], lng: point.coords[0] };
     const maplibre = mapLibreModule.current;
     if (map.current && maplibre) {
       if (!markers.current[target]) {
-        const markerColour = target === 'pickup' ? '#059669' : '#0f172a';
+        const markerColour = target === 'pickup' ? '#059669' : '#dc2626';
         const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60"><defs><filter id="s" x="-40%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".24"/></filter></defs><path filter="url(#s)" d="M26 2C12.75 2 2 12.75 2 26c0 17 24 32 24 32s24-15 24-32C50 12.75 39.25 2 26 2Z" fill="${markerColour}" stroke="#fff" stroke-width="3"/><circle cx="26" cy="25" r="10" fill="#fff"/><circle cx="26" cy="25" r="4" fill="${markerColour}"/></svg>`;
         const element = document.createElement('div');
         element.setAttribute('role', 'img');
@@ -225,14 +204,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       } else {
         markers.current[target]!.addTo(map.current).setLngLat([point.coords[0], point.coords[1]]);
       }
-      map.current.easeTo({ center: [point.coords[0], point.coords[1]], duration: 300 });
+      map.current.easeTo({ center: [point.coords[0], point.coords[1]], zoom: Math.max(map.current.getZoom(), 15), duration: 650 });
     }
     emit();
-    if(value.current.pickup&&value.current.destination){
-      const ownGeneration=generation.current,token=tokens.current.route;
-      const id=window.setTimeout(()=>{timers.current.delete(id);automaticRoute.current=null;if(generation.current===ownGeneration&&tokens.current.route===token)previewRoute();},400);
-      automaticRoute.current=id;timers.current.add(id);
-    }
   }
   function selectCoordinates(target: Target, coords: [number, number]) {
     if(!validCoords(coords)){setMessage('Your location could not be confirmed. Search or place a map pin.');return;}
@@ -254,7 +228,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     };
 
     if (!navigator.geolocation) {
-      report('This browser does not provide GPS access. Allow location for MatMove, or search for your pickup or place a map pin.', true);
+      report('Location is unavailable in this browser. Enter your pickup manually.', true);
       return;
     }
 
@@ -268,26 +242,26 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       const coords: [number, number] = [longitude, latitude];
       if (!validCoords(coords) || !Number.isFinite(accuracy) || accuracy < 0 ||
           !Number.isFinite(position.timestamp) || ageMs > 60000 || ageMs < -15000) {
-        report('The phone returned an old or invalid GPS reading. Tap Use live location to retry, or choose your pickup on the map.', true);
+        report('Could not confirm your location. Try again or enter pickup manually.', true);
         return;
       }
 
       // A pickup needs a useful position, not merely a city-level network estimate.
       const accuracyLimit = networkFallback ? 500 : 250;
       if (accuracy > accuracyLimit) {
-        report(`Your phone location is too approximate (about ${Math.ceil(accuracy)} m accuracy). Move to a clearer GPS signal, then retry, or search/place your pickup pin.`, true);
+        report('Your location is not accurate enough yet. Try again or enter pickup manually.', true);
         return;
       }
 
-      selectCoordinates('pickup', coords);
-      report(`Phone GPS selected your pickup (about ${Math.ceil(accuracy)} m accuracy)${networkFallback ? ' using the available network-assisted location' : ''}. Check the map pin before requesting.`, true);
+      putPoint('pickup', { coords, address: 'Current location' });
+      report('Pickup set to your current location.', true);
     };
 
     if (typeof navigator.permissions?.query === 'function') {
       void navigator.permissions.query({ name: 'geolocation' }).then(permission => {
         if (!isCurrent() || finished) return;
         if (permission.state === 'denied') {
-          report('Location permission is blocked for MatMove. Allow Location for this site in your browser settings, then tap Use live location.', true);
+          report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
         } else if (permission.state === 'prompt') {
           report('MatMove needs permission to use your phone location. Choose Allow when your phone asks.');
         }
@@ -297,7 +271,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     const retryWithNetworkLocation = (reason: GeolocationPositionError) => {
       if (!isCurrent() || finished) return;
       if (reason.code === 1) {
-        report('MatMove does not have location permission. Allow Location for MatMove in your browser or phone settings, then tap Use live location.', true);
+        report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
         return;
       }
       report('GPS is taking longer than expected. Trying the phone’s network-assisted location…');
@@ -307,13 +281,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
           fallbackError => {
             if (!isCurrent() || finished) return;
             report(fallbackError.code === 3
-              ? 'Your phone GPS timed out. Check that Location Services are on, then tap Use live location again or choose a map pin.'
-              : 'Your phone could not provide a usable location. Check Location Services, move near a window or outdoors, then retry or place a map pin.', true);
+              ? 'Location timed out. Try again or enter pickup manually.'
+              : 'Could not get your location. Check device Location settings or enter pickup manually.', true);
           },
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
         );
       } catch {
-        report('Your phone could not start a location request. Check Location Services, then retry or choose a map pin.', true);
+        report('Could not start location. Check device settings or enter pickup manually.', true);
       }
     };
 
@@ -324,7 +298,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
       );
     } catch {
-      report('Your browser could not start GPS. Check Location permission for MatMove, then retry or choose a map pin.', true);
+      report('Could not start location. Check browser permission or enter pickup manually.', true);
     }
   }
 
@@ -335,20 +309,10 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     if(center)map.current.setCenter(center);
   },[bookingReady,bookingSheetExpanded,editingRoute,layout]);
 
-  useEffect(()=>{setVoiceAvailable(locationVoiceAvailable());return()=>{voiceCancel.current?.();voiceCancel.current=null;};},[userId]);
-  function speak(target:Target){
-    if(listening===target){stopVoice();return;}
-    stopVoice();invalidate(target,textsRef.current[target]);pinRef.current=null;setPinTarget(null);
-    const ownGeneration=generation.current,token=tokens.current[target];
-    setListening(target);setMessage(`Listening for ${target}… Say the street, area or landmark.`);
-    voiceCancel.current=startLocationVoice({onText:text=>{if(generation.current!==ownGeneration||tokens.current[target]!==token)return;typeAddress(target,text);},onMessage:text=>{if(generation.current===ownGeneration)setMessage(text);},onEnd:()=>{if(generation.current===ownGeneration)setListening(null);}});
-  }
-
   useEffect(() => {
     setReady(false);
     setMapError('');
     return () => {
-      voiceCancel.current?.();voiceCancel.current=null;
       generation.current++;
       tokens.current.pickup++; tokens.current.destination++; tokens.current.route++;
       placeSearchAbort.current?.abort();placeSearchAbort.current=null;
@@ -357,8 +321,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       removeRouteOverlay();
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
-      if (map.current && mapClickHandler.current) map.current.off('click', mapClickHandler.current);
-      mapClickHandler.current = null;
       map.current = null;
       mapLibreModule.current = null;
       mapCanvasReady.current = false;
@@ -373,7 +335,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     for (const target of ['pickup','destination'] as Target[]) {
       if (value.current[target]) putPoint(target, value.current[target]!);
     }
-    if (!value.current.pickup && !textsRef.current.pickup) locate(false);
   }, [mapReady]);
 
   useEffect(() => {
@@ -395,11 +356,15 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
 
   function typeAddress(target:Target,text:string){
     invalidate(target,text);
-    pinRef.current=null;setPinTarget(null);
-    setResults(null);
-    setMessage(text.trim().length<3
-      ? 'Type at least three characters to search places.'
-      : 'Press Find to search global places, choose a MatMove verified place, or pin the map.');
+    setShowRoutePreview(false);
+    setMessage('');
+    if(text.trim().length>=3){
+      setSearching(target);
+      placeSearchDebounce.current=window.setTimeout(()=>{
+        placeSearchDebounce.current=null;
+        void searchAddress(target);
+      },420);
+    }
   }
 
   async function searchAddress(target: Target, savedPlace?: SavedPlace) {
@@ -417,7 +382,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       tokens.current[target] === token && placeSearchAbort.current === controller;
     setSearching(target);
     setResults(null);
-    setMessage('Searching places…');
+    setMessage('');
     let completed = false;
     const stopTimeout = later(() => {
       if (!valid()) return;
@@ -438,9 +403,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true;
       setResults({ target, items });
       setSearching(null);
-      setMessage(items.length
-        ? 'Choose a place below and check its map pin before continuing.'
-        : 'No matching places were found. Include the area or place a map pin.');
+      setMessage(items.length ? '' : 'No matching places. Try another spelling.');
     } catch (error) {
       stopTimeout();
       if (completed || !valid() || (error instanceof Error && error.name === 'AbortError')) return;
@@ -448,7 +411,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       setSearching(null);
       setMessage(error instanceof Error
         ? error.message
-        : 'Place search is temporarily unavailable. Retry or pin the map.');
+        : 'Place search is unavailable. Check your connection and retry.');
     } finally {
       stopTimeout();
       if (placeSearchAbort.current === controller) placeSearchAbort.current = null;
@@ -457,10 +420,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   }
 
   function useSaved(target: Target, place: SavedPlace) {
-    pinRef.current = null; setPinTarget(null);
     if (place.latitude !== null && place.longitude !== null && Number.isFinite(place.latitude) && Number.isFinite(place.longitude)) {
       putPoint(target, { address: place.address, coords: [place.longitude, place.latitude] });
-      setMessage(`${place.kind === 'home' ? 'Home' : 'Work'} selected for ${target}. Check the pin. Your route previews automatically once both locations are selected.`);
+      setMessage('');
     } else searchAddress(target, place);
   }
   async function savePlace(target: Target, kind: 'home' | 'work') {
