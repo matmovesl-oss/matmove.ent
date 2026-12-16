@@ -1,5 +1,5 @@
 export type MatMoveRoutePoint = { lat: number; lng: number };
-export type MatMoveRouteMode = 'drive' | 'motorcycle' | 'scooter' | 'bicycle';
+export type MatMoveRouteMode = 'drive' | 'light_truck' | 'motorcycle' | 'scooter' | 'bicycle';
 export type MatMoveRoute = { coordinates: [number, number][]; distanceKm: number; durationSeconds: number; instructions: string[] };
 type GeoapifyStep = { instruction?: unknown; transition_instruction?: unknown; pre_transition_instruction?: unknown };
 type GeoapifyRouteFeature = { geometry?: { type?: unknown; coordinates?: unknown }; properties?: { distance?: unknown; distance_units?: unknown; time?: unknown; legs?: unknown } };
@@ -14,19 +14,20 @@ export const matMoveRoutingProviderName = GEOAPIFY_API_KEY ? 'Geoapify' : 'Valha
 export const matMoveRoutingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoapify.com/' : 'https://valhalla.github.io/valhalla/';
 
 /**
- * MatMove's Bike option is the motorbike/Okada service. Keke is a motor
- * tricycle and uses the normal road-vehicle profile; car and van do too.
+ * Bike is MatMove's motorbike/Okada service. Geoapify has a light-truck
+ * profile for vans; Valhalla's Preview fallback intentionally maps vans to auto
+ * until their actual dimensions are known (its truck defaults are heavy-truck sized).
  */
 export function matMoveRouteModeForVehicleType(vehicleType: unknown): MatMoveRouteMode {
   const normalized = typeof vehicleType === 'string'
     ? vehicleType.toLowerCase().replace(/[\s_-]+/g, '')
     : '';
-  return ['bike', 'motorbike', 'motorcycle', 'okada'].some(kind => normalized.includes(kind))
-    ? 'motorcycle'
-    : 'drive';
+  if (['bike', 'motorbike', 'motorcycle', 'okada'].some(kind => normalized.includes(kind))) return 'motorcycle';
+  if (normalized.includes('van')) return 'light_truck';
+  return 'drive';
 }
 const VALHALLA_COSTING: Record<MatMoveRouteMode, string> = {
-  drive: 'auto', motorcycle: 'motorcycle', scooter: 'motor_scooter', bicycle: 'bicycle',
+  drive: 'auto', light_truck: 'auto', motorcycle: 'motorcycle', scooter: 'motor_scooter', bicycle: 'bicycle',
 };
 const routeCache = new Map<string, { expiresAt: number; route: MatMoveRoute }>();
 let providerRequestQueue: Promise<void> = Promise.resolve(), nextProviderRequestAt = 0;
