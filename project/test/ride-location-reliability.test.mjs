@@ -77,15 +77,12 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
   assert.match(map, /cooperativeGestures: false/);
 });
 
-test('pickup GPS is available as soon as the MatMove map is ready, independent of external place search', () => {
-  assert.match(picker, /const \[mapReady, setMapReady\] = useState\(false\)/);
-  assert.match(picker, /mapCanvasReady\.current = true;\s*setMapReady\(true\)/);
-  assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
-  assert.match(picker, /\}, \[mapReady\]\)/);
-  assert.match(picker, /disabled=\{!mapReady\s*\|\|\s*locating\}/);
-  assert.match(picker, /setMapReady\(false\);\s*setLocating\(false\)/);
-  assert.match(picker, /position => acceptPosition\(position\)/);
+test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
+  assert.match(picker, /disabled=\{!mapReady\|\|locating\}/);
+  assert.match(picker, /onClick=\{\(\)=>locate\(true\)\}/);
+  assert.match(picker, /putPoint\('pickup', \{ coords, address: 'Current location' \}\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
+  assert.doesNotMatch(picker, /locate\(false\)/);
 });
 
 
