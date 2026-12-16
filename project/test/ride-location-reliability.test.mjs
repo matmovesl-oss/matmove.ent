@@ -22,7 +22,7 @@ test('active-trip GPS sharing explains permission failures and browser backgroun
   assert.match(activeTrip, /Backgrounding or closing this screen stops sharing/);
 });
 
-test('ride page back returns Home while map back reopens pickup and destination', () => {
+test('full-screen ride back returns Home while Edit route reopens pickup and destination', () => {
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const merchant = readFileSync(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
   const rider = readFileSync(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8');
@@ -33,9 +33,10 @@ test('ride page back returns Home while map back reopens pickup and destination'
   assert.match(merchant, /hasSelectedRoute=\{Boolean\(pickupCoords && destinationCoords\)\}/);
   assert.match(rider, /onBackToSelection=\{\(\) => \{ setRouteEditing\(true\); setViewMode\('new'\); setBookingSheetExpanded\(true\); \}\}/);
   assert.match(merchant, /onBackToSelection=\{\(\) => setRouteEditing\(false\)\}/);
-  assert.match(picker,/mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection/);
-  assert.match(picker,/aria-label="Back to plan your ride"/);
-  assert.doesNotMatch(picker,/Back to Home|Back to pickup and destination/);
+  assert.match(picker,/mapFirst&&onBack/);
+  assert.match(picker,/aria-label="Back to Home"/);
+  assert.match(picker,/>Edit route<\/button>/);
+  assert.doesNotMatch(picker,/Back to plan your ride/);
   for (const source of [rider, merchant]) {
     assert.match(source, /document\.documentElement\.style\.overflow = 'hidden'/);
     assert.match(source, /document\.body\.style\.overflow = 'hidden'/);
