@@ -586,7 +586,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
                 setTripDistanceKm(null);
                 setOfferAmount('');
               })}
-              hasSelectedRoute={Boolean(pickupCoords && destinationCoords)}
               onBackToSelection={() => setRouteEditing(false)}
               bookingReady={Boolean(pickupCoords && destinationCoords && !routeEditing)}
               onRouteEditingChange={setRouteEditing}
