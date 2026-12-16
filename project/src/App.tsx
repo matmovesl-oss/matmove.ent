@@ -1608,8 +1608,9 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     previousScrollPositions.current = new WeakMap<EventTarget, number>();
     setScrollHidden(false);
     const handleScroll = (event: Event) => {
-      const target = event.target instanceof HTMLElement ? event.target : window;
-      const nextY = Math.max(0, target === window ? window.scrollY || 0 : target.scrollTop);
+      const element = event.target instanceof HTMLElement ? event.target : null;
+      const target: EventTarget = element ?? window;
+      const nextY = Math.max(0, element ? element.scrollTop : window.scrollY || 0);
       const previousY = previousScrollPositions.current.get(target) ?? nextY;
       const delta = nextY - previousY;
       if (nextY < 48) setScrollHidden(false);
