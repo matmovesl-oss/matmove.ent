@@ -254,8 +254,8 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         return;
       }
 
-      putPoint('pickup', { coords, address: 'Current location' });
       report('Pickup set to your current location.', true);
+      putPoint('pickup', { coords, address: 'Current location' });
     };
 
     if (typeof navigator.permissions?.query === 'function') {
