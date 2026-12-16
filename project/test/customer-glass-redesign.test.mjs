@@ -91,7 +91,7 @@ test('wallet uses a compact centered snap carousel, private details and working 
   assert.match(wallet,/setDetailsCurrency\(currency\)/);
   assert.match(wallet,/Copy account ID/);
   assert.match(wallet,/Add Money/);
-  assert.match(wallet,/Send/);
+  assert.match(wallet,/Send/);\n  assert.equal((wallet.match(/className=\"mm-wallet-action-item\"/g)||[]).length,4);
   assert.match(wallet,/Withdraw/);
   assert.doesNotMatch(wallet,/Transactions|onTransactions|History/);
   assert.match(wallet,/aria-expanded=\{actionsExpanded\}/);
