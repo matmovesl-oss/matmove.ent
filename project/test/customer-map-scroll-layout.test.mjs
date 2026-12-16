@@ -2,11 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('map-first ride location picker uses a fixed full-screen map and a scrollable overlay panel', async () => {
+test('map-first ride location picker uses a fixed full-screen map and a non-scrolling overlay panel', async () => {
   const source = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   assert.match(source, /fixed inset-0 z-30 h-\[100dvh\]/);
   assert.match(source, /fixed inset-x-0 bottom-0 z-40/);
-  assert.match(source, /overflow-y-auto overscroll-contain/);
+  assert.match(source, /overflow-visible/);
+  assert.doesNotMatch(source, /overflow-y-auto overscroll-contain/);
+  assert.match(source, /min-h-14/);
+  assert.match(source, /min-h-12/);
+  assert.match(source, /min-h-\[52px\]/);
+  assert.match(source, /placeSearchDebounce/);
   assert.doesNotMatch(source, /MapScrollCue/);
   assert.match(source, /MatMoveMap/, 'the picker uses the shared MatMove renderer');
   const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');

@@ -1,8 +1,5 @@
-import {locationVoiceAvailable,startLocationVoice} from '@/lib/voiceLocation';
-
-
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { Map as MapLibreMap, GeoJSONSource, MapMouseEvent } from 'maplibre-gl';
+import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
 import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
@@ -31,7 +28,6 @@ const CENTER = { lat: 8.4808, lng: -13.2290 };
 export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layout = 'default', onBack, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; vehicleType?: string | null; layout?: 'default' | 'map-first'; onBack?: () => void; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
   const map = useRef<MapLibreMap | null>(null);
   const mapLibreModule = useRef<MapLibreModule | null>(null);
-  const mapClickHandler = useRef<((event: MapMouseEvent) => void) | null>(null);
   const markers = useRef<Partial<Record<Target, RideMapMarker>>>({});
   const routeAbort = useRef<AbortController | null>(null);
   const mapCanvasReady = useRef(false);
@@ -40,17 +36,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const generation = useRef(0);
   const tokens = useRef({ pickup: 0, destination: 0, route: 0 });
   const textsRef = useRef({ pickup: '', destination: '' });
-  const pinRef = useRef<Target | null>(null);
   const timers = useRef(new Set<number>());
-  const automaticRoute=useRef<number|null>(null);
-  const voiceCancel=useRef<(()=>void)|null>(null);
-  const [listening,setListening]=useState<Target|null>(null);
-  const [voiceAvailable,setVoiceAvailable]=useState(false);
-  const stopVoice=()=>{voiceCancel.current?.();voiceCancel.current=null;setListening(null);};
+  const placeSearchDebounce = useRef<number | null>(null);
   const searchEpoch=useRef(0);
   const savedRef = useRef<SavedPlace[]>([]);
   const saveBusy = useRef(false);
   const [texts, setTexts] = useState({ pickup: '', destination: '' });
+  const [activeTarget, setActiveTarget] = useState<Target>('pickup');
   const [ready, setReady] = useState(false);
   const placeSearchAbort = useRef<AbortController | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -71,7 +63,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const [searching, setSearching] = useState<Target | null>(null);
   const [results, setResults] = useState<{ target: Target; items: MatMoveGeocodedPlace[] } | null>(null);
   const [matmovePlaces,setMatmovePlaces]=useState<MatMovePlace[]>([]);
-  const [pinTarget, setPinTarget] = useState<Target | null>(null);
+  const [showRoutePreview, setShowRoutePreview] = useState(false);
   const [saved, setSaved] = useState<SavedPlace[]>([]);
   const [savedLoading, setSavedLoading] = useState(!!userId);
   const [savedError, setSavedError] = useState('');
@@ -94,7 +86,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       mapCanvasReady.current = false;
       map.current = null;
       mapLibreModule.current = null;
-      mapClickHandler.current = null;
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
       setMapReady(false);
@@ -107,16 +98,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     void import('maplibre-gl').then(module => {
       if (map.current !== instance) return;
       mapLibreModule.current = module;
-      const clickHandler = (event: MapMouseEvent) => {
-        if (map.current !== instance || !pinRef.current) return;
-        const target = pinRef.current;
-        selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
-        pinRef.current = null;
-        setPinTarget(null);
-        setMessage('Pin selected. Your route previews automatically once both pins are selected.');
-      };
-      mapClickHandler.current = clickHandler;
-      instance.on('click', clickHandler);
       mapCanvasReady.current = true;
       setMapReady(true);
       setReady(true);
@@ -159,14 +140,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     else{setEditingRoute(true);onRouteEditingChange?.(true);}
   },[bookingReady]);
   const clearRoute = () => {
-    if(automaticRoute.current!==null){window.clearTimeout(automaticRoute.current);timers.current.delete(automaticRoute.current);automaticRoute.current=null;}
     routeAbort.current?.abort();routeAbort.current=null;
     tokens.current.route++; value.current.distanceKm = null;
     setDistance(null); setEstimatedDriveTime(null); setRouting(false); removeRouteOverlay();
   };
   const invalidate = (target: Target, text: string) => {
+    if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}
     placeSearchAbort.current?.abort(); placeSearchAbort.current = null;
-    stopVoice();
     setEditingRoute(true);
     onRouteEditingChange?.(true);
     searchEpoch.current++;
@@ -182,7 +162,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     map.current?.easeTo({ center: [position.lng, position.lat], zoom: Math.max(map.current?.getZoom()||0,15), duration: 350 });
     const address=[place.address,place.city,place.region,place.country_code].filter(Boolean).join(', ');
     putPoint(target,{coords,address:address||place.name});
-    setMessage(`${place.name} selected from MatMove's verified places. Your route previews automatically once both locations are selected.`);
+    setMessage('');
   }
 
   function later(callback: () => void, ms = 12000) {
@@ -190,17 +170,18 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     timers.current.add(id); return () => { window.clearTimeout(id); timers.current.delete(id); };
   }
   function putPoint(target: Target, point: Point) {
-    stopVoice();
-    if(!validCoords(point.coords)){setMessage('This location has invalid coordinates. Choose another result or place a map pin.');return;}
+    if(!validCoords(point.coords)){setMessage('This location could not be confirmed. Choose another result.');return;}
+    if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}
+    placeSearchAbort.current?.abort();placeSearchAbort.current=null;
     searchEpoch.current++;
     tokens.current[target]++;
     value.current[target] = point; textsRef.current[target] = point.address;
-    setTexts({ ...textsRef.current }); setResults(null); setSearching(null); clearRoute();
+    setTexts({ ...textsRef.current }); setResults(null); setSearching(null); setShowRoutePreview(false); clearRoute();
     const position = { lat: point.coords[1], lng: point.coords[0] };
     const maplibre = mapLibreModule.current;
     if (map.current && maplibre) {
       if (!markers.current[target]) {
-        const markerColour = target === 'pickup' ? '#059669' : '#0f172a';
+        const markerColour = target === 'pickup' ? '#059669' : '#dc2626';
         const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60"><defs><filter id="s" x="-40%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".24"/></filter></defs><path filter="url(#s)" d="M26 2C12.75 2 2 12.75 2 26c0 17 24 32 24 32s24-15 24-32C50 12.75 39.25 2 26 2Z" fill="${markerColour}" stroke="#fff" stroke-width="3"/><circle cx="26" cy="25" r="10" fill="#fff"/><circle cx="26" cy="25" r="4" fill="${markerColour}"/></svg>`;
         const element = document.createElement('div');
         element.setAttribute('role', 'img');
@@ -225,14 +206,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       } else {
         markers.current[target]!.addTo(map.current).setLngLat([point.coords[0], point.coords[1]]);
       }
-      map.current.easeTo({ center: [point.coords[0], point.coords[1]], duration: 300 });
+      map.current.easeTo({ center: [point.coords[0], point.coords[1]], zoom: Math.max(map.current.getZoom(), 15), duration: 650 });
     }
     emit();
-    if(value.current.pickup&&value.current.destination){
-      const ownGeneration=generation.current,token=tokens.current.route;
-      const id=window.setTimeout(()=>{timers.current.delete(id);automaticRoute.current=null;if(generation.current===ownGeneration&&tokens.current.route===token)previewRoute();},400);
-      automaticRoute.current=id;timers.current.add(id);
-    }
   }
   function selectCoordinates(target: Target, coords: [number, number]) {
     if(!validCoords(coords)){setMessage('Your location could not be confirmed. Search or place a map pin.');return;}
@@ -254,7 +230,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     };
 
     if (!navigator.geolocation) {
-      report('This browser does not provide GPS access. Allow location for MatMove, or search for your pickup or place a map pin.', true);
+      report('Location is unavailable in this browser. Enter your pickup manually.', true);
       return;
     }
 
@@ -268,26 +244,26 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       const coords: [number, number] = [longitude, latitude];
       if (!validCoords(coords) || !Number.isFinite(accuracy) || accuracy < 0 ||
           !Number.isFinite(position.timestamp) || ageMs > 60000 || ageMs < -15000) {
-        report('The phone returned an old or invalid GPS reading. Tap Use live location to retry, or choose your pickup on the map.', true);
+        report('Could not confirm your location. Try again or enter pickup manually.', true);
         return;
       }
 
       // A pickup needs a useful position, not merely a city-level network estimate.
       const accuracyLimit = networkFallback ? 500 : 250;
       if (accuracy > accuracyLimit) {
-        report(`Your phone location is too approximate (about ${Math.ceil(accuracy)} m accuracy). Move to a clearer GPS signal, then retry, or search/place your pickup pin.`, true);
+        report('Your location is not accurate enough yet. Try again or enter pickup manually.', true);
         return;
       }
 
-      selectCoordinates('pickup', coords);
-      report(`Phone GPS selected your pickup (about ${Math.ceil(accuracy)} m accuracy)${networkFallback ? ' using the available network-assisted location' : ''}. Check the map pin before requesting.`, true);
+      report('Pickup set to your current location.', true);
+      putPoint('pickup', { coords, address: 'Current location' });
     };
 
     if (typeof navigator.permissions?.query === 'function') {
       void navigator.permissions.query({ name: 'geolocation' }).then(permission => {
         if (!isCurrent() || finished) return;
         if (permission.state === 'denied') {
-          report('Location permission is blocked for MatMove. Allow Location for this site in your browser settings, then tap Use live location.', true);
+          report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
         } else if (permission.state === 'prompt') {
           report('MatMove needs permission to use your phone location. Choose Allow when your phone asks.');
         }
@@ -297,7 +273,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     const retryWithNetworkLocation = (reason: GeolocationPositionError) => {
       if (!isCurrent() || finished) return;
       if (reason.code === 1) {
-        report('MatMove does not have location permission. Allow Location for MatMove in your browser or phone settings, then tap Use live location.', true);
+        report('Location is blocked for MatMove. Allow it in browser settings or enter pickup manually.', true);
         return;
       }
       report('GPS is taking longer than expected. Trying the phone’s network-assisted location…');
@@ -307,13 +283,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
           fallbackError => {
             if (!isCurrent() || finished) return;
             report(fallbackError.code === 3
-              ? 'Your phone GPS timed out. Check that Location Services are on, then tap Use live location again or choose a map pin.'
-              : 'Your phone could not provide a usable location. Check Location Services, move near a window or outdoors, then retry or place a map pin.', true);
+              ? 'Location timed out. Try again or enter pickup manually.'
+              : 'Could not get your location. Check device Location settings or enter pickup manually.', true);
           },
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 30000 }
         );
       } catch {
-        report('Your phone could not start a location request. Check Location Services, then retry or choose a map pin.', true);
+        report('Could not start location. Check device settings or enter pickup manually.', true);
       }
     };
 
@@ -324,7 +300,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
       );
     } catch {
-      report('Your browser could not start GPS. Check Location permission for MatMove, then retry or choose a map pin.', true);
+      report('Could not start location. Check browser permission or enter pickup manually.', true);
     }
   }
 
@@ -335,30 +311,19 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     if(center)map.current.setCenter(center);
   },[bookingReady,bookingSheetExpanded,editingRoute,layout]);
 
-  useEffect(()=>{setVoiceAvailable(locationVoiceAvailable());return()=>{voiceCancel.current?.();voiceCancel.current=null;};},[userId]);
-  function speak(target:Target){
-    if(listening===target){stopVoice();return;}
-    stopVoice();invalidate(target,textsRef.current[target]);pinRef.current=null;setPinTarget(null);
-    const ownGeneration=generation.current,token=tokens.current[target];
-    setListening(target);setMessage(`Listening for ${target}… Say the street, area or landmark.`);
-    voiceCancel.current=startLocationVoice({onText:text=>{if(generation.current!==ownGeneration||tokens.current[target]!==token)return;typeAddress(target,text);},onMessage:text=>{if(generation.current===ownGeneration)setMessage(text);},onEnd:()=>{if(generation.current===ownGeneration)setListening(null);}});
-  }
-
   useEffect(() => {
     setReady(false);
     setMapError('');
     return () => {
-      voiceCancel.current?.();voiceCancel.current=null;
       generation.current++;
       tokens.current.pickup++; tokens.current.destination++; tokens.current.route++;
+      if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}
       placeSearchAbort.current?.abort();placeSearchAbort.current=null;
       routeAbort.current?.abort();routeAbort.current=null;
       for (const timer of timers.current) window.clearTimeout(timer); timers.current.clear();
       removeRouteOverlay();
       for (const marker of Object.values(markers.current)) marker?.remove();
       markers.current = {};
-      if (map.current && mapClickHandler.current) map.current.off('click', mapClickHandler.current);
-      mapClickHandler.current = null;
       map.current = null;
       mapLibreModule.current = null;
       mapCanvasReady.current = false;
@@ -373,7 +338,6 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     for (const target of ['pickup','destination'] as Target[]) {
       if (value.current[target]) putPoint(target, value.current[target]!);
     }
-    if (!value.current.pickup && !textsRef.current.pickup) locate(false);
   }, [mapReady]);
 
   useEffect(() => {
@@ -395,11 +359,15 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
 
   function typeAddress(target:Target,text:string){
     invalidate(target,text);
-    pinRef.current=null;setPinTarget(null);
-    setResults(null);
-    setMessage(text.trim().length<3
-      ? 'Type at least three characters to search places.'
-      : 'Press Find to search global places, choose a MatMove verified place, or pin the map.');
+    setShowRoutePreview(false);
+    setMessage('');
+    if(text.trim().length>=3){
+      setSearching(target);
+      placeSearchDebounce.current=window.setTimeout(()=>{
+        placeSearchDebounce.current=null;
+        void searchAddress(target);
+      },420);
+    }
   }
 
   async function searchAddress(target: Target, savedPlace?: SavedPlace) {
@@ -417,14 +385,14 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       tokens.current[target] === token && placeSearchAbort.current === controller;
     setSearching(target);
     setResults(null);
-    setMessage('Searching places…');
+    setMessage('');
     let completed = false;
     const stopTimeout = later(() => {
       if (!valid()) return;
       completed = true;
       controller.abort();
       setSearching(null);
-      setMessage('Place search timed out. Retry, choose a MatMove verified place, or pin the map.');
+      setMessage('Place search timed out. Try again.');
     }, 12000);
 
     try {
@@ -438,9 +406,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true;
       setResults({ target, items });
       setSearching(null);
-      setMessage(items.length
-        ? 'Choose a place below and check its map pin before continuing.'
-        : 'No matching places were found. Include the area or place a map pin.');
+      setMessage(items.length ? '' : 'No matching places. Try another spelling.');
     } catch (error) {
       stopTimeout();
       if (completed || !valid() || (error instanceof Error && error.name === 'AbortError')) return;
@@ -448,7 +414,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       setSearching(null);
       setMessage(error instanceof Error
         ? error.message
-        : 'Place search is temporarily unavailable. Retry or pin the map.');
+        : 'Place search is unavailable. Check your connection and retry.');
     } finally {
       stopTimeout();
       if (placeSearchAbort.current === controller) placeSearchAbort.current = null;
@@ -457,10 +423,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   }
 
   function useSaved(target: Target, place: SavedPlace) {
-    pinRef.current = null; setPinTarget(null);
     if (place.latitude !== null && place.longitude !== null && Number.isFinite(place.latitude) && Number.isFinite(place.longitude)) {
       putPoint(target, { address: place.address, coords: [place.longitude, place.latitude] });
-      setMessage(`${place.kind === 'home' ? 'Home' : 'Work'} selected for ${target}. Check the pin. Your route previews automatically once both locations are selected.`);
+      setMessage('');
     } else searchAddress(target, place);
   }
   async function savePlace(target: Target, kind: 'home' | 'work') {
@@ -476,22 +441,23 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       if (generation.current !== ownGeneration) return;
       if (!data || data.kind !== kind) throw new Error('Address save could not be confirmed. Reload saved places before retrying.');
       savedRef.current = [...savedRef.current.filter(p => p.kind !== kind), data]; setSaved(savedRef.current);
-      setMessage(`${kind === 'home' ? 'Home' : 'Work'} saved. You can edit it from Home → Manage places.`);
+      setMessage(`${kind === 'home' ? 'Home' : 'Work'} saved.`);
     } catch (error: any) {
-      if (generation.current === ownGeneration) { setSavedError(error.message || 'Could not save the address.'); setMessage('Your trip locations remain selected. Reload saved places before saving again.'); }
+      if (generation.current === ownGeneration) { setSavedError(error.message || 'Could not save the address.'); setMessage('Your locations are still selected. Retry saving.'); }
     } finally { saveBusy.current = false; if (generation.current === ownGeneration) setSaving(false); }
   }
   function previewRoute() {
     const { pickup, destination } = value.current;
     if (!map.current || !mapLibreModule.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
-    clearRoute(); emit(); const token = tokens.current.route, ownGeneration = generation.current;
+    if(Math.abs(pickup.coords[0]-destination.coords[0])<1e-7&&Math.abs(pickup.coords[1]-destination.coords[1])<1e-7){setMessage('Choose two different locations.');return;}
+    clearRoute(); setShowRoutePreview(false); emit(); const token = tokens.current.route, ownGeneration = generation.current;
     const controller = new AbortController(); routeAbort.current = controller;
-    setRouting(true); setMessage('Previewing your OpenStreetMap route…'); let completed = false;
+    setRouting(true); setMessage('Finding route…'); let completed = false;
     const isCurrent = () => generation.current === ownGeneration && tokens.current.route === token;
     const stopTimeout = later(() => {
       if (isCurrent()) {
         completed = true; controller.abort(); routeAbort.current = null;
-        setRouting(false); setMessage('Road routing timed out. Your selected pins remain available; retry when connected.');
+        setRouting(false); setMessage('Route request timed out. Try again.');
       }
     }, 15000);
 
@@ -505,7 +471,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true; setRouting(false);
       if (route.coordinates.length < 2 || !map.current || !mapLibreModule.current) {
         routeAbort.current = null;
-        setMessage('The route service returned no usable road geometry. Check both pins and retry.');
+        setMessage('No road route found. Check the selected locations and retry.');
         return;
       }
       const feature = {
@@ -534,15 +500,18 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
           paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
         }, 'mm-place-labels');
       }
-      const bounds = new mapLibreModule.current.LngLatBounds(route.coordinates[0], route.coordinates[0]);
-      route.coordinates.slice(1).forEach(coordinate => bounds.extend(coordinate));
-      map.current.fitBounds(bounds, { padding: 56, duration: 450, maxZoom: 15 });
+      const bounds = new mapLibreModule.current.LngLatBounds(pickup.coords, pickup.coords);
+      bounds.extend(destination.coords);
+      route.coordinates.forEach(coordinate => bounds.extend(coordinate));
+      map.current.fitBounds(bounds, { padding: { top: 92, right: 36, bottom: 318, left: 36 }, duration: 700, maxZoom: 15 });
       value.current.distanceKm = route.distanceKm;
       setDistance(route.distanceKm);
       setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000));
       routeAbort.current = null;
-      setMessage('Route preview ready. Check both pins, the estimated drive time and the fare before requesting. Route geometry uses OpenStreetMap data and does not include live traffic.');
+      setMessage('');
       setEditingRoute(true);
+      setShowRoutePreview(true);
+      setLocationSheetSnap('collapsed');
       onRouteEditingChange?.(true);
       emit();
     }).catch(error => {
@@ -551,40 +520,63 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       if (completed || !isCurrent() || error?.name === 'AbortError') return;
       completed = true;
       setRouting(false);
-      setMessage(error instanceof Error ? error.message : 'Road routing is temporarily unavailable. Check your connection and retry.');
+      setMessage(error instanceof Error ? error.message : 'Road routing is unavailable. Check your connection and retry.');
     });
   }
 
   const mapFirst = layout === 'map-first';
+  const routePreviewReady = Boolean(showRoutePreview && editingRoute && value.current.pickup && value.current.destination && distance !== null && !routing);
   return <section className={mapFirst?"fixed inset-0 z-30 h-[100dvh] w-full overflow-hidden bg-[#e9eef1]":"relative z-10 w-full min-w-0 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} aria-label="Trip locations">
     {mapFirst&&<div className="absolute inset-0 z-0 w-full overflow-hidden bg-[#e9eef1]">
       <Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
         <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
       </Suspense>
-      <div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+14px)] whitespace-nowrap rounded-full border border-white/70 bg-white/95 px-3 py-2 text-[11px] font-extrabold tracking-wide text-slate-700 shadow-md"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500"/>SIERRA LEONE · LIVE MAP</div></div>}
+    </div>}
     {mapFirst&&onBack&&<button type="button" onClick={onBack} aria-label="Back to Home" title="Back to Home" className="fixed left-4 top-[calc(env(safe-area-inset-top)+14px)] z-[60] flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/92 text-slate-900 shadow-xl backdrop-blur-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><ArrowLeft size={21} strokeWidth={2.5}/></button>}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="absolute left-4 right-4 top-[calc(env(safe-area-inset-top)+72px)] z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur"><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Route selected</p><p className="truncate text-xs font-bold text-slate-800">From: {textsRef.current.pickup||'Pickup selected'}</p><p className="truncate text-xs text-slate-500">To: {textsRef.current.destination||'Destination selected'}</p>{distance!==null&&<p className="mt-1 text-xs font-extrabold text-sky-800">{distance.toFixed(1)} km · {estimatedDriveTime||'Drive time unavailable'}</p>}</div>{onBackToSelection&&<button type="button" onClick={()=>{setEditingRoute(true);onRouteEditingChange?.(true);onBackToSelection();}} className="min-h-10 shrink-0 rounded-xl bg-sky-50 px-3 text-xs font-extrabold text-sky-800">Edit route</button>}</div>}
-    {(!mapFirst||!bookingReady||editingRoute)&&<div id={mapFirst?'mm-ride-location-sheet':undefined} data-snap-state={mapFirst?locationSheetSnap:undefined} className={mapFirst?'mm-ride-location-sheet fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-none min-w-0 overflow-y-auto overscroll-contain rounded-t-[2rem] border border-white/80 bg-white/95 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_50px_rgba(15,23,42,.22)] backdrop-blur-2xl sm:px-6':"relative z-20 space-y-3"} style={mapFirst?{height:locationSheetDragging?'clamp(164px,calc('+locationDragStartHeight.current+'px - '+locationDragDelta+'px),min(72dvh,720px))':locationSheetSnap==='expanded'?'min(72dvh,720px)':locationSheetSnap==='half'?'min(48dvh,480px)':'164px',maxHeight:'min(72dvh,720px)',transition:locationSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}:undefined}>
+    {(!mapFirst||!bookingReady||editingRoute)&&<div id={mapFirst?'mm-ride-location-sheet':undefined} data-snap-state={mapFirst?locationSheetSnap:undefined} className={mapFirst?'mm-ride-location-sheet fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-none min-w-0 overflow-visible rounded-t-[2rem] border border-white/80 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_50px_rgba(15,23,42,.22)] backdrop-blur-2xl sm:px-6':"relative z-20 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} style={mapFirst?{height:locationSheetDragging?'clamp(164px,calc('+locationDragStartHeight.current+'px - '+locationDragDelta+'px),min(88dvh,820px))':routePreviewReady&&locationSheetSnap==='collapsed'?'292px':locationSheetSnap==='expanded'?'min(88dvh,820px)':locationSheetSnap==='half'?'min(68dvh,460px)':'164px',maxHeight:'min(88dvh,820px)',transition:locationSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}:undefined}>
       
-      {mapFirst&&<><button type="button" aria-controls="mm-ride-location-sheet" aria-expanded={locationSheetSnap!=='collapsed'} aria-label={locationSheetSnap==='collapsed'?'Expand Plan your ride panel':locationSheetSnap==='half'?'Expand or reduce Plan your ride panel':'Reduce Plan your ride panel'} onPointerDown={event=>{locationWasDragged.current=false;locationPointerStart.current=event.clientY;const max=Math.min(window.innerHeight*.72,720),half=Math.min(max,Math.max(240,window.innerHeight*.48));locationDragStartHeight.current=locationSheetSnap==='expanded'?max:locationSheetSnap==='half'?half:164;setLocationSheetDragging(true);setLocationDragDelta(0);event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={event=>{if(locationPointerStart.current!==null){const max=Math.min(window.innerHeight*.72,720),delta=event.clientY-locationPointerStart.current;setLocationDragDelta(Math.max(locationDragStartHeight.current-max,Math.min(locationDragStartHeight.current-164,delta)));}}} onPointerUp={event=>{const startY=locationPointerStart.current;if(startY===null)return;const delta=event.clientY-startY;if(Math.abs(delta)>6){locationWasDragged.current=true;const max=Math.min(window.innerHeight*.72,720),half=Math.min(max,Math.max(240,window.innerHeight*.48)),height=Math.max(164,Math.min(max,locationDragStartHeight.current-delta)),snaps=[{position:'collapsed' as const,height:164},{position:'half' as const,height:half},{position:'expanded' as const,height:max}];snaps.sort((a,b)=>Math.abs(a.height-height)-Math.abs(b.height-height));setLocationSheetSnap(snaps[0].position);}locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onPointerCancel={()=>{locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onClick={()=>{if(locationWasDragged.current){locationWasDragged.current=false;return;}setLocationSheetSnap(value=>value==='collapsed'?'half':value==='half'?'expanded':'collapsed');}} className="mx-auto mb-2 flex h-7 w-20 touch-none select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><span className="h-1.5 w-12 rounded-full bg-slate-300"/></button><div className="sticky top-0 z-20 -mx-4 mb-3 flex items-center justify-between gap-3 border-b border-slate-100 bg-white/95 px-4 pb-2 pt-1 backdrop-blur sm:-mx-6 sm:px-6"><div><p className="text-xs font-black uppercase tracking-[.14em] text-emerald-800">MatMove · Place search</p><h2 className="mt-0.5 text-xl font-black tracking-tight text-slate-950">Plan your ride</h2></div><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-900">Pickup & destination</span></div></>}
-      {mapFirst&&editingRoute&&value.current.pickup&&value.current.destination&&distance!==null&&!routing&&<div className="mb-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-3"><p className="text-xs font-semibold text-emerald-900">Both locations and the route are ready. Review the pickup and destination, then continue.</p><button type="button" onClick={()=>{setEditingRoute(false);onRouteEditingChange?.(false);}} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm active:scale-[.99]">Confirm locations & continue</button></div>}
-    {userId && <div className="rounded-xl bg-slate-50 p-3 text-sm"><div className="flex items-center gap-2"><b>Saved Home & Work</b></div>{savedLoading ? <p role="status" className="mt-1 text-slate-600">Loading saved places…</p> : savedError ? <p role="alert" className="mt-1 text-red-700">{savedError} <button type="button" className="min-h-10 underline" onClick={() => setPreferencesRetry(n => n+1)}>Reload saved places</button></p> : !saved.length ? <p className="mt-1 text-xs text-slate-600">Choose a location, then save it as Home or Work.</p> : <p className="mt-1 text-xs text-slate-600">Your saved places are ready below.</p>}</div>}
-    <p className="text-sm leading-6 text-slate-700">Enter both locations, choose a MatMove verified place or OpenStreetMap search result, or pin them directly on the map. Voice entry is optional. {!voiceAvailable&&'Typing and map pins are available.'}</p>
-    <p className="text-[11px] leading-5 text-slate-500">Search text is sent to the configured place-search provider. Use a map pin for private or unlisted locations.</p>
-    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-      {(['pickup','destination'] as Target[]).map(target => <div key={target} className="min-w-0">
-        <label className="block text-sm font-extrabold capitalize text-slate-800">{target}<input aria-label={target === 'pickup' ? 'Pickup address' : 'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Enter pickup location':'Where are you going?'} onChange={e => typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);}else if(e.key==='Enter'){e.preventDefault();void searchAddress(target);}}} className="mt-1 min-h-[52px] w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-500 focus:border-sky-600 focus:bg-white focus:ring-4 focus:ring-sky-100"/></label>
-        {texts[target].trim().length>=2&&matmovePlaces.filter(place=>[place.name,place.address,place.city,place.region,place.country_code].some(value=>String(value||'').toLowerCase().includes(texts[target].trim().toLowerCase()))).slice(0,4).length>0&&<div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/40 shadow-sm"><p className="px-3 pb-1 pt-2 text-xs font-black uppercase tracking-wide text-emerald-900">MatMove verified places</p>{matmovePlaces.filter(place=>[place.name,place.address,place.city,place.region,place.country_code].some(value=>String(value||'').toLowerCase().includes(texts[target].trim().toLowerCase()))).slice(0,4).map(place=><button key={place.id} type="button" onClick={()=>chooseMatMovePlace(target,place)} className="flex min-h-11 w-full items-center gap-2 border-t border-emerald-100 px-3 py-2 text-left"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-emerald-800"><MapPin size={14}/></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-slate-900">{place.name}</span><span className="block truncate text-xs text-slate-600">{[place.address,place.city,place.country_code].filter(Boolean).join(', ')}</span></span><span className="shrink-0 text-[11px] font-extrabold uppercase text-emerald-900">{place.category.replace(/_/g,' ')}</span></button>)}</div>}
-        <div className="mt-2 flex flex-wrap gap-2">{target==='pickup'&&<button type="button" disabled={!mapReady||locating} onClick={()=>{stopVoice();locate(true);}} aria-label="Use live location for pickup" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-[13px] font-bold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100 disabled:opacity-50"><Crosshair size={16}/>{locating?'Finding location…':'Use live location'}</button>}<button type="button" disabled={!ready||!voiceAvailable} aria-pressed={listening===target} onClick={()=>speak(target)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50">{listening===target?'Stop microphone':`Speak ${target}`}</button><button type="button" disabled={!ready || searching === target || texts[target].trim().length < 3} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50" onClick={() => searchAddress(target)}>{searching === target ? 'Searching…' : `Find ${target}`}</button>{saved.map(place => <button key={place.kind} type="button" disabled={!ready || saving || savedLoading || !!savedError} onClick={() => useSaved(target,place)} className="min-h-10 rounded-xl border border-emerald-100 bg-emerald-50 px-3 text-[13px] font-extrabold capitalize text-emerald-900 shadow-sm">{place.kind}</button>)}</div>
-        {results?.target === target && <ul aria-label={`${target} address matches`} className="mt-2 max-h-44 overflow-y-auto rounded-xl border bg-white">{results.items.map(item => <li key={item.id}><button type="button" className="w-full border-b p-3 text-left text-sm" onClick={() => { putPoint(target,{address:item.label,coords:item.coordinates}); setMessage('Place selected. Check the map pin before continuing.'); }}>{item.label}</button></li>)}</ul>}
-        {results?.target === target && <p className="mt-1 px-2 text-right text-[11px] text-slate-500">Search powered by <a href={matMoveGeocodingProviderUrl} target="_blank" rel="noreferrer" className="underline">{matMoveGeocodingProviderName}</a></p>}
-        {userId && value.current[target] && <div className="mt-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-3"><div className="mb-2"><p className="text-xs font-extrabold text-slate-900">Save this {target}</p><p className="mt-0.5 text-xs text-slate-600">Keep this address ready for your next MatMove trip.</p></div><div className="grid grid-cols-2 gap-2">{(['home','work'] as const).map(kind => {const existing=saved.find(place=>place.kind===kind);const PlaceIcon=kind==='home'?Home:Briefcase;return <button key={kind} type="button" disabled={saving || savedLoading || !!savedError} onClick={() => void savePlace(target,kind)} className="group flex min-h-[66px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/60 disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-50 to-sky-50 text-emerald-700"><PlaceIcon size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold capitalize text-slate-800">{existing?'Update':'Save as'} {kind}</span><span className="mt-0.5 block truncate text-[11px] text-slate-600">{existing?existing.address:'Save this location'}</span></span><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 group-hover:bg-emerald-100 group-hover:text-emerald-700">{existing?<Check size={12}/>:<span className="text-xs">+</span>}</span></button>;})}</div></div>}
-      </div>)}
-    </div>
-    <div className="flex flex-wrap gap-2">{(['pickup','destination'] as Target[]).map(target => <button type="button" key={target} disabled={!ready} aria-pressed={pinTarget === target} onClick={() => { stopVoice();tokens.current.pickup++; tokens.current.destination++; setSearching(null); setResults(null); pinRef.current=target; setPinTarget(target); setMessage(`Tap the map to choose ${target}. Drag the pin to adjust it.`); }} className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 disabled:opacity-50 ${pinTarget === target ? 'border-sky-700 bg-sky-700 text-white hover:bg-sky-700' : ''}`}>Pin {target}</button>)}<button type="button" onClick={()=>previewRoute()} disabled={!ready || routing || !value.current.pickup || !value.current.destination} className="min-h-11 rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-4 text-[13px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[.99] disabled:opacity-45">{routing ? 'Finding route…' : 'Preview route'}</button></div>
-    {message && <p role="status" className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-6 text-sky-950">{message}</p>}
-    {distance !== null && <section aria-label="Route preview summary" className="rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50 p-3.5" aria-live="polite"><div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.14em] text-emerald-800">Route preview ready</p><p className="mt-0.5 text-xs font-medium text-slate-600">Check the road route before continuing.</p></div><span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold text-emerald-800">Road route</span></div><div className="grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/90 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Distance</p><p className="mt-1 text-lg font-black tabular-nums text-slate-950">{distance.toFixed(1)} <span className="text-xs font-bold text-slate-600">km</span></p></div><div className="rounded-xl bg-white/90 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Estimated journey</p><p className="mt-1 text-lg font-black tabular-nums text-slate-950">{estimatedDriveTime||'Unavailable'}</p></div></div><p className="mt-2 text-[11px] leading-5 text-slate-600">Time is a base route estimate. Actual journey time may vary with traffic and road conditions.</p><p className="mt-2 text-[10px] text-slate-500">Routing powered by <a href={matMoveRoutingProviderUrl} target="_blank" rel="noreferrer" className="underline">{matMoveRoutingProviderName}</a> </p></section>}
-    {mapError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{mapError} <button type="button" className="min-h-10 px-2 font-bold underline" onClick={() => setRetry(n => n+1)}>Retry map</button></p> : !ready && <p role="status" className="p-3 text-sm text-slate-600">Loading map…</p>}
+      {mapFirst&&<><button type="button" aria-controls="mm-ride-location-sheet" aria-expanded={locationSheetSnap!=='collapsed'} aria-label={locationSheetSnap==='collapsed'?'Expand Plan your ride panel':locationSheetSnap==='half'?'Expand or reduce Plan your ride panel':'Reduce Plan your ride panel'} onPointerDown={event=>{locationWasDragged.current=false;locationPointerStart.current=event.clientY;const max=Math.min(window.innerHeight*.88,820),half=Math.min(max,Math.max(320,window.innerHeight*.68));locationDragStartHeight.current=routePreviewReady&&locationSheetSnap==='collapsed'?292:locationSheetSnap==='expanded'?max:locationSheetSnap==='half'?half:164;setLocationSheetDragging(true);setLocationDragDelta(0);event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={event=>{if(locationPointerStart.current!==null){const max=Math.min(window.innerHeight*.88,820),delta=event.clientY-locationPointerStart.current;setLocationDragDelta(Math.max(locationDragStartHeight.current-max,Math.min(locationDragStartHeight.current-164,delta)));}}} onPointerUp={event=>{const startY=locationPointerStart.current;if(startY===null)return;const delta=event.clientY-startY;if(Math.abs(delta)>6){locationWasDragged.current=true;const max=Math.min(window.innerHeight*.88,820),half=Math.min(max,Math.max(320,window.innerHeight*.68)),height=Math.max(164,Math.min(max,locationDragStartHeight.current-delta)),snaps=[{position:'collapsed' as const,height:routePreviewReady?292:164},{position:'half' as const,height:half},{position:'expanded' as const,height:max}];snaps.sort((a,b)=>Math.abs(a.height-height)-Math.abs(b.height-height));setLocationSheetSnap(snaps[0].position);}locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onPointerCancel={()=>{locationPointerStart.current=null;setLocationDragDelta(0);setLocationSheetDragging(false);}} onClick={()=>{if(locationWasDragged.current){locationWasDragged.current=false;return;}setLocationSheetSnap(value=>value==='collapsed'?'half':value==='half'?'expanded':'collapsed');}} className="mx-auto mb-2 flex h-7 w-20 touch-none select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><span className="h-1.5 w-12 rounded-full bg-slate-300"/></button><div className="sticky top-0 z-20 -mx-4 mb-3 flex items-center justify-between gap-3 bg-white/95 px-4 pb-1 pt-1 backdrop-blur sm:-mx-6 sm:px-6"><h2 className="text-lg font-black tracking-tight text-slate-950">Plan your ride</h2></div></>}
+      {routePreviewReady ? (
+        <div className="space-y-2 px-1" aria-label="Route preview summary">
+          <div className="flex min-w-0 items-center gap-3"><span className="h-3 w-3 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-100"/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Pickup</p><p className="truncate text-sm font-bold text-slate-900">{value.current.pickup?.address}</p></div></div>
+          <div className="flex min-w-0 items-center gap-3"><span className="h-3 w-3 shrink-0 rounded-full bg-red-600 ring-4 ring-red-100"/><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Destination</p><p className="truncate text-sm font-bold text-slate-900">{value.current.destination?.address}</p></div></div>
+          <div className="flex items-center justify-between pt-1"><p className="text-sm font-extrabold text-sky-800">{distance?.toFixed(1)} km <span className="text-slate-400">·</span> {estimatedDriveTime||'Time unavailable'}</p><button type="button" onClick={()=>{setShowRoutePreview(false);setLocationSheetSnap('half');setMessage('');}} className="min-h-11 rounded-xl px-3 text-sm font-bold text-slate-600 hover:bg-slate-100">Edit</button></div>
+          <button type="button" onClick={()=>{setEditingRoute(false);onRouteEditingChange?.(false);}} className="min-h-12 w-full rounded-2xl bg-emerald-600 px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[.99]">Continue</button>
+        </div>
+      ) : (
+        <>
+          {savedError&&<p role="alert" className="mb-2 text-xs text-rose-700">Saved places unavailable. <button type="button" className="min-h-11 px-2 font-bold underline" onClick={()=>setPreferencesRetry(n=>n+1)}>Retry</button></p>}
+          <div className="space-y-3">
+            {(['pickup','destination'] as Target[]).map(target=>{
+              const query=texts[target].trim().toLocaleLowerCase('en');
+              const verified=query.length>=2?matmovePlaces.filter(place=>[place.name,place.address,place.city,place.region,place.country_code].some(part=>String(part||'').toLocaleLowerCase('en').includes(query))).slice(0,4):[];
+              const hasSuggestions=verified.length>0||results?.target===target||searching===target;
+              return <div key={target} className={`relative min-w-0 ${hasSuggestions?'z-[70]':'z-10'}`}>
+                <label htmlFor={'mm-'+target+'-address'} className="mb-1 block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{target}</label>
+                <div className="relative">
+                  <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>setActiveTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 ${target==='pickup'?'pr-16':'pr-4'} text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
+                  {target==='pickup'&&<button type="button" disabled={!mapReady||locating} onClick={()=>{setActiveTarget('pickup');locate(true);}} aria-label="Use live location for pickup" title="Use live location" className="absolute right-1 top-1 flex min-h-12 min-w-12 items-center justify-center rounded-xl text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"><Crosshair size={21}/></button>}
+                </div>
+                {hasSuggestions&&<div className="absolute left-0 right-0 top-full z-[80] mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1 shadow-2xl" role="listbox" aria-label={target==='pickup'?'Pickup address suggestions':'Destination address suggestions'}>
+                  {searching===target&&<p role="status" className="px-3 py-3 text-xs font-medium text-slate-500">Searching places…</p>}
+                  {verified.map(place=><button key={'verified-'+place.id} type="button" role="option" aria-selected="false" onClick={()=>{chooseMatMovePlace(target,place);setMessage('');}} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><MapPin size={17} className="shrink-0 text-emerald-700"/><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-900">{place.name}</span><span className="block truncate text-xs text-slate-500">{[place.address,place.city,place.region].filter(Boolean).join(', ')}</span></span></button>)}
+                  {results?.target===target&&results.items.map(item=><button key={'search-'+item.id} type="button" role="option" aria-selected="false" onClick={()=>{putPoint(target,{address:item.label,coords:item.coordinates});setMessage('');}} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"><MapPin size={17} className="shrink-0 text-sky-700"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{item.label}</span></button>)}
+                  {results?.target===target&&results.items.length===0&&verified.length===0&&<p className="px-3 py-3 text-xs text-slate-500">No matching places. Try another spelling.</p>}
+                  {results?.target===target&&results.items.length>0&&<p className="px-3 pb-2 pt-1 text-[10px] text-slate-400">Search by <a href={matMoveGeocodingProviderUrl} target="_blank" rel="noreferrer" className="underline">{matMoveGeocodingProviderName}</a></p>}
+                </div>}
+              </div>;
+            })}
+          </div>
+          {(saved.length>0||userId&&value.current[activeTarget])&&<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Saved places for selected field">
+            {saved.map(place=><button key={place.kind} type="button" disabled={!ready||savedLoading||!!savedError} onClick={()=>useSaved(activeTarget,place)} className="min-h-11 min-w-[76px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold capitalize text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50">{place.kind}</button>)}
+            {userId&&value.current[activeTarget]&&(['home','work'] as const).map(kind=>{const existing=saved.find(place=>place.kind===kind),PlaceIcon=kind==='home'?Home:Briefcase;return <button key={'save-'+kind} type="button" disabled={saving||savedLoading||!!savedError} onClick={()=>void savePlace(activeTarget,kind)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"><PlaceIcon size={15}/>{existing?'Update':'Save'} {kind}</button>;})}
+          </div>}
+          {message&&<p role="status" className="mt-2 text-xs leading-5 text-rose-700">{message}</p>}
+          <button type="button" onClick={()=>previewRoute()} disabled={!ready||routing||!value.current.pickup||!value.current.destination} className="mt-3 min-h-[52px] w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-sky-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/10 transition hover:brightness-105 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45">{routing?'Finding route…':'Preview route'}</button>
+          {mapError?<p role="alert" className="mt-2 text-xs text-rose-700">{mapError} <button type="button" className="min-h-11 px-2 font-bold underline" onClick={()=>setRetry(n=>n+1)}>Retry map</button></p>:!ready&&<p role="status" className="mt-2 text-xs text-slate-500">Loading map…</p>}
+        </>
+      )}
     </div>}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="relative z-20 mx-auto my-3 max-w-xl px-4 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-xs font-bold text-slate-700 shadow-md"><span className="h-2 w-2 rounded-full bg-emerald-500"/>{distance!==null?`Route ready · ${distance.toFixed(1)} km${estimatedDriveTime?` · ${estimatedDriveTime}`:''}`:'Route selected'} · Review your fare below</span></div>}
     {!mapFirst&&<div style={{height:'clamp(260px,42dvh,440px)',minHeight:260}} className="w-full overflow-hidden rounded-xl bg-slate-100">

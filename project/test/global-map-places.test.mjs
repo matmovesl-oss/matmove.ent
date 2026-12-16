@@ -11,9 +11,11 @@ test('Geoapify place search is explicit, global and uses map center only as a lo
   assert.match(source, /const center = map\.current\?\.getCenter\(\)/);
   assert.match(source, /searchMatMovePlaces\(query,/);
   assert.match(source, /bias: center \? \{ lat: center\.lat, lng: center\.lng \} : undefined/);
-  assert.match(source, /onClick=\{\(\) => searchAddress\(target\)\}/);
-  assert.match(source, /MatMove · Place search/);
-  assert.match(source, /Search powered by/);
+  assert.match(source, /placeSearchDebounce/);
+  assert.match(source, /text\.trim\(\)\.length>=3/);
+  assert.match(source, /searchAddress\(target\)/);
+  assert.match(source, /role="listbox"/);
+  assert.doesNotMatch(source, /SIERRA LEONE · LIVE MAP|Pickup · Destination/);
   assert.match(source, /matMoveGeocodingProviderName/);
   assert.match(source, /matMoveGeocodingProviderUrl/);
   assert.doesNotMatch(source, /google\.maps|Geocoder|AutocompleteSuggestion|Google Maps/);
@@ -35,7 +37,9 @@ test('customer picker reads only active MatMove-curated places and refreshes thr
   assert.match(source, /\.eq\('is_active',true\)/);
   assert.match(source, /postgres_changes/);
   assert.match(source, /table:'matmove_map_places'/);
-  assert.match(source, /MatMove verified places/);
+  assert.match(source, /matmovePlaces\.filter/);
+  assert.match(source, /verified\.map\(place/);
+  assert.match(source, /role="listbox"/);
   assert.match(source, /chooseMatMovePlace/);
   assert.match(source, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
 });
