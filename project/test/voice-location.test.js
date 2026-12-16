@@ -5,13 +5,14 @@ import {build} from 'esbuild';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-async function withVoice(fn,{supported=true,throws=false}={}){
- const dir=await mkdtemp(join(process.cwd(),'.voice-')),out=join(dir,'voice.mjs'),old={window:globalThis.window,document:globalThis.document};const voices=[],messages=[],texts=[],timers=new Map(),events=new Map();let next=0,ends=0;
+async function withVoice(fn,{supported=true,throws=false,userAgent='Test Browser'}={}){
+ const dir=await mkdtemp(join(process.cwd(),'.voice-')),out=join(dir,'voice.mjs'),old={window:globalThis.window,document:globalThis.document,navigator:Object.getOwnPropertyDescriptor(globalThis,'navigator')};const voices=[],messages=[],texts=[],timers=new Map(),events=new Map();let next=0,ends=0;
  globalThis.document={visibilityState:'visible',addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent,platform:'',maxTouchPoints:0}});
  globalThis.window={isSecureContext:true,addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n),setTimeout:(f,ms)=>{timers.set(++next,{f,ms});return next;},clearTimeout:id=>timers.delete(id)};
  if(supported)window.webkitSpeechRecognition=class{constructor(){voices.push(this);}start(){if(throws)throw Error('permission blocked');this.started=true;}abort(){this.aborted=true;}};
  try{await build({entryPoints:['src/lib/voiceLocation.ts'],outfile:out,bundle:true,platform:'node',format:'esm'});const mod=await import(pathToFileURL(out));const h={mod,voices,messages,texts,timers,events,get ends(){return ends;},start:()=>mod.startLocationVoice({onText:t=>texts.push(t),onMessage:t=>messages.push(t),onEnd:()=>ends++})};await fn(h);}
- finally{for(const[k,v]of Object.entries(old)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}await rm(dir,{recursive:true,force:true});}
+ finally{for(const k of ['window','document']){const v=old[k];if(v===undefined)delete globalThis[k];else globalThis[k]=v;}if(old.navigator)Object.defineProperty(globalThis,'navigator',old.navigator);else delete globalThis.navigator;await rm(dir,{recursive:true,force:true});}
 }
 test('microphone starts only on an explicit call, uses one final English result and always stops',()=>withVoice(async h=>{
  assert.equal(h.voices.length,0);assert.equal(h.mod.locationVoiceAvailable(),true);const cancel=h.start(),mic=h.voices[0];assert.equal(mic.started,true);assert.equal(mic.lang,'en-GB');assert.equal(mic.continuous,false);assert.equal(mic.interimResults,false);
@@ -40,3 +41,8 @@ test('voice helper does not upload audio, use a Google credential, store recordi
  const code=await readFile('src/lib/voiceLocation.ts','utf8');assert.doesNotMatch(code,/fetch\(|localStorage|sessionStorage|MediaRecorder|supabase|API_KEY/);
  const rider=await readFile('src/pages/RiderDashboard.tsx','utf8'),merchant=await readFile('src/pages/MerchantDashboard.tsx','utf8');assert.match(rider,/<RideLocationPicker/);assert.match(merchant,/<RideLocationPicker/);
 });
+
+test('iPhone Chrome is routed away from its non-working WKWebView speech shim',()=>withVoice(async h=>{
+ assert.equal(h.mod.locationVoiceAvailable(),false);
+ h.start();assert.equal(h.voices.length,0);assert.match(h.messages[0],/unavailable/);
+},{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1'}));

@@ -8,8 +8,9 @@ const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', i
 test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
   assert.match(picker, /aria-label="Use live location for pickup"/);
   assert.match(picker, /onClick=\{\(\)=>\{setActiveTarget\('pickup'\);locate\(true\);\}\}/);
-  assert.match(picker, /Location is blocked for MatMove/);
+  assert.match(picker, /Chrome could not access your iPhone location/);
   assert.match(picker, /enter pickup manually/);
+  assert.doesNotMatch(picker, /navigator\.permissions\?\.query/);
   assert.doesNotMatch(picker, /locate\(false\)/);
 });
 
@@ -122,8 +123,13 @@ test('Plan Your Ride typeahead shows address suggestions without Find, voice or 
   assert.match(picker, /min-h-12 w-full/);
   assert.match(picker, /pr-16/);
   assert.match(picker, /Preview route/);
-  assert.doesNotMatch(picker, /Speak pickup|Speak destination|Pin pickup|Pin destination|Find pickup|Find destination|Press Find to search/);
-  assert.doesNotMatch(picker, /startLocationVoice|locationVoiceAvailable|mapClickHandler|pinTarget/);
+  assert.match(picker, /Speak \$\{target\}/);
+  assert.match(picker, /aria-pressed=\{voiceTarget === target\}/);
+  assert.match(picker, /startLocationVoice/);
+  assert.match(picker, /locationVoiceAvailable/);
+  assert.match(picker, /tap the microphone on your iPhone keyboard/i);
+  assert.match(picker, /voiceCancelRef/);
+  assert.doesNotMatch(picker, /Pin pickup|Pin destination|Find pickup|Find destination|Press Find to search/);
   assert.doesNotMatch(picker, /SIERRA LEONE · LIVE MAP|Pickup · Destination/);
 });
 

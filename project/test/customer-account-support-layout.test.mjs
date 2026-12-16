@@ -72,3 +72,16 @@ test('Account exposes a persistent opt-in for promotional notifications without 
   assert.ok(preferences.includes('role="switch"'));
   assert.ok(preferences.includes('Ride, wallet, payment, account and KYC notifications remain enabled'));
 });
+
+test('Account removes the retired Appearance control while preserving Notifications and Profile', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const start = app.indexOf('function AccountSection(');
+  const end = app.indexOf('function PortalNavigation', start);
+  assert.ok(start >= 0 && end > start);
+  const account = app.slice(start, end);
+  assert.doesNotMatch(account, /Appearance|activePanel === 'appearance'/);
+  assert.doesNotMatch(app, /activePanel === 'appearance'/);
+  assert.match(account, /variant="account"/);
+  assert.match(account, /Profile & personal details/);
+  assert.match(account, /setActivePanel\('notifications'\)/);
+});

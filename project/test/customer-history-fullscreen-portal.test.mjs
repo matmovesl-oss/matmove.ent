@@ -50,4 +50,6 @@ test('trip receipt exposes a down-arrow control that scrolls to the complete rec
  assert.match(source,/Scroll down to full trip details/);
  assert.match(source,/receiptDetailsRef/);
  assert.ok(source.includes("scrollIntoView({behavior:'smooth',block:'start'})"));
+ assert.match(source,/Scroll down to see the full receipt/);
+ assert.match(source,/aria-label="Scroll down for full receipt details"/);
 });

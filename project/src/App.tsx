@@ -77,7 +77,6 @@ import {
   DollarSign,
   CheckCircle2,
   AlertCircle,
-  Sun,
 } from 'lucide-react';
 
 
@@ -1517,20 +1516,6 @@ function AccountSection({
     return <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Opening Safety & Emergency…</div>}><SafetyEmergency userId={profile.id} role={profile.role} onBack={() => setActivePanel(null)}/></Suspense>;
   }
 
-  if (activePanel === 'appearance') {
-    return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6" aria-labelledby="mm-appearance-title">
-      <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      <p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">MatMove personalization</p>
-      <h1 id="mm-appearance-title" className="mt-1 text-2xl font-bold text-slate-900">Appearance</h1>
-      <p className="mt-2 text-sm text-slate-600">MatMove uses one consistent Light appearance across Rider, Driver and Merchant workspaces.</p>
-      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><Sun size={21}/></span>
-        <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900">Light appearance</b><small className="mt-1 block text-xs leading-5 text-slate-500">Always active on this device. Dark and System appearance options are retired.</small></span>
-        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Active</span>
-      </div>
-    </section>;
-  }
-
   if (activePanel === 'invite') {
     return <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
       <button type="button" onClick={() => setActivePanel(null)} aria-label="Back to Account" title="Account" className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
@@ -1570,7 +1555,6 @@ function AccountSection({
         <Suspense fallback={<div className="mm-account-row text-sm text-slate-500">Loading notifications…</div>}>
           <NotificationBell key={`account-notifications:${profile.id}`} userId={profile.id} variant="account" onNavigate={onNavigate} onOpenPage={()=>setActivePanel('notifications')}/>
         </Suspense>
-        <button type="button" onClick={() => setActivePanel('appearance')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Sun size={19}/></span><span className="min-w-0 flex-1"><b>Appearance</b><small>Consistent Light appearance across MatMove</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('profile')} className="mm-account-row"><span className="mm-account-link-icon bg-blue-50 text-blue-700"><UserCircle size={19}/></span><span className="min-w-0 flex-1"><b>Profile & personal details</b><small>Profile photo, display name, email, phone and verified identity</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('support-media')} className="mm-account-row"><span className="mm-account-link-icon bg-sky-50 text-sky-700"><Globe size={19}/></span><span className="min-w-0 flex-1"><b>Support Media</b><small>WhatsApp, Instagram and official MatMove channels</small></span><ArrowRight size={18}/></button>
         <button type="button" onClick={() => setActivePanel('invite')} className="mm-account-row"><span className="mm-account-link-icon bg-amber-50 text-amber-700"><Gift size={19}/></span><span className="min-w-0 flex-1"><b>Invite & Earn</b><small>Your referral code, friends and rewards</small></span><ArrowRight size={18}/></button>
