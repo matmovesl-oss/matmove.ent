@@ -980,7 +980,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
             <div className="order-1 min-w-0">
               {activeBooking && ['accepted', 'in_progress'].includes(activeBooking.status) ? (
-                <ActiveTripMap key={activeBooking.id} userId={profile?.id} bookingId={activeBooking.id} />
+                <ActiveTripMap key={activeBooking.id} userId={profile?.id} bookingId={activeBooking.id} vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type} />
               ) : (
                 <RideLocationPicker
                   layout="map-first"
