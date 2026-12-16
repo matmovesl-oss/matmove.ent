@@ -125,7 +125,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
    setRouteText(driver?(navigating?'Waiting for a fresh shared GPS location and saved trip pins.':''):'Waiting for the driver to share a fresh GPS location before estimating arrival.');
    return;
   }
-  const key=`${bookingId}:${trip.status}:${target.lat}:${target.lng}`;
+  const key=`${bookingId}:${trip.status}:${target.lat}:${target.lng}:${vehicleType||'car'}`;
   if(lastRoute.current.key===key&&Date.now()-lastRoute.current.time<30000)return;
   lastRoute.current={key,time:Date.now()};const attempt=++routeAttempt.current;
   const isCurrent=()=>routeAttempt.current===attempt&&latest.current.userId===userId&&latest.current.bookingId===bookingId&&pageVisible(userId)&&snapshotNow.current?.status===trip.status;
@@ -182,7 +182,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
    if(routeController.current===controller)routeController.current=null;
    if(isCurrent()&&error?.name!=='AbortError'){lastRoute.current={key:'',time:0};setRouteText(error instanceof Error?error.message:'Road routing is temporarily unavailable. Saved trip pins remain visible.');}
   });
- },[navigating,driver,mapReady,snapshot,userId,bookingId]);
+ },[navigating,driver,mapReady,snapshot,userId,bookingId,vehicleType]);
  useEffect(()=>()=>{
   routeAttempt.current++;
   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
