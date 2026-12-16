@@ -245,7 +245,7 @@ test('Get Paid remains available while wallet IDs are private in their matching 
   assert.match(page, /onGetPaid=\{\(\) => setIsGetPaidOpen\(true\)\}/);
   assert.ok(page.includes('setIsGetPaidOpen(true)'));
   assert.ok(page.includes('<ReceiveMoneyPanel sleWallet={sleWallet}'));
-  assert.match(page, /onTransactions=\{\(\) =>/);
+  assert.doesNotMatch(page, /onTransactions=/);
  }
  assert.match(cards, /function verifiedAccountId/);
  assert.match(cards, /setDetailsCurrency\(currency\)/);
@@ -286,14 +286,14 @@ test('Rider, Driver and Merchant share the responsive expandable wallet action g
     assert.match(page, /canAddMoney=/);
     assert.match(page, /canSendMoney=/);
     assert.match(page, /canWithdraw=/);
-    assert.match(page, /onTransactions=/);
+    assert.doesNotMatch(page, /onTransactions=/);
     assert.match(page, /id="mm-wallet-transactions" ref=\{walletTransactionsRef\}/);
   }
   assert.match(cards, /mm-wallet-action-grid/);
   assert.match(cards, /Add Money/);
-  assert.match(cards, /Send Money/);
+  assert.match(cards, /Send/);
   assert.match(cards, /Withdraw/);
-  assert.match(cards, /Transactions/);
+  assert.doesNotMatch(cards, /Transactions|onTransactions|History/);
   assert.match(cards, /aria-expanded=\{actionsExpanded\}/);
   const walletStyles = css.slice(css.lastIndexOf('/* MatMove Set 2 —'));
   assert.match(walletStyles, /grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);

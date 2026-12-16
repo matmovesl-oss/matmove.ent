@@ -615,10 +615,6 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       onAddMoney={() => setIsLoadModalOpen(true)}
       onSendMoney={() => setIsTransferModalOpen(true)}
       onWithdraw={() => setIsPayoutModalOpen(true)}
-      onTransactions={() => {
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      }}
       onGetPaid={() => setIsGetPaidOpen(true)}
     />
   );

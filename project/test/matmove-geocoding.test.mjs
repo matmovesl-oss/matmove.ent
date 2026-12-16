@@ -82,10 +82,12 @@ test('place search input, rate-limit and missing-provider states fail safely', a
   try{await assert.rejects(limited('Freetown'),/Place search is busy/);}
   finally{globalThis.fetch=originalFetch;}
 });
-test('ride picker shows provider-aware attribution and avoids Google Places content', async () => {
+test('ride picker stays provider-aware and compact map attribution supplies the OSM credit', async () => {
   const picker=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
   assert.match(picker,/searchMatMovePlaces/);assert.match(picker,/matMoveGeocodingProviderName/);
   assert.match(picker,/matMoveGeocodingProviderUrl/);assert.match(picker,/MatMove verified places/);
-  assert.match(picker,/OpenStreetMap contributors/);
+  const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
+  assert.match(map,/AttributionControl\(\{ compact: true \}\)/);
+  assert.match(map,/scrollZoom: false/);
   assert.doesNotMatch(picker,/google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
 });

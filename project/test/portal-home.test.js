@@ -85,7 +85,7 @@ test('Home navigation preserves ride and KYC behavior while Games are removed fr
  const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
  assert.match(app,/activeSection === 'home' && <CustomerHome/);
  assert.match(app,/activeSection === 'services' && <PortalHome/);
- assert.equal((app.match(/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/g)||[]).length,3);
+ assert.equal((app.match(/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/g)||[]).length,1);
  for(const token of ['KycWorkspace','KycStatusNotice','RiderDashboard','DriverDashboard','MerchantDashboard'])assert.ok(app.includes(token));
  assert.doesNotMatch(app,/ArcadeGames|viewingGames|Games — Spin & Win/);
  assert.match(home,/balanceAvailable === true/);assert.match(home,/wallet\?\.user_id === uid/);

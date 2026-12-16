@@ -446,10 +446,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       onAddMoney={() => setIsLoadModalOpen(true)}
       onSendMoney={() => setIsTransferModalOpen(true)}
       onWithdraw={() => setIsPayoutModalOpen(true)}
-      onTransactions={() => {
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      }}
       onGetPaid={() => setIsGetPaidOpen(true)}
     />
   );
@@ -459,7 +455,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
   return (
     <div className="mm-merchant-workspace min-h-screen flex-1 bg-slate-50">
-      <header className={`mm-role-header sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-2 border-b bg-white px-3 py-2 shadow-sm sm:px-6 sm:py-4 ${activeSection === 'wallet' || activeSection === 'home' ? 'hidden' : ''}`}>
+      <header className={`mm-role-header sticky top-0 z-20 flex flex-nowrap items-center justify-between gap-2 border-b bg-white px-3 py-2 shadow-sm sm:px-6 sm:py-4 ${activeSection === 'wallet' || activeSection === 'home' || activeSection === 'ride' ? 'hidden' : ''}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2"><div className="shrink-0 rounded-xl bg-orange-100 p-2 text-orange-600"><Store size={18} /></div><h2 className="min-w-0 truncate text-xs font-bold text-slate-900 sm:text-base">{profile?.business_name || profile?.full_name || 'Merchant Store'}</h2></div>
         <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           {!canTransact ? <span className="rounded-xl border border-red-200 bg-red-100 px-2 py-2 text-[10px] font-bold text-red-700 sm:px-4 sm:text-xs"><span className="sm:hidden">{isFrozen ? 'Locked' : 'Pending'}</span><span className="hidden sm:inline">{isFrozen ? 'Wallet unavailable' : 'Approval pending'}</span></span> : (
@@ -471,16 +467,16 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       {((rideNotice&&!tripRequest.retained)||walletNotice) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice&&!tripRequest.retained&&<p>{rideNotice}</p>}{walletNotice&&<p>{walletNotice}</p>}</div>}
       {activeSection==='home'&&tripRequest.retained&&<section role="status" className="m-3 space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-4"><div><p className="font-extrabold text-amber-950">An earlier request needs checking</p><p className="mt-1 text-sm text-amber-900">MatMove retained the original request reference. Open Trips to check that exact booking before attempting another request.</p></div><button type="button" onClick={()=>onOpenTrips?.()} className="min-h-11 rounded-xl bg-amber-900 px-4 font-bold text-white">Go to Trips</button></section>}
       {activeSection==='home'&&tripRequest.error&&!tripRequest.retained&&<p role="alert" className="m-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{tripRequest.error}</p>}
-      {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && (
+      {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && !hasCashReviewCases && (
         <section className="m-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-          <h2 className="font-bold text-blue-950">{hasCashReviewCases ? 'A previous cash request is under review' : 'You have an unfinished request'}</h2>
-          <p className="mt-1 text-sm text-blue-900">{hasCashReviewCases ? 'Its live dispatch has been closed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. You can make a fresh request while the case remains visible in Trips.' : 'Existing requests are kept in Trips, separate from creating another request. Open Trips to review the original delivery or ride, verify cash or digital payment status and continue that same request.'}</p>
-          <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-11 rounded-xl bg-blue-700 px-4 font-bold text-white">{hasCashReviewCases ? 'Review cash case in Trips' : 'Open Trips'}</button>
+          <h2 className="font-bold text-blue-950">You have an unfinished request</h2>
+          <p className="mt-1 text-sm text-blue-900">Existing requests are kept in Trips, separate from creating another request. Open Trips to review the original delivery or ride, verify payment status and continue that same request.</p>
+          <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-11 rounded-xl bg-blue-700 px-4 font-bold text-white">Open Trips</button>
         </section>
       )}
-      {activeSection === 'home' && (activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && (
+      {(activeSection === 'home' || activeSection === 'ride') && (activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && (
         <div className="relative flex min-h-[100dvh] min-w-0 flex-col gap-0 overflow-visible">
-          <div className="relative z-30 mx-auto w-full max-w-5xl min-w-0 rounded-t-[2rem] border border-slate-200 bg-white px-4 pb-5 pt-4 shadow-sm space-y-4 sm:px-6">
+          <div className={activeSection === 'ride' ? "fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[min(68dvh,700px)] w-full max-w-none min-w-0 overflow-y-auto overscroll-contain rounded-t-[2rem] border border-white/90 bg-white/95 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-18px_50px_rgba(15,23,42,.2)] backdrop-blur-2xl space-y-4 sm:px-6" : "relative z-30 mx-auto w-full max-w-5xl min-w-0 rounded-t-[2rem] border border-slate-200 bg-white px-4 pb-5 pt-4 shadow-sm space-y-4 sm:px-6"}>
 
             <div><p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700">Move around Freetown</p><h3 className="mt-1 text-lg font-black text-slate-950">{activeBooking ? (activeBooking.status==='accepted'?'Driver accepted · arriving':activeBooking.status==='in_progress'?'Trip in progress':'Your active request') : serviceType==='ride'?'Plan your ride':serviceType==='scheduled'?'Schedule your ride':'Plan your delivery'}</h3><p className="mt-1 text-sm text-slate-500">Choose your service, set your route and review your fare.</p></div>
             {tripError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{tripError}<button type="button" onClick={retryTrip} className="min-h-11 px-2 font-bold underline">Retry active trip</button></p>}
@@ -573,7 +569,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
         </div>
       )}
 
-      {activeSection === 'home' && (
+      {(activeSection === 'home' || activeSection === 'ride') && (
         activeBooking && ['accepted','in_progress'].includes(activeBooking.status)
           ? <ActiveTripMap key={activeBooking.id} userId={profile.id} bookingId={activeBooking.id} vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}/>
           : <RideLocationPicker
@@ -590,7 +586,6 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
                 setTripDistanceKm(null);
                 setOfferAmount('');
               })}
-              hasSelectedRoute={Boolean(pickupCoords && destinationCoords)}
               onBackToSelection={() => setRouteEditing(false)}
               bookingReady={Boolean(pickupCoords && destinationCoords && !routeEditing)}
               onRouteEditingChange={setRouteEditing}
@@ -615,6 +610,13 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       {activeSection === 'wallet' && (
         <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
           <h2 className="text-2xl font-bold">My Wallets</h2>
+          {hasCashReviewCases && !activeBooking && (
+            <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
+              <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
+              <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
+            </section>
+          )}
           {walletCards}
           <div className="mm-wallet-access-notice" role="status">
         { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }

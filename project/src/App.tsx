@@ -78,8 +78,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Sun,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 
 
@@ -235,6 +233,13 @@ function PortalContent() {
       return activeCustomerRole === 'driver' && saved === 'home' ? 'ride' : saved;
     } catch { return driverHome; }
   });
+  const rideFullscreen = activeSection === 'ride' && (activeCustomerRole === 'rider' || activeCustomerRole === 'merchant');
+  useEffect(() => {
+    if (!rideFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [rideFullscreen]);
   const [resumeTripId, setResumeTripId] = useState<string | null>(() => {
     try { return localStorage.getItem(`matmove:active-booking:v1:${sectionOwner}`); }
     catch { return null; }
@@ -464,7 +469,7 @@ function PortalContent() {
         {accountHeader}
         <OfflineStatus />
         {logoutError && <p role="alert" className="mx-auto mt-3 max-w-6xl rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{logoutError}</p>}
-        <div className={sectionTransitioning ? 'mm-section-enter' : undefined}>
+        <div className={sectionTransitioning && !rideFullscreen ? 'mm-section-enter' : undefined}>
           <AccountSection
             profile={profile}
             wallet={wallet}
@@ -492,11 +497,16 @@ function PortalContent() {
 
   return (
     <>{guide}
-    <div className="portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden">
-      {accountHeader}
-        <OfflineStatus />
-      <div className="mx-auto max-w-6xl px-4"><KycStatusNotice profile={profile} onVerify={() => { sessionStorage.setItem('ob_role', role); navigate('/onboarding/personal?resume=1'); }}/></div>
-      {activeSection !== 'home' && activeSection !== 'services' && (
+    <div
+      className={rideFullscreen
+        ? "portal-shell relative h-[100dvh] w-full overflow-hidden bg-slate-50 pb-0 [&_.mm-home-heading>button]:hidden"
+        : "portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden"}
+      data-ride-fullscreen={rideFullscreen ? 'true' : undefined}
+    >
+      {!rideFullscreen && accountHeader}
+      {!rideFullscreen && <OfflineStatus />}
+      {!rideFullscreen && <div className="mx-auto max-w-6xl px-4"><KycStatusNotice profile={profile} onVerify={() => { sessionStorage.setItem('ob_role', role); navigate('/onboarding/personal?resume=1'); }}/></div>}
+      {!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && (
         <div className="mx-auto flex max-w-6xl justify-start px-4 pt-4 pb-1">
           <button type="button" aria-label={activeSection === 'ride' || activeSection === 'delivery' ? 'Back to Home' : 'Back to Services'} title={activeSection === 'ride' || activeSection === 'delivery' ? 'Home' : 'Services'} onClick={() => setActiveSection(activeSection === 'ride' || activeSection === 'delivery' ? 'home' : 'services')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
             <ArrowLeft size={19}/>
@@ -511,7 +521,7 @@ function PortalContent() {
             <RiderDashboard
               profile={profile}
               wallet={wallet}
-              activeSection={activeSection === 'ride' ? 'home' : activeSection}
+              activeSection={activeSection}
               resumeTripId={resumeTripId}
               onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}}
               onOpenTrips={(bookingId?:string|null)=>{if(bookingId)rememberTrip(bookingId);setActiveSection('trips');}}
@@ -535,7 +545,7 @@ function PortalContent() {
             <MerchantDashboard
               profile={profile}
               wallet={wallet}
-              activeSection={activeSection === 'ride' ? 'home' : activeSection}
+              activeSection={activeSection}
               resumeTripId={resumeTripId}
               onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}}
               onOpenTrips={(bookingId?:string|null)=>{if(bookingId)rememberTrip(bookingId);setActiveSection('trips');}}
@@ -1591,16 +1601,28 @@ function AccountSection({
 }
 
 function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole; forceHidden?: boolean }) {
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return sessionStorage.getItem('matmove:portal-nav-collapsed:v1') === '1'; }
-    catch { return false; }
-  });
-  const toggleCollapsed = () => setCollapsed(current => {
-    const next = !current;
-    try { sessionStorage.setItem('matmove:portal-nav-collapsed:v1', next ? '1' : '0'); }
-    catch { /* The dock still works when session storage is unavailable. */ }
-    return next;
-  });
+  const [scrollHidden, setScrollHidden] = useState(false);
+  const previousScrollPositions = useRef(new WeakMap<EventTarget, number>());
+
+  useEffect(() => {
+    previousScrollPositions.current = new WeakMap<EventTarget, number>();
+    setScrollHidden(false);
+    const handleScroll = (event: Event) => {
+      const element = event.target instanceof HTMLElement ? event.target : null;
+      const target: EventTarget = element ?? window;
+      const nextY = Math.max(0, element ? element.scrollTop : window.scrollY || 0);
+      const previousY = previousScrollPositions.current.get(target) ?? nextY;
+      const delta = nextY - previousY;
+      if (nextY < 48) setScrollHidden(false);
+      else if (delta > 7) setScrollHidden(true);
+      else if (delta < -6) setScrollHidden(false);
+      previousScrollPositions.current.set(target, nextY);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+    return () => { window.removeEventListener('scroll', handleScroll); document.removeEventListener('scroll', handleScroll, true); };
+  }, [activeSection]);
+
   const first = role === 'driver'
     ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
     : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
@@ -1618,20 +1640,8 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : activeSection === 'ride' || activeSection === 'delivery' ? 'ride'
     : role === 'driver' ? 'ride' : 'home';
-  return <nav className="mm-portal-nav" aria-label="Main navigation" data-collapsed={collapsed ? 'true' : 'false'} hidden={forceHidden}>
-    <button
-      type="button"
-      className="mm-portal-nav-toggle"
-      aria-label={collapsed ? 'Expand bottom navigation' : 'Collapse bottom navigation'}
-      aria-controls="mm-portal-nav-tabs"
-      aria-expanded={!collapsed}
-      title={collapsed ? 'Show navigation tabs' : 'Hide navigation tabs'}
-      onClick={toggleCollapsed}
-    >
-      {collapsed ? <ChevronUp size={15} strokeWidth={2.7}/> : <ChevronDown size={15} strokeWidth={2.7}/>}
-      <span>{collapsed ? 'Show tabs' : 'Hide tabs'}</span>
-    </button>
-    <div id="mm-portal-nav-tabs" className="mm-portal-nav-inner" hidden={collapsed}>
+  return <nav className="mm-portal-nav" aria-label="Main navigation" data-scroll-hidden={scrollHidden ? 'true' : 'false'} hidden={forceHidden || (activeSection === 'ride' && role !== 'driver')}>
+    <div id="mm-portal-nav-tabs" className="mm-portal-nav-inner">
       {tabs.map(item => {
         const Icon = item.icon;
         const active = activeId === item.id;

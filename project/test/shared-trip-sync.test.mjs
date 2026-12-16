@@ -184,12 +184,13 @@ test('Rider and Merchant route editing use one synchronized sheet and wait for a
  assert.match(picker,/Confirm locations & continue/);
 });
 
-test('Rider Ride tab displays the unfinished cash-review notice instead of hiding it on Home only',async()=>{
- const rider=await read('../src/pages/RiderDashboard.tsx');
- assert.match(rider,/\(activeSection === 'home' \|\| activeSection === 'ride'\) && hasUnfinishedBookings && !activeBooking/);
- assert.match(rider,/A previous cash request is under review/);
+test('cash payment review is available from Wallet and is not shown on the Ride tab',async()=>{
+  const rider=await read('../src/pages/RiderDashboard.tsx');
+  assert.match(rider,/activeSection === 'wallet' && \([\s\S]*?hasCashReviewCases/);
+  assert.match(rider,/Cash payment review/);
+  assert.match(rider,/View payment case/);
+  assert.doesNotMatch(rider,/A previous cash request is under review|Review in Trips/);
 });
-
 test('stale cash requests with an exact verified fee reserve are closed from live matching without refunding or capturing',async()=>{
  const migration=await read('../supabase/migrations/20261117045151_matmove_stale_cash_handover_quarantine_v1.sql');
  assert.match(migration,/b\.status in \('pending','pending_admin'\)/);

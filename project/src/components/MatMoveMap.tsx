@@ -133,7 +133,7 @@ export default function MatMoveMap({
         minZoom: 4,
         maxZoom: 18,
         attributionControl: false,
-        scrollZoom: true,
+        scrollZoom: false,
         touchZoomRotate: true,
         dragPan: true,
         cooperativeGestures: false,
@@ -144,7 +144,7 @@ export default function MatMoveMap({
 
       map.current = instance;
       instance.addControl(
-        new maplibregl.AttributionControl({ compact: false }),
+        new maplibregl.AttributionControl({ compact: true }),
         'bottom-right',
       );
 

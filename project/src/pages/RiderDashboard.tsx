@@ -675,10 +675,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       onAddMoney={() => setIsLoadModalOpen(true)}
       onSendMoney={() => setIsTransferModalOpen(true)}
       onWithdraw={() => setIsPayoutModalOpen(true)}
-      onTransactions={() => {
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-        walletTransactionsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      }}
       onGetPaid={() => setIsGetPaidOpen(true)}
     />
   );
@@ -686,7 +682,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   return (
     <div className="flex-1 bg-slate-50 min-h-screen">
       <CashMonimeSuccess open={cashSuccessOpen} onClose={() => setCashSuccessOpen(false)} />
-      <header className={`mm-role-header sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur ${activeSection === 'wallet' || activeSection === 'home' ? 'hidden' : ''}`}>
+      <header className={`mm-role-header sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur ${activeSection === 'wallet' || activeSection === 'home' || activeSection === 'ride' ? 'hidden' : ''}`}>
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-3">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold text-slate-900 sm:text-xl">
@@ -711,26 +707,22 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       {walletSetupPanel}
 
       <div className="mx-auto max-w-7xl px-0 pt-2 sm:px-4">
-        {(activeSection === 'home' || activeSection === 'ride') && hasUnfinishedBookings && !activeBooking && (
+        {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && !hasCashReviewCases && (
           <section className="mx-3 mb-3 rounded-2xl border border-blue-200 bg-blue-50 p-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-blue-950">{hasCashReviewCases ? 'A previous cash request is under review' : 'You have an unfinished request'}</h2>
-                <p className="mt-1 text-xs leading-5 text-blue-900">{hasCashReviewCases ? 'Your original cash case is safely preserved. Review it in Trips; do not make a duplicate payment.' : 'Open Trips to review the original request and continue from its saved status.'}</p>
+                <h2 className="text-sm font-bold text-blue-950">You have an unfinished request</h2>
+                <p className="mt-1 text-xs leading-5 text-blue-900">Open Trips to review the original request and continue from its saved status.</p>
               </div>
-              <button type="button" onClick={() => onOpenTrips?.()} className="min-h-10 shrink-0 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white">{hasCashReviewCases ? 'Review in Trips' : 'Open Trips'}</button>
+              <button type="button" onClick={() => onOpenTrips?.()} className="min-h-10 shrink-0 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white">Open Trips</button>
             </div>
-            {hasCashReviewCases && <details className="mt-2 border-t border-blue-200 pt-2 text-xs text-blue-900">
-              <summary className="min-h-9 cursor-pointer font-bold">View cash review details</summary>
-              <p className="pb-1 leading-5">Its live dispatch has been closed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. You can make a fresh request while the case remains visible in Trips.</p>
-            </details>}
           </section>
         )}
       </div>
       <div className="mx-auto max-w-7xl space-y-4 px-0 pb-8 sm:px-4">
         {(activeSection === 'home' || activeSection === 'ride' || !activeSection) && (
-          <div className="relative flex min-h-[100dvh] min-w-0 flex-col gap-0 overflow-visible">
-            {(activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && <div id="mm-ride-booking-sheet" data-snap-state={bookingSheetSnap} className="mm-ride-booking-sheet fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-5xl min-h-[148px] max-h-[min(66dvh,700px)] overscroll-contain overflow-y-auto rounded-t-[2rem] bg-white/92 px-4 pb-5 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.2)] backdrop-blur-2xl space-y-4 sm:px-6" style={{height:bookingSheetDragging?'clamp(148px,calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px),min(66dvh,700px))':bookingSheetSnap==='expanded'?'min(66dvh,700px)':bookingSheetSnap==='half'?'min(38dvh,390px)':'148px',transition:bookingSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}}>
+          <div className={activeSection === 'ride' ? "relative h-[100dvh] min-h-[100dvh] min-w-0 overflow-hidden" : "relative flex min-h-[100dvh] min-w-0 flex-col gap-0 overflow-visible"}>
+            {(activeBooking || (pickupCoords && destinationCoords && !routeEditing)) && <div id="mm-ride-booking-sheet" data-snap-state={bookingSheetSnap} className={`mm-ride-booking-sheet fixed inset-x-0 ${activeSection === 'ride' ? 'bottom-0' : 'bottom-[calc(76px+env(safe-area-inset-bottom))]'} z-40 mx-auto w-full max-w-5xl min-h-[148px] max-h-[min(66dvh,700px)] overscroll-contain overflow-y-auto rounded-t-[2rem] bg-white/92 px-4 pb-5 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.2)] backdrop-blur-2xl space-y-4 sm:px-6`} style={{height:bookingSheetDragging?'clamp(148px,calc('+sheetDragStartHeight.current+'px - '+bookingSheetDragDelta+'px),min(66dvh,700px))':bookingSheetSnap==='expanded'?'min(66dvh,700px)':bookingSheetSnap==='half'?'min(38dvh,390px)':'148px',transition:bookingSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}}>
               <button type="button" aria-label={bookingSheetSnap==='collapsed'?'Expand ride planning panel':bookingSheetSnap==='half'?'Expand or collapse ride planning panel':'Collapse ride planning panel'} aria-controls="mm-ride-booking-sheet" aria-expanded={bookingSheetExpanded} onPointerDown={event=>{sheetDragged.current=false;sheetPointerStart.current=event.clientY;const max=Math.min(window.innerHeight*.66,700),half=Math.min(max,Math.max(190,window.innerHeight*.38));sheetDragStartHeight.current=bookingSheetSnap==='expanded'?max:bookingSheetSnap==='half'?half:148;setBookingSheetDragging(true);setBookingSheetDragDelta(0);event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={event=>{if(sheetPointerStart.current!==null){const max=Math.min(window.innerHeight*.66,700),delta=event.clientY-sheetPointerStart.current;setBookingSheetDragDelta(Math.max(sheetDragStartHeight.current-max,Math.min(sheetDragStartHeight.current-148,delta)));}}} onPointerUp={event=>{const startY=sheetPointerStart.current;if(startY===null)return;const delta=event.clientY-startY;if(Math.abs(delta)>6){sheetDragged.current=true;const max=Math.min(window.innerHeight*.66,700),half=Math.min(max,Math.max(190,window.innerHeight*.38)),height=Math.max(148,Math.min(max,sheetDragStartHeight.current-delta)),snaps=[{position:'collapsed' as const,height:148},{position:'half' as const,height:half},{position:'expanded' as const,height:max}];snaps.sort((a,b)=>Math.abs(a.height-height)-Math.abs(b.height-height));setBookingSheetSnap(snaps[0].position);}sheetPointerStart.current=null;setBookingSheetDragDelta(0);setBookingSheetDragging(false);}} onPointerCancel={()=>{sheetPointerStart.current=null;setBookingSheetDragDelta(0);setBookingSheetDragging(false);}} onClick={()=>{if(sheetDragged.current){sheetDragged.current=false;return;}setBookingSheetSnap(value=>value==='collapsed'?'half':value==='half'?'expanded':'collapsed');}} className="mx-auto flex h-7 w-20 touch-none select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><span className="h-1.5 w-12 rounded-full bg-slate-300"/></button><div><p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700">Move around Freetown</p><p className="mt-1 text-sm text-slate-500">Choose a service, set your route and review your fare.</p></div>
               {(tripError || tripRequest.error || (rideNotice && !tripRequest.retained)) && (
                 <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
@@ -988,7 +980,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                   userId={profile?.id}
                   vehicleType={vehicleType}
                   onBack={onBack}
-                  hasSelectedRoute={Boolean(pickupCoords && destinationCoords)}
                   onBackToSelection={() => { setRouteEditing(true); setViewMode('new'); setBookingSheetExpanded(true); }}
                   bookingReady={Boolean(pickupCoords && destinationCoords && !routeEditing)}
                   bookingSheetExpanded={bookingSheetExpanded}
@@ -1023,6 +1014,13 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
         {activeSection === 'wallet' && (
           <div className="w-full space-y-6">
             <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
+            {hasCashReviewCases && !activeBooking && (
+              <section role="status" className="mx-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
+                <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original case is preserved; no cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
+                <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
+              </section>
+            )}
             {WalletCards}
             <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
               <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />

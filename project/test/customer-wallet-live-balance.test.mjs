@@ -8,15 +8,12 @@ const merchant = readFileSync(new URL('../src/pages/MerchantDashboard.tsx', impo
 const driver = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
 const portal = readFileSync(new URL('../src/components/PortalHome.tsx', import.meta.url), 'utf8');
 
-test('wallet refresh control stays static and does not animate or block on background refreshes', () => {
-  assert.match(walletCards, /aria-label=\{'Refresh ' \+ currency \+ ' balance'\}/);
-  assert.match(walletCards, /onClick=\{\(\) => void refresh\(\)\}/);
-  assert.match(walletCards, /<RefreshCw size=\{17\}\/>/);
+test('wallet balances refresh silently in the background with no prominent refresh control', () => {
+  assert.doesNotMatch(walletCards, /aria-label=\{'Refresh ' \+ currency \+ ' balance'\}/);
+  assert.doesNotMatch(walletCards, /<RefreshCw/);
+  assert.doesNotMatch(walletCards, /onClick=\{\(\) => void refresh\(\)\}/);
   assert.doesNotMatch(walletCards, /animate-spin/);
-  assert.doesNotMatch(walletCards, /disabled=\{refreshing\}/);
-  assert.doesNotMatch(walletCards, /refreshing: boolean/);
 });
-
 test('riders receive realtime wallet row updates with a visible-page fallback poll', () => {
   assert.match(rider, /channel\('rider-wallet-balance:' \+ profile\.id\)/);
   assert.match(rider, /table: 'wallets'/);
