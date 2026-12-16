@@ -86,6 +86,8 @@ test('ride picker stays provider-aware and compact map attribution supplies the 
   const picker=await readFile(new URL('../src/components/RideLocationPicker.tsx',import.meta.url),'utf8');
   assert.match(picker,/searchMatMovePlaces/);assert.match(picker,/matMoveGeocodingProviderName/);
   assert.match(picker,/matMoveGeocodingProviderUrl/);assert.match(picker,/MatMove verified places/);
-  const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');\n  assert.match(map,/AttributionControl\\(\\{ compact: true \\}\\)/);\n  assert.match(map,/scrollZoom: false/);
+  const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
+  assert.match(map,/AttributionControl\(\{ compact: true \}\)/);
+  assert.match(map,/scrollZoom: false/);
   assert.doesNotMatch(picker,/google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
 });
