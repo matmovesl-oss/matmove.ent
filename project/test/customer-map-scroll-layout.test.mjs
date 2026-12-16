@@ -64,7 +64,7 @@ test('cash-review information appears in Wallet payments, not Home or Ride', asy
   for (const source of [rider, merchant]) {
     assert.match(source, /Cash payment review/);
     assert.match(source, /View payment case/);
-    assert.match(source, /No cash settlement or refund has been recorded/);
+    assert.match(source, /no cash settlement or refund has been recorded/i);
     assert.match(source, /Do not make a duplicate payment/i);
   }
   assert.match(rider, /activeSection === 'wallet' && \(/);
