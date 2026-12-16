@@ -379,11 +379,11 @@ export default function SierraLeoneMapLibre({
     setRouteState('loading');
     setRouteMessage('');
 
-    // Keep the no-budget Preview passive: it must not automatically generate
-    // public routing traffic while the national overview is merely displayed.
-    if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1') {
+    // Keep the no-budget Preview passive only when its dedicated route-disable flag is set.
+    // Enabling the MapLibre landing map no longer disables its production road routes.
+    if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1') {
       setRouteState('error');
-      setRouteMessage('Road-route previews are disabled in this no-budget Preview. Districts and place markers remain available.');
+      setRouteMessage('Road-route animation is disabled in this Preview configuration. Districts and place markers remain available.');
       return () => controller.abort();
     }
 
