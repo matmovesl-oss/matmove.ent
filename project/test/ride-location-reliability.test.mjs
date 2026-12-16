@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 const picker = readFileSync(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
 const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
 
-test('pickup GPS lookup reports automatic attempts and permission failures', () => {
-  assert.match(picker, /Checking your phone GPS for the pickup location/);
-  assert.match(picker, /MatMove does not have location permission/);
-  assert.match(picker, /tap Use live location/);
+test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
+  assert.match(picker, /aria-label="Use live location for pickup"/);
+  assert.match(picker, /onClick=\{\(\)=>locate\(true\)\}/);
+  assert.match(picker, /Location is blocked for MatMove/);
+  assert.match(picker, /enter pickup manually/);
+  assert.doesNotMatch(picker, /locate\(false\)/);
 });
 
 test('pickup GPS retries with network-assisted location after a GPS error', () => {
@@ -50,9 +52,10 @@ test('pickup and destination use MapLibre with Geoapify OSM search and MatMove v
   assert.match(picker, /new maplibre\.Marker/);
   assert.match(picker, /draggable: true/);
   assert.match(picker, /searchMatMovePlaces/);
-  assert.match(picker, /MatMove verified places/);
-  assert.match(picker, /MatMove · Place search/);
-  assert.match(picker, /Search powered by/);
+  assert.match(picker, /matmovePlaces\.filter/);
+  assert.match(picker, /verified\.map\(place/);
+  assert.match(picker, /matMoveGeocodingProviderName/);
+  assert.match(picker, /matMoveGeocodingProviderUrl/);
   assert.match(picker, /requestMatMoveRoute/);
   assert.match(picker, /route\.coordinates/);
   assert.match(picker, /route\.distanceKm/);
@@ -94,8 +97,8 @@ test('route preview includes a driving-time estimate and a high-contrast branded
   assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
   assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
   assert.match(picker, /aria-label="Route preview summary"/);
-  assert.match(picker, /Estimated journey/);
-  assert.match(picker, /Time is a base route estimate/);
+  assert.match(picker, /routePreviewReady/);
+  assert.match(picker, /estimatedDriveTime/);
   assert.ok(picker.includes('setEstimatedDriveTime(null)'));
 });
 
@@ -113,6 +116,28 @@ test('ride planning and active-trip maps use the selected or confirmed MatMove v
   assert.ok(routing.includes("Bike is MatMove's motorbike/Okada service"));
 });
 
+
+test('Plan Your Ride typeahead shows address suggestions without Find, voice or pin controls', () => {
+  assert.match(picker, /placeSearchDebounce/);
+  assert.match(picker, /text\.trim\(\)\.length>=3/);
+  assert.match(picker, /searchAddress\(target\)/);
+  assert.match(picker, /role="listbox"/);
+  assert.match(picker, /min-h-12 w-full/);
+  assert.match(picker, /pr-16/);
+  assert.match(picker, /Preview route/);
+  assert.doesNotMatch(picker, /Speak pickup|Speak destination|Pin pickup|Pin destination|Find pickup|Find destination|Press Find to search/);
+  assert.doesNotMatch(picker, /startLocationVoice|locationVoiceAvailable|mapClickHandler|pinTarget/);
+});
+
+test('route preview frames pickup, destination and road geometry together', () => {
+  assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
+  assert.match(picker, /bounds\.extend\(destination\.coords\)/);
+  assert.match(picker, /route\.coordinates\.forEach\(coordinate => bounds\.extend\(coordinate\)\)/);
+  assert.match(picker, /padding: \{ top: 92, right: 36, bottom: 318, left: 36 \}/);
+  assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
+  assert.match(picker, /setShowRoutePreview\(true\)/);
+  assert.match(picker, /setLocationSheetSnap\('collapsed'\)/);
+});
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
   assert.match(picker, /Drive time unavailable/);
   assert.match(picker, /estimatedDriveTime/);
