@@ -25,7 +25,7 @@ test('Rider, Driver and Merchant role headers stay compact without wrapping on p
     assert.match(source, /aria-label="Transfer between wallets"/);
   }
   assert.doesNotMatch(rider, /Where to,/);
-  assert.ok(rider.includes("activeSection === 'wallet' || activeSection === 'home' ? 'hidden' : ''"));
+  assert.ok(rider.includes("activeSection === 'wallet' || activeSection === 'home' || activeSection === 'ride' ? 'hidden' : ''"));
   assert.match(driver, /Go offline/);
   assert.match(merchant, /Merchant Store/);
 });
