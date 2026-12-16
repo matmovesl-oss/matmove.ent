@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  RefreshCw, Plus, Eye, EyeOff, ChevronLeft, ChevronRight, Check, Copy,
-  X, ArrowDownLeft, ArrowUpRight, Send, History, Smartphone,
+  Plus, Eye, EyeOff, ChevronLeft, ChevronRight, Check, Copy,
+  X, ArrowDownLeft, ArrowUpRight, Send, Smartphone,
 } from 'lucide-react';
 
 type WalletCurrency = 'SLE' | 'USD';
@@ -35,7 +35,6 @@ function verifiedAccountId(wallet: any): string {
 export default function WalletCards({
   sleWallet,
   usdWallet,
-  refresh,
   createUsd,
   creatingUsd,
   role,
@@ -47,7 +46,6 @@ export default function WalletCards({
   onAddMoney,
   onSendMoney,
   onWithdraw,
-  onTransactions,
   onGetPaid,
 }: Props) {
   const [visible, setVisible] = useState<Record<WalletCurrency, boolean>>({ SLE: false, USD: false });
@@ -203,14 +201,6 @@ export default function WalletCards({
                   </div>
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="mm-wallet-card-status">{status}</span>
-                    <button
-                      type="button"
-                      aria-label={'Refresh ' + currency + ' balance'}
-                      onClick={() => void refresh()}
-                      className="mm-wallet-card-control rounded-xl bg-white/15 p-2"
-                    >
-                      <RefreshCw size={17}/>
-                    </button>
                   </div>
                 </div>
 
@@ -298,15 +288,11 @@ export default function WalletCards({
             </button>
             <button type="button" disabled={!canSendMoney} onClick={() => triggerAction(onSendMoney)} className="mm-wallet-action-item">
               <span className="mm-wallet-action-icon"><Send size={18}/></span>
-              <span>Send Money</span>
+              <span>Send</span>
             </button>
             <button type="button" disabled={!canWithdraw} onClick={() => triggerAction(onWithdraw)} className="mm-wallet-action-item">
               <span className="mm-wallet-action-icon"><ArrowUpRight size={19}/></span>
               <span>Withdraw</span>
-            </button>
-            <button type="button" onClick={() => triggerAction(onTransactions)} className="mm-wallet-action-item">
-              <span className="mm-wallet-action-icon"><History size={19}/></span>
-              <span>Transactions</span>
             </button>
             {onGetPaid && (
               <button type="button" onClick={() => triggerAction(onGetPaid)} className="mm-wallet-action-item">
