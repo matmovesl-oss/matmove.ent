@@ -129,6 +129,20 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
 });
 
+test('read-only MapLibre showcase opens without a Preview Supabase connection', async () => {
+  const main = await read('../src/main.tsx');
+  const supabase = await read('../src/lib/supabase.ts');
+  const previewPage = await read('../src/pages/MapLibrePreviewPage.tsx');
+
+  assert.match(main, /VITE_MATMOVE_MAP_PREVIEW === '1'/);
+  assert.match(main, /window\.location\.pathname === '\/_internal\/maplibre-preview'/);
+  assert.match(main, /standaloneMapPreview \?/);
+  assert.match(main, /MapLibrePreviewPage/);
+  assert.match(main, /SecurePreviewDisconnected/);
+  assert.match(supabase, /isSupabaseConfigured = Boolean\(supabaseUrl && supabaseAnonKey\)/);
+  assert.doesNotMatch(previewPage, /supabase|AuthProvider|wallet|payment/i);
+});
+
 test('MatMove customer appearance and maps are permanently light-only', async () => {
   const appearance = await read('../src/context/CustomerAppearance.tsx');
   const landing = await read('../src/pages/LandingPage.tsx');
