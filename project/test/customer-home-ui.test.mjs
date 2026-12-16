@@ -55,7 +55,8 @@ test('ride booking uses a fixed full-screen map, draggable overlay panel and a f
   assert.match(picker,/fixed inset-0 z-30 h-\[100dvh\]/,'map should fill the viewport');
   assert.match(picker,/absolute inset-0 z-0 w-full/,'map should stay fixed behind the ride panel');
   assert.match(picker,/fixed inset-x-0 bottom-0 z-40/,'location panel should sit at the bottom edge');
-  assert.match(picker,/overflow-y-auto overscroll-contain/,'panel content should scroll independently');
+  assert.match(picker,/overflow-visible/,'location sheet should not create a nested scroll area'
+  assert.doesNotMatch(picker,/overflow-y-auto overscroll-contain/,'planner content must not scroll independently');
   assert.match(picker,/aria-label="Back to Home"/,'back arrow should remain fixed and reachable');
   assert.match(picker,/>Edit route<\/button>/,'selected routes should expose a separate edit action');
   assert.doesNotMatch(picker,/Back to plan your ride|MapScrollCue|ChevronDown/);
@@ -110,8 +111,8 @@ test('MatMove vehicle artwork covers Keke, bike, car and van with branded green 
 });
 test('saved Home and Work addresses render as bordered updateable cards',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
- assert.ok(picker.includes('Save this {target}'));
- assert.match(picker,/border border-slate-200 bg-white px-2\.5 py-2/);
+ assert.ok(/Save.*kind/);
+ assert.match(picker,/min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/);
  assert.match(picker,/Update/);
 });
 
@@ -129,7 +130,8 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/height:locationSheetDragging/);
  assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.match(picker,/Plan your ride/);
- assert.match(picker,/Pickup & destination/);
+ assert.match(picker,/Pickup · Destination/
+  assert.match(picker,/Where to\?/);
 });
 test('booking and active trip maps use the shared MapLibre renderer with touch gestures and no zoom controls',async()=>{
  const [picker,active,matmoveMap]=await Promise.all([
@@ -416,10 +418,13 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
  assert.match(home,/mm-home-plan-ride/);
  assert.match(ride,/Plan your ride/);
  assert.match(ride,/min-h-\[52px\]/);
- assert.match(ride,/placeholder:text-slate-500/);
- assert.match(ride,/focus:ring-4 focus:ring-sky-100/);
- assert.match(ride,/text-sm leading-6 text-slate-700/);
- assert.match(ride,/bg-gradient-to-r from-emerald-700 to-sky-700/);
+ assert.match(ride,/placeholder:text-slate-400/);
+ assert.match(ride,/focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100/);
+ assert.match(ride,/role="listbox"/
+  assert.match(ride,/placeSearchDebounce/)
+  assert.match(ride,/min-h-14/)
+  assert.doesNotMatch(ride,/Speak pickup|Speak destination|Pin pickup|Pin destination|Find pickup|Find destination/);
+ assert.match(ride,/bg-gradient-to-r from-emerald-600 to-sky-600/);
  assert.match(ride,/role="status"/);
  const set3 = css.slice(css.lastIndexOf('/* MatMove Set 3 —'));
  assert.match(set3,/\.mm-home-hero-primary/);
