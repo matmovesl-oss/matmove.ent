@@ -63,6 +63,16 @@ test('Valhalla costing profiles map MatMove vehicle modes correctly',async()=>{
   assert.deepEqual(modes.sort(),['auto','bicycle','motor_scooter','motorcycle']);
  }finally{globalThis.fetch=originalFetch;}
 });
+test('MatMove vehicle types select their matching routing profile', async()=>{
+ const {matMoveRouteModeForVehicleType}=await loadRoutingModule();
+ assert.equal(matMoveRouteModeForVehicleType('bike'),'motorcycle');
+ assert.equal(matMoveRouteModeForVehicleType('motorbike (Okada)'),'motorcycle');
+ assert.equal(matMoveRouteModeForVehicleType('okada'),'motorcycle');
+ assert.equal(matMoveRouteModeForVehicleType('keke'),'drive');
+ assert.equal(matMoveRouteModeForVehicleType('car'),'drive');
+ assert.equal(matMoveRouteModeForVehicleType('van'),'drive');
+ assert.equal(matMoveRouteModeForVehicleType(null),'drive');
+});
 test('route adapters reject invalid pins and fail closed without a configured provider',async()=>{
  const {requestMatMoveRoute}=await loadRoutingModule('','');const originalFetch=globalThis.fetch;let calls=0;
  globalThis.fetch=async()=>{calls++;throw new Error('unexpected provider call');};
