@@ -7,7 +7,7 @@ const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', i
 
 test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
   assert.match(picker, /aria-label="Use live location for pickup"/);
-  assert.match(picker, /onClick=\{\(\)=>locate\(true\)\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{setActiveTarget\('pickup'\);locate\(true\);\}\}/);
   assert.match(picker, /Location is blocked for MatMove/);
   assert.match(picker, /enter pickup manually/);
   assert.doesNotMatch(picker, /locate\(false\)/);
@@ -79,7 +79,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
 
 test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
   assert.match(picker, /disabled=\{!mapReady\|\|locating\}/);
-  assert.match(picker, /onClick=\{\(\)=>locate\(true\)\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{setActiveTarget\('pickup'\);locate\(true\);\}\}/);
   assert.match(picker, /putPoint\('pickup', \{ coords, address: 'Current location' \}\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
   assert.doesNotMatch(picker, /locate\(false\)/);
