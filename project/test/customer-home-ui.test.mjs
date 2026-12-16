@@ -130,7 +130,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/height:locationSheetDragging/);
  assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
  assert.match(picker,/Plan your ride/);
- assert.match(picker,/Pickup · Destination/);
+ assert.doesNotMatch(picker,/Pickup · Destination/);
  assert.match(picker,/Where to\?/);
 });
 test('booking and active trip maps use the shared MapLibre renderer with touch gestures and no zoom controls',async()=>{
