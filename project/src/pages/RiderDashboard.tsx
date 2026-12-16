@@ -707,21 +707,17 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
       {walletSetupPanel}
 
       <div className="mx-auto max-w-7xl px-0 pt-2 sm:px-4">
-        {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && (
+        {activeSection === 'home' && hasUnfinishedBookings && !activeBooking && !hasCashReviewCases && (
           <section className="mx-3 mb-3 rounded-2xl border border-blue-200 bg-blue-50 p-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-blue-950">{hasCashReviewCases ? 'A previous cash request is under review' : 'You have an unfinished request'}</h2>
-                <p className="mt-1 text-xs leading-5 text-blue-900">{hasCashReviewCases ? 'Your original cash case is safely preserved. Review it in Trips; do not make a duplicate payment.' : 'Open Trips to review the original request and continue from its saved status.'}</p>
+                <h2 className="text-sm font-bold text-blue-950">You have an unfinished request</h2>
+                <p className="mt-1 text-xs leading-5 text-blue-900">Open Trips to review the original request and continue from its saved status.</p>
               </div>
-              <button type="button" onClick={() => onOpenTrips?.()} className="min-h-10 shrink-0 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white">{hasCashReviewCases ? 'Review in Trips' : 'Open Trips'}</button>
+              <button type="button" onClick={() => onOpenTrips?.()} className="min-h-10 shrink-0 rounded-xl bg-blue-700 px-3 text-xs font-bold text-white">Open Trips</button>
             </div>
-            {hasCashReviewCases && <details className="mt-2 border-t border-blue-200 pt-2 text-xs text-blue-900">
-              <summary className="min-h-9 cursor-pointer font-bold">View cash review details</summary>
-              <p className="pb-1 leading-5">Its live dispatch has been closed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. You can make a fresh request while the case remains visible in Trips.</p>
-            </details>}
           </section>
-        )}
+        )}}
       </div>
       <div className="mx-auto max-w-7xl space-y-4 px-0 pb-8 sm:px-4">
         {(activeSection === 'home' || activeSection === 'ride' || !activeSection) && (
@@ -1018,6 +1014,13 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
         {activeSection === 'wallet' && (
           <div className="w-full space-y-6">
             <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
+            {hasCashReviewCases && !activeBooking && (
+              <section role="status" className="mx-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
+                <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original case is preserved; no cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
+                <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
+              </section>
+            )}
             {WalletCards}
             <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
               <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
