@@ -45,7 +45,7 @@ test('merchant ride booking panel stays in normal page flow and map keeps one-fi
   assert.match(map, /dragPan: true/, 'MapLibre panning remains enabled');
 });
 
-test('all rider, merchant and driver map surfaces show a scroll cue that scrolls the page down', async () => {
+test('active-trip and driver map surfaces retain their contextual scroll cue while Ride planning stays fixed', async () => {
   const cue = await readFile(new URL('../src/components/MapScrollCue.tsx', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   const trip = await readFile(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
