@@ -1602,18 +1602,20 @@ function AccountSection({
 
 function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false }: { activeSection: PortalSection; onNavigate: (section: PortalSection) => void; role: CustomerRole; forceHidden?: boolean }) {
   const [scrollHidden, setScrollHidden] = useState(false);
-  const previousScrollY = useRef(0);
+  const previousScrollPositions = useRef(new WeakMap<EventTarget, number>());
 
   useEffect(() => {
-    previousScrollY.current = window.scrollY || 0;
+    previousScrollPositions.current = new WeakMap<EventTarget, number>();
     setScrollHidden(false);
-    const handleScroll = () => {
-      const nextY = Math.max(0, window.scrollY || 0);
-      const delta = nextY - previousScrollY.current;
+    const handleScroll = (event: Event) => {
+      const target = event.target instanceof HTMLElement ? event.target : window;
+      const nextY = Math.max(0, target === window ? window.scrollY || 0 : target.scrollTop);
+      const previousY = previousScrollPositions.current.get(target) ?? nextY;
+      const delta = nextY - previousY;
       if (nextY < 48) setScrollHidden(false);
       else if (delta > 7) setScrollHidden(true);
       else if (delta < -6) setScrollHidden(false);
-      previousScrollY.current = nextY;
+      previousScrollPositions.current.set(target, nextY);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
