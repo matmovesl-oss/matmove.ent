@@ -41,7 +41,7 @@ test('MatMove map foundation uses the self-hosted PMTiles archive and registers 
   assert.ok(!component.includes('if (!live || instance?.loaded()) return'), 'Post-load resource errors must not be discarded');
   assert.match(component, /Technical diagnostics/);
   assert.match(component, /Last MapLibre error/);
-  assert.match(component, /new maplibregl\.AttributionControl\(\{ compact: false \}\)/);
+  assert.match(component, /new maplibregl\.AttributionControl\(\{ compact: true \}\)/);
   assert.equal(packageJson.dependencies['maplibre-gl'], '^6.21.0');
   assert.equal(packageJson.dependencies.pmtiles, '^4.5.0');
   assert.ok(packageJson.dependencies['mapbox-gl'], 'Mapbox remains while live screens are migrated in later stages');
@@ -86,7 +86,7 @@ test('MatMove attribution remains legible and clickable instead of being hidden'
 
   assert.match(css, /font-size:\s*9px/);
   assert.match(css, /text-decoration:\s*underline/);
-  assert.match(component, /AttributionControl\(\{ compact: false \}\)/);
+  assert.match(component, /AttributionControl\(\{ compact: true \}\)/);
   assert.doesNotMatch(css, /display:\s*none/);
   assert.doesNotMatch(css, /opacity:\s*0/);
 });
