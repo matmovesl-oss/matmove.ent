@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
@@ -21,6 +21,10 @@ if (rootElement) {
 import { AuthProvider } from './context/AuthContext.tsx';
 import { PortalErrorBoundary } from './components/PortalErrorBoundary';
 import { CustomerAppearanceProvider } from './context/CustomerAppearance';
+
+const MapLibrePreviewPage = lazy(() => import('./pages/MapLibrePreviewPage'));
+const standaloneMapPreview = import.meta.env.VITE_MATMOVE_MAP_PREVIEW === '1' &&
+  window.location.pathname === '/_internal/maplibre-preview';
 
 export function SecurePreviewDisconnected() {
   return (
@@ -59,7 +63,13 @@ if (import.meta.env.PROD && isSupabaseConfigured && 'serviceWorker' in navigator
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PortalErrorBoundary>
-      {isSupabaseConfigured ? (
+      {standaloneMapPreview ? (
+        <BrowserRouter>
+          <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading MatMove map preview…</main>}>
+            <MapLibrePreviewPage />
+          </Suspense>
+        </BrowserRouter>
+      ) : isSupabaseConfigured ? (
         <BrowserRouter>
           <AuthProvider>
             <CustomerAppearanceProvider>

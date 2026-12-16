@@ -106,28 +106,44 @@ test('the visual map preview is explicitly gated by a branch-scoped Vercel flag'
   assert.match(preview, /Bo/);
   assert.match(preview, /Makeni/);
   assert.match(preview, /Data licence/);
-  assert.match(customerMap, /VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'/);
+  assert.match(customerMap, /VITE_MATMOVE_SIERRA_MAPLIBRE === '1'/);
   assert.match(customerMap, /LazySierraLeoneMapLibre/);
   assert.match(mapLibreLanding, /mm-sl-district-fill/);
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
   assert.match(mapLibreLanding, /mm-sl-place-labels/);
   assert.match(mapLibreLanding, /mm-sl-road-route-line/);
-  assert.match(mapLibreLanding, /if \(import\.meta\.env\.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'\)/);
-  assert.match(mapLibreLanding, /Live road-route requests are disabled in this no-budget Preview/);
-  const previewRouteGuard = mapLibreLanding.indexOf("VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1'");
-  const billableDirectionsLoad = mapLibreLanding.indexOf('loadGoogleMaps(apiKey)');
-  assert.ok(previewRouteGuard >= 0 && previewRouteGuard < billableDirectionsLoad, 'No-budget Preview must exit before loading Google Directions');
-  assert.match(mapLibreLanding, /loadGoogleMaps\(apiKey\)/);
-  assert.match(mapLibreLanding, /VITE_GOOGLE_MAPS_API_KEY/);
-  assert.match(mapLibreLanding, /new google\.maps\.DirectionsService\(\)/);
-  assert.match(mapLibreLanding, /google\.maps\.TravelMode\.DRIVING/);
-  assert.match(mapLibreLanding, /overview_path/);
-  assert.match(mapLibreLanding, /Google Maps Directions driving route/);
+  assert.match(mapLibreLanding, /if \(import\.meta\.env\.VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1'\)/);
+  assert.match(mapLibreLanding, /Road-route animation is disabled in this Preview configuration/);
+  const previewRouteGuard = mapLibreLanding.indexOf("VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1'");
+  const providerRequest = mapLibreLanding.indexOf('void requestMatMoveRoute(');
+  assert.ok(previewRouteGuard >= 0 && previewRouteGuard < providerRequest, 'No-budget Preview must exit before making a route-provider request');
+  assert.match(mapLibreLanding, /requestMatMoveRoute/);
+  assert.match(mapLibreLanding, /matMoveRoutingProviderName \+ ' \/ OpenStreetMap road route'/);
+  assert.match(mapLibreLanding, /Road routing via/);
+  assert.match(mapLibreLanding, /matMoveRoutingProviderUrl/);
+  assert.doesNotMatch(mapLibreLanding, /loadGoogleMaps|google\.maps|VITE_GOOGLE_MAPS_API_KEY|Google Maps Directions/);
   assert.doesNotMatch(mapLibreLanding, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions/);
   assert.match(mapLibreLanding, /names\.length !== 16/);
   assert.match(mapLibreLanding, /current === 'error' \? 'error' : 'loading'/);
   assert.match(mapLibreLanding, /zoom=\{fallbackZoom\}/);
   assert.match(mapLibreLanding, /mm-sl-district-labels/);
+});
+
+test('read-only MapLibre showcase opens without a Preview Supabase connection', async () => {
+  const main = await read('../src/main.tsx');
+  const supabase = await read('../src/lib/supabase.ts');
+  const previewPage = await read('../src/pages/MapLibrePreviewPage.tsx');
+
+  assert.match(main, /VITE_MATMOVE_MAP_PREVIEW === '1'/);
+  assert.match(main, /window\.location\.pathname === '\/_internal\/maplibre-preview'/);
+  assert.match(main, /standaloneMapPreview \?/);
+  assert.match(main, /MapLibrePreviewPage/);
+  assert.match(main, /SecurePreviewDisconnected/);
+  assert.match(supabase, /isSupabaseConfigured = Boolean\(supabaseUrl && supabaseAnonKey\)/);
+  assert.doesNotMatch(previewPage, /supabase|AuthProvider|wallet|payment/i);
+  assert.match(previewPage, /SierraLeoneMapLibre/);
+  assert.match(previewPage, /National district overview/);
+  assert.match(previewPage, /Automatic route animation is paused in this no-budget Preview/);
 });
 
 test('MatMove customer appearance and maps are permanently light-only', async () => {

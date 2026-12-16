@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const map = await read('../src/components/ActiveTripMap.tsx');
 const css = await read('../src/index.css');
+const routing = await read('../src/lib/matmoveRouting.ts');
 
 test('active trip map renders distinct, accessible driver and passenger markers', () => {
   assert.match(map, /makeTripMarker\(kind:/);
@@ -21,18 +22,26 @@ test('active trip map renders distinct, accessible driver and passenger markers'
 test('customer ETA uses fresh GPS and targets pickup before acceptance, destination afterwards', () => {
   assert.match(map, /trip\?\.locationState==='fresh'\?trip\.position:null/);
   assert.match(map, /trip\?\.status==='accepted'\?trip\.pickup:trip\?\.destination/);
-  assert.match(map, /durationMillis/);
-  assert.match(map, /distanceMeters/);
+  assert.match(map, /route\.durationSeconds/);
+  assert.match(map, /route\.distanceKm/);
   assert.match(map, /Driver arriving in about/);
   assert.match(map, /Destination arrival in about/);
   assert.match(map, /ETA \$\{etaClock\}/);
   assert.match(map, /Waiting for the driver to share a fresh GPS location/);
-  assert.match(map, /Arrival times are estimates from the latest fresh GPS location/);
-  assert.match(map, /loadGoogleMaps/);
-  assert.match(map, /google\.maps\.importLibrary\('routes'\)/);
-  assert.match(map, /library\.Route\.computeRoutes/);
-  assert.match(map, /travelMode:'DRIVING'/);
-  assert.match(map, /fields:\['path','distanceMeters','durationMillis','legs\.steps\.instructions'\]/);
+  assert.match(map, /Arrival times use the latest fresh GPS location and a {matMoveRoutingProviderName} route based on OpenStreetMap road data/);
+  assert.match(map, /requestMatMoveRoute/);
+  assert.match(map, /route\.instructions/);
+  assert.ok(map.includes('mode:matMoveRouteModeForVehicleType(vehicleType)'));
+  assert.ok(map.includes('vehicleType]);'));
+  assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
+  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
+  assert.match(routing, /matMoveRoutingProviderName/);
+  assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
+  assert.ok(routing.includes("url.searchParams.set('mode', mode)"));
+  
+  
+  
   assert.doesNotMatch(map, /api\.mapbox\.com\/directions|VITE_MAPBOX_TOKEN|DirectionsService/);
   assert.match(map, /matmove-active-route/);
   assert.match(map, /mm-place-labels/);

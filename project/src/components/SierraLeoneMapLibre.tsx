@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import MatMoveMap from '@/components/MatMoveMap';
-import { loadGoogleMaps } from '@/lib/googleMapsLoader';
+import { requestMatMoveRoute, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
 
 type Coordinate = [number, number];
 type Place = { name: string; region: string; coordinates: Coordinate };
@@ -369,7 +369,6 @@ export default function SierraLeoneMapLibre({
 
   useEffect(() => {
     if (!map || mapState !== 'ready' || !map.getSource('mm-sl-road-route')) return;
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
     const controller = new AbortController();
     routeRequest.current?.abort();
     routeRequest.current = controller;
@@ -380,72 +379,58 @@ export default function SierraLeoneMapLibre({
     setRouteState('loading');
     setRouteMessage('');
 
-    // Keep the zero-budget Preview passive: the national overview must not
-    // automatically consume a billable Google Directions request on page load.
-    if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1') {
+    // Keep the no-budget Preview passive only when its dedicated route-disable flag is set.
+    // Enabling the MapLibre landing map no longer disables its production road routes.
+    if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_ROUTES_DISABLED === '1') {
       setRouteState('error');
-      setRouteMessage('Live road-route requests are disabled in this no-budget Preview. Districts and place markers remain available.');
+      setRouteMessage('Road-route animation is disabled in this Preview configuration. Districts and place markers remain available.');
       return () => controller.abort();
     }
 
-    if (!apiKey) {
-      setRouteState('error');
-      setRouteMessage('Road directions are not configured. Districts and places remain available.');
-      return () => controller.abort();
-    }
     if (origin.name === selectedPlace.name) {
       setRouteState('error');
       setRouteMessage('Choose a different destination to preview a road route.');
       return () => controller.abort();
     }
 
-    void loadGoogleMaps(apiKey).then(() => {
+    void requestMatMoveRoute(
+      { lat: origin.coordinates[1], lng: origin.coordinates[0] },
+      { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
+      { signal: controller.signal },
+    ).then(route => {
       if (controller.signal.aborted) return;
-      // Runtime Google Maps objects and enums must not be touched until the
-      // asynchronous SDK loader has resolved. Type annotations are erased.
-      const request: google.maps.DirectionsRequest = {
-        origin: { lat: origin.coordinates[1], lng: origin.coordinates[0] },
-        destination: { lat: selectedPlace.coordinates[1], lng: selectedPlace.coordinates[0] },
-        travelMode: google.maps.TravelMode.DRIVING,
-        provideRouteAlternatives: false,
-      };
-      const service = new google.maps.DirectionsService();
-      service.route(request, (result, status) => {
-        if (controller.signal.aborted) return;
-        const route = result?.routes?.[0];
-        const line = route?.overview_path?.map(point => [point.lng(), point.lat()] as Coordinate) ?? [];
-        if (status !== google.maps.DirectionsStatus.OK || !validLine(line)) {
-          setRouteState('error');
-          setRouteMessage('Verified road directions are unavailable. Districts and places remain available.');
-          return;
-        }
-        routeCoordinates.current = line;
-        (map.getSource('mm-sl-road-route') as maplibregl.GeoJSONSource).setData({
-          type: 'FeatureCollection',
-          features: [{
-            type: 'Feature',
-            properties: { source: 'Google Maps Directions driving route', verifiedRoadGeometry: true },
-            geometry: { type: 'LineString', coordinates: line },
-          }],
-        } as any);
-        const markerElement = document.createElement('div');
-        markerElement.className = 'mm-sl-route-vehicle';
-        markerElement.dataset.vehicle = 'car';
-        markerElement.dataset.illustrative = 'true';
-        markerElement.setAttribute('aria-label', 'Animated car preview following a verified road route, not live tracking');
-        markerElement.innerHTML = vehicleMarkup;
-        vehicleMarker.current = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
-          .setLngLat(line[0]).addTo(map);
-        if (!lockViewport) {
-          const countryBounds = new maplibregl.LngLatBounds([-13.42, 6.95], [-10.18, 10.02]);
-          map.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
-        }
-        setRouteState('ready');
-      });
-    }).catch(() => {
+      const line = route.coordinates;
+      if (!validLine(line)) {
+        setRouteState('error');
+        setRouteMessage('The routing service returned no usable road geometry. Districts and places remain available.');
+        return;
+      }
+      routeCoordinates.current = line;
+      (map.getSource('mm-sl-road-route') as maplibregl.GeoJSONSource).setData({
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          properties: { source: matMoveRoutingProviderName + ' / OpenStreetMap road route', distanceKm: route.distanceKm, durationSeconds: route.durationSeconds },
+          geometry: { type: 'LineString', coordinates: line },
+        }],
+      } as any);
+      const markerElement = document.createElement('div');
+      markerElement.className = 'mm-sl-route-vehicle';
+      markerElement.dataset.vehicle = 'car';
+      markerElement.dataset.illustrative = 'true';
+      markerElement.setAttribute('aria-label', 'Animated car preview following an OpenStreetMap road route, not live tracking');
+      markerElement.innerHTML = vehicleMarkup;
+      vehicleMarker.current = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
+        .setLngLat(line[0]).addTo(map);
+      if (!lockViewport) {
+        const countryBounds = new maplibregl.LngLatBounds([-13.42, 6.95], [-10.18, 10.02]);
+        map.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
+      }
+      setRouteState('ready');
+    }).catch(error => {
       if (!controller.signal.aborted) {
         setRouteState('error');
-        setRouteMessage('Google Maps road directions could not be loaded. Check Directions API access.');
+        setRouteMessage(error instanceof Error ? error.message : 'Road routing is temporarily unavailable. Districts and places remain available.');
       }
     });
 
@@ -501,7 +486,7 @@ export default function SierraLeoneMapLibre({
           <p className="mm-sierra-map-copy">{SERVICE_DETAILS[activeService]} · {vehicleLabel}</p>
         </div>
         <span className="mm-sierra-map-chip">
-          {mapState === 'ready' && routeState === 'ready' ? 'REAL ROAD DIRECTIONS' : 'GEOGRAPHIC DISTRICT MAP'}
+          {mapState === 'ready' && routeState === 'ready' ? 'OPENSTREETMAP ROAD ROUTE' : 'GEOGRAPHIC DISTRICT MAP'}
         </span>
       </div>
 
@@ -541,7 +526,7 @@ export default function SierraLeoneMapLibre({
         )}
         {mapState === 'ready' && routeState !== 'ready' && (
           <div className="mm-sierra-route-state" role="status">
-            {routeState === 'loading' ? 'Fetching real road directions…' : routeMessage}
+            {routeState === 'loading' ? 'Loading OpenStreetMap road route…' : routeMessage}
           </div>
         )}
         <div className="mm-sierra-map-north" aria-hidden="true">N ↑</div>
@@ -593,8 +578,8 @@ export default function SierraLeoneMapLibre({
           </div>
           <p className="mm-sierra-map-disclaimer">
             District geometry: Government of Sierra Leone / OCHA COD-AB SLE v02, CC BY-IGO.
-            Route lines are returned by Mapbox Directions driving routing. Moving vehicle is a visual route preview, not live tracking.
-            Map data © OpenStreetMap contributors.
+            Road route lines use {matMoveRoutingProviderName} with OpenStreetMap road data. The moving vehicle is a visual route preview, not live tracking.
+            Road routing via <a href={matMoveRoutingProviderUrl} target="_blank" rel="noreferrer">{matMoveRoutingProviderName}</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
           </p>
         </div>
       )}

@@ -43,32 +43,26 @@ test('ride page back returns Home while map back reopens pickup and destination'
   }
 });
 
-test('pickup and destination use the MatMove MapLibre renderer while Google remains the places and routing service', () => {
+test('pickup and destination use MapLibre with Geoapify OSM search and MatMove verified places', () => {
   assert.match(picker, /MatMoveMap/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
   assert.match(picker, /new maplibre\.Marker/);
   assert.match(picker, /draggable: true/);
-  assert.match(picker, /new google\.maps\.Geocoder/);
-  assert.match(picker, /google\.maps\.importLibrary\('routes'\)/);
-  assert.match(picker, /library\.Route\.computeRoutes\(/);
-  assert.match(picker, /routingPreference: 'TRAFFIC_UNAWARE'/);
-  assert.match(picker, /fields: \['path', 'distanceMeters', 'durationMillis'\]/);
-  assert.match(picker, /route\.path/);
-  assert.match(picker, /distanceMeters/);
-  assert.doesNotMatch(picker, /DirectionsService/);
-  assert.doesNotMatch(picker, /new google\.maps\.DirectionsService/);
-  assert.match(picker, /routesLibrary\.current = null/);
-  assert.match(picker, /googleViewportBounds/);
+  assert.match(picker, /searchMatMovePlaces/);
+  assert.match(picker, /MatMove verified places/);
+  assert.match(picker, /MatMove · Place search/);
+  assert.match(picker, /Search powered by/);
+  assert.match(picker, /requestMatMoveRoute/);
+  assert.match(picker, /route\.coordinates/);
+  assert.match(picker, /route\.distanceKm/);
+  assert.match(picker, /route\.durationSeconds/);
+  assert.doesNotMatch(picker, /routesLibrary|computeRoutes|DirectionsService/);
+  assert.doesNotMatch(picker, /google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
   assert.match(picker, /mm-ride-preview-route/);
   assert.match(picker, /mm-place-labels/);
   assert.match(picker, /fitBounds\(bounds/);
   assert.match(picker, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
-  assert.match(picker, /new maplibre\.Marker/);
-  assert.match(picker, /draggable: true/);
   assert.match(picker, /element\.innerHTML = markerSvg/);
-  assert.doesNotMatch(picker, /new google\.maps\.Map/);
-  assert.doesNotMatch(picker, /new google\.maps\.Marker/);
-  assert.doesNotMatch(picker, /google\.maps\.DirectionsRenderer/);
 });
 
   
@@ -79,7 +73,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
   assert.match(map, /cooperativeGestures: false/);
 });
 
-test('pickup GPS is available as soon as the MatMove map is ready, independent of Google Places loading', () => {
+test('pickup GPS is available as soon as the MatMove map is ready, independent of external place search', () => {
   assert.match(picker, /const \[mapReady, setMapReady\] = useState\(false\)/);
   assert.match(picker, /mapCanvasReady\.current = true;\s*setMapReady\(true\)/);
   assert.match(picker, /if \(!mapReady \|\| !map\.current \|\| !mapLibreModule\.current\) return/);
@@ -94,14 +88,28 @@ test('pickup GPS is available as soon as the MatMove map is ready, independent o
 test('route preview includes a driving-time estimate and a high-contrast branded route line', () => {
   assert.match(picker, /const formatEstimatedDriveTime=/);
   assert.ok(picker.includes('Math.ceil(durationMillis/60000)'));
-  assert.ok(picker.includes('setEstimatedDriveTime(formatEstimatedDriveTime(route.durationMillis))'));
+  assert.ok(picker.includes('setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000))'));
   assert.match(picker, /ROUTE_CASING_LAYER_ID/);
   assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
   assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
   assert.match(picker, /aria-label="Route preview summary"/);
-  assert.match(picker, /Estimated drive/);
-  assert.match(picker, /Time is a base driving estimate/);
+  assert.match(picker, /Estimated journey/);
+  assert.match(picker, /Time is a base route estimate/);
   assert.ok(picker.includes('setEstimatedDriveTime(null)'));
+});
+
+test('ride planning and active-trip maps use the selected or confirmed MatMove vehicle type', () => {
+  const rider = readFileSync(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8');
+  const merchant = readFileSync(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
+  const driver = readFileSync(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8');
+  const routing = readFileSync(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
+  assert.ok(rider.includes('vehicleType={vehicleType}'));
+  assert.ok(merchant.includes('vehicleType={vehicleType}'));
+  assert.ok(rider.includes('vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}'));
+  assert.ok(merchant.includes('vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}'));
+  assert.ok(driver.includes('vehicleType={activeTrackedTrip.matmove_confirmed_vehicle_type || profile.vehicle_type || activeTrackedTrip.vehicle_type}'));
+  assert.ok(picker.includes('mode: matMoveRouteModeForVehicleType(vehicleType)'));
+  assert.ok(routing.includes("Bike is MatMove's motorbike/Okada service"));
 });
 
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {

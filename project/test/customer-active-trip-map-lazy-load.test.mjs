@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eager dashboard imports', async () => {
-  const [map, matmoveMap, previewPage, rider, driver, merchant, mapStyle] = await Promise.all([
+  const [map, matmoveMap, previewPage, rider, driver, merchant, mapStyle, routing] = await Promise.all([
     read('../src/components/ActiveTripMap.tsx'),
     read('../src/components/MatMoveMap.tsx'),
     read('../src/pages/MapLibrePreviewPage.tsx'),
@@ -13,6 +13,7 @@ test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eage
     read('../src/pages/DriverDashboard.tsx'),
     read('../src/pages/MerchantDashboard.tsx'),
     read('../src/lib/matmoveMapStyle.ts'),
+    read('../src/lib/matmoveRouting.ts'),
   ]);
 
   assert.ok(map.includes("lazy(()=>import('@/components/MatMoveMap'))"));
@@ -38,9 +39,12 @@ test('MatMove MapLibre and PMTiles are lazy-loaded for map surfaces without eage
   assert.match(mapStyle, /OpenStreetMap contributors/);
   assert.match(matmoveMap, /createMatMoveMapStyle/);
 
-  assert.ok(map.includes('loadGoogleMaps'));
-  assert.ok(map.includes("google.maps.importLibrary('routes')"));
-  assert.ok(map.includes('library.Route.computeRoutes'));
+  assert.ok(map.includes('requestMatMoveRoute'));
+  assert.doesNotMatch(map, /loadGoogleMaps|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
+  assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
+  assert.ok(routing.includes("url.searchParams.set('mode', mode)"));
+  assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
+  assert.match(routing, /MIN_REQUEST_INTERVAL_MS = 1100/);
   assert.doesNotMatch(map, /VITE_MAPBOX_TOKEN|api\.mapbox\.com\/directions|DirectionsService/);
 
   for (const [name, source] of [['Rider', rider], ['Driver', driver], ['Merchant', merchant]]) {

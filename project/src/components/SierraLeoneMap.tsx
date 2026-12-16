@@ -613,7 +613,7 @@ function LegacySierraLeoneMap({ routeIndex = 0, playing = true, compact = false,
 const LazySierraLeoneMapLibre = lazy(() => import('./SierraLeoneMapLibre'));
 
 export function SierraLeoneMap(props: SierraLeoneMapProps) {
-  if (import.meta.env.VITE_MATMOVE_SIERRA_MAP_PREVIEW === '1') {
+  if (import.meta.env.VITE_MATMOVE_SIERRA_MAPLIBRE === '1') {
     return (
       <Suspense fallback={<div className="mm-sierra-map-empty" role="status">Loading MatMove map…</div>}>
         <LazySierraLeoneMapLibre {...props} />

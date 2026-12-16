@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
 import {supabase} from '@/lib/supabase';
-import {loadGoogleMaps} from '@/lib/googleMapsLoader';
+import {requestMatMoveRoute,matMoveRouteModeForVehicleType,matMoveRoutingProviderName,matMoveRoutingProviderUrl} from '@/lib/matmoveRouting';
 import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
@@ -47,12 +47,12 @@ export async function tripLocationRpc(userId:string,bookingId:string,action:'rea
   if(error)throw Error('Trip location is unavailable. Retry after checking your connection.');const after=await supabase.auth.getSession();if(after.error||after.data.session?.user.id!==userId)throw Error('Your sign-in changed. Reopen your trip.');return data;
  }finally{clearTimeout(timer);}
 }
-export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:string;bookingId:string;driver?:boolean}){
+export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType='car'}:{userId:string;bookingId:string;driver?:boolean;vehicleType?:string|null}){
  const [customerSnapshot,setCustomerSnapshot]=useState<Snapshot|null>(null),[customerLocationError,setCustomerLocationError]=useState('');
  const [safetyOpen,setSafetyOpen]=useState(false);
  const wantsSharing=useRef(false);
  const [navigating,setNavigating]=useState(false),[routeText,setRouteText]=useState(''),[routeSteps,setRouteSteps]=useState<string[]>([]);
- const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routesLibrary=useRef<Promise<google.maps.RoutesLibrary>|null>(null),lastRoute=useRef({key:'',time:0});
+ const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routeController=useRef<AbortController|null>(null),lastRoute=useRef({key:'',time:0});
  const snapshotNow=useRef<Snapshot|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[sharing,setSharing]=useState(false),[gpsError,setGpsError]=useState(''),[mapError,setMapError]=useState(''),[mapReady,setMapReady]=useState(false),[mapRetry,setMapRetry]=useState(0);
  const map=useRef<MapLibreMap|null>(null),mapLibreModule=useRef<MapLibreModule|null>(null),markers=useRef<Record<string,TripMapMarker>>({}),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
@@ -118,54 +118,45 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   const target=trip?.status==='accepted'?trip.pickup:trip?.destination;
   if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
    routeAttempt.current++;
+   routeController.current?.abort();routeController.current=null;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    if(map.current?.getSource('matmove-active-route')){map.current.removeLayer('matmove-active-route');map.current.removeSource('matmove-active-route');}
    lastRoute.current={key:'',time:0};setRouteSteps([]);
    setRouteText(driver?(navigating?'Waiting for a fresh shared GPS location and saved trip pins.':''):'Waiting for the driver to share a fresh GPS location before estimating arrival.');
    return;
   }
-  const key=`${bookingId}:${trip.status}:${target.lat}:${target.lng}`;
+  const key=`${bookingId}:${trip.status}:${target.lat}:${target.lng}:${vehicleType||'car'}`;
   if(lastRoute.current.key===key&&Date.now()-lastRoute.current.time<30000)return;
   lastRoute.current={key,time:Date.now()};const attempt=++routeAttempt.current;
   const isCurrent=()=>routeAttempt.current===attempt&&latest.current.userId===userId&&latest.current.bookingId===bookingId&&pageVisible(userId)&&snapshotNow.current?.status===trip.status;
   if(routeTimer.current)clearTimeout(routeTimer.current);
+  routeController.current?.abort();
+  const controller=new AbortController();routeController.current=controller;
   setRouteText(driver?'Loading route guidance…':'Updating the driver’s arrival estimate…');
 
   routeTimer.current=setTimeout(()=>{
    if(isCurrent()){
     routeAttempt.current++;
+    lastRoute.current={key:'',time:0};
+    controller.abort();routeController.current=null;
     setRouteText(driver?'Route request timed out. Stop and restart navigation to retry.':'Arrival estimate timed out. Waiting for the next GPS update.');
    }
   },15000);
 
-  void loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY||'').then(async()=>{
-   if(!isCurrent())return;
-   if(!routesLibrary.current)routesLibrary.current=google.maps.importLibrary('routes') as Promise<google.maps.RoutesLibrary>;
-   return routesLibrary.current;
-  }).then(async library=>{
-   if(!library||!isCurrent())return;
-   const response=await library.Route.computeRoutes({
-    origin:{lat:position.lat,lng:position.lng},
-    destination:{lat:target.lat,lng:target.lng},
-    travelMode:'DRIVING',
-    fields:['path','distanceMeters','durationMillis','legs.steps.instructions']
-   });
+  void requestMatMoveRoute(
+   {lat:position.lat,lng:position.lng},
+   {lat:target.lat,lng:target.lng},
+   {signal:controller.signal,mode:matMoveRouteModeForVehicleType(vehicleType)}
+  ).then(route=>{
    if(!isCurrent())return;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-   const route=response.routes?.[0];
-   const meters=route?.distanceMeters,durationMillis=route?.durationMillis;
-   if(!route||typeof meters!=='number'||!Number.isFinite(meters)||meters<=0||typeof durationMillis!=='number'||!Number.isFinite(durationMillis)||durationMillis<=0){
-    setRouteText('Could not calculate the road route. Saved trip pins remain visible; retry navigation when connected.');
-    return;
-   }
-   const coordinates=(route.path||[])
-    .map(point=>[point.lng,point.lat] as [number,number])
-    .filter(([lng,lat])=>Number.isFinite(lng)&&Number.isFinite(lat)&&Math.abs(lng)<=180&&Math.abs(lat)<=90);
+   routeController.current=null;
+   const coordinates=route.coordinates;
    if(coordinates.length<2||!map.current){
     setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
     return;
    }
-   const feature={type:'Feature',properties:{},geometry:{type:'LineString',coordinates}} as const;
+   const feature={type:'Feature',properties:{source:matMoveRoutingProviderName+' / OpenStreetMap'},geometry:{type:'LineString',coordinates}} as const;
    if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
    else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
    if(!map.current.getLayer('matmove-active-route')){
@@ -175,23 +166,28 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
      paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}
     },'mm-place-labels');
    }
-   const etaMinutes=Math.max(1,Math.round(durationMillis/60000));
-   const etaClock=new Date(Date.now()+durationMillis).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-   const routeKm=(meters/1000).toFixed(1);
+   const etaMinutes=Math.max(1,Math.round(route.durationSeconds/60));
+   const etaClock=new Date(Date.now()+route.durationSeconds*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+   const routeKm=route.distanceKm.toFixed(1);
    setRouteText(driver
     ? `${routeKm} km · about ${etaMinutes} min · ETA ${etaClock}`
     : trip.status==='accepted'
      ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
      : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
-   setRouteSteps(driver?(route.legs||[]).flatMap(leg=>leg.steps||[]).slice(0,30).map(step=>String(step.instructions||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim()).filter(Boolean):[]);
+   setRouteSteps(driver?route.instructions:[]);
    const bounds=coordinates.reduce((b,c)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
    map.current.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
-  }).catch(()=>{
+  }).catch(error=>{
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-   routesLibrary.current=null;
-   if(isCurrent())setRouteText('Google Maps road directions could not start. Check the map connection and Routes API configuration.');
+   if(routeController.current===controller)routeController.current=null;
+   if(isCurrent()&&error?.name!=='AbortError'){lastRoute.current={key:'',time:0};setRouteText(error instanceof Error?error.message:'Road routing is temporarily unavailable. Saved trip pins remain visible.');}
   });
- },[navigating,driver,mapReady,snapshot,userId,bookingId]);
+ },[navigating,driver,mapReady,snapshot,userId,bookingId,vehicleType]);
+ useEffect(()=>()=>{
+  routeAttempt.current++;
+  if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
+  routeController.current?.abort();routeController.current=null;
+ },[]);
  useEffect(()=>{if(navigating&&snapshot?.locationState==='fresh'&&snapshot.position&&map.current)map.current.easeTo({center:[snapshot.position.lng,snapshot.position.lat],duration:400});},[navigating,snapshot]);
  const fresh=snapshot?.locationState==='fresh'&&snapshot.position;
  const destination=driver?(snapshot?.status==='accepted'?snapshot.pickup:snapshot?.destination):null;
@@ -203,7 +199,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false}:{userId:st
   {driver&&customerSnapshot&&<p className="text-xs text-slate-600">{customerSnapshot.locationState==='fresh'?'Customer GPS is shared on the map.':'Waiting for the customer to share their location. The saved pickup pin remains unchanged.'}</p>}
   {snapshot&&(!snapshot.pickup||!snapshot.destination)&&<p className="text-xs text-amber-900">This older request has no saved map pins. Check its written pickup and destination; no substitute coordinates have been invented.</p>}
   {destination&&<button type="button" onClick={()=>{setNavigating(v=>!v);lastRoute.current={key:'',time:0};if(!navigating){wantsSharing.current=true;setSharing(true);}}} className="min-h-11 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white">{navigating?'Stop in-app navigation':`Navigate inside MatMove to ${snapshot?.status==='accepted'?'pickup':'destination'}`}</button>}
-  {(navigating||(!driver&&fresh))&&<div className="mm-trip-eta rounded-xl bg-blue-50 p-3 text-sm"><p role="status" className="font-bold text-blue-900">{routeText}</p>{driver&&routeSteps.length>0&&<details className="mt-2"><summary className="cursor-pointer font-bold">Route instructions</summary><ol className="mt-2 list-decimal space-y-2 pl-5">{routeSteps.map((step,i)=><li key={i}>{step}</li>)}</ol></details>}<p className="mt-2 text-xs text-slate-600">Arrival times are estimates from the latest fresh GPS location and road route. Conditions can change.</p></div>}
+  {(navigating||(!driver&&fresh))&&<div className="mm-trip-eta rounded-xl bg-blue-50 p-3 text-sm"><p role="status" className="font-bold text-blue-900">{routeText}</p>{driver&&routeSteps.length>0&&<details className="mt-2"><summary className="cursor-pointer font-bold">Route instructions</summary><ol className="mt-2 list-decimal space-y-2 pl-5">{routeSteps.map((step,i)=><li key={i}>{step}</li>)}</ol></details>}<p className="mt-2 text-xs text-slate-600">Arrival times use the latest fresh GPS location and a {matMoveRoutingProviderName} route based on OpenStreetMap road data. They are base estimates without live traffic; conditions can change. Routing powered by <a href={matMoveRoutingProviderUrl} target="_blank" rel="noreferrer" className="underline">{matMoveRoutingProviderName}</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap contributors</a>.</p></div>}
   <p className="text-xs text-slate-500">A = pickup · B = destination · D = assigned driver · C = customer (when shared). GPS is supplied by the driver’s device and does not authorize a fare or payment.</p>
   {mapError?<p role="alert" className="text-sm text-red-700">{mapError}<button type="button" onClick={()=>{setMapError('');setMapRetry(n=>n+1);}} className="min-h-11 px-2 font-bold underline">Retry trip map</button></p>:!mapReady&&<p role="status" className="text-sm">Loading MatMove map…</p>}
   <div className="relative" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}}>
