@@ -986,6 +986,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                   layout="map-first"
                   key={profile?.id || 'location-picker'}
                   userId={profile?.id}
+                  vehicleType={vehicleType}
                   onBack={onBack}
                   hasSelectedRoute={Boolean(pickupCoords && destinationCoords)}
                   onBackToSelection={() => { setRouteEditing(true); setViewMode('new'); setBookingSheetExpanded(true); }}
