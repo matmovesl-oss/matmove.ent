@@ -29,8 +29,8 @@ test('full-screen ride back returns Home while Edit route reopens pickup and des
   assert.match(app, /onBack=\{\(\) => setActiveSection\('home'\)\}/);
   assert.match(merchant, /function MerchantMain\(\{ profile, wallet, activeSection, resumeTripId, onOpenTrips, onBack \}: any\)/);
   assert.match(merchant, /onBack=\{onBack \|\| \(\(\) => \{\s*setRouteEditing\(true\)/);
-  assert.match(rider, /hasSelectedRoute=\{Boolean\(pickupCoords && destinationCoords\)\}/);
-  assert.match(merchant, /hasSelectedRoute=\{Boolean\(pickupCoords && destinationCoords\)\}/);
+  assert.doesNotMatch(rider, /hasSelectedRoute=\{/);
+  assert.doesNotMatch(merchant, /hasSelectedRoute=\{/);
   assert.match(rider, /onBackToSelection=\{\(\) => \{ setRouteEditing\(true\); setViewMode\('new'\); setBookingSheetExpanded\(true\); \}\}/);
   assert.match(merchant, /onBackToSelection=\{\(\) => setRouteEditing\(false\)\}/);
   assert.match(picker,/mapFirst&&onBack/);
