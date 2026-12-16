@@ -233,6 +233,13 @@ function PortalContent() {
       return activeCustomerRole === 'driver' && saved === 'home' ? 'ride' : saved;
     } catch { return driverHome; }
   });
+  const rideFullscreen = activeSection === 'ride' && (activeCustomerRole === 'rider' || activeCustomerRole === 'merchant');
+  useEffect(() => {
+    if (!rideFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [rideFullscreen]);
   const [resumeTripId, setResumeTripId] = useState<string | null>(() => {
     try { return localStorage.getItem(`matmove:active-booking:v1:${sectionOwner}`); }
     catch { return null; }
@@ -433,14 +440,6 @@ function PortalContent() {
 
   const role =
     profile?.role as CustomerRole;
-  const rideFullscreen = activeSection === 'ride' && (role === 'rider' || role === 'merchant');
-
-  useEffect(() => {
-    if (!rideFullscreen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [rideFullscreen]);
 
   const guide=<Suspense fallback={null}><PortalGuide key={`${profile.id}:${role}`} userId={profile.id} role={role} verified={profile.kyc_status==='approved'} replay={guideReplay} onNavigate={setActiveSection} onVerify={()=>{if(profile.kyc_status==='approved')return;sessionStorage.setItem('ob_role',role);navigate('/onboarding/personal?resume=1');}}/></Suspense>;
   const openHelpDestination=(destination:string)=>setActiveSection(customerHelpSection(destination,role) as PortalSection);
