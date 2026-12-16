@@ -19,7 +19,7 @@ export const matMoveRoutingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoapif
  */
 export function matMoveRouteModeForVehicleType(vehicleType: unknown): MatMoveRouteMode {
   const normalized = typeof vehicleType === 'string'
-    ? vehicleType.toLowerCase().replace(/[\\s_-]+/g, '')
+    ? vehicleType.toLowerCase().replace(/[\s_-]+/g, '')
     : '';
   return ['bike', 'motorbike', 'motorcycle', 'okada'].some(kind => normalized.includes(kind))
     ? 'motorcycle'
