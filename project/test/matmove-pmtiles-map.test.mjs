@@ -141,6 +141,9 @@ test('read-only MapLibre showcase opens without a Preview Supabase connection', 
   assert.match(main, /SecurePreviewDisconnected/);
   assert.match(supabase, /isSupabaseConfigured = Boolean\(supabaseUrl && supabaseAnonKey\)/);
   assert.doesNotMatch(previewPage, /supabase|AuthProvider|wallet|payment/i);
+  assert.match(previewPage, /SierraLeoneMapLibre/);
+  assert.match(previewPage, /National district overview/);
+  assert.match(previewPage, /Automatic route animation is paused in this no-budget Preview/);
 });
 
 test('MatMove customer appearance and maps are permanently light-only', async () => {
