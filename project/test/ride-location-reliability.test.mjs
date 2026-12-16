@@ -124,6 +124,7 @@ test('Plan Your Ride typeahead shows address suggestions without Find, voice or 
   assert.match(picker, /Preview route/);
   assert.doesNotMatch(picker, /Speak pickup|Speak destination|Pin pickup|Pin destination|Find pickup|Find destination|Press Find to search/);
   assert.doesNotMatch(picker, /startLocationVoice|locationVoiceAvailable|mapClickHandler|pinTarget/);
+  assert.doesNotMatch(picker, /SIERRA LEONE · LIVE MAP|Pickup · Destination/);
 });
 
 test('route preview frames pickup, destination and road geometry together', () => {
