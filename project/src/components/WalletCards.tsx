@@ -21,7 +21,6 @@ type Props = {
   onAddMoney?: () => void;
   onSendMoney?: () => void;
   onWithdraw?: () => void;
-  onTransactions?: () => void;
   onGetPaid?: () => void;
 };
 
