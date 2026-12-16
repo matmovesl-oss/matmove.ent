@@ -140,6 +140,7 @@ test('pickup and destination markers remain independent and visibly distinct', (
   assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
   assert.match(picker, /markers\.current\[target\] = marker/);
   assert.match(picker, /markers\.current\[target\]!\.addTo\(map\.current\)\.setLngLat/);
+  assert.match(picker, /setActiveTarget\('pickup'\);locate\(true\)/);
   assert.match(picker, /markers\.current\[target\]\?\.remove\(\); delete markers\.current\[target\]/);
   assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
   assert.match(picker, /bounds\.extend\(destination\.coords\)/);
