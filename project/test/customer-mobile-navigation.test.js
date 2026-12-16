@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('all customer roles use a four-tab blue dock with readable labels and no scroll hiding', async () => {
+test('customer navigation uses a scroll-aware four-tab dock without a manual show/hide control', async () => {
   const app = await readFile('src/App.tsx', 'utf8');
   const start = app.indexOf('function PortalNavigation');
   const end = app.indexOf('function CustomerPortal', start);
@@ -19,20 +19,13 @@ test('all customer roles use a four-tab blue dock with readable labels and no sc
   assert.match(nav, /section: 'trips'/);
   assert.match(nav, /section: 'services'/);
   assert.match(nav, /section: 'wallet'/);
-  assert.doesNotMatch(nav, /data-scroll-hidden|setScrollHidden|addEventListener\('scroll'/);
+  assert.match(nav, /addEventListener\('scroll'/);\n  assert.match(nav, /data-scroll-hidden=\{scrollHidden/);\n  assert.match(nav, /setScrollHidden\(true\)/);\n  assert.match(nav, /setScrollHidden\(false\)/);
   assert.match(nav, /role === 'driver'/);
   assert.match(nav, /label: 'Ride'/);
   assert.match(nav, /forceHidden\?: boolean/);
-  assert.match(nav, /const \[collapsed, setCollapsed\] = useState/);
-  assert.match(nav, /sessionStorage\.getItem\('matmove:portal-nav-collapsed:v1'\)/);
-  assert.match(nav, /sessionStorage\.setItem\('matmove:portal-nav-collapsed:v1'/);
-  assert.match(nav, /aria-controls="mm-portal-nav-tabs"/);
-  assert.match(nav, /aria-expanded=\{!collapsed\}/);
-  assert.match(nav, /aria-label=\{collapsed \? 'Expand bottom navigation' : 'Collapse bottom navigation'\}/);
-  assert.match(nav, /collapsed \? 'Show tabs' : 'Hide tabs'/);
-  assert.match(nav, /hidden=\{collapsed\}/);
-  assert.match(nav, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
-  assert.match(nav, /hidden=\{forceHidden\}/);
+  assert.doesNotMatch(nav, /collapsed|Show tabs|Hide tabs|mm-portal-nav-toggle|portal-nav-collapsed/);
+  assert.match(nav, /hidden=\{forceHidden \|\| \(activeSection === 'ride' && role !== 'driver'\)\}/);
+  assert.match(nav, /data-scroll-hidden=\{scrollHidden \? 'true' : 'false'\}/);
   assert.doesNotMatch(nav, /id: 'profile'|mm-portal-nav-indicator|mm-portal-nav-notch/);
   assert.match(app, /title="Profile"/);
   assert.match(app, /aria-label="Open your profile"/);
@@ -49,10 +42,10 @@ test('all customer roles use a four-tab blue dock with readable labels and no sc
   assert.match(css, /\.portal-shell:has\(\.mm-ride-booking-sheet\[data-snap-state="expanded"\]\) \.mm-portal-nav/);
   assert.match(css, /\.portal-shell:has\(\.fixed\.inset-0\) \.mm-portal-nav/);
   assert.match(css, /\.mm-portal-nav button\[aria-current="page"\] \.mm-portal-nav-icon \{[\s\S]*?opacity: 1 !important/);
-  assert.match(css, /\.portal-shell \.mm-portal-nav \{[\s\S]*?flex-direction: column/);
-  assert.match(css, /\.mm-portal-nav-toggle/);
-  assert.match(css, /\.mm-portal-nav\[data-collapsed="true"\]/);
-  assert.match(css, /\.mm-portal-nav-inner\[hidden\] \{[\s\S]*?display: none !important/);
+  assert.match(css, /\.portal-shell \.mm-portal-nav \{[\s\S]*?flex-direction: row/);
+  assert.match(css, /\.portal-shell \.mm-portal-nav\[data-scroll-hidden="true"\]/);
+  assert.match(css, /\.portal-shell\[data-ride-fullscreen="true"\]/);
+  assert.doesNotMatch(css, /\.mm-portal-nav-toggle/);
 
   const appSource = await readFile('src/App.tsx', 'utf8');
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
@@ -101,8 +94,11 @@ test('ride booking uses the full map-first location picker for rider and merchan
   const merchant = await readFile('src/pages/MerchantDashboard.tsx', 'utf8');
   const driver = await readFile('src/pages/DriverDashboard.tsx', 'utf8');
   assert.ok(picker.includes("layout === 'map-first'"));
-  assert.ok(picker.includes("min(56dvh,520px)"));
-  assert.ok(picker.includes('Back to plan your ride'));
+  assert.ok(picker.includes('fixed inset-0 z-30 h-[100dvh]'));
+  assert.ok(picker.includes('aria-label="Back to Home"'));
+  assert.ok(picker.includes('bottom-0 z-40'));
+  assert.ok(picker.includes('Use live location for pickup'));
+  assert.ok(!picker.includes('MapScrollCue'));
   assert.ok(picker.includes('mapFirst&&bookingReady&&!editingRoute&&hasSelectedRoute&&onBackToSelection'));
   assert.ok(picker.includes('hasSelectedRoute&&onBackToSelection'));
   assert.ok(rider.includes('onBackToSelection={() => { setRouteEditing(true); setViewMode(\'new\'); setBookingSheetExpanded(true); }}'));
