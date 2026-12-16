@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import MatMoveMap from '@/components/MatMoveMap';
+import SierraLeoneMapLibre from '@/components/SierraLeoneMapLibre';
 
 const places = [
   { id: 'country', label: 'Sierra Leone', center: [-11.8, 8.46] as [number, number], zoom: 6 },
@@ -43,6 +44,16 @@ export default function MapLibrePreviewPage() {
             <span>Preview only · Sierra Leone vector basemap</span>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">Data licence</a>
           </div>
+        </div>
+      </section>
+      <section className="mx-auto max-w-7xl px-3 pb-8 sm:px-6">
+        <div className="mb-3">
+          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#087b5a]">Sierra Leone · 16 districts</p>
+          <h2 className="mt-1 text-base font-bold text-[#087b5a] sm:text-lg">National district overview</h2>
+          <p className="mt-1 text-xs text-[#526b7b]">Official district boundaries, MatMove places and the MapLibre road-map layer. Automatic route animation is paused in this no-budget Preview.</p>
+        </div>
+        <div className="overflow-hidden rounded-3xl border border-[#d9ece7] bg-white shadow-xl">
+          <SierraLeoneMapLibre routeIndex={0} playing={false} heightClassName="h-[420px] sm:h-[560px]" />
         </div>
       </section>
     </main>
