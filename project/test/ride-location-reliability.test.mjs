@@ -135,6 +135,16 @@ test('route preview frames pickup, destination and road geometry together', () =
   assert.match(picker, /setShowRoutePreview\(true\)/);
   assert.match(picker, /setLocationSheetSnap\('collapsed'\)/);
 });
+test('pickup and destination markers remain independent and visibly distinct', () => {
+  assert.match(picker, /markers = useRef<Partial<Record<Target, RideMapMarker>>>/);
+  assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
+  assert.match(picker, /markers\.current\[target\] = marker/);
+  assert.match(picker, /markers\.current\[target\]!\.addTo\(map\.current\)\.setLngLat/);
+  assert.match(picker, /markers\.current\[target\]\?\.remove\(\); delete markers\.current\[target\]/);
+  assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
+  assert.match(picker, /bounds\.extend\(destination\.coords\)/);
+});
+
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
   assert.match(picker, /Drive time unavailable/);
   assert.match(picker, /estimatedDriveTime/);
