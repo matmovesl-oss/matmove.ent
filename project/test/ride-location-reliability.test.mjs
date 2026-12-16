@@ -109,7 +109,7 @@ test('ride planning and active-trip maps use the selected or confirmed MatMove v
   assert.ok(merchant.includes('vehicleType={activeBooking.matmove_confirmed_vehicle_type || activeBooking.driver?.vehicle_type || activeBooking.vehicle_type}'));
   assert.ok(driver.includes('vehicleType={activeTrackedTrip.matmove_confirmed_vehicle_type || profile.vehicle_type || activeTrackedTrip.vehicle_type}'));
   assert.ok(picker.includes('mode: matMoveRouteModeForVehicleType(vehicleType)'));
-  assert.ok(routing.includes("MatMove's Bike option is the motorbike/Okada service"));
+  assert.ok(routing.includes("Bike is MatMove's motorbike/Okada service"));
 });
 
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
