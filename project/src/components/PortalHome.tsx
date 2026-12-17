@@ -429,22 +429,30 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const userPhone = String(profile.phone || profile.phone_number || '');
   const isBusFull = availableSeats <= 0;
 
+  const myTripsService = {
+    title: 'My trips',
+    detail: tripsLoading ? 'Loading your trips…' : `${trips.length} recent trip records · view all`,
+    Icon: MapPin,
+    action: () => onNavigate('trips'),
+  };
+
   const coreServices = role === 'driver'
     ? [
         { title: 'Driver radar', detail: 'Go online and receive nearby requests', Icon: Navigation, action: () => onNavigate('ride') },
-        { title: 'My trips', detail: tripsLoading ? 'Loading your trips…' : `${trips.length} recent trip records · view all`, Icon: Car, action: () => onNavigate('trips') },
+        myTripsService,
         { title: 'Earnings & wallet', detail: 'Balances, top-ups and withdrawals', Icon: Wallet, action: () => onNavigate('wallet') },
       ]
     : role === 'merchant'
       ? [
           { title: 'My business & orders', detail: 'Manage products and customer orders', Icon: Store, action: () => onNavigate('inventory') },
           { title: 'Transport & delivery', detail: 'Request a ride or delivery vehicle', Icon: Car, action: () => onNavigate('ride') },
+          myTripsService,
           { title: 'Business wallet', detail: 'Balances, earnings and payouts', Icon: Wallet, action: () => onNavigate('wallet') },
         ]
       : [
           { title: 'Book a ride or delivery', detail: 'Choose a vehicle and set your route', Icon: Car, action: () => onNavigate('ride') },
           { title: 'Food & shopping', detail: 'Browse products and local vendors', Icon: ShoppingBag, action: () => onNavigate('shop') },
-          { title: 'My trips', detail: tripsLoading ? 'Loading your trips…' : `${trips.length} recent trip records · view all`, Icon: MapPin, action: () => onNavigate('trips') },
+          myTripsService,
           { title: 'Wallet & payments', detail: 'Balances, top-ups and transaction history', Icon: Wallet, action: () => onNavigate('wallet') },
         ];
 

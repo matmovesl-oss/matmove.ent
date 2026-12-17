@@ -1620,7 +1620,7 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     { id: 'wallet', section: 'wallet' as PortalSection, label: 'Wallet', icon: Wallet },
   ] as const;
   const activeId = activeSection === 'wallet' ? 'wallet'
-    : activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')
+    : activeSection === 'trips' ? (role === 'driver' ? 'trips' : 'services')
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
     : activeSection === 'ride' || activeSection === 'delivery' ? (role === 'driver' ? 'home' : 'ride')
     : 'home';

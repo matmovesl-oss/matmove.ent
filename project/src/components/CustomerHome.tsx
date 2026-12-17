@@ -76,7 +76,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
   track.scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   setActiveSlide(next);
  };
- return <main className="mm-portal-morph mm-home-carousel mx-auto relative h-full min-h-0 max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard">
+ return <main className={`mm-portal-morph mm-home-carousel ${!driver && !merchant ? 'mm-home-rider' : ''} mx-auto relative h-full min-h-0 max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6`} aria-label="Swipe through your MatMove dashboard">
   <div className="mm-home-topbar">
    <div className="mm-home-swipe-hint inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/90 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-emerald-800 shadow-sm"><span>Swipe or tap to explore</span><ChevronRight size={15} className="mm-home-swipe-arrow"/><span className="text-slate-600">More inside</span></div>
    <nav className="mm-home-pagination" aria-label="Home dashboard panels">
