@@ -445,3 +445,30 @@ test('customer home reserves space for the fixed bottom dock so the slide conten
  assert.match(css,/\.portal-shell \.mm-home-carousel\s*\{\s*height: calc\(100dvh - 172px\)/);
  assert.match(css,/padding-bottom: calc\(6rem \+ env\(safe-area-inset-bottom, 0px\)\)/);
 });
+
+
+test('rider and merchant Home stays within one viewport and reserves the carousel stepper above the dock',async()=>{
+ const [app,home,styles]=await Promise.all([
+  read('../src/App.tsx'),
+  read('../src/components/CustomerHome.tsx'),
+  read('../src/index.css')
+ ]);
+ assert.match(app,/data-customer-home=\{activeSection === 'home' && role !== 'driver' \? 'true' : undefined\}/);
+ assert.match(app,/mm-portal-home-workspace/);
+ assert.match(home,/flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden/);
+ assert.doesNotMatch(home,/h-\[calc\(100dvh-136px\)\]/);
+ assert.match(styles,/\.portal-shell\[data-customer-home="true"\][\s\S]*?height:\s*100dvh\s*!important/);
+ assert.match(styles,/\.portal-shell\[data-customer-home="true"\][\s\S]*?padding-bottom:\s*0\s*!important/);
+ assert.match(styles,/\.portal-shell\[data-customer-home="true"\] \.mm-home-pagination\s*\{[^}]*position:\s*relative\s*!important/);
+ assert.match(styles,/\.portal-shell\[data-customer-home="true"\] \.mm-home-slides\s*\{[^}]*overflow-y:\s*hidden\s*!important/);
+});
+test('ride map target selector and current-location action live inside Plan your ride rather than over the map',async()=>{
+ const picker=await read('../src/components/RideLocationPicker.tsx');
+ assert.match(picker,/mm-ride-map-targets/);
+ assert.match(picker,/Choose pickup or drop-off for map placement/);
+ assert.match(picker,/aria-label="Use current location for pickup"/);
+ assert.match(picker,/onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
+ assert.match(picker,/Tap the map to place the selected location, or search for an address below\./);
+ assert.doesNotMatch(picker,/top-\[calc\(env\(safe-area-inset-top\)\+14px\)\]/);
+ assert.doesNotMatch(picker,/Use live location for pickup/);
+});
