@@ -370,7 +370,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         {showAllTrips&&<button type="button" onClick={()=>{setShowAllTrips(false);setDateFrom('');setDateTo('');setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);}} aria-label="Back to recent trips" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"><ArrowLeft size={15}/>Back</button>}
         <div className="min-w-0"><h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{showAllTrips?'All trips':'Trips'}</h1><p className="mt-1 text-sm text-slate-500">{showAllTrips?'Complete trip history from your account.':'Your recent requests, active trips and confirmed receipts.'}</p></div>
-        {!showAllTrips&&tripCounts[tripView]>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}
+        {!showAllTrips&&currentTripCounts[tripView]>0&&<button type="button" onClick={()=>setShowAllTrips(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View all trips</button>}
       </div>
       <div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Refresh trips" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700" onClick={()=>void refresh()}><RefreshCw size={15}/><span className="hidden sm:inline">Refresh</span></button></div>
     </header>
