@@ -4337,3 +4337,195 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Customer rider and merchant Home: keep the workspace inside one viewport. */
+.portal-shell[data-customer-home="true"] {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100%;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+  overscroll-behavior-y: none;
+}
+.portal-shell[data-customer-home="true"] > header {
+  flex: 0 0 auto;
+}
+.portal-shell[data-customer-home="true"] > .mx-auto.max-w-6xl.px-4 {
+  flex: 0 0 auto;
+}
+.portal-shell[data-customer-home="true"] > .mx-auto.max-w-6xl.px-4 > [role="status"] {
+  margin: .3rem 0 !important;
+  padding: .55rem .7rem !important;
+}
+.portal-shell[data-customer-home="true"] > .mx-auto.max-w-6xl.px-4 > [role="status"] h2 {
+  font-size: .82rem !important;
+}
+.portal-shell[data-customer-home="true"] > .mx-auto.max-w-6xl.px-4 > [role="status"] p {
+  font-size: .7rem !important;
+  line-height: 1.35 !important;
+}
+.portal-shell[data-customer-home="true"] > .mm-portal-home-workspace {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.portal-shell[data-customer-home="true"] .mm-home-carousel {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  padding-top: clamp(.35rem, 1vh, .7rem) !important;
+  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-slides {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-slide {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-pagination {
+  position: relative !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  margin: .2rem auto 0;
+}
+.portal-shell[data-customer-home="true"] .mm-home-overview {
+  min-height: 0;
+  gap: .5rem;
+  padding-bottom: .1rem !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.portal-shell[data-customer-home="true"] .mm-home-ride-panel {
+  flex: 0 0 auto;
+}
+@media (max-width: 640px) {
+  .portal-shell[data-customer-home="true"] .mm-home-slide {
+    gap: .45rem;
+    padding: .2rem .05rem .3rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview {
+    gap: .45rem !important;
+    padding-bottom: 0 !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview header h1 {
+    font-size: 1.45rem !important;
+    line-height: 1.1 !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview header p {
+    margin-top: .2rem !important;
+    font-size: 11px !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-swipe-hint {
+    padding: .35rem .65rem !important;
+    font-size: 9px !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+    padding: .8rem !important;
+    gap: .5rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero h2 {
+    margin-top: .3rem !important;
+    font-size: clamp(1.2rem, 5.6vw, 1.55rem) !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero p {
+    margin-top: .3rem !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-home-ride-panel {
+    padding: .55rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-heading {
+    gap: .4rem;
+    margin-bottom: .4rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-heading h2 {
+    font-size: .98rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-grid {
+    gap: .35rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card {
+    min-height: 78px;
+    gap: .35rem;
+    padding: .35rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-visual {
+    height: 47px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-plan-ride {
+    min-height: 50px;
+    margin-top: .4rem;
+    padding: .45rem .65rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-pagination {
+    gap: .35rem;
+    margin-top: .15rem;
+    padding: .18rem .3rem;
+  }
+}
+@media (max-height: 740px) and (max-width: 640px) {
+  .portal-shell[data-customer-home="true"] .mm-home-overview header h1 {
+    font-size: 1.28rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview header > button {
+    width: 40px;
+    height: 40px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+    padding: .62rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero h2 {
+    margin-top: .2rem !important;
+    font-size: 1.22rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero p {
+    margin-top: .2rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-home-ride-panel {
+    padding: .45rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-heading {
+    margin-bottom: .3rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card {
+    min-height: 67px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-visual {
+    height: 41px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-plan-ride {
+    min-height: 46px;
+    margin-top: .3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell[data-customer-home="true"] .mm-home-pagination {
+    transition: none !important;
+  }
+}
