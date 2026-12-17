@@ -632,7 +632,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     <div className="flex-1 bg-slate-50 min-h-screen flex flex-col">
       {requestAlert}
       <CashMonimeSuccess open={cashSuccessOpen} onClose={() => setCashSuccessOpen(false)} />
-      {(rideNotice || (activeSection === 'wallet' && walletNotice)) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice && <p>{rideNotice}</p>}{activeSection === 'wallet' && walletNotice && <p>{walletNotice}</p>}</div>}
+      {((activeSection === 'home' && rideNotice) || (activeSection === 'wallet' && walletNotice)) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{activeSection === 'home' && rideNotice && <p>{rideNotice}</p>}{activeSection === 'wallet' && walletNotice && <p>{walletNotice}</p>}</div>}
       <header className={`mm-role-header sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-3 shadow-sm backdrop-blur ${activeSection === 'wallet' ? 'hidden' : ''}`}>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 sm:px-3">
           <div className="min-w-0">
