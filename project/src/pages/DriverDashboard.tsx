@@ -627,17 +627,17 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       {requestAlert}
       <CashMonimeSuccess open={cashSuccessOpen} onClose={() => setCashSuccessOpen(false)} />
       {(rideNotice || (activeSection === 'wallet' && walletNotice)) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice && <p>{rideNotice}</p>}{activeSection === 'wallet' && walletNotice && <p>{walletNotice}</p>}</div>}
-      <header className={\`mm-role-header sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-3 shadow-sm backdrop-blur \${activeSection === 'wallet' ? 'hidden' : ''}\`}>
+      <header className={`mm-role-header sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-3 shadow-sm backdrop-blur ${activeSection === 'wallet' ? 'hidden' : ''}`}>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 sm:px-3">
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-700">Driver Home</p>
             <h2 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-lg">Ride dispatch</h2>
             <p className="hidden text-xs text-slate-500 sm:block">Manage availability and nearby ride requests.</p>
           </div>
-          <button type="button" aria-label={isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} onClick={toggleOnline} className={\`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-4 \${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}\`}>
-            <span className={\`h-2.5 w-2.5 rounded-full \${isOnline ? 'bg-emerald-500' : 'bg-white'}\`} />
+          <button type="button" aria-label={isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} onClick={toggleOnline} className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-4 ${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}`}>
+            <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-white'}`} />
             <span className="text-xs font-extrabold">{isOnline ? 'GO OFFLINE' : 'GO ONLINE'}</span>
-            <span className={\`rounded-full px-2 py-1 text-[9px] font-black tracking-wide \${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}\`}>{isOnline ? 'ON' : 'OFF'}</span>
+            <span className={`rounded-full px-2 py-1 text-[9px] font-black tracking-wide ${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}`}>{isOnline ? 'ON' : 'OFF'}</span>
           </button>
         </div>
       </header>
