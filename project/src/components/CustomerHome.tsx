@@ -59,7 +59,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
   track.scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   setActiveSlide(next);
  };
- return <main className="mm-portal-morph mm-home-carousel mx-auto relative h-[calc(100dvh-136px)] max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div ref={slideTrackRef} className="mm-home-slides">
+ return <main className="mm-portal-morph mm-home-carousel mx-auto relative flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden px-4 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div ref={slideTrackRef} className="mm-home-slides">
   <section data-slide-index="0" className={`mm-home-slide mm-home-overview ${activeSlide===0?"is-active":""}`}>
   <header className="flex items-center justify-between gap-3">
    <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':merchant?'Business space':'Your MatMove'}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-600">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
