@@ -6,11 +6,13 @@ import { supabase } from '@/lib/supabase';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
 import { isWithinDateRange } from '../../shared/activity-date-range.js';
 import { shareReceiptPdf } from '@/lib/pdfReceipt';
-import { SkeletonList } from '@/components/Skeleton';
 import { updateRide, readCashRideStatus } from '@/services/rideService';
 import { attachTripContacts } from '@/lib/tripContacts';
 
 type Props = { userId: string; role: 'rider' | 'driver' | 'merchant'; onResume?: (bookingId: string) => void; accountLabel?: string; accountEmail?: string };
+type TripHistorySnapshot = { trips: any[]; tripCounts: { active: number; pending: number; history: number }; updatedAt: number };
+const tripHistoryCache = new Map<string, TripHistorySnapshot>();
+const tripHistoryCacheKey = (userId: string, role: Props['role'], view: 'active'|'pending'|'history') => `${role}:${userId}:${view}`;
 const date = (value: unknown) => {
   if (!value) return 'Not recorded';
   const d = new Date(String(value));
@@ -95,9 +97,10 @@ function tripReceiptFields(t: any, role: Props['role']) {
   ];
 }
 export default function TripHistory({ userId, role, onResume, accountLabel, accountEmail }: Props) {
-  const [trips, setTrips] = useState<any[]>([]);
+  const [tripView,setTripView]=useState<'active'|'pending'|'history'>(role==='driver'?'active':'pending');
+  const initialSnapshot=tripHistoryCache.get(tripHistoryCacheKey(userId,role,tripView));
+  const [trips, setTrips] = useState<any[]>(()=>initialSnapshot?.trips ?? []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [dateFrom,setDateFrom]=useState('');
@@ -106,11 +109,10 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const [allTrips,setAllTrips]=useState<any[]>([]);
   const [allTripsTotal,setAllTripsTotal]=useState(0);
   const [allTripsHasMore,setAllTripsHasMore]=useState(false);
-  const [tripCounts,setTripCounts]=useState({active:0,pending:0,history:0});
+  const [tripCounts,setTripCounts]=useState(()=>initialSnapshot?.tripCounts ?? {active:0,pending:0,history:0});
   const [allTripsLoading,setAllTripsLoading]=useState(false);
   const [allTripsError,setAllTripsError]=useState('');
   const allTripsGeneration=useRef(0);
-  const [tripView,setTripView]=useState<'active'|'pending'|'history'>(role==='driver'?'active':'pending');
   const dialog = useRef<HTMLDialogElement>(null);
   const receiptDetailsRef = useRef<HTMLDListElement>(null);
   const owner=useRef(userId);owner.current=userId;
@@ -118,6 +120,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
   const showAllTripsRef=useRef(showAllTrips);showAllTripsRef.current=showAllTrips;
   const loadAllTripsRef=useRef<((offset:number,append:boolean)=>Promise<void>)|null>(null);
   const [loadedOwner,setLoadedOwner]=useState(userId);
+  const [loadedView,setLoadedView]=useState<string|null>(initialSnapshot?tripView:null);
   const refresh = useCallback(async () => {
     if(inFlight.current){queuedRefresh.current=true;return;}inFlight.current=true;const n=++revision.current,id=userId;
     const controller=new AbortController();abort.current=controller;const timeout=setTimeout(()=>controller.abort(),15000);
@@ -154,11 +157,13 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       const enriched=withContacts.map(t=>({...t,cashPayment:cashStatuses.get(t.id)||t.cashPayment||null,cashReturn:cashReturns.get(t.id)||t.cashReturn||null}));
       const after=await supabase.auth.getSession();if(after.error||after.data.session?.user.id!==id)throw Error('Your sign-in changed. Reopen Trips.');
       if(live()){
-        setTrips(enriched);setTripCounts({active:countResults[0].count!,pending:countResults[1].count!,history:countResults[2].count!});setLoadedOwner(id);setError('');
+        const counts={active:countResults[0].count!,pending:countResults[1].count!,history:countResults[2].count!};
+        tripHistoryCache.set(tripHistoryCacheKey(id,role,tripView),{trips:enriched,tripCounts:counts,updatedAt:Date.now()});
+        setTrips(enriched);setTripCounts(counts);setLoadedOwner(id);setLoadedView(tripView);setError('');
         if(showAllTripsRef.current)void loadAllTripsRef.current?.(0,false);
       }
     }catch(e){if(live()){setError(e instanceof Error?e.message:'Trip history could not be refreshed. Showing the last successfully loaded records if available.');}}
-    finally{clearTimeout(timeout);if(live()){inFlight.current=false;setLoading(false);if(queuedRefresh.current){queuedRefresh.current=false;queueMicrotask(()=>void refresh());}}}
+    finally{clearTimeout(timeout);if(live()){inFlight.current=false;if(queuedRefresh.current){queuedRefresh.current=false;queueMicrotask(()=>void refresh());}}}
   }, [userId, role, tripView]);
 
   const loadAllTrips = useCallback(async (offset=0,append=false) => {
@@ -236,8 +241,10 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
 
   useEffect(() => {
     mounted.current=true;revision.current++;allTripsGeneration.current++;inFlight.current=false;
-    setTrips([]);setTripCounts({active:0,pending:0,history:0});setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
-    setLoadedOwner(userId);setSelectedId(null);setLoading(true);setError('');
+    const cached=tripHistoryCache.get(tripHistoryCacheKey(userId,role,tripView));
+    setTrips(cached?.trips ?? []);setTripCounts(cached?.tripCounts ?? {active:0,pending:0,history:0});
+    setAllTrips([]);setAllTripsTotal(0);setAllTripsHasMore(false);setAllTripsError('');
+    setLoadedOwner(userId);setLoadedView(cached?tripView:null);setSelectedId(null);setError('');
     void refresh();
     // Supabase Realtime provides prompt trip-status updates. The polling fallback
     // remains enabled in case Realtime is unavailable or the table is not published.
@@ -268,7 +275,10 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
       void supabase.removeChannel(channel);
     };
   }, [refresh,userId,role]);
-  const ownedTrips=loadedOwner===userId?trips:[];
+  const currentSnapshot=tripHistoryCache.get(tripHistoryCacheKey(userId,role,tripView));
+  const ownedTrips=loadedOwner===userId&&loadedView===tripView?trips:(currentSnapshot?.trips ?? []);
+  const currentTripCounts=currentSnapshot?.tripCounts ?? tripCounts;
+  const hasCurrentSnapshot=Boolean(currentSnapshot)||(loadedOwner===userId&&loadedView===tripView);
   const visibleSource=showAllTrips?allTrips:ownedTrips;
   const selected = [...ownedTrips,...allTrips].find(t => t.id === selectedId);
   const validDateRange=!(dateFrom&&dateTo&&dateFrom>dateTo);
@@ -367,13 +377,13 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
     {showAllTrips&&<HistoryDateFilter fromDate={dateFrom} toDate={dateTo} onFromDateChange={setDateFrom} onToDateChange={setDateTo} filteredCount={allTrips.length} totalCount={allTripsTotal} noun="trips"/>}
     {showAllTrips&&allTripsError&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{allTripsError}<button type="button" onClick={()=>void loadAllTrips(0,false)} className="ml-2 min-h-11 font-bold underline">Retry full trip history</button></p>}
     <div role="tablist" aria-label="Trips" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1">
-      {([{id:'active',label:'Active',count:tripCounts.active},{id:'pending',label:'Requests',count:tripCounts.pending},{id:'history',label:'History',count:tripCounts.history}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
+      {([{id:'active',label:'Active',count:currentTripCounts.active},{id:'pending',label:'Requests',count:currentTripCounts.pending},{id:'history',label:'History',count:currentTripCounts.history}] as const).map(tab=><button key={tab.id} type="button" role="tab" aria-selected={tripView===tab.id} onClick={()=>setTripView(tab.id)} className={`min-h-10 rounded-lg px-2 text-sm font-bold ${tripView===tab.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50'}`}>{tab.label}<span className="ml-1 text-xs opacity-75">{tab.count}</span></button>)}
     </div>
     {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {actionError&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
     {actionNotice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{actionNotice}</p>}
     {notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {(loading||(showAllTrips&&allTripsLoading&&!allTrips.length))?<SkeletonList count={3}/>:filteredTrips.length===0?<div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="mm-motion-list space-y-2">
+    {(!hasCurrentSnapshot&&!showAllTrips&&!error)||(showAllTrips&&allTripsLoading&&!allTrips.length) ? <p role="status" className="px-4 py-8 text-center text-xs font-medium text-slate-500">{showAllTrips?'Checking your complete trip history…':'Checking your latest trips…'}</p> : filteredTrips.length===0 ? <div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center"><p className="font-semibold text-slate-800">{tripView==='active'?'No active trips':tripView==='pending'?'No pending requests':'No trip history yet'}</p><p className="mt-1 text-sm text-slate-500">{tripView==='history'?'Completed and cancelled trips will appear here.':'Your trip updates will appear here automatically.'}</p></div>:<div className="mm-motion-list space-y-2">
       {visibleTrips.map(t=>{
         const paid=paymentConfirmed(t);
         const live=['pending','pending_admin','cash_reserve_pending','cash_review_required','accepted','in_progress'].includes(t.status);
