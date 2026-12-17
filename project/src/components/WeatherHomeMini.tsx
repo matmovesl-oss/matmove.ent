@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
-  CloudSun, Droplets, MapPin, Navigation, RefreshCw, Snowflake, Sun, Wind, X,
+  CloudSun, Droplets, MapPin, Navigation, RefreshCw, Sun, Wind, X,
   type LucideIcon,
 } from 'lucide-react';
 
