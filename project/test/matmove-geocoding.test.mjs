@@ -17,11 +17,11 @@ async function loadGeocodingModule(apiKey = 'test-geoapify-key', photonUrl = 'ht
 function geoapifyPlace(options = {}) {
   const p = { label:'Lumley Beach, Freetown, Western Area, Sierra Leone', longitude:-13.27, latitude:8.49, id:'5123456789', ...options };
   return { type:'Feature', geometry:{type:'Point',coordinates:[p.longitude,p.latitude]},
-    properties:{formatted:p.label,place_id:p.id,name:'Lumley Beach',city:'Freetown',state:'Western Area',country:'Sierra Leone'} };
+    properties:{formatted:p.label,place_id:p.id,name:'Lumley Beach',city:'Freetown',state:'Western Area',country:'Sierra Leone',country_code:'sl'} };
 }
 function photonPlace(options = {}) {
   const p = { name:'Lumley Beach', street:'Lumley Beach Road', city:'Freetown', state:'Western Area',
-    country:'Sierra Leone', longitude:-13.27, latitude:8.49, osm_type:'W', osm_id:123, ...options };
+    country:'Sierra Leone', countrycode:'sl', longitude:-13.27, latitude:8.49, osm_type:'W', osm_id:123, ...options };
   return { type:'Feature', geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}, properties:p };
 }
 test('Geoapify is preferred only when an API key is configured', async () => {
@@ -33,7 +33,7 @@ test('Geoapify is preferred only when an API key is configured', async () => {
     assert.equal(matMoveGeocodingProviderName,'Geoapify');
     assert.equal(url.origin,'https://api.geoapify.com');assert.equal(url.pathname,'/v1/geocode/autocomplete');
     assert.equal(url.searchParams.get('text'),'Lumley Beach');assert.equal(url.searchParams.get('limit'),'6');
-    assert.equal(url.searchParams.get('bias'),'proximity:-13.23,8.48');assert.equal(url.searchParams.get('apiKey'),'test-geoapify-key');
+    assert.equal(url.searchParams.get('bias'),'proximity:-13.23,8.48');assert.equal(url.searchParams.get('filter'),'countrycode:sl');assert.equal(url.searchParams.get('apiKey'),'test-geoapify-key');
     assert.equal(options.method,'GET');assert.deepEqual(options.headers,{Accept:'application/json'});
     assert.equal(found.length,1);assert.equal(found[0].id,'5123456789');
   }finally{globalThis.fetch=originalFetch;}
@@ -59,7 +59,7 @@ test('place search rejects invalid geometry, caches queries and enforces the req
   const {searchMatMovePlaces}=await loadGeocodingModule('','https://photon.test.invalid');
   const originalFetch=globalThis.fetch;let calls=0;const times=[];
   globalThis.fetch=async()=>{calls++;times.push(Date.now());return new Response(JSON.stringify({features:[
-    photonPlace(),photonPlace({longitude:190}),{type:'Feature',geometry:{type:'LineString',coordinates:[[0,0],[1,1]]},properties:{name:'bad'}}
+    photonPlace(),photonPlace({countrycode:'gn'}),photonPlace({longitude:190}),{type:'Feature',geometry:{type:'LineString',coordinates:[[0,0],[1,1]]},properties:{name:'bad'}}
   ]}),{status:200,headers:{'Content-Type':'application/json'}});};
   try{
     const first=await searchMatMovePlaces('Lumley Beach');
@@ -89,5 +89,9 @@ test('ride picker stays provider-aware and compact map attribution supplies the 
   const map=await readFile(new URL('../src/components/MatMoveMap.tsx',import.meta.url),'utf8');
   assert.match(map,/AttributionControl\(\{ compact: true \}\)/);
   assert.match(map,/scrollZoom: false/);
-  assert.doesNotMatch(picker,/google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
+  assert.match(picker,/GoogleMapCanvas/);
+  assert.match(picker,/new google\\.maps\\.marker\\.AdvancedMarkerElement/);
+  assert.match(picker,/new google\\.maps\\.Polyline/);
+  assert.match(picker,/country_code','SL'/);
+  assert.doesNotMatch(picker,/maplibre|MapLibre|MatMoveMap/);
 });
