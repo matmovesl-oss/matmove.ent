@@ -162,7 +162,7 @@ test('confirmed route summary keeps distance and estimated drive visible above t
 
 
 test('map-first ride planning supports direct pickup and drop-off pinning plus compact saved places', () => {
-  assert.match(picker, /instance\.addListener\('click', event =>/);
+  assert.match(picker, /instance\.addListener\('click', \(event: google\.maps\.MapMouseEvent\) =>/);
   assert.match(picker, /selectCoordinates\(target, \[event\.latLng\.lng\(\), event\.latLng\.lat\(\)\]\)/);
   assert.match(picker, /Pickup pinned\. Tap the map again to choose your drop-off/);
   assert.match(picker, /Drop-off pinned\. Drag either pin to fine-tune the route/);
