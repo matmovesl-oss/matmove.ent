@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ChevronLeft,ChevronRight,Car,MapPin,Wallet,Store,ShoppingBag,Package,Utensils,KeyRound,Navigation,Sparkles} from 'lucide-react';
+import {createPortal} from 'react-dom';
+import {ArrowRight,ChevronLeft,ChevronRight,Car,MapPin,Wallet,Store,ShoppingBag,Package,Utensils,KeyRound,Navigation,Sparkles,Plus,X} from 'lucide-react';
 import CustomerHomePosts from '@/components/CustomerHomePosts';
 import VehicleArtwork from '@/components/VehicleArtwork';
 
@@ -39,6 +40,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
  const slideTrackRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
  const [activeVehicle,setActiveVehicle]=useState(0);
+ const [vehiclePickerOpen,setVehiclePickerOpen]=useState(false);
  const selectedVehicle=homeVehicleScenes[activeVehicle];
  const openRide=()=>onNavigate('ride');
  const bookVehicle=(vehicle:'keke'|'bike'|'car'|'van')=>{
@@ -52,6 +54,20 @@ export default function CustomerHome({profile,onNavigate}:Props){
   track.addEventListener('scroll',update,{passive:true});
   return()=>track.removeEventListener('scroll',update);
  },[]);
+ useEffect(()=>{
+  if(!vehiclePickerOpen)return;
+  const htmlOverflow=document.documentElement.style.overflow;
+  const bodyOverflow=document.body.style.overflow;
+  const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setVehiclePickerOpen(false);};
+  document.documentElement.style.overflow='hidden';
+  document.body.style.overflow='hidden';
+  document.addEventListener('keydown',closeOnEscape);
+  return()=>{
+   document.documentElement.style.overflow=htmlOverflow;
+   document.body.style.overflow=bodyOverflow;
+   document.removeEventListener('keydown',closeOnEscape);
+  };
+ },[vehiclePickerOpen]);
  const goToSlide=(index:number)=>{
   const track=slideTrackRef.current;
   if(!track)return;
@@ -59,15 +75,25 @@ export default function CustomerHome({profile,onNavigate}:Props){
   track.scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   setActiveSlide(next);
  };
- return <main className="mm-portal-morph mm-home-carousel mx-auto relative h-full min-h-0 max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard"><div ref={slideTrackRef} className="mm-home-slides">
-  <section data-slide-index="0" className={`mm-home-slide mm-home-overview ${activeSlide===0?"is-active":""}`}>
+ return <main className="mm-portal-morph mm-home-carousel mx-auto relative h-full min-h-0 max-w-6xl overflow-hidden px-4 pb-2 pt-3 sm:px-6" aria-label="Swipe through your MatMove dashboard">
+  <div className="mm-home-topbar">
+   <div className="mm-home-swipe-hint inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/90 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-emerald-800 shadow-sm"><span>Swipe or tap to explore</span><ChevronRight size={15} className="mm-home-swipe-arrow"/><span className="text-slate-600">More inside</span></div>
+   <nav className="mm-home-pagination" aria-label="Home dashboard panels">
+    <button type="button" aria-label="Previous Home panel" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={16}/></button>
+    <div className="mm-home-pagination-dots">{Array.from({length:4},(_,index)=><button key={index} type="button" aria-label={`Go to Home panel ${index+1}`} aria-current={activeSlide===index?"step":undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?"is-active":""}/>)}</div>
+    <span>{activeSlide+1}/4</span>
+    <button type="button" aria-label="Next Home panel" disabled={activeSlide===3} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={16}/></button>
+   </nav>
+  </div>
+  <div ref={slideTrackRef} className="mm-home-slides">
+  <section data-slide-index="0" className={`mm-home-slide mm-home-overview ${merchant?'mm-home-merchant':''} ${activeSlide===0?"is-active":""}`}>
   <header className="flex items-center justify-between gap-3">
-   <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':merchant?'Business space':'Your MatMove'}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-600">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
+   <div>{!merchant && <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':'Your MatMove'}</p>}<h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-600">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
    <button type="button" onClick={()=>onNavigate('account')} aria-label="Open account and wallet" className="mm-glass-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-slate-700 shadow-sm"><Wallet size={21}/></button>
   </header>
   <div className="mm-home-swipe-hint inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white/90 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-emerald-800 shadow-sm"><span>Swipe or tap to explore</span><ChevronRight size={15} className="mm-home-swipe-arrow"/><span className="text-slate-600">More inside</span></div>
 
-  <section className={`mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9 ${driver ? "mm-home-driver-hero" : ""}`}>
+  <section className={`mm-glass-hero relative isolate overflow-hidden rounded-[2rem] p-6 text-white shadow-xl sm:p-9 ${driver ? "mm-home-driver-hero" : ""} ${merchant ? "mm-home-merchant-hero" : ""}`}>
    <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[38px] border-emerald-400/20"/>
    <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-20 h-72 w-72 rounded-full border-[2px] border-dashed border-white/20"/>
    <div className="relative max-w-xl">
@@ -76,7 +102,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
     <p className="mt-3 max-w-md text-[15px] leading-6 text-sky-50">{driver?'Go online when you are ready and connect with nearby customers.':merchant?'Request a ride whenever you need one, then switch back to your shop and orders.':'Rides, food, parcels and local services — all in one place.'}</p>
     {(driver || merchant) && <div className="mt-6 flex flex-wrap gap-2">
       {driver && <button type="button" onClick={openRide} className="mm-home-hero-primary"><span className="grid min-w-0 gap-0.5 text-left"><span className="text-[15px] font-extrabold">Open driver radar</span><span className="text-[11px] font-semibold text-white/90">Find nearby ride requests</span></span><ArrowRight size={19}/></button>}
-      {merchant && <button type="button" onClick={()=>onNavigate('inventory')} className="mm-home-hero-secondary">Manage my business <Store size={17}/></button>}
+      {merchant && <button type="button" onClick={()=>onNavigate('inventory')} className="mm-home-hero-secondary">Manage your business <Store size={16}/></button>}
     </div>}
    </div>
   </section>
@@ -84,27 +110,16 @@ export default function CustomerHome({profile,onNavigate}:Props){
     <div className="mm-home-ride-heading">
       <div>
         <span className="mm-home-ride-kicker">YOUR RIDE, YOUR WAY</span>
-        <h2 id="mm-home-ride-title">Choose your vehicle</h2>
-        <p>Tap a vehicle, then plan your journey.</p>
+        <h2 id="mm-home-ride-title">Ride</h2>
+        <p>Choose a vehicle for your journey.</p>
       </div>
-      <span className="mm-home-ride-mark" aria-hidden="true"><Navigation size={19}/></span>
+      <span className="mm-home-ride-mark" aria-hidden="true"><Navigation size={18}/></span>
     </div>
-    <nav className="mm-home-pagination" aria-label="Home dashboard panels">
-     <button type="button" aria-label="Previous Home panel" disabled={activeSlide===0} onClick={()=>goToSlide(activeSlide-1)}><ChevronLeft size={16}/></button>
-     <div className="mm-home-pagination-dots">{Array.from({length:4},(_,index)=><button key={index} type="button" aria-label={`Go to Home panel ${index+1}`} aria-current={activeSlide===index?"step":undefined} onClick={()=>goToSlide(index)} className={activeSlide===index?"is-active":""}/>)}</div>
-     <span>{activeSlide+1}/4</span>
-     <button type="button" aria-label="Next Home panel" disabled={activeSlide===3} onClick={()=>goToSlide(activeSlide+1)}><ChevronRight size={16}/></button>
-    </nav>
-    <div className="mm-home-vehicle-grid" role="group" aria-label="Choose a vehicle to book">
-      {homeVehicleScenes.map((vehicle,index)=>{
-        const active=activeVehicle===index;
-        return <button key={vehicle.key} type="button" aria-pressed={active} onClick={()=>setActiveVehicle(index)} className={active?'mm-home-vehicle-card is-active':'mm-home-vehicle-card'}>
-          <span className="mm-home-vehicle-visual"><VehicleArtwork type={vehicle.key} variant="compact" animate={false} alt={`MatMove ${vehicle.label}`} className="mm-home-vehicle-card-art"/></span>
-          <span className="mm-home-vehicle-copy"><strong>{vehicle.label}</strong><small>{vehicle.short}</small></span>
-          <span className="mm-home-vehicle-selected" aria-hidden="true">{active?'✓':''}</span>
-        </button>;
-      })}
-    </div>
+    <button type="button" onClick={()=>setVehiclePickerOpen(true)} className="mm-home-vehicle-launcher" aria-label={`Change vehicle type. Current selection: ${selectedVehicle.label}. Open vehicle selector.`}>
+      <span className="mm-home-vehicle-launcher-art"><VehicleArtwork type={selectedVehicle.key} variant="compact" animate={false} alt="" /></span>
+      <span className="mm-home-vehicle-launcher-copy"><strong>{selectedVehicle.label}</strong><small>Selected vehicle · Tap + to change</small></span>
+      <span className="mm-home-vehicle-launcher-action"><span>Change</span><Plus size={19}/></span>
+    </button>
     <button type="button" onClick={()=>bookVehicle(selectedVehicle.key)} className="mm-home-plan-ride">
       <span className="mm-home-plan-ride-icon" aria-hidden="true"><Navigation size={22}/></span>
       <span className="mm-home-plan-ride-copy"><strong>Plan Your Ride</strong><small>{selectedVehicle.label} selected · Fast · Safe · Reliable</small></span>
@@ -127,6 +142,28 @@ export default function CustomerHome({profile,onNavigate}:Props){
    <button type="button" onClick={openRide} className="mm-glass-tile flex min-h-24 items-center gap-4 rounded-3xl p-4 text-left transition"><span className="rounded-2xl bg-sky-50 p-3 text-sky-700"><MapPin size={22}/></span><span className="min-w-0"><b className="block text-slate-950">Manage places</b><small className="text-slate-600">Home, Work and favourite locations</small></span><ArrowRight className="ml-auto shrink-0 text-slate-400"/></button>
   </section>
  </div>
-
+  {!driver && vehiclePickerOpen && createPortal(
+   <section className="mm-home-vehicle-picker" role="dialog" aria-modal="true" aria-labelledby="mm-home-vehicle-picker-title">
+    <header className="mm-home-vehicle-picker-header">
+     <div>
+      <span className="mm-home-vehicle-picker-eyebrow">MATMOVE · YOUR RIDE</span>
+      <h2 id="mm-home-vehicle-picker-title">Choose a vehicle</h2>
+      <p>All options are shown in full. Select one to continue.</p>
+     </div>
+     <button type="button" onClick={()=>setVehiclePickerOpen(false)} aria-label="Close vehicle selector" className="mm-home-vehicle-picker-close"><X size={21}/></button>
+    </header>
+    <div className="mm-home-vehicle-picker-grid" role="group" aria-label="Available vehicle types">
+     {homeVehicleScenes.map((vehicle,index)=>{
+      const active=activeVehicle===index;
+      return <button key={vehicle.key} type="button" aria-pressed={active} onClick={()=>{setActiveVehicle(index);setVehiclePickerOpen(false);}} className={active?'mm-home-vehicle-picker-card is-active':'mm-home-vehicle-picker-card'}>
+       <VehicleArtwork type={vehicle.key} variant="hero" animate={false} alt={`MatMove ${vehicle.label}`} className="mm-home-vehicle-picker-art"/>
+       <span className="mm-home-vehicle-picker-copy"><strong>{vehicle.label}</strong><small>{vehicle.detail}</small></span>
+       <span className="mm-home-vehicle-picker-selected">{active?'Selected':'Choose'}</span>
+      </button>;
+     })}
+    </div>
+   </section>,
+   document.body
+  )}
  </main>;
 }
