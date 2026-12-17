@@ -1,4 +1,5 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
+import { getFreshDriverPosition } from '@/lib/driverLocation';
 import VehicleArtwork, { resolveVehicleKind } from '@/components/VehicleArtwork';
 import MapScrollCue from '@/components/MapScrollCue';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
@@ -9,6 +10,7 @@ import { readRideFares, type FareSnapshot } from '@/services/fareNegotiationServ
 import { applyRideFare, assertDriverFare, mergeRideRow } from '@/lib/useRideNegotiation';
 import { attachTripContacts } from '@/lib/tripContacts';
 import { loadGoogleMaps } from '@/lib/googleMapsLoader';
+import { createMatMoveGoogleMapOptions } from '@/lib/googleMapsOptions';
 
 
 import WalletCardsView from '@/components/WalletCards';
@@ -61,6 +63,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [isOnline, setIsOnline] = useState(false);
+  const [checkingGps, setCheckingGps] = useState(false);
   const presenceBusy = useRef(false);
   const lastPresenceSent = useRef(0);
   const publishPresence = useCallback(async (action: 'online'|'heartbeat'|'offline', latitude?: number, longitude?: number, accuracy?: number, observedAt?: string) => {
@@ -80,12 +83,17 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
         setRideNotice('You are offline. New requests will no longer be sent to your driver radar.');
         return;
       }
-      if (!navigator.geolocation) throw new Error('Location services are unavailable. Enable GPS to go online.');
-      const position = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 })
-      );
+      setCheckingGps(true);
+      setRideNotice('Checking GPS accuracy. Keep MatMove open while we find a fresh location within 150 metres.');
+      const position = await getFreshDriverPosition({
+        timeoutMs: 30000,
+        onProgress: accuracy => {
+          setRideNotice(typeof accuracy === 'number'
+            ? `Improving GPS accuracy: currently about ${Math.round(accuracy)} metres. MatMove needs 150 metres or better.`
+            : 'Waiting for a fresh GPS fix. Keep MatMove open and allow location access.');
+        },
+      });
       const { latitude, longitude, accuracy } = position.coords;
-      if (!Number.isFinite(accuracy) || accuracy > 150) throw new Error('GPS accuracy is too low. Move to a clearer location and try again.');
       const result = await publishPresence('online', latitude, longitude, accuracy, new Date(position.timestamp).toISOString());
       if (!result?.online) throw new Error(result?.busy ? 'Finish your active trip before going online for new requests.' : 'MatMove could not confirm your online status.');
       lastPresenceSent.current = Date.now();
@@ -93,7 +101,10 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       setRideNotice('You are online. MatMove is receiving your verified availability and GPS heartbeat.');
     } catch (error: any) {
       setRideNotice(error?.code === 1 ? 'Location permission is required to go online. Enable location access and retry.' : error.message || 'Could not update your availability.');
-    } finally { presenceBusy.current = false; }
+    } finally {
+      setCheckingGps(false);
+      presenceBusy.current = false;
+    }
   };
   useEffect(() => {
     let live = true;
@@ -374,12 +385,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     setMapReady(false); setMapError('');
     loadGoogleMaps(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').then(() => {
       if (disposed || !mapContainer.current) return;
-      googleMap.current = new google.maps.Map(mapContainer.current, {
-        mapId: import.meta.env.VITE_GOOGLE_MAP_ID?.trim() || undefined,
-        center: { lat: 8.4808, lng: -13.2290 }, zoom: 14,
-        disableDefaultUI: true, zoomControl: true, clickableIcons: false,
-        gestureHandling: 'greedy'
-      });
+      googleMap.current = new google.maps.Map(mapContainer.current, createMatMoveGoogleMapOptions({ lat: 8.4808, lng: -13.2290 }, 14));
       setMapReady(true);
     }).catch(error => { if (!disposed) setMapError(error.message || 'Could not load the map.'); });
     return () => {
@@ -634,10 +640,10 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
             <h2 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-lg">Ride dispatch</h2>
             <p className="hidden text-xs text-slate-500 sm:block">Manage availability and nearby ride requests.</p>
           </div>
-          <button type="button" aria-label={isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} onClick={toggleOnline} className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-4 ${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}`}>
-            <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-white'}`} />
-            <span className="text-xs font-extrabold">{isOnline ? 'GO OFFLINE' : 'GO ONLINE'}</span>
-            <span className={`rounded-full px-2 py-1 text-[9px] font-black tracking-wide ${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}`}>{isOnline ? 'ON' : 'OFF'}</span>
+          <button type="button" aria-label={checkingGps ? 'Checking GPS' : isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} disabled={checkingGps} onClick={toggleOnline} className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-wait disabled:opacity-80 sm:px-4 ${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}`}>
+            {checkingGps ? <Loader2 size={15} className="animate-spin" /> : <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-white'}`} />}
+            <span className="text-xs font-extrabold">{checkingGps ? 'CHECKING GPS' : isOnline ? 'GO OFFLINE' : 'GO ONLINE'}</span>
+            {!checkingGps && <span className={`rounded-full px-2 py-1 text-[9px] font-black tracking-wide ${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}`}>{isOnline ? 'ON' : 'OFF'}</span>}
           </button>
         </div>
       </header>

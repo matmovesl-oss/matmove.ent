@@ -1,14 +1,11 @@
-import {lazy,Suspense,useEffect,useRef,useState} from 'react';
-import type {Map as MapLibreMap,GeoJSONSource} from 'maplibre-gl';
+import {useEffect,useRef,useState} from 'react';
+import GoogleMapCanvas from '@/components/GoogleMapCanvas';
 import {supabase} from '@/lib/supabase';
 import {requestMatMoveRoute,matMoveRouteModeForVehicleType,matMoveRoutingProviderName,matMoveRoutingProviderUrl} from '@/lib/matmoveRouting';
 import {portalIsUnlocked,onPortalPrivacyChange} from '@/lib/portalPrivacy';
 import MapScrollCue from '@/components/MapScrollCue';
 import SafetyEmergency from '@/components/SafetyEmergency';
-const MatMoveMap=lazy(()=>import('@/components/MatMoveMap'));
-type MapLibreModule=typeof import('maplibre-gl');
-type TripMapMarker=import('maplibre-gl').Marker;
-const loadMapLibre=async():Promise<MapLibreModule>=>import('maplibre-gl');
+type TripMapMarker=google.maps.marker.AdvancedMarkerElement;
 type Point={lat:number;lng:number};
 type Snapshot={bookingId:string;viewerId:string;riderId:string;driverId:string;status:'accepted'|'in_progress';pickup:Point|null;destination:Point|null;position:(Point&{accuracy:number;observedAt:string;receivedAt:string})|null;locationState:'fresh'|'waiting'|'stale';serverTime:string};
 const pageVisible=(userId?:string)=>document.visibilityState!=='hidden'&&(!userId||portalIsUnlocked(userId));
@@ -55,7 +52,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
  const routeAttempt=useRef(0),routeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),routeController=useRef<AbortController|null>(null),lastRoute=useRef({key:'',time:0});
  const snapshotNow=useRef<Snapshot|null>(null);
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[retry,setRetry]=useState(0),[sharing,setSharing]=useState(false),[gpsError,setGpsError]=useState(''),[mapError,setMapError]=useState(''),[mapReady,setMapReady]=useState(false),[mapRetry,setMapRetry]=useState(0);
- const map=useRef<MapLibreMap|null>(null),mapLibreModule=useRef<MapLibreModule|null>(null),markers=useRef<Record<string,TripMapMarker>>({}),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
+ const map=useRef<google.maps.Map|null>(null),markers=useRef<Record<string,TripMapMarker>>({}),routeLines=useRef<google.maps.Polyline[]>([]),centered=useRef(false),latest=useRef({userId,bookingId});latest.current={userId,bookingId};
  snapshotNow.current=snapshot;
  const acceptSnapshot=(d:Snapshot)=>setSnapshot(old=>!old||Date.parse(d.serverTime)>=Date.parse(old.serverTime)?d:old);
  useEffect(()=>{let live=true,busy=false,epoch=0;setSnapshot(null);setError('');setLoading(true);setSharing(false);wantsSharing.current=false;setGpsError('');setCustomerSnapshot(null);setCustomerLocationError('');
@@ -88,39 +85,37 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
   })();
   return()=>{live=false;if(watch!==undefined)navigator.geolocation.clearWatch(watch);if(shareKey)void tripLocationRpc(userId,bookingId,'clear',undefined,shareKey,!driver).catch(()=>{});};
  },[userId,bookingId,driver,sharing]);
- const handleMapReady=(instance:MapLibreMap|null)=>{
+ const handleMapReady=(instance:google.maps.Map|null)=>{
   if(!instance){
    routeAttempt.current++;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-   for(const marker of Object.values(markers.current))marker.remove();
-   markers.current={};map.current=null;mapLibreModule.current=null;centered.current=false;setMapReady(false);
-   return;
+   for(const marker of Object.values(markers.current))marker.map=null;
+   markers.current={};
+   for(const line of routeLines.current)line.setMap(null);
+   routeLines.current=[];
+   map.current=null;centered.current=false;setMapReady(false);return;
   }
-  map.current=instance;centered.current=false;setMapError('');
-  void loadMapLibre().then(module=>{
-   if(map.current!==instance)return;
-   mapLibreModule.current=module;setMapReady(true);
-  }).catch(()=>{
-   if(map.current===instance){mapLibreModule.current=null;setMapReady(false);setMapError('Map tools could not start. Retry the trip map.');}
-  });
+  map.current=instance;centered.current=false;setMapError('');setMapReady(true);
  };
- useEffect(()=>{const maplibre=mapLibreModule.current;if(!map.current||!mapReady||!maplibre)return;
+ useEffect(()=>{if(!map.current||!mapReady)return;
   const positions:Record<string,Point|null>={pickup:snapshot?.pickup||null,destination:snapshot?.destination||null,driver:snapshot?.position||null,customer:customerSnapshot?.position||null};
-  for(const name of Object.keys(positions) as Array<'pickup'|'destination'|'driver'|'customer'>){const p=positions[name];if(!p){markers.current[name]?.remove();delete markers.current[name];continue;}
-   if(!markers.current[name])markers.current[name]=new maplibre.Marker({element:makeTripMarker(name),anchor:'center'}).setLngLat([p.lng,p.lat]).setPopup(new maplibre.Popup({offset:26}).setText(name==='driver'?'Assigned driver vehicle':name==='customer'?'Passenger location':name==='pickup'?'Pickup':'Destination')).addTo(map.current);
-   else markers.current[name].setLngLat([p.lng,p.lat]);
+  const labels:Record<string,string>={pickup:'Pickup point',destination:'Destination',driver:'Assigned driver vehicle',customer:'Passenger location'};
+  for(const name of Object.keys(positions) as Array<'pickup'|'destination'|'driver'|'customer'>){
+   const p=positions[name];
+   if(!p){if(markers.current[name])markers.current[name].map=null;delete markers.current[name];continue;}
+   if(!markers.current[name])markers.current[name]=new google.maps.marker.AdvancedMarkerElement({map:map.current,position:{lat:p.lat,lng:p.lng},content:makeTripMarker(name),title:labels[name]});
+   else markers.current[name].position={lat:p.lat,lng:p.lng};
   }
-  if(snapshot&&!centered.current){const p=snapshot.position||snapshot.pickup||snapshot.destination;if(p){map.current.easeTo({center:[p.lng,p.lat],duration:500});centered.current=true;}}
+  if(snapshot&&!centered.current){const p=snapshot.position||snapshot.pickup||snapshot.destination;if(p){map.current.panTo({lat:p.lat,lng:p.lng});centered.current=true;}}
  },[snapshot,customerSnapshot,mapReady]);
  useEffect(()=>{
-  const maplibre=mapLibreModule.current;
   const trip=snapshot,position=trip?.locationState==='fresh'?trip.position:null;
   const target=trip?.status==='accepted'?trip.pickup:trip?.destination;
-  if(!trip||!maplibre||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
+  if(!trip||!map.current||(driver&&!navigating)||!mapReady||!position||!target||!pageVisible(userId)){
    routeAttempt.current++;
    routeController.current?.abort();routeController.current=null;
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
-   if(map.current?.getSource('matmove-active-route')){map.current.removeLayer('matmove-active-route');map.current.removeSource('matmove-active-route');}
+   for(const line of routeLines.current)line.setMap(null);routeLines.current=[];
    lastRoute.current={key:'',time:0};setRouteSteps([]);
    setRouteText(driver?(navigating?'Waiting for a fresh shared GPS location and saved trip pins.':''):'Waiting for the driver to share a fresh GPS location before estimating arrival.');
    return;
@@ -156,16 +151,9 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
     setRouteText('The route service returned no usable road geometry. Saved trip pins remain visible.');
     return;
    }
-   const feature={type:'Feature',properties:{source:matMoveRoutingProviderName+' / OpenStreetMap'},geometry:{type:'LineString',coordinates}} as const;
-   if(map.current.getSource('matmove-active-route'))(map.current.getSource('matmove-active-route') as GeoJSONSource).setData(feature as any);
-   else map.current.addSource('matmove-active-route',{type:'geojson',data:feature as any});
-   if(!map.current.getLayer('matmove-active-route')){
-    map.current.addLayer({
-     id:'matmove-active-route',type:'line',source:'matmove-active-route',
-     layout:{'line-join':'round','line-cap':'round'},
-     paint:{'line-color':'#2563eb','line-width':5,'line-opacity':0.85}
-    },'mm-place-labels');
-   }
+   const path=coordinates.map(([lng,lat])=>({lat,lng}));
+   for(const line of routeLines.current)line.setMap(null);
+   routeLines.current=[new google.maps.Polyline({map:map.current,path,strokeColor:'#ffffff',strokeOpacity:0.96,strokeWeight:10,zIndex:10}),new google.maps.Polyline({map:map.current,path,strokeColor:'#168cc1',strokeOpacity:0.94,strokeWeight:5,zIndex:11})];
    const etaMinutes=Math.max(1,Math.round(route.durationSeconds/60));
    const etaClock=new Date(Date.now()+route.durationSeconds*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
    const routeKm=route.distanceKm.toFixed(1);
@@ -175,8 +163,8 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
      ? `Driver arriving in about ${etaMinutes} min · ETA ${etaClock}`
      : `Destination arrival in about ${etaMinutes} min · ETA ${etaClock}`);
    setRouteSteps(driver?route.instructions:[]);
-   const bounds=coordinates.reduce((b,c)=>b.extend(c),new maplibre.LngLatBounds(coordinates[0],coordinates[0]));
-   map.current.fitBounds(bounds,{padding:48,maxZoom:16,duration:500});
+   const bounds=new google.maps.LatLngBounds();coordinates.forEach(([lng,lat])=>bounds.extend({lat,lng}));
+   map.current.fitBounds(bounds,48);
   }).catch(error=>{
    if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
    if(routeController.current===controller)routeController.current=null;
@@ -188,7 +176,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
   if(routeTimer.current)clearTimeout(routeTimer.current);routeTimer.current=null;
   routeController.current?.abort();routeController.current=null;
  },[]);
- useEffect(()=>{if(navigating&&snapshot?.locationState==='fresh'&&snapshot.position&&map.current)map.current.easeTo({center:[snapshot.position.lng,snapshot.position.lat],duration:400});},[navigating,snapshot]);
+ useEffect(()=>{if(navigating&&snapshot?.locationState==='fresh'&&snapshot.position&&map.current)map.current.panTo({lat:snapshot.position.lat,lng:snapshot.position.lng});},[navigating,snapshot]);
  const fresh=snapshot?.locationState==='fresh'&&snapshot.position;
  const destination=driver?(snapshot?.status==='accepted'?snapshot.pickup:snapshot?.destination):null;
  return <section aria-label="Active trip map" className="min-w-0 space-y-3 rounded-2xl border bg-white p-3">
@@ -203,9 +191,7 @@ export default function ActiveTripMap({userId,bookingId,driver=false,vehicleType
   <p className="text-xs text-slate-500">A = pickup · B = destination · D = assigned driver · C = customer (when shared). GPS is supplied by the driver’s device and does not authorize a fare or payment.</p>
   {mapError?<p role="alert" className="text-sm text-red-700">{mapError}<button type="button" onClick={()=>{setMapError('');setMapRetry(n=>n+1);}} className="min-h-11 px-2 font-bold underline">Retry trip map</button></p>:!mapReady&&<p role="status" className="text-sm">Loading MatMove map…</p>}
   <div className="relative" style={{height:'clamp(260px,42dvh,440px)',minHeight:260}}>
-   <Suspense fallback={<div role="status" className="flex h-full items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
-    <MatMoveMap key={`active-trip-map:${bookingId}:${mapRetry}`} center={[-13.2290,8.4808]} zoom={13} className="rounded-xl bg-slate-100" ariaLabel="Assigned trip pickup, destination and driver map" onMapReady={handleMapReady} onMapError={()=>setMapError('MatMove map resources are unavailable. Retry the trip map.')} />
-   </Suspense>
+   <GoogleMapCanvas key={`active-trip-google-map:${bookingId}:${mapRetry}`} center={[-13.2290,8.4808]} zoom={13} className="rounded-xl bg-slate-100" ariaLabel="Assigned trip pickup, destination and driver map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'Google Maps resources are unavailable. Retry the trip map.')} />
    <MapScrollCue/>
   </div>
   {safetyOpen&&<div role="dialog" aria-modal="true" aria-label="Safety and Emergency support" className="fixed inset-0 z-[120] overflow-y-auto bg-slate-950/55 p-2 pt-[calc(env(safe-area-inset-top)+.5rem)] backdrop-blur-md sm:p-5"><div className="mx-auto min-h-full max-w-4xl rounded-3xl bg-slate-50 shadow-2xl"><SafetyEmergency userId={userId} role={driver?'driver':'rider'} onBack={()=>setSafetyOpen(false)}/></div></div>}

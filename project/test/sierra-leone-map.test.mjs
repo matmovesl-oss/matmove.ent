@@ -81,7 +81,7 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
 
-test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Maps content', async () => {
+test('MapLibre Sierra Leone overview stays separate while ride surfaces use Google Maps', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
   const routing = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
@@ -99,6 +99,8 @@ test('MapLibre Sierra Leone overview uses Geoapify OSM routing without Google Ma
   assert.match(routing, /VITE_GEOAPIFY_API_KEY/);
   assert.match(routing, /VITE_MATMOVE_ROUTING_URL/);
   assert.match(routing, /api\.geoapify\.com\/v1\/routing/);
-  assert.doesNotMatch(picker, /@\/lib\/googleMapsLoader|google\.maps|Geocoder|AutocompleteSuggestion/);
+  assert.match(picker, /GoogleMapCanvas/);
+  assert.match(picker, /google\.maps\.marker\.AdvancedMarkerElement/);
+  assert.doesNotMatch(picker, /maplibre|MapLibre|MatMoveMap/);
   assert.match(driver, /@\/lib\/googleMapsLoader/);
 });

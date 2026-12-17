@@ -42,6 +42,8 @@ function formatPlace(feature: PlaceFeature): MatMoveGeocodedPlace | null {
   if (typeof longitude !== 'number' || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
       typeof latitude !== 'number' || !Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
   const p = feature.properties || {};
+  const countryCode = textValue(p.country_code || p.countrycode).toLowerCase();
+  if (countryCode !== 'sl') return null;
   const name = textValue(p.name);
   const street = [textValue(p.housenumber), textValue(p.street)].filter(Boolean).join(' ');
   const city = textValue(p.city) || textValue(p.town) || textValue(p.village);
@@ -67,6 +69,7 @@ async function fetchPlaces(query: string, bias?: MatMoveGeocodingBias, signal?: 
     url.searchParams.set('limit', '6');
     url.searchParams.set('lang', 'en');
     url.searchParams.set('format', 'geojson');
+    url.searchParams.set('filter', 'countrycode:sl');
     if (validBias(bias)) url.searchParams.set('bias', 'proximity:' + bias.lng + ',' + bias.lat);
     url.searchParams.set('apiKey', GEOAPIFY_API_KEY);
   } else {
