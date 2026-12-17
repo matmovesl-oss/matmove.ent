@@ -45,6 +45,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const [texts, setTexts] = useState({ pickup: '', destination: '' });
   const [activeTarget, setActiveTarget] = useState<Target>('pickup');
   const activeTargetRef = useRef<Target>('pickup');
+  const mapPinningEnabledRef = useRef(true);
   const selectTarget = (target: Target) => { activeTargetRef.current = target; setActiveTarget(target); };
   const [voiceTarget, setVoiceTarget] = useState<Target | null>(null);
   const [ready, setReady] = useState(false);
@@ -102,6 +103,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     map.current = instance;
     if (layout === 'map-first') {
       instance.on('click', event => {
+        if (!mapPinningEnabledRef.current) return;
         const target = activeTargetRef.current;
         selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
         if (target === 'pickup') {
@@ -569,6 +571,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
 
   const mapFirst = layout === 'map-first';
   const routePreviewReady = Boolean(showRoutePreview && editingRoute && value.current.pickup && value.current.destination && distance !== null && !routing);
+  useEffect(() => {
+    mapPinningEnabledRef.current = mapFirst && editingRoute && !routePreviewReady;
+  }, [mapFirst, editingRoute, routePreviewReady]);
   return <section className={mapFirst?"fixed inset-0 z-30 h-[100dvh] w-full overflow-hidden bg-[#e9eef1]":"relative z-10 w-full min-w-0 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} aria-label="Trip locations">
     {mapFirst&&<div className="absolute inset-0 z-0 w-full overflow-hidden bg-[#e9eef1]">
       <Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
@@ -614,7 +619,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
                   </button>
                 </div>
                 <div className="relative">
-                  <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>selectTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 ${target==='pickup'?'pr-4':'pr-4'} text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
+                  <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>selectTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 pr-4 text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
                 </div>
                 {hasSuggestions&&<div className="absolute left-0 right-0 top-full z-[80] mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1 shadow-2xl" role="listbox" aria-label={target==='pickup'?'Pickup address suggestions':'Destination address suggestions'}>
                   {searching===target&&<p role="status" className="px-3 py-3 text-xs font-medium text-slate-500">Searching places…</p>}
