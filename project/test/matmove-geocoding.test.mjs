@@ -90,8 +90,8 @@ test('ride picker stays provider-aware and compact map attribution supplies the 
   assert.match(map,/AttributionControl\(\{ compact: true \}\)/);
   assert.match(map,/scrollZoom: false/);
   assert.match(picker,/GoogleMapCanvas/);
-  assert.match(picker,/new google\\.maps\\.marker\\.AdvancedMarkerElement/);
-  assert.match(picker,/new google\\.maps\\.Polyline/);
+  assert.match(picker,/new google\.maps\.marker\.AdvancedMarkerElement/);
+  assert.match(picker,/new google\.maps\.Polyline/);
   assert.match(picker,/country_code','SL'/);
   assert.doesNotMatch(picker,/maplibre|MapLibre|MatMoveMap/);
 });

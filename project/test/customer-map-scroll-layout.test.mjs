@@ -13,13 +13,11 @@ test('map-first ride location picker uses a fixed full-screen map and a non-scro
   assert.match(source, /min-h-\[52px\]/);
   assert.match(source, /placeSearchDebounce/);
   assert.doesNotMatch(source, /MapScrollCue/);
-  assert.match(source, /MatMoveMap/, 'the picker uses the shared MatMove renderer');
-  const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /scrollZoom: false/);
-  assert.match(map, /touchZoomRotate: true/);
-  assert.match(map, /dragPan: true/);
-  assert.match(map, /cooperativeGestures: false/);
-  assert.doesNotMatch(map, /cooperativeGestures: true/);
+  assert.match(source, /GoogleMapCanvas/, 'the picker uses the shared Google Maps canvas');
+  const mapOptions = await readFile(new URL('../src/lib/googleMapsOptions.ts', import.meta.url), 'utf8');
+  assert.match(mapOptions, /gestureHandling: 'greedy'/);
+  assert.match(mapOptions, /zoomControl: false/);
+  assert.match(mapOptions, /disableDefaultUI: true/);
   assert.match(source, /mapFirst\?"fixed inset-0/);
   assert.doesNotMatch(source, /fixed inset-x-0 bottom-\[calc\(64px/);
   assert.doesNotMatch(source, /fixed bottom-\[calc\(82px/);
@@ -44,10 +42,10 @@ test('merchant ride booking panel stays in normal page flow and map keeps one-fi
   assert.match(merchant, /relative z-30 mx-auto w-full max-w-5xl min-w-0/, 'merchant booking details should be inline');
   assert.doesNotMatch(merchant, /fixed inset-x-0 bottom-\[calc\(76px/, 'merchant booking details must not be fixed over the map');
   assert.doesNotMatch(merchant, /Drag or tap to expand or collapse ride booking panel/, 'merchant booking panel must not trap page scrolling');
-  assert.match(picker, /MatMoveMap/, 'merchant booking uses the shared MatMove renderer');
-  const map = await readFile(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /touchZoomRotate: true/, 'MapLibre touch gestures remain enabled');
-  assert.match(map, /dragPan: true/, 'MapLibre panning remains enabled');
+  assert.match(picker, /GoogleMapCanvas/, 'merchant booking uses the shared Google Maps canvas');
+  const mapOptions = await readFile(new URL('../src/lib/googleMapsOptions.ts', import.meta.url), 'utf8');
+  assert.match(mapOptions, /gestureHandling: 'greedy'/, 'Google Maps supports one-finger panning and pinch zoom');
+  assert.match(mapOptions, /zoomControl: false/, 'the map has no zoom buttons');
 });
 
 test('active-trip and driver map surfaces retain their contextual scroll cue while Ride planning stays fixed', async () => {

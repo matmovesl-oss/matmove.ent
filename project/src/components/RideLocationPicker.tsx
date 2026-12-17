@@ -90,7 +90,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     }
     map.current = instance;
     if (layout === 'map-first') {
-      instance.addListener('click', event => {
+      instance.addListener('click', (event: google.maps.MapMouseEvent) => {
         if (!mapPinningEnabledRef.current || !event.latLng) return;
         const target = activeTargetRef.current;
         selectCoordinates(target, [event.latLng.lng(), event.latLng.lat()]);
