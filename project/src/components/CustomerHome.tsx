@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {ArrowRight,ChevronLeft,ChevronRight,Car,MapPin,Wallet,Store,ShoppingBag,Package,Utensils,KeyRound,Navigation,Sparkles,Plus,X} from 'lucide-react';
 import CustomerHomePosts from '@/components/CustomerHomePosts';
 import VehicleArtwork from '@/components/VehicleArtwork';
+import WeatherHomeMini from '@/components/WeatherHomeMini';
 
 type Props={profile:any;onNavigate:(section:'ride'|'delivery'|'account'|'services'|'trips'|'shop'|'inventory')=>void};
 
@@ -87,9 +88,12 @@ export default function CustomerHome({profile,onNavigate}:Props){
   </div>
   <div ref={slideTrackRef} className="mm-home-slides">
   <section data-slide-index="0" className={`mm-home-slide mm-home-overview ${merchant?'mm-home-merchant':''} ${activeSlide===0?"is-active":""}`}>
-  <header className="flex items-center justify-between gap-3">
-   <div>{!merchant && <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':'Your MatMove'}</p>}<h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-600">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
-   <button type="button" onClick={()=>onNavigate('account')} aria-label="Open account and wallet" className="mm-glass-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-slate-700 shadow-sm"><Wallet size={21}/></button>
+  <header className="flex items-center justify-between gap-2 sm:gap-3">
+   <div className="min-w-0 flex-1">{!merchant && <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{driver?'Driver space':'Your MatMove'}</p>}<h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Hello, {name}.</h1><p className="mt-1 text-sm text-slate-600">{driver?'Your next earning journey starts here.':merchant?'Book a ride or manage your business today.':'Where will today take you?'}</p></div>
+   <div className="flex shrink-0 items-center gap-1.5">
+    {!driver && <WeatherHomeMini/>}
+    <button type="button" onClick={()=>onNavigate('account')} aria-label="Open account and wallet" className="mm-glass-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-slate-700 shadow-sm sm:h-12 sm:w-12"><Wallet size={20}/></button>
+   </div>
   </header>
   
 

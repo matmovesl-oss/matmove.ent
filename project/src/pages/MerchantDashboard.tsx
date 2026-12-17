@@ -12,6 +12,7 @@ import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 
 import TripHistory from '@/components/TripHistory';
+import CashPaymentReview from '@/components/CashPaymentReview';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
 
 import PayoutPanel from '@/components/PayoutPanel';
@@ -58,6 +59,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<any>(null);
+  const [cashReviewOpen, setCashReviewOpen] = useState(false);
   const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [pricingRates, setPricingRates] = useState<any>({ car: { min: 30, perKm: 8 }, bike: { min: 15, perKm: 3 }, keke: { min: 20, perKm: 5 }, van: { min: 50, perKm: 15 } });
@@ -608,24 +610,26 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       )}
 
       {activeSection === 'wallet' && (
-        <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-          <h2 className="text-2xl font-bold">My Wallets</h2>
-          {hasCashReviewCases && !activeBooking && (
-            <section role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
-              <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original cash-return confirmations and fee reserve remain preserved for MatMove Support. No cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
-              <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
-            </section>
-          )}
-          {walletCards}
-          <div className="mm-wallet-access-notice" role="status">
-        { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }
-      </div>
-
-      <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
+        cashReviewOpen ? (
+          <CashPaymentReview userId={profile.id} role="merchant" onBack={() => setCashReviewOpen(false)} />
+        ) : (
+          <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+            <h2 className="text-2xl font-bold">My Wallets</h2>
+            <button type="button" onClick={() => setCashReviewOpen(true)} className="flex min-h-[76px] w-full items-center gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-left shadow-sm transition hover:bg-amber-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-800"><Banknote size={21}/></span>
+              <span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold text-slate-950">Cash payment review</strong><small className="mt-1 block text-xs text-slate-500">{hasCashReviewCases ? 'You have a cash-payment case that needs attention.' : 'Review the status of any cash-payment case.'}</small></span>
+              <span className={hasCashReviewCases ? "shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-900" : "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800"}>{hasCashReviewCases ? 'Review needed' : 'All clear'}</span>
+              <ArrowRight size={17} className="shrink-0 text-slate-400"/>
+            </button>
+            {walletCards}
+            <div className="mm-wallet-access-notice" role="status">
+              { !canTransact && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{isFrozen ? 'Your wallet is frozen. Contact support.' : 'Approval pending. Complete verification in Account & Profile; wallet features unlock after administrator approval.'}</p> }
+            </div>
+            <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
               <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
             </div>
-        </div>
+          </div>
+        )
       )}
 
       {paymentModalData && (

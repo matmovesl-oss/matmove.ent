@@ -9,6 +9,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import type { MerchantPayment } from '@/services/merchantPaymentService';
 import TripHistory from '@/components/TripHistory';
+import CashPaymentReview from '@/components/CashPaymentReview';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { RideLocationPicker, TripLocations } from '@/components/RideLocationPicker';
@@ -23,7 +24,7 @@ import { supabase } from '@/lib/supabase';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
-  Check, Clock, Loader2, MessageCircle, Trash2
+  Check, Clock, Loader2, MessageCircle, Trash2, Banknote
 } from 'lucide-react';
 
 type RiderProfile = {
@@ -114,6 +115,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [transactions, setTransactions] = useState<Record<string, unknown>[]>([]);
   const [isCreatingUsd, setIsCreatingUsd] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Record<string, unknown> | null>(null);
+  const [cashReviewOpen, setCashReviewOpen] = useState(false);
   const walletTransactionsRef = useRef<HTMLDivElement>(null);
 
   const [pricingRates, setPricingRates] = useState<Record<string, RiderPricingRate>>(DEFAULT_RIDER_PRICING);
@@ -1012,20 +1014,23 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
         )}
 
         {activeSection === 'wallet' && (
-          <div className="w-full space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
-            {hasCashReviewCases && !activeBooking && (
-              <section role="status" className="mx-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                <p className="text-sm font-extrabold text-amber-950">Cash payment review</p>
-                <p className="mt-1 text-xs leading-5 text-amber-900">An earlier cash trip needs its payment details reviewed. The original case is preserved; no cash settlement or refund has been recorded. Do not make a duplicate payment.</p>
-                <button type="button" onClick={() => onOpenTrips?.()} className="mt-3 min-h-10 rounded-xl bg-amber-900 px-4 text-xs font-bold text-white">View payment case</button>
-              </section>
-            )}
-            {WalletCards}
-            <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
-              <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
+          cashReviewOpen ? (
+            <CashPaymentReview userId={profile.id} role="rider" onBack={() => setCashReviewOpen(false)} />
+          ) : (
+            <div className="w-full space-y-6">
+              <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
+              <button type="button" onClick={() => setCashReviewOpen(true)} className="mx-2 flex min-h-[76px] w-[calc(100%-1rem)] items-center gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-left shadow-sm transition hover:bg-amber-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-800"><Banknote size={21}/></span>
+                <span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold text-slate-950">Cash payment review</strong><small className="mt-1 block text-xs text-slate-500">{hasCashReviewCases ? 'You have a cash-payment case that needs attention.' : 'Review the status of any cash-payment case.'}</small></span>
+                <span className={hasCashReviewCases ? "shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-900" : "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800"}>{hasCashReviewCases ? 'Review needed' : 'All clear'}</span>
+                <ArrowRight size={17} className="shrink-0 text-slate-400"/>
+              </button>
+              {WalletCards}
+              <div id="mm-wallet-transactions" ref={walletTransactionsRef} className="mm-wallet-transaction-anchor">
+                <TransactionHistory transactions={transactions} onSelect={setSelectedTx} />
+              </div>
             </div>
-          </div>
+          )
         )}
       </div>
 

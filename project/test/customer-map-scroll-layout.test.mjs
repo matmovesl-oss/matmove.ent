@@ -61,17 +61,22 @@ test('active-trip and driver map surfaces retain their contextual scroll cue whi
   assert.match(driver, /MapScrollCue/);
 });
 
-test('cash-review information appears in Wallet payments, not Home or Ride', async () => {
-  const rider = await readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8');
-  const merchant = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
-  for (const source of [rider, merchant]) {
+test('cash payment review opens its own read-only Wallet screen for riders and merchants', async () => {
+  const [rider, merchant, review] = await Promise.all([
+    readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/CashPaymentReview.tsx', import.meta.url), 'utf8'),
+  ]);
+  for (const [source, role] of [[rider, 'rider'], [merchant, 'merchant']]) {
+    assert.match(source, /activeSection === 'wallet' && \(/);
     assert.match(source, /Cash payment review/);
-    assert.match(source, /View payment case/);
-    assert.match(source, /no cash settlement or refund has been recorded/i);
-    assert.match(source, /Do not make a duplicate payment/i);
+    assert.match(source, /CashPaymentReview/);
+    assert.match(source, /cashReviewOpen/);
+    assert.match(source, /setCashReviewOpen\(true\)/);
+    assert.match(source, new RegExp(`role="${role}"`));
+    assert.doesNotMatch(source, /Review in Trips|Review cash case in Trips/);
   }
-  assert.match(rider, /activeSection === 'wallet' && \(/);
-  assert.match(merchant, /activeSection === 'wallet' && \(/);
-  assert.doesNotMatch(rider, /Review in Trips/);
-  assert.doesNotMatch(merchant, /Review cash case in Trips/);
+  assert.match(review, /Do not send another payment/);
+  assert.match(review, /No cash cases need review/);
+  assert.match(review, /MatMove completes its verification/);
 });

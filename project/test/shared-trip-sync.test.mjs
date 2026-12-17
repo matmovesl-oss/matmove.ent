@@ -185,12 +185,23 @@ test('Rider and Merchant route editing use one synchronized sheet and wait for a
  assert.ok(picker.includes('>Continue</button>'));
 });
 
-test('cash payment review is available from Wallet and is not shown on the Ride tab',async()=>{
-  const rider=await read('../src/pages/RiderDashboard.tsx');
-  assert.match(rider,/activeSection === 'wallet' && \([\s\S]*?hasCashReviewCases/);
-  assert.match(rider,/Cash payment review/);
-  assert.match(rider,/View payment case/);
-  assert.doesNotMatch(rider,/A previous cash request is under review|Review in Trips/);
+test('cash payment review is available as a dedicated Wallet screen and is not shown on the Ride tab',async()=>{
+  const [rider,merchant,review]=await Promise.all([
+    read('../src/pages/RiderDashboard.tsx'),
+    read('../src/pages/MerchantDashboard.tsx'),
+    read('../src/components/CashPaymentReview.tsx')
+  ]);
+  for(const [source,role] of [[rider,'rider'],[merchant,'merchant']]){
+    assert.match(source,/activeSection === 'wallet' && \(/);
+    assert.match(source,/Cash payment review/);
+    assert.match(source,/CashPaymentReview/);
+    assert.match(source,/setCashReviewOpen\(true\)/);
+    assert.match(source,new RegExp(`role="${role}"`));
+    assert.doesNotMatch(source,/View payment case|Review in Trips/);
+  }
+  assert.match(review,/cash_review_required/);
+  assert.match(review,/Do not send another payment/);
+  assert.doesNotMatch(review,/updateRide|cash_confirm|cash_reserve/);
 });
 test('stale cash requests with an exact verified fee reserve are closed from live matching without refunding or capturing',async()=>{
  const migration=await read('../supabase/migrations/20261117045151_matmove_stale_cash_handover_quarantine_v1.sql');

@@ -338,7 +338,7 @@ test('Trips screens render cached snapshots and refresh without a loading skelet
  assert.match(trips,/tripHistoryCache/);
  assert.match(trips,/tripHistoryCache\.set/);
  assert.match(trips,/tripHistoryCacheKey\(userId,role,tripView\)/);
- assert.match(trips,/Checking your latest trips/);
+ assert.doesNotMatch(trips,/Checking your latest trips|Checking your complete trip history|animate-spin/);
  assert.match(trips,/postgres_changes/);
  assert.match(trips,/setInterval\(\(\) => \{ if\(document\.visibilityState!=='hidden'\)void refresh\(\); \}, 15000\)/);
  assert.doesNotMatch(trips,/SkeletonList|Loader2/);
@@ -484,4 +484,55 @@ test('customer home reserves space for the fixed bottom dock so the slide conten
  assert.match(home,/mm-home-carousel/);
  assert.match(css,/\.portal-shell \.mm-home-carousel\s*\{\s*height: calc\(100dvh - 172px\)/);
  assert.match(css,/padding-bottom: calc\(6rem \+ env\(safe-area-inset-bottom, 0px\)\)/);
+});
+
+
+test('Trip receipts always show a working scroll-to-details cue and refresh silently', async () => {
+ const trip=await read('../src/components/TripHistory.tsx');
+ assert.match(trip,/Scroll down to see the full trip details/);
+ assert.match(trip,/onClick=\{scrollToReceiptDetails\}/);
+ assert.match(trip,/container\.scrollTo\(\{top:/);
+ assert.doesNotMatch(trip,/Checking your latest trips|Checking your complete trip history|animate-spin/);
+ assert.ok(trip.includes('? null : filteredTrips.length===0'));
+});
+
+test('rider and merchant Wallets open a dedicated read-only cash payment review page', async () => {
+ const [review,rider,merchant]=await Promise.all([
+  read('../src/components/CashPaymentReview.tsx'),
+  read('../src/pages/RiderDashboard.tsx'),
+  read('../src/pages/MerchantDashboard.tsx')
+ ]);
+ assert.match(review,/\.eq\('rider_id', userId\)/);
+ assert.match(review,/\.eq\('payment_method', 'cash'\)/);
+ assert.match(review,/\.eq\('status', 'cash_review_required'\)/);
+ assert.match(review,/attachTripContacts/);
+ assert.match(review,/Do not send another payment/);
+ assert.doesNotMatch(review,/updateRide|cash_confirm|cash_reserve/);
+ assert.match(rider,/CashPaymentReview userId=\{profile\.id\} role="rider"/);
+ assert.match(merchant,/CashPaymentReview userId=\{profile\.id\} role="merchant"/);
+ assert.match(rider,/setCashReviewOpen\(true\)/);
+ assert.match(merchant,/setCashReviewOpen\(true\)/);
+});
+
+test('rider and merchant Home include a compact weather tile without touching ride location selection', async () => {
+ const [home,weather,api,walletApi]=await Promise.all([
+  read('../src/components/CustomerHome.tsx'),
+  read('../src/components/WeatherHomeMini.tsx'),
+  read('../server/weather.js'),
+  read('../api/get-live-wallet.js')
+ ]);
+ assert.match(home,/WeatherHomeMini/);
+ assert.match(home,/{!driver && <WeatherHomeMini\/>}/);
+ assert.match(weather,/Freetown/);
+ assert.match(weather,/navigator\.geolocation\.getCurrentPosition/);
+ assert.match(weather,/matmove:weather-location:v1/);
+ assert.match(weather,/\/api\/get-live-wallet\?action=weather_public/);
+ assert.match(weather,/Next hours/);
+ assert.match(weather,/OpenWeather/);
+ assert.match(api,/OPENWEATHER_API_KEY/);
+ assert.match(api,/currentUrl =/);
+ assert.match(api,/timeline\/1h/);
+ assert.match(api,/s-maxage=\$\{FRESH_SECONDS\}/);
+ assert.match(walletApi,/action === 'weather_public'/);
+ assert.doesNotMatch(weather,/RideLocationPicker|setPickup|setDestination/);
 });
