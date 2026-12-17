@@ -496,9 +496,12 @@ function PortalContent() {
   return (
     <>{guide}
     <div
-      className={rideFullscreen
-        ? "portal-shell relative h-[100dvh] w-full overflow-hidden bg-slate-50 pb-0 [&_.mm-home-heading>button]:hidden"
-        : "portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden"}
+      className={activeSection === 'home' && role !== 'driver'
+        ? "portal-shell relative flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-slate-50 pb-0 [&_.mm-home-heading>button]:hidden"
+        : rideFullscreen
+          ? "portal-shell relative h-[100dvh] w-full overflow-hidden bg-slate-50 pb-0 [&_.mm-home-heading>button]:hidden"
+          : "portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden"}
+      data-customer-home={activeSection === 'home' && role !== 'driver' ? 'true' : undefined}
       data-ride-fullscreen={rideFullscreen ? 'true' : undefined}
     >
       {!rideFullscreen && accountHeader}
@@ -511,7 +514,7 @@ function PortalContent() {
           </button>
         </div>
       )}
-      <div className={sectionTransitioning ? 'mm-section-enter' : undefined}>
+      <div className={`${sectionTransitioning ? 'mm-section-enter ' : ''}${activeSection === 'home' && role !== 'driver' ? 'mm-customer-home-content' : ''}`}>
         <Suspense fallback={<CustomerWorkspaceLoading />}>
           {activeSection === 'home' && role !== 'driver' && <CustomerHome key={`${profile.id}:${role}`} profile={profile} onNavigate={setActiveSection} />}
           {activeSection === 'services' && <PortalHome key={`${profile.id}:${role}:services`} profile={profile} mode="services" onNavigate={setActiveSection} />}

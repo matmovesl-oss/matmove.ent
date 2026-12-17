@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs';
 const picker = readFileSync(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
 const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
 
-test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
-  assert.match(picker, /aria-label="Use live location for pickup"/);
-  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
+test('pickup GPS is user-triggered from Plan Your Ride and keeps a concise manual fallback', () => {
+  assert.match(picker, /aria-label="Use current location for pickup"/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);setLocationSheetSnap\('half'\);\}\}/);
+  assert.ok(picker.indexOf('aria-label="Use current location for pickup"') > picker.indexOf("id={mapFirst?'mm-ride-location-sheet':undefined}"));
+  assert.ok(picker.includes('title="Choose on map"'));
+  assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /Chrome could not access your iPhone location/);
   assert.match(picker, /enter pickup manually/);
   assert.doesNotMatch(picker, /navigator\.permissions\?\.query/);
@@ -83,7 +86,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
 
 test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
   assert.match(picker, /disabled=\{!mapReady\|\|locating\}/);
-  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);setLocationSheetSnap\('half'\);\}\}/);
   assert.match(picker, /putPoint\('pickup', \{ coords, address: 'Current location' \}\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
   assert.doesNotMatch(picker, /locate\(false\)/);
@@ -164,12 +167,12 @@ test('confirmed route summary keeps distance and estimated drive visible above t
 test('map-first ride planning supports direct pickup and drop-off pinning plus compact saved places', () => {
   assert.match(picker, /instance\.addListener\('click', \(event: google\.maps\.MapMouseEvent\) =>/);
   assert.match(picker, /selectCoordinates\(target, \[event\.latLng\.lng\(\), event\.latLng\.lat\(\)\]\)/);
-  assert.match(picker, /Pickup pinned\. Tap the map again to choose your drop-off/);
+  assert.match(picker, /Pickup pinned\. Choose Map beside Drop-off to place your destination/);
   assert.match(picker, /Drop-off pinned\. Drag either pin to fine-tune the route/);
-  assert.match(picker, /aria-pressed=\{activeTarget==='pickup'\}/);
-  assert.match(picker, /aria-pressed=\{activeTarget==='destination'\}/);
-  assert.match(picker, /Use my current location/);
-  assert.match(picker, /Tap map to place/);
+  assert.match(picker, /aria-pressed=\{activeTarget===target\}/);
+  assert.match(picker, /Current location/);
+  assert.match(picker, /Choose on map/);
+  assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /aria-label="Saved places"/);
   assert.match(picker, /place\.kind==='home'\?'Home':'Work'/);
 });

@@ -149,7 +149,10 @@ test('production passkey domain, uncluttered ride planner and receipt close cont
     readFile('docs/MOBILE_RESPONSIVE_BIOMETRIC_PWA.md', 'utf8'),
   ]);
   assert.equal(map.includes('SIERRA LEONE · LIVE MAP'), false);
-  assert.ok(map.includes('aria-label="Use live location for pickup"'));
+  assert.ok(map.includes('aria-label="Use current location for pickup"'));
+  assert.ok(map.includes('Choose on map'));
+  assert.ok(map.indexOf('Use current location for pickup') > map.indexOf("id={mapFirst?'mm-ride-location-sheet':undefined}"));
+  assert.ok(!map.includes('Tap map to place'));
   assert.ok(map.includes('Plan your ride'));
   assert.equal(map.includes('Pickup · Destination'), false);
   assert.equal(map.includes('FREETOWN · LIVE MAP'), false);
