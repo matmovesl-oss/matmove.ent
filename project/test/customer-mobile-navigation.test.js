@@ -8,6 +8,7 @@ test('customer navigation uses a scroll-aware four-tab dock without a manual sho
   const end = app.indexOf('function CustomerPortal', start);
   assert.ok(start >= 0 && end > start);
   const nav = app.slice(start, end);
+  assert.match(nav, /const first = \{ id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home \};/);
   assert.match(nav, /role === 'driver'/);
   assert.match(nav, /id: 'ride'/);
   assert.match(nav, /label: 'Ride'/);
@@ -35,6 +36,15 @@ test('customer navigation uses a scroll-aware four-tab dock without a manual sho
   assert.match(app, /<PortalNavigation/);
   assert.match(app, /forceHidden=\{activeSection === 'account'\}/);
 
+  const driverDashboard = await readFile('src/pages/DriverDashboard.tsx', 'utf8');
+  const driverHeaderStart = driverDashboard.indexOf('      <header className={');
+  const driverHeaderEnd = driverDashboard.indexOf('      </header>', driverHeaderStart);
+  const driverHeader = driverDashboard.slice(driverHeaderStart, driverHeaderEnd);
+  assert.match(driverHeader, /GO ONLINE|GO OFFLINE/);
+  assert.doesNotMatch(driverHeader, /Load wallet|Withdraw from wallet|Transfer between wallets/);
+  assert.match(driverDashboard, /onAddMoney=/);
+  assert.match(driverDashboard, /onSendMoney=/);
+  assert.match(driverDashboard, /onWithdraw=/);
   const css = await readFile('src/index.css', 'utf8');
   assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.mm-portal-nav\s*\{[^}]*position: fixed/);
@@ -79,6 +89,7 @@ test('compact home routes ride intent, wallet and saved places without mounting 
   assert.ok(home.includes("onNavigate('account')"));
   assert.equal(home.includes('Explore MatMove'), false);
   assert.ok(app.includes('<CustomerHome'));
+  assert.ok(app.includes("activeSection === 'home' && role !== 'driver'"));
   assert.ok(app.includes('activeSection === \'services\' && <PortalHome'));
 });
 
@@ -151,7 +162,7 @@ test('all customer roles have a clear back path from services and role dashboard
   assert.ok(app.includes('Back to Services'));
   assert.ok(app.includes('Back to Home'));
   assert.ok(app.includes("activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')"));
-  assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' ? 'ride'"));
+  assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' ? (role === 'driver' ? 'home' : 'ride')"));
   assert.ok(services.includes('aria-label="Back to Home"'));
   assert.ok(services.includes("onNavigate('home')"));
 });

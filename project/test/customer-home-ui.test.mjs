@@ -112,7 +112,9 @@ test('MatMove vehicle artwork covers Keke, bike, car and van with branded green 
 test('saved Home and Work addresses render as bordered updateable cards',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
  assert.match(picker,/Save.*kind/);
- assert.match(picker,/min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/);
+ assert.match(picker,/min-h-10 items-center gap-1\.5 rounded-full border border-slate-200 bg-white/);
+ assert.match(picker,/aria-label="Saved places"/);
+ assert.match(picker,/place\.kind==='home'\?'Home':'Work'/);
  assert.match(picker,/Update/);
 });
 
@@ -223,7 +225,7 @@ test('Package quick access opens the existing delivery request directly',async()
  assert.match(home,/item\.label==='Package'\?'delivery':'services'/,'Package must not route through the general services hub');
  assert.match(app,/profile\.role==='rider'\?\['shop','delivery'\]/,'Delivery intent must be valid and restorable only for Rider accounts');
  assert.match(app,/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/,'App must pass Delivery intent to the Rider dashboard');
- assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'ride'/,'Ride navigation should remain selected for Delivery requests');
+ assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? \(role === 'driver' \? 'home' : 'ride'\)/,'Drivers stay on Home while Rider and Merchant ride intent stays selected');
  assert.match(app,/activeSection === 'ride' \|\| activeSection === 'delivery' \? 'home' : 'services'/,'Delivery back action should return to Home');
  assert.match(ride,/const deliveryIntent = props\.activeSection === 'delivery'/);
  assert.match(ride,/initialServiceType=\{deliveryIntent \? 'delivery' : undefined\}/);
@@ -262,8 +264,8 @@ test('MatMove public landing uses green, sky blue and white and lets each nation
 test('driver dispatch monitoring remains mounted off the radar screen and alerts the driver from Home or other sections',async()=>{
  const [app,driver]=await Promise.all([read('../src/App.tsx'),read('../src/pages/DriverDashboard.tsx')]);
  assert.match(app,/role === 'driver' && \(/);
- assert.match(app,/isWorkspaceVisible=\{activeSection === 'ride' \|\| activeSection === 'wallet'\}/);
- assert.match(app,/onOpenRequests=\{\(\) => setActiveSection\('ride'\)\}/);
+ assert.match(app,/isWorkspaceVisible=\{activeSection === 'home' \|\| activeSection === 'ride' \|\| activeSection === 'wallet'\}/);
+ assert.match(app,/onOpenRequests=\{\(\) => setActiveSection\('home'\)\}/);
  assert.match(driver,/const pendingDispatchRequests=activeRequests\.filter/);
  assert.match(driver,/New ride request/);
  assert.match(driver,/View requests/);
