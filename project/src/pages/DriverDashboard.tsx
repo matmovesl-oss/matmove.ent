@@ -626,42 +626,34 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
     <div className="flex-1 bg-slate-50 min-h-screen flex flex-col">
       {requestAlert}
       <CashMonimeSuccess open={cashSuccessOpen} onClose={() => setCashSuccessOpen(false)} />
-      {(rideNotice || walletNotice) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice && <p>{rideNotice}</p>}{walletNotice && <p>{walletNotice}</p>}</div>}
-      <header className={`mm-role-header bg-white border-b border-slate-200 px-3 py-2 flex justify-between items-center gap-2 sticky top-0 z-20 shadow-sm sm:px-6 sm:py-4 ${activeSection === 'wallet' ? 'hidden' : ''}`}>
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <button type="button" aria-label={isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} onClick={toggleOnline} className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`}>
-            <span className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${isOnline ? 'translate-x-7' : 'translate-x-1'}`} />
+      {(rideNotice || (activeSection === 'wallet' && walletNotice)) && <div role="status" className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{rideNotice && <p>{rideNotice}</p>}{activeSection === 'wallet' && walletNotice && <p>{walletNotice}</p>}</div>}
+      <header className={\`mm-role-header sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-3 shadow-sm backdrop-blur \${activeSection === 'wallet' ? 'hidden' : ''}\`}>
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 sm:px-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-700">Driver Home</p>
+            <h2 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-lg">Ride dispatch</h2>
+            <p className="hidden text-xs text-slate-500 sm:block">Manage availability and nearby ride requests.</p>
+          </div>
+          <button type="button" aria-label={isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} onClick={toggleOnline} className={\`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:px-4 \${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}\`}>
+            <span className={\`h-2.5 w-2.5 rounded-full \${isOnline ? 'bg-emerald-500' : 'bg-white'}\`} />
+            <span className="text-xs font-extrabold">{isOnline ? 'GO OFFLINE' : 'GO ONLINE'}</span>
+            <span className={\`rounded-full px-2 py-1 text-[9px] font-black tracking-wide \${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}\`}>{isOnline ? 'ON' : 'OFF'}</span>
           </button>
-          <div className="min-w-0"><h2 className="truncate text-xs font-bold text-slate-900 sm:text-lg">{isOnline ? 'You are Online' : 'You are Offline'}</h2></div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {!canTransact ? (
-            <span className="rounded-xl border border-red-200 bg-red-100 px-2 py-2 text-[10px] font-bold text-red-700 shadow-sm sm:px-4 sm:text-xs">
-              <span className="sm:hidden">{isFrozen ? 'Locked' : 'Pending'}</span>
-              <span className="hidden sm:inline">{isFrozen ? 'Wallet unavailable' : 'Approval pending'}</span>
-            </span>
-          ) : (
-            <>
-              <button type="button" aria-label="Load wallet" title="Load wallet" onClick={() => setIsLoadModalOpen(true)} disabled={!hasSleAccount || isSettingUpWallet} className="flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-xl bg-blue-600 px-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50 sm:px-3.5"><ArrowDownLeft size={17} className="sm:hidden"/><span className="hidden sm:inline">Load</span></button>
-              <button type="button" aria-label="Withdraw from wallet" title="Withdraw" onClick={() => setIsPayoutModalOpen(true)} disabled={!hasSleAccount || isSettingUpWallet} className="flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 sm:px-3.5"><ArrowUpRight size={17} className="sm:hidden"/><span className="hidden sm:inline">Withdraw</span></button>
-              <button type="button" aria-label="Transfer between wallets" title="Transfer" onClick={() => setIsTransferModalOpen(true)} disabled={!hasSleAccount || isSettingUpWallet} className="flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-xl bg-slate-900 px-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 sm:px-3.5"><Smartphone size={17} className="sm:hidden"/><span className="hidden sm:inline">Transfer</span></button>
-            </>
-          )}
         </div>
       </header>
-      {walletSetupPanel}
-
       {activeSection === 'home' && (
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-0 p-0">
           <div className="order-2 relative z-20 -mt-5 max-h-[58dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-4 shadow-2xl flex flex-col space-y-4">
-            <p className="text-xs text-slate-500">Your balance and wallet actions are in Home and Wallet.</p>
-            <h3 className="font-bold text-xl text-slate-900 pt-2">Dispatch Radar</h3>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-700">Live dispatch</p><h3 className="truncate pt-0.5 text-xl font-black tracking-tight text-slate-900">Nearby ride requests</h3></div>
+              <span className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-extrabold ${isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{isOnline ? 'RADAR ON' : 'OFFLINE'}</span>
+            </div>
 
             {!isOnline ? (
-              <div className="border-2 border-dashed border-slate-300 bg-slate-100 rounded-2xl p-6 text-center text-slate-400">
-                <Power size={48} className="mx-auto mb-4" />
-                <p>Go online to receive live ride and delivery requests.</p>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6 text-center">
+                <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-white text-slate-500 shadow-sm"><Power size={24}/></span>
+                <p className="text-sm font-extrabold text-slate-800">You're offline</p>
+                <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-slate-500">Switch to online above when you're ready to receive nearby ride requests.</p>
               </div>
             ) : requestsLoading && !activeRequests.length ? (
               <SkeletonList count={3} />
@@ -758,6 +750,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
       {activeSection === 'wallet' && (
         <div className="p-6 max-w-4xl mx-auto w-full space-y-6">
+          {walletSetupPanel}
           <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
           {walletCards}
 
