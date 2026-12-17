@@ -7,7 +7,7 @@ const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', i
 
 test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
   assert.match(picker, /aria-label="Use live location for pickup"/);
-  assert.match(picker, /onClick=\{\(\)=>\{setActiveTarget\('pickup'\);locate\(true\);\}\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
   assert.match(picker, /Chrome could not access your iPhone location/);
   assert.match(picker, /enter pickup manually/);
   assert.doesNotMatch(picker, /navigator\.permissions\?\.query/);
@@ -80,7 +80,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
 
 test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
   assert.match(picker, /disabled=\{!mapReady\|\|locating\}/);
-  assert.match(picker, /onClick=\{\(\)=>\{setActiveTarget\('pickup'\);locate\(true\);\}\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
   assert.match(picker, /putPoint\('pickup', \{ coords, address: 'Current location' \}\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
   assert.doesNotMatch(picker, /locate\(false\)/);
@@ -121,7 +121,7 @@ test('Plan Your Ride typeahead shows address suggestions without Find, voice or 
   assert.match(picker, /searchAddress\(target\)/);
   assert.match(picker, /role="listbox"/);
   assert.match(picker, /min-h-12 w-full/);
-  assert.match(picker, /pr-16/);
+  assert.match(picker, /pr-4/);
   assert.match(picker, /Preview route/);
   assert.match(picker, /Speak \$\{target\}/);
   assert.match(picker, /aria-pressed=\{voiceTarget === target\}/);
@@ -147,7 +147,7 @@ test('pickup and destination markers remain independent and visibly distinct', (
   assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
   assert.match(picker, /markers\.current\[target\] = marker/);
   assert.match(picker, /markers\.current\[target\]!\.addTo\(map\.current\)\.setLngLat/);
-  assert.match(picker, /setActiveTarget\('pickup'\);locate\(true\)/);
+  assert.match(picker, /selectTarget\('pickup'\);locate\(true\)/);
   assert.match(picker, /markers\.current\[target\]\?\.remove\(\); delete markers\.current\[target\]/);
   assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
   assert.match(picker, /bounds\.extend\(destination\.coords\)/);
@@ -157,4 +157,18 @@ test('confirmed route summary keeps distance and estimated drive visible above t
   assert.match(picker, /Drive time unavailable/);
   assert.match(picker, /estimatedDriveTime/);
   assert.match(picker, /Route ready/);
+});
+
+
+test('map-first ride planning supports direct pickup and drop-off pinning plus compact saved places', () => {
+  assert.match(picker, /instance\.on\('click', event =>/);
+  assert.match(picker, /selectCoordinates\(target, \[event\.lngLat\.lng, event\.lngLat\.lat\]\)/);
+  assert.match(picker, /Pickup pinned\. Tap the map again to choose your drop-off/);
+  assert.match(picker, /Drop-off pinned\. Drag either pin to fine-tune the route/);
+  assert.match(picker, /aria-pressed=\{activeTarget==='pickup'\}/);
+  assert.match(picker, /aria-pressed=\{activeTarget==='destination'\}/);
+  assert.match(picker, /Use my current location/);
+  assert.match(picker, /Tap map to place/);
+  assert.match(picker, /aria-label="Saved places"/);
+  assert.match(picker, /place\.kind==='home'\?'Home':'Work'/);
 });
