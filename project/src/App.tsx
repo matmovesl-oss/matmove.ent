@@ -223,13 +223,13 @@ function PortalContent() {
   // Restore the same portal tab and booking after a reload or app resume.
   const savedSections: PortalSection[] = ['home','ride','services','wallet','trips','account',...(activeCustomerRole==='rider'?['shop' as PortalSection,'delivery' as PortalSection]:activeCustomerRole==='merchant'?['inventory' as PortalSection]:[])];
   const [activeSection, setActiveSection] = useState<PortalSection>(() => {
-    const driverHome: PortalSection = activeCustomerRole === 'driver' ? 'ride' : 'home';
+    const driverHome: PortalSection = 'home';
     const requested = new URLSearchParams(location.search).get('section') as PortalSection | null;
-    if (requested && savedSections.includes(requested)) return requested;
+    if (requested && savedSections.includes(requested)) return activeCustomerRole === 'driver' && requested === 'ride' ? 'home' : requested;
     try {
       const saved = sessionStorage.getItem(`matmove:portal-section:v1:${sectionOwner}`) as PortalSection | null;
       if (!saved || !savedSections.includes(saved)) return driverHome;
-      return activeCustomerRole === 'driver' && saved === 'home' ? 'ride' : saved;
+      return activeCustomerRole === 'driver' && saved === 'ride' ? 'home' : saved;
     } catch { return driverHome; }
   });
   const rideFullscreen = activeSection === 'ride' && (activeCustomerRole === 'rider' || activeCustomerRole === 'merchant');
@@ -482,7 +482,7 @@ function PortalContent() {
           />
         </div>
 
-        {role === 'driver' && <Suspense fallback={null}><DriverDashboard profile={profile} wallet={wallet} activeSection="home" isWorkspaceVisible={false} onOpenRequests={() => setActiveSection('ride')} onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}} /></Suspense>}
+        {role === 'driver' && <Suspense fallback={null}><DriverDashboard profile={profile} wallet={wallet} activeSection="home" isWorkspaceVisible={false} onOpenRequests={() => setActiveSection('home')} onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('home');}} /></Suspense>}
         <PortalNavigation
           activeSection={activeSection}
           onNavigate={setActiveSection}
@@ -514,7 +514,7 @@ function PortalContent() {
       )}
       <div className={sectionTransitioning ? 'mm-section-enter' : undefined}>
         <Suspense fallback={<CustomerWorkspaceLoading />}>
-          {activeSection === 'home' && <CustomerHome key={`${profile.id}:${role}`} profile={profile} onNavigate={setActiveSection} />}
+          {activeSection === 'home' && role !== 'driver' && <CustomerHome key={`${profile.id}:${role}`} profile={profile} onNavigate={setActiveSection} />}
           {activeSection === 'services' && <PortalHome key={`${profile.id}:${role}:services`} profile={profile} mode="services" onNavigate={setActiveSection} />}
           {activeSection !== 'home' && activeSection !== 'services' && role === 'rider' && (
             <RiderDashboard
@@ -533,10 +533,10 @@ function PortalContent() {
               profile={profile}
               wallet={wallet}
               activeSection={activeSection === 'ride' ? 'home' : activeSection}
-              isWorkspaceVisible={activeSection === 'ride' || activeSection === 'wallet'}
-              onOpenRequests={() => setActiveSection('ride')}
+              isWorkspaceVisible={activeSection === 'home' || activeSection === 'ride' || activeSection === 'wallet'}
+              onOpenRequests={() => setActiveSection('home')}
               resumeTripId={resumeTripId}
-              onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('ride');}}
+              onResumeTrip={(bookingId:string)=>{rememberTrip(bookingId);setActiveSection('home');}}
             />
           )}
 
@@ -1607,9 +1607,7 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
     return () => { window.removeEventListener('scroll', handleScroll); document.removeEventListener('scroll', handleScroll, true); };
   }, [activeSection]);
 
-  const first = role === 'driver'
-    ? { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Navigation }
-    : { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
+  const first = { id: 'home', section: 'home' as PortalSection, label: 'Home', icon: Home };
   const second = role === 'driver'
     ? { id: 'trips', section: 'trips' as PortalSection, label: 'Trips', icon: Clock }
     : { id: 'ride', section: 'ride' as PortalSection, label: 'Ride', icon: Car };
@@ -1622,8 +1620,8 @@ function PortalNavigation({ activeSection, onNavigate, role, forceHidden = false
   const activeId = activeSection === 'wallet' ? 'wallet'
     : activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')
     : activeSection === 'services' || activeSection === 'shop' || activeSection === 'inventory' ? 'services'
-    : activeSection === 'ride' || activeSection === 'delivery' ? 'ride'
-    : role === 'driver' ? 'ride' : 'home';
+    : activeSection === 'ride' || activeSection === 'delivery' ? (role === 'driver' ? 'home' : 'ride')
+    : 'home';
   return <nav className="mm-portal-nav" aria-label="Main navigation" data-scroll-hidden={scrollHidden ? 'true' : 'false'} hidden={forceHidden || (activeSection === 'ride' && role !== 'driver')}>
     <div id="mm-portal-nav-tabs" className="mm-portal-nav-inner">
       {tabs.map(item => {
