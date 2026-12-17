@@ -493,7 +493,7 @@ test('Trip receipts always show a working scroll-to-details cue and refresh sile
  assert.match(trip,/onClick=\{scrollToReceiptDetails\}/);
  assert.match(trip,/container\.scrollTo\(\{top:/);
  assert.doesNotMatch(trip,/Checking your latest trips|Checking your complete trip history|animate-spin/);
- assert.match(trip,/: null : filteredTrips\.length===0/);
+ assert.match(trip,/? null : filteredTrips\.length===0/);
 });
 
 test('rider and merchant Wallets open a dedicated read-only cash payment review page', async () => {
