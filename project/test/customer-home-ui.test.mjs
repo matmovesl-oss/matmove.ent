@@ -245,7 +245,7 @@ test('merchant home makes passenger rides a first-class action without hiding sh
  assert.match(merchant,/label:'My shop'/);
  assert.match(merchant,/label:'Explore businesses'/);
  assert.match(home,/Plan Your Ride/);
- assert.match(home,/Manage my business/);
+ assert.match(home,/Manage your business/);
  assert.match(home,/onClick=\{openRide\}/);
  assert.match(home,/item\.label==='Ride'\?'ride'/);
  assert.match(app,/role === 'merchant'/);
@@ -291,34 +291,69 @@ test('customer Home is a compact horizontal swipe dashboard with role-aware slid
 });
 
 
-test('Home dashboard makes swipe navigation obvious for every signed-in role',async()=>{
+test('Home dashboard keeps slide progress beside the swipe hint across all four panels',async()=>{
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
  assert.match(home,/Swipe or tap to explore/);
+ assert.match(home,/className="mm-home-topbar"/);
  assert.match(home,/mm-home-pagination/);
- const ridePanel=home.slice(home.indexOf('mm-home-ride-panel'),home.indexOf('data-slide-index="1"'));
- assert.ok(ridePanel.includes('mm-home-pagination'),'panel indicator is positioned beside vehicle selection');
+ assert.ok(home.indexOf('mm-home-topbar') < home.indexOf('ref={slideTrackRef}'),'progress controls sit above the horizontally swiped slides');
+ assert.ok(!home.slice(home.indexOf('mm-home-ride-panel'),home.indexOf('data-slide-index="1"')).includes('mm-home-pagination'),'progress controls are no longer attached to the Ride card');
+ assert.equal((home.match(/mm-home-swipe-hint/g)||[]).length,1,'one hint instance is shared above the Home slide track');
  assert.ok(home.includes("scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})"));
  assert.match(home,/aria-label="Home dashboard panels"/);
  assert.match(css,/mm-home-panel-enter/);
  assert.match(css,/mm-home-pagination-dots/);
 });
 
-
-test('customer Home presents four premium vehicle cards and a prominent Plan Your Ride action',async()=>{
+test('rider and merchant Home opens a full-screen vehicle picker from the plus launcher',async()=>{
  const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
  for(const key of ["key:'car'","key:'bike'","key:'keke'","key:'van'"]) assert.ok(home.includes(key));
- assert.match(home,/mm-home-vehicle-grid/);
- assert.match(home,/mm-home-vehicle-card/);
- assert.match(home,/VehicleArtwork type=\{vehicle\.key\}/);
- assert.match(home,/aria-pressed=\{active\}/);
+ assert.match(home,/mm-home-vehicle-launcher/);
+ assert.match(home,/onClick=\{\(\)=>setVehiclePickerOpen\(true\)\}/);
+ assert.match(home,/createPortal\(/);
+ assert.match(home,/role="dialog" aria-modal="true"/);
+ assert.match(home,/mm-home-vehicle-picker-grid/);
+ assert.match(home,/VehicleArtwork type=\{vehicle\.key\} variant="hero"/);
+ assert.match(home,/setActiveVehicle\(index\);setVehiclePickerOpen\(false\)/);
+ assert.match(home,/aria-label="Close vehicle selector"/);
+ assert.match(home,/Plus size=\{19\}/);
  assert.match(home,/mm-home-plan-ride/);
  assert.match(home,/Plan Your Ride/);
  assert.match(home,/bookVehicle\(selectedVehicle\.key\)/);
  assert.match(home,/sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
  assert.match(home,/onNavigate\(merchant \? 'ride' : vehicle==='van' \? 'delivery' : 'ride'\)/);
- assert.match(css,/\.mm-home-vehicle-grid/);
- assert.match(css,/\.mm-home-vehicle-card\.is-active/);
- assert.match(css,/\.mm-home-plan-ride/);
+ assert.doesNotMatch(home,/Business space/);
+ assert.match(css,/\.mm-home-vehicle-launcher/);
+ assert.match(css,/\.mm-home-vehicle-picker-grid/);
+ assert.match(css,/object-fit:contain/);
+});
+
+test('Trips screens render cached snapshots and refresh without a loading skeleton',async()=>{
+ const [trips,driver,merchant,rider]=await Promise.all([
+  read('../src/components/TripHistory.tsx'),
+  read('../src/pages/DriverDashboard.tsx'),
+  read('../src/pages/MerchantDashboard.tsx'),
+  read('../src/pages/RiderDashboard.tsx')
+ ]);
+ assert.match(trips,/tripHistoryCache/);
+ assert.match(trips,/tripHistoryCache\.set/);
+ assert.match(trips,/tripHistoryCacheKey\(userId,role,tripView\)/);
+ assert.match(trips,/Checking your latest trips/);
+ assert.match(trips,/postgres_changes/);
+ assert.match(trips,/setInterval\(\(\) => \{ if\(document\.visibilityState!=='hidden'\)void refresh\(\); \}, 15000\)/);
+ assert.doesNotMatch(trips,/SkeletonList|Loader2/);
+ assert.match(driver,/function DriverTrips[\s\S]*TripHistory userId=\{profile\.id\} role="driver"/);
+ assert.match(merchant,/function MerchantTrips[\s\S]*TripHistory userId=\{profile\.id\} role="merchant"/);
+ assert.match(rider,/function RiderTrips[\s\S]*TripHistory userId=\{profile\.id\} role="rider"/);
+});
+
+test('driver online status stays on Driver Home and heartbeat remains active',async()=>{
+ const driver=await read('../src/pages/DriverDashboard.tsx');
+ assert.match(driver,/title=\{isOnline \? 'MatMove is receiving your verified availability and GPS heartbeat\.'/);
+ assert.match(driver,/isOnline \? 'ONLINE' : 'OFFLINE'/);
+ assert.match(driver,/activeSection === 'home' && rideNotice/);
+ assert.match(driver,/publishPresence\('heartbeat'/);
+ assert.match(driver,/navigator\.geolocation\.watchPosition/);
 });
 
 test('public landing preserves the seven horizontal slide deck, responsive vehicle selection and slide progress controls',async()=>{
@@ -402,7 +437,7 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
  assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
  assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
- assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-launcher/);
  assert.match(home,/mm-home-plan-ride/);
  assert.match(landing,/mm-landing-slides/);
  assert.match(landing,/mm-landing-slide-controls/);
@@ -420,7 +455,7 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
  assert.match(home,/Plan Your Ride/);
  assert.match(home,/text-sky-50/);
  assert.match(home,/text-sm text-slate-600/);
- assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-launcher/);
  assert.match(home,/mm-home-plan-ride/);
  assert.match(ride,/Plan your ride/);
  assert.match(ride,/min-h-\[52px\]/);
