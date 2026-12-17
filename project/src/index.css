@@ -4324,3 +4324,16 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 @media (prefers-reduced-motion: reduce) {
   .mm-shop-cart { animation: none !important; }
 }
+
+
+/* Keep the fixed MatMove dock clear of the four-panel customer home on every viewport. */
+@media (min-width: 641px) {
+  .portal-shell .mm-home-carousel {
+    height: calc(100dvh - 172px) !important;
+  }
+}
+@media (max-width: 640px) {
+  .portal-shell .mm-home-carousel {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

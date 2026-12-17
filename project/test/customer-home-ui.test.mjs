@@ -438,3 +438,10 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
  assert.match(set3,/\.mm-ride-location-sheet \[role="alert"\]/);
  assert.match(set3,/prefers-reduced-motion: reduce/);
 });
+
+test('customer home reserves space for the fixed bottom dock so the slide content is not covered',async()=>{
+ const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
+ assert.match(home,/mm-home-carousel/);
+ assert.match(css,/\.portal-shell \.mm-home-carousel\s*\{\s*height: calc\(100dvh - 172px\)/);
+ assert.match(css,/padding-bottom: calc\(6rem \+ env\(safe-area-inset-bottom, 0px\)\)/);
+});
