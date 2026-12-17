@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs';
 const picker = readFileSync(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
 const activeTrip = readFileSync(new URL('../src/components/ActiveTripMap.tsx', import.meta.url), 'utf8');
 
-test('pickup GPS is user-triggered and keeps a concise manual fallback', () => {
-  assert.match(picker, /aria-label="Use live location for pickup"/);
-  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
+test('pickup GPS is user-triggered from Plan Your Ride and keeps a concise manual fallback', () => {
+  assert.match(picker, /aria-label="Use current location for pickup"/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);setLocationSheetSnap\('half'\);\}\}/);
+  assert.ok(picker.indexOf('aria-label="Use current location for pickup"') > picker.indexOf("id={mapFirst?'mm-ride-location-sheet':undefined}"));
+  assert.ok(picker.includes('title="Choose on map"'));
+  assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /Chrome could not access your iPhone location/);
   assert.match(picker, /enter pickup manually/);
   assert.doesNotMatch(picker, /navigator\.permissions\?\.query/);
