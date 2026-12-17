@@ -1,17 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
+import { useEffect, useRef, useState } from 'react';
+import GoogleMapCanvas from '@/components/GoogleMapCanvas';
 import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft, Mic, MicOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
 import { requestMatMoveRoute, matMoveRouteModeForVehicleType, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
 import { locationVoiceAvailable, startLocationVoice } from '@/lib/voiceLocation';
 
-const MatMoveMap = lazy(() => import('@/components/MatMoveMap'));
-type MapLibreModule = typeof import('maplibre-gl');
-type RideMapMarker = import('maplibre-gl').Marker;
-const ROUTE_SOURCE_ID = 'mm-ride-preview-route';
-const ROUTE_CASING_LAYER_ID = 'mm-ride-preview-route-casing';
-const ROUTE_LAYER_ID = 'mm-ride-preview-route';
+type RideMapMarker = google.maps.marker.AdvancedMarkerElement;
 
 type Point = { coords: [number, number]; address: string };
 type Target = 'pickup' | 'destination';
@@ -27,11 +22,10 @@ type SavedPlace = { kind: 'home' | 'work'; address: string; latitude: number | n
 export type TripLocations = { pickup: Point | null; destination: Point | null; distanceKm: number | null };
 const CENTER = { lat: 8.4808, lng: -13.2290 };
 export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layout = 'default', onBack, onBackToSelection, bookingReady = false, bookingSheetExpanded = true, onRouteEditingChange }: { onChange: (value: TripLocations) => void; userId?: string; vehicleType?: string | null; layout?: 'default' | 'map-first'; onBack?: () => void; onBackToSelection?: () => void; bookingReady?: boolean; bookingSheetExpanded?: boolean; onRouteEditingChange?: (editing: boolean) => void }) {
-  const map = useRef<MapLibreMap | null>(null);
-  const mapLibreModule = useRef<MapLibreModule | null>(null);
+  const map = useRef<google.maps.Map | null>(null);
   const markers = useRef<Partial<Record<Target, RideMapMarker>>>({});
+  const routeLines = useRef<google.maps.Polyline[]>([]);
   const routeAbort = useRef<AbortController | null>(null);
-  const mapCanvasReady = useRef(false);
   const onChangeRef = useRef(onChange); onChangeRef.current = onChange;
   const value = useRef<TripLocations>({ pickup: null, destination: null, distanceKm: null });
   const generation = useRef(0);
@@ -79,33 +73,27 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const emit = () => onChangeRef.current({ ...value.current });
 
   const removeRouteOverlay = () => {
-    const instance = map.current;
-    if (!instance) return;
-    if (instance.getLayer(ROUTE_LAYER_ID)) instance.removeLayer(ROUTE_LAYER_ID);
-    if (instance.getLayer(ROUTE_CASING_LAYER_ID)) instance.removeLayer(ROUTE_CASING_LAYER_ID);
-    if (instance.getSource(ROUTE_SOURCE_ID)) instance.removeSource(ROUTE_SOURCE_ID);
+    for (const line of routeLines.current) line.setMap(null);
+    routeLines.current = [];
   };
 
-  const handleMapReady = (instance: MapLibreMap | null) => {
+  const handleMapReady = (instance: google.maps.Map | null) => {
     if (!instance) {
       removeRouteOverlay();
-      mapCanvasReady.current = false;
       map.current = null;
-      mapLibreModule.current = null;
-      for (const marker of Object.values(markers.current)) marker?.remove();
+      for (const marker of Object.values(markers.current)) if (marker) marker.map = null;
       markers.current = {};
       setMapReady(false);
       setLocating(false);
       setReady(false);
       return;
     }
-
     map.current = instance;
     if (layout === 'map-first') {
-      instance.on('click', event => {
-        if (!mapPinningEnabledRef.current) return;
+      instance.addListener('click', event => {
+        if (!mapPinningEnabledRef.current || !event.latLng) return;
         const target = activeTargetRef.current;
-        selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
+        selectCoordinates(target, [event.latLng.lng(), event.latLng.lat()]);
         if (target === 'pickup') {
           selectTarget('destination');
           setMessage('Pickup pinned. Tap the map again to choose your drop-off.');
@@ -114,22 +102,10 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         }
       });
     }
-    void import('maplibre-gl').then(module => {
-      if (map.current !== instance) return;
-      mapLibreModule.current = module;
-      mapCanvasReady.current = true;
-      setMapReady(true);
-      setReady(true);
-    }).catch(() => {
-      if (map.current === instance) {
-        mapLibreModule.current = null;
-        mapCanvasReady.current = false;
-        setMapReady(false);
-        setReady(false);
-        setMapError('MatMove map tools could not start. Retry when connected.');
-      }
-    });
+    setMapReady(true);
+    setReady(true);
   };
+
 
   useEffect(()=>{
     let live=true,busy=false;
@@ -138,7 +114,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       try{
         const {data,error}=await supabase.from('matmove_map_places')
           .select('id,name,category,address,city,region,country_code,latitude,longitude,notes,display_order')
-          .eq('is_active',true).order('display_order',{ascending:true}).order('name',{ascending:true}).limit(500);
+          .eq('is_active',true).eq('country_code','SL').order('display_order',{ascending:true}).order('name',{ascending:true}).limit(500);
         if(error)throw error;
         if(live)setMatmovePlaces(Array.isArray(data)?data as MatMovePlace[]:[]);
       }catch{
@@ -172,13 +148,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     tokens.current[target]++; value.current[target] = null;
     textsRef.current[target] = text;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null);
-    markers.current[target]?.remove(); delete markers.current[target]; clearRoute(); emit();
+    if (markers.current[target]) markers.current[target]!.map = null; delete markers.current[target]; clearRoute(); emit();
   };
   function chooseMatMovePlace(target:Target,place:MatMovePlace){
     const position={lat:Number(place.latitude),lng:Number(place.longitude)};
     const coords:[number,number]=[position.lng,position.lat];
     if(!validCoords(coords)){setMessage('This official MatMove place has invalid coordinates. Choose another result.');return;}
-    map.current?.easeTo({ center: [position.lng, position.lat], zoom: Math.max(map.current?.getZoom()||0,15), duration: 350 });
+    if (map.current) { map.current.panTo(position); map.current.setZoom(Math.max(map.current.getZoom() || 0, 15)); }
     const address=[place.address,place.city,place.region,place.country_code].filter(Boolean).join(', ');
     putPoint(target,{coords,address:address||place.name});
     setMessage('');
@@ -197,8 +173,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     value.current[target] = point; textsRef.current[target] = point.address;
     setTexts({ ...textsRef.current }); setResults(null); setSearching(null); setShowRoutePreview(false); clearRoute();
     const position = { lat: point.coords[1], lng: point.coords[0] };
-    const maplibre = mapLibreModule.current;
-    if (map.current && maplibre) {
+    if (map.current) {
       if (!markers.current[target]) {
         const markerColour = target === 'pickup' ? '#059669' : '#dc2626';
         const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 52 60"><defs><filter id="s" x="-40%" y="-30%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity=".24"/></filter></defs><path filter="url(#s)" d="M26 2C12.75 2 2 12.75 2 26c0 17 24 32 24 32s24-15 24-32C50 12.75 39.25 2 26 2Z" fill="${markerColour}" stroke="#fff" stroke-width="3"/><circle cx="26" cy="25" r="10" fill="#fff"/><circle cx="26" cy="25" r="4" fill="${markerColour}"/></svg>`;
@@ -211,21 +186,26 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         element.innerHTML = markerSvg;
         element.firstElementChild?.setAttribute('width', '100%');
         element.firstElementChild?.setAttribute('height', '100%');
-        const marker = new maplibre.Marker({ element, anchor: 'bottom', draggable: true })
-          .setLngLat([point.coords[0], point.coords[1]])
-          .addTo(map.current);
-        marker.getElement().style.zIndex = target === 'destination' ? '20' : '10';
+        const marker = new google.maps.marker.AdvancedMarkerElement({
+          map: map.current, position, content: element,
+          title: target === 'pickup' ? 'Pickup location' : 'Destination location',
+          gmpDraggable: true,
+        });
         const ownGeneration = generation.current;
-        marker.on('dragend', () => {
-          if (generation.current !== ownGeneration || !map.current) return;
-          const dragged = marker.getLngLat();
-          selectCoordinates(target, [dragged.lng, dragged.lat]);
+        marker.addListener('dragend', () => {
+          if (generation.current !== ownGeneration || !map.current || !marker.position) return;
+          const dragged = marker.position;
+          const lat = dragged instanceof google.maps.LatLng ? dragged.lat() : dragged.lat;
+          const lng = dragged instanceof google.maps.LatLng ? dragged.lng() : dragged.lng;
+          if (typeof lat === 'number' && typeof lng === 'number') selectCoordinates(target, [lng, lat]);
         });
         markers.current[target] = marker;
       } else {
-        markers.current[target]!.addTo(map.current).setLngLat([point.coords[0], point.coords[1]]);
+        markers.current[target]!.map = map.current;
+        markers.current[target]!.position = position;
       }
-      map.current.easeTo({ center: [point.coords[0], point.coords[1]], zoom: Math.max(map.current.getZoom(), 15), duration: 650 });
+      map.current.panTo(position);
+      map.current.setZoom(Math.max(map.current.getZoom() || 0, 15));
     }
     emit();
   }
@@ -320,9 +300,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
 
   useEffect(()=>{
     if(!map.current||layout!=='map-first')return;
-    const center=map.current.getCenter();
-    map.current.resize();
-    if(center)map.current.setCenter(center);
+    google.maps.event.trigger(map.current,'resize');
   },[bookingReady,bookingSheetExpanded,editingRoute,layout]);
 
   useEffect(() => {
@@ -337,11 +315,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       for (const timer of timers.current) window.clearTimeout(timer); timers.current.clear();
       voiceCancelRef.current?.(); voiceCancelRef.current = null;
       removeRouteOverlay();
-      for (const marker of Object.values(markers.current)) marker?.remove();
+      for (const marker of Object.values(markers.current)) if (marker) marker.map = null;
       markers.current = {};
       map.current = null;
-      mapLibreModule.current = null;
-      mapCanvasReady.current = false;
       setMapReady(false);
       setReady(false);
       setSearching(null);
@@ -349,7 +325,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   }, [retry]);
 
   useEffect(() => {
-    if (!mapReady || !map.current || !mapLibreModule.current) return;
+    if (!mapReady || !map.current) return;
     for (const target of ['pickup','destination'] as Target[]) {
       if (value.current[target]) putPoint(target, value.current[target]!);
     }
@@ -443,7 +419,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     try {
       const center = map.current?.getCenter();
       const items = await searchMatMovePlaces(query, {
-        bias: center ? { lat: center.lat, lng: center.lng } : undefined,
+        bias: center ? { lat: center.lat(), lng: center.lng() } : undefined,
         signal: controller.signal,
       });
       stopTimeout();
@@ -493,7 +469,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   }
   function previewRoute() {
     const { pickup, destination } = value.current;
-    if (!map.current || !mapLibreModule.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
+    if (!map.current || !pickup || !destination || !validCoords(pickup.coords) || !validCoords(destination.coords)) { setMessage('Choose pickup and destination first.'); return; }
     if(Math.abs(pickup.coords[0]-destination.coords[0])<1e-7&&Math.abs(pickup.coords[1]-destination.coords[1])<1e-7){setMessage('Choose two different locations.');return;}
     clearRoute(); setShowRoutePreview(false); emit(); const token = tokens.current.route, ownGeneration = generation.current;
     const controller = new AbortController(); routeAbort.current = controller;
@@ -514,41 +490,22 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       stopTimeout();
       if (completed || !isCurrent()) return;
       completed = true; setRouting(false);
-      if (route.coordinates.length < 2 || !map.current || !mapLibreModule.current) {
+      if (route.coordinates.length < 2 || !map.current) {
         routeAbort.current = null;
         setMessage('No road route found. Check the selected locations and retry.');
         return;
       }
-      const feature = {
-        type: 'Feature' as const,
-        properties: { source: matMoveRoutingProviderName + ' / OpenStreetMap road route' },
-        geometry: { type: 'LineString' as const, coordinates: route.coordinates },
-      };
-      const existing = map.current.getSource(ROUTE_SOURCE_ID) as GeoJSONSource | undefined;
-      if (existing) existing.setData(feature as any);
-      else map.current.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data: feature as any });
-      if (!map.current.getLayer(ROUTE_CASING_LAYER_ID)) {
-        map.current.addLayer({
-          id: ROUTE_CASING_LAYER_ID,
-          type: 'line',
-          source: ROUTE_SOURCE_ID,
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.98 },
-        }, 'mm-place-labels');
-      }
-      if (!map.current.getLayer(ROUTE_LAYER_ID)) {
-        map.current.addLayer({
-          id: ROUTE_LAYER_ID,
-          type: 'line',
-          source: ROUTE_SOURCE_ID,
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#1599c8', 'line-width': 6, 'line-opacity': 0.98 },
-        }, 'mm-place-labels');
-      }
-      const bounds = new mapLibreModule.current.LngLatBounds(pickup.coords, pickup.coords);
-      bounds.extend(destination.coords);
-      route.coordinates.forEach(coordinate => bounds.extend(coordinate));
-      map.current.fitBounds(bounds, { padding: { top: 92, right: 36, bottom: 318, left: 36 }, duration: 700, maxZoom: 15 });
+      const path = route.coordinates.map(([lng, lat]) => ({ lat, lng }));
+      removeRouteOverlay();
+      routeLines.current = [
+        new google.maps.Polyline({ map: map.current, path, strokeColor: '#ffffff', strokeOpacity: 0.98, strokeWeight: 11, zIndex: 20 }),
+        new google.maps.Polyline({ map: map.current, path, strokeColor: '#1599c8', strokeOpacity: 0.98, strokeWeight: 6, zIndex: 21 }),
+      ];
+      const bounds = new google.maps.LatLngBounds();
+      bounds.extend({ lat: pickup.coords[1], lng: pickup.coords[0] });
+      bounds.extend({ lat: destination.coords[1], lng: destination.coords[0] });
+      route.coordinates.forEach(([lng, lat]) => bounds.extend({ lat, lng }));
+      map.current.fitBounds(bounds, { top: 92, right: 36, bottom: 318, left: 36 });
       value.current.distanceKm = route.distanceKm;
       setDistance(route.distanceKm);
       setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000));
@@ -576,9 +533,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   }, [mapFirst, editingRoute, routePreviewReady]);
   return <section className={mapFirst?"fixed inset-0 z-30 h-[100dvh] w-full overflow-hidden bg-[#e9eef1]":"relative z-10 w-full min-w-0 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} aria-label="Trip locations">
     {mapFirst&&<div className="absolute inset-0 z-0 w-full overflow-hidden bg-[#e9eef1]">
-      <Suspense fallback={<div role="status" className="flex h-full items-center justify-center bg-slate-100 text-sm text-slate-500">Loading MatMove map…</div>}>
-        <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
-      </Suspense>
+      <GoogleMapCanvas key={`ride-location-google-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'Google Maps resources are unavailable. Retry when connected.')}/>
     </div>}
     {mapFirst&&onBack&&<button type="button" onClick={onBack} aria-label="Back to Home" title="Back to Home" className="fixed left-4 top-[calc(env(safe-area-inset-top)+14px)] z-[60] flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/92 text-slate-900 shadow-xl backdrop-blur-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><ArrowLeft size={21} strokeWidth={2.5}/></button>}
     {mapFirst&&editingRoute&&!routePreviewReady&&<>
@@ -646,9 +601,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     </div>}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="relative z-20 mx-auto my-3 max-w-xl px-4 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-xs font-bold text-slate-700 shadow-md"><span className="h-2 w-2 rounded-full bg-emerald-500"/>{distance!==null?`Route ready · ${distance.toFixed(1)} km${estimatedDriveTime?` · ${estimatedDriveTime}`:''}`:'Route selected'} · Review your fare below</span></div>}
     {!mapFirst&&<div style={{height:'clamp(260px,42dvh,440px)',minHeight:260}} className="w-full overflow-hidden rounded-xl bg-slate-100">
-      <Suspense fallback={<div role="status" className="flex h-full items-center justify-center text-sm text-slate-500">Loading MatMove map…</div>}>
-        <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
-      </Suspense>
+      <GoogleMapCanvas key={`ride-location-google-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'Google Maps resources are unavailable. Retry when connected.')}/>
     </div>}
   </section>;
 }
