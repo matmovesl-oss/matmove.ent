@@ -86,7 +86,7 @@ test('one-finger map panning and pinch zoom remain enabled without the two-finge
 
 test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
   assert.match(picker, /disabled=\{!mapReady\|\|locating\}/);
-  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);\}\}/);
+  assert.match(picker, /onClick=\{\(\)=>\{selectTarget\('pickup'\);locate\(true\);setLocationSheetSnap\('half'\);\}\}/);
   assert.match(picker, /putPoint\('pickup', \{ coords, address: 'Current location' \}\)/);
   assert.match(picker, /const accuracyLimit = networkFallback \? 500 : 250/);
   assert.doesNotMatch(picker, /locate\(false\)/);
