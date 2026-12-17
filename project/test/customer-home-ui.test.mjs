@@ -42,7 +42,7 @@ test('homepage feed replaces the decorative route demo with admin-published movi
  assert.match(ride,/bookingSheetExpanded/);
  assert.match(ride,/onPointerDown/);
  assert.match(ride,/onPointerUp/);
- assert.match(map,/MatMoveMap/,'pickup and destination uses the shared MatMove renderer');
+ assert.match(map,/GoogleMapCanvas/,'pickup and destination uses the shared Google Maps canvas');
 });
 
 
@@ -77,7 +77,7 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
  assert.match(ride,/Who is travelling\?/);
  assert.match(picker,/markerSvg/);
  assert.match(picker,/element\.innerHTML = markerSvg/,'map pin is rendered as a branded inline SVG');
- assert.match(picker,/draggable: true/);
+ assert.match(picker,/gmpDraggable: true/);
 });
 
 test('homepage post storage upload allowlist grants only the named admin permission',async()=>{
@@ -135,27 +135,26 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.doesNotMatch(picker,/Pickup · Destination/);
  assert.match(picker,/Where to\?/);
 });
-test('booking and active trip maps use the shared MapLibre renderer with touch gestures and no zoom controls',async()=>{
- const [picker,active,matmoveMap]=await Promise.all([
+test('booking and active trip maps use the shared Google Maps canvas with pinch gestures and no zoom controls',async()=>{
+ const [picker,active,mapOptions,canvas]=await Promise.all([
   read('../src/components/RideLocationPicker.tsx'),
   read('../src/components/ActiveTripMap.tsx'),
-  read('../src/components/MatMoveMap.tsx')
+  read('../src/lib/googleMapsOptions.ts'),
+  read('../src/components/GoogleMapCanvas.tsx')
  ]);
- assert.match(picker,/MatMoveMap/);
- assert.doesNotMatch(picker,/new google\\.maps\\.Map/);
- assert.doesNotMatch(picker,/google\\.maps\\.DirectionsRenderer/);
- assert.match(active,/MatMoveMap/);
+ assert.match(picker,/GoogleMapCanvas/);
+ assert.match(picker,/new google\.maps\.marker\.AdvancedMarkerElement/);
+ assert.match(picker,/gmpDraggable: true/);
+ assert.match(active,/GoogleMapCanvas/);
+ assert.match(active,/new google\.maps\.marker\.AdvancedMarkerElement/);
  assert.match(active,/requestMatMoveRoute/);
- assert.doesNotMatch(active,/google\.maps\.importLibrary\('routes'\)|computeRoutes/);
- assert.doesNotMatch(active,/NavigationControl/);
- assert.match(matmoveMap,/scrollZoom: false/);
- assert.match(matmoveMap,/touchZoomRotate: true/);
- assert.match(matmoveMap,/dragPan: true/);
- assert.match(matmoveMap,/cooperativeGestures: false/);
-  assert.doesNotMatch(matmoveMap,/cooperativeGestures: true/);
- assert.match(matmoveMap,/AttributionControl\(\{ compact: true \}\)/);
- assert.match(matmoveMap,/showNavigationControls = false/);
- assert.doesNotMatch(active,/showNavigationControls/);
+ assert.doesNotMatch(active,/DirectionsRenderer|google\.maps\.importLibrary\('routes'\)|computeRoutes/);
+ assert.match(mapOptions,/gestureHandling: 'greedy'/);
+ assert.match(mapOptions,/zoomControl: false/);
+ assert.match(mapOptions,/disableDefaultUI: true/);
+ assert.match(mapOptions,/strictBounds: true/);
+ assert.match(canvas,/data-map-provider="google"/);
+ assert.match(canvas,/data-map-country="SL"/);
 });
 test('ride booking sheet height tracks the drag handle and snaps smoothly on release',async()=>{
  const page=await read('../src/pages/RiderDashboard.tsx');
