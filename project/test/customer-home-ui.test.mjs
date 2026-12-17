@@ -208,6 +208,18 @@ test('large customer workspaces are lazy-loaded behind a glass loading state',as
 });
 
 
+test('all customer roles can open Trips from Services without adding a fifth navigation tab',async()=>{
+ const [portal,app]=await Promise.all([read('../src/components/PortalHome.tsx','utf8'),read('../src/App.tsx','utf8')]);
+ const core=portal.slice(portal.indexOf('const coreServices'),portal.indexOf('const extraServices'));
+ assert.match(portal,/const myTripsService = \\{/);
+ assert.equal((core.match(/myTripsService/g)||[]).length,3,'Rider, Driver and Merchant Services must each expose My trips');
+ assert.match(core,/role === 'driver'[\\s\\S]*?myTripsService/);
+ assert.match(core,/role === 'merchant'[\\s\\S]*?myTripsService/);
+ assert.match(core,/myTripsService[\\s\\S]*?Wallet & payments/);
+ assert.match(app,/activeSection === 'trips' \\? \\(role === 'driver' \\? 'trips' : 'services'\\)/,'Rider and Merchant Trips should keep Services selected in the four-tab dock');
+ assert.match(app,/const tabs = \\[\\s*first,\\s*second,\\s*\\{ id: 'services'/,'Keep the existing four-tab navigation');
+});
+
 test('services directory is lazy-loaded while customer Games stay out of the app bundle',async()=>{
  const app=await read('../src/App.tsx','utf8');
  const portal=await read('../src/components/PortalHome.tsx','utf8');
