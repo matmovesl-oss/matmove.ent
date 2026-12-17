@@ -455,7 +455,7 @@ test('Set 3 Home and ride-planner visual polish keeps ride actions clear and hig
  assert.match(home,/Plan Your Ride/);
  assert.match(home,/text-sky-50/);
  assert.match(home,/text-sm text-slate-600/);
- assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-launcher/);
  assert.match(home,/mm-home-plan-ride/);
  assert.match(ride,/Plan your ride/);
  assert.match(ride,/min-h-\[52px\]/);
