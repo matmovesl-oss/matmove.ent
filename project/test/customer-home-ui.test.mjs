@@ -548,3 +548,14 @@ test('rider and merchant Home include a compact weather tile without touching ri
  assert.match(walletApi,/action === 'weather_public'/);
  assert.doesNotMatch(weather,/RideLocationPicker|setPickup|setDestination/);
 });
+
+
+test('rider Home uses a compact responsive layout with contained labels and smaller selection chips',async()=>{
+ const [home,css]=await Promise.all([read('../src/components/CustomerHome.tsx'),read('../src/index.css')]);
+ assert.match(home,/mm-home-rider/,'Rider receives its own responsive layout scope');
+ assert.match(css,/\.mm-home-rider \.mm-home-overview \.mm-glass-hero h2/);
+ assert.match(css,/\.mm-home-rider \.mm-home-overview \.mm-home-ride-panel/);
+ assert.match(css,/\.mm-home-rider \.mm-home-vehicle-launcher/);
+ assert.match(css,/\.mm-home-rider \.mm-home-service-grid > button/);
+ assert.match(css,/overflow-wrap:anywhere/,'long labels must wrap inside their cards instead of touching the screen edge');
+});
