@@ -98,7 +98,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       if (!result?.online) throw new Error(result?.busy ? 'Finish your active trip before going online for new requests.' : 'MatMove could not confirm your online status.');
       lastPresenceSent.current = Date.now();
       setIsOnline(true);
-      setRideNotice('You are online. MatMove is receiving your verified availability and GPS heartbeat.');
+      setRideNotice('');
     } catch (error: any) {
       setRideNotice(error?.code === 1 ? 'Location permission is required to go online. Enable location access and retry.' : error.message || 'Could not update your availability.');
     } finally {
@@ -652,7 +652,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
           <div className="order-2 relative z-20 -mt-5 max-h-[58dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-4 shadow-2xl flex flex-col space-y-4">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-700">Live dispatch</p><h3 className="truncate pt-0.5 text-xl font-black tracking-tight text-slate-900">Nearby ride requests</h3></div>
-              <span className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-extrabold ${isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{isOnline ? 'RADAR ON' : 'OFFLINE'}</span>
+              <span title={isOnline ? 'MatMove is receiving your verified availability and GPS heartbeat.' : 'Driver is offline.'} aria-label={isOnline ? 'Online. Verified availability and GPS heartbeat active.' : 'Driver offline.'} className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-extrabold ${isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{isOnline ? 'ONLINE' : 'OFFLINE'}</span>
             </div>
 
             {!isOnline ? (
