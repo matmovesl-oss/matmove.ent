@@ -338,7 +338,7 @@ test('Trips screens render cached snapshots and refresh without a loading skelet
  assert.match(trips,/tripHistoryCache/);
  assert.match(trips,/tripHistoryCache\.set/);
  assert.match(trips,/tripHistoryCacheKey\(userId,role,tripView\)/);
- assert.match(trips,/Checking your latest trips/);
+ assert.doesNotMatch(trips,/Checking your latest trips|Checking your complete trip history|animate-spin/);
  assert.match(trips,/postgres_changes/);
  assert.match(trips,/setInterval\(\(\) => \{ if\(document\.visibilityState!=='hidden'\)void refresh\(\); \}, 15000\)/);
  assert.doesNotMatch(trips,/SkeletonList|Loader2/);
