@@ -83,7 +83,7 @@ test('Skipped-KYC customers can save preferences, while drivers cannot add cards
 test('Home navigation preserves ride and KYC behavior while Games are removed from customer surfaces',async()=>{
  const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
  const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
- assert.match(app,/activeSection === 'home' && <CustomerHome/);
+ assert.match(app,/activeSection === 'home' && role !== 'driver' && <CustomerHome/);
  assert.match(app,/activeSection === 'services' && <PortalHome/);
  assert.equal((app.match(/activeSection=\{activeSection === 'ride' \? 'home' : activeSection\}/g)||[]).length,1);
  for(const token of ['KycWorkspace','KycStatusNotice','RiderDashboard','DriverDashboard','MerchantDashboard'])assert.ok(app.includes(token));
