@@ -27,7 +27,7 @@ test('pickup GPS and map pinning controls live inside Plan Your Ride, not above 
   assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /setLocationSheetSnap\('half'\);/);
   assert.match(picker, /locationSheetSnap === 'collapsed'/);
-  assert.match(picker, /Place your \\${activeTarget/);
+  assert.ok(picker.includes('Place your ${activeTarget'));
   assert.match(picker, /Show address fields/);
 });
 
