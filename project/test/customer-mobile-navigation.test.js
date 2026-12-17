@@ -112,7 +112,7 @@ test('ride booking uses the full map-first location picker for rider and merchan
   assert.ok(picker.includes('fixed inset-0 z-30 h-[100dvh]'));
   assert.ok(picker.includes('aria-label="Back to Home"'));
   assert.ok(picker.includes('bottom-0 z-40'));
-  assert.ok(picker.includes('Use live location for pickup'));
+  assert.ok(picker.includes('Use current location for pickup'));\n  assert.ok(picker.includes('Choose on map'));\n  assert.ok(picker.indexOf('Use current location for pickup') > picker.indexOf(\"id={mapFirst?'mm-ride-location-sheet':undefined}\"));\n  assert.ok(!picker.includes('Tap map to place'));
   assert.ok(!picker.includes('MapScrollCue'));
   assert.ok(picker.includes('mapFirst&&bookingReady&&!editingRoute&&<div'));
   assert.ok(picker.includes('onBackToSelection&&<button'));
