@@ -437,7 +437,7 @@ test('MatMove customer layout is responsive across compact phones, tablets, lapt
  assert.match(css,/\.mm-wallet-dot\.is-active::before[\s\S]*?width:23px/,'active wallet selection is visibly indicated');
  assert.match(css,/\.mm-vehicle-scene\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) !important;/,'tablet scenes must stack the copy and artwork cleanly');
  assert.match(css,/\.mm-shop-card-actions \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'shop contact actions must fit narrow phone cards');
- assert.match(home,/mm-home-vehicle-grid/);
+ assert.match(home,/mm-home-vehicle-launcher/);
  assert.match(home,/mm-home-plan-ride/);
  assert.match(landing,/mm-landing-slides/);
  assert.match(landing,/mm-landing-slide-controls/);
