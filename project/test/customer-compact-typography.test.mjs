@@ -17,13 +17,22 @@ test('Rider, Driver and Merchant role headers stay compact without wrapping on p
     readFile('src/pages/MerchantDashboard.tsx', 'utf8'),
   ]);
   assert.match(css, /\.portal-shell header\.sticky\.mm-role-header\s*\{\s*flex-wrap:\s*nowrap/);
-  for (const source of [rider, driver, merchant]) {
+  for (const source of [rider, merchant]) {
     assert.match(source, /mm-role-header/);
     assert.match(source, /sm:hidden/);
     assert.match(source, /aria-label="Load wallet"/);
     assert.match(source, /aria-label="Withdraw from wallet"/);
     assert.match(source, /aria-label="Transfer between wallets"/);
   }
+  const driverHeaderStart = driver.indexOf('      <header className={');
+  const driverHeaderEnd = driver.indexOf('      </header>', driverHeaderStart);
+  const driverHeader = driver.slice(driverHeaderStart, driverHeaderEnd);
+  assert.match(driverHeader, /mm-role-header/);
+  assert.match(driverHeader, /GO ONLINE|GO OFFLINE/);
+  assert.doesNotMatch(driverHeader, /sm:hidden|Load wallet|Withdraw from wallet|Transfer between wallets/);
+  assert.match(driver, /onAddMoney=/);
+  assert.match(driver, /onSendMoney=/);
+  assert.match(driver, /onWithdraw=/);
   assert.doesNotMatch(rider, /Where to,/);
   assert.ok(rider.includes("activeSection === 'wallet' || activeSection === 'home' || activeSection === 'ride' ? 'hidden' : ''"));
   assert.match(driver, /Go offline/);
