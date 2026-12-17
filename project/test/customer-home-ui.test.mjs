@@ -515,22 +515,24 @@ test('rider and merchant Wallets open a dedicated read-only cash payment review 
 });
 
 test('rider and merchant Home include a compact weather tile without touching ride location selection', async () => {
- const [home,weather,api]=await Promise.all([
+ const [home,weather,api,walletApi]=await Promise.all([
   read('../src/components/CustomerHome.tsx'),
   read('../src/components/WeatherHomeMini.tsx'),
-  read('../api/weather.js')
+  read('../server/weather.js'),
+  read('../api/get-live-wallet.js')
  ]);
  assert.match(home,/WeatherHomeMini/);
  assert.match(home,/{!driver && <WeatherHomeMini\/>}/);
  assert.match(weather,/Freetown/);
  assert.match(weather,/navigator\.geolocation\.getCurrentPosition/);
  assert.match(weather,/matmove:weather-location:v1/);
- assert.match(weather,/\/api\/weather\?/);
+ assert.match(weather,/\/api\/get-live-wallet\?action=weather_public/);
  assert.match(weather,/Next hours/);
  assert.match(weather,/OpenWeather/);
  assert.match(api,/OPENWEATHER_API_KEY/);
  assert.match(api,/currentUrl =/);
  assert.match(api,/timeline\/1h/);
  assert.match(api,/s-maxage=\$\{FRESH_SECONDS\}/);
+ assert.match(walletApi,/action === 'weather_public'/);
  assert.doesNotMatch(weather,/RideLocationPicker|setPickup|setDestination/);
 });
