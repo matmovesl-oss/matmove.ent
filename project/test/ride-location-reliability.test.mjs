@@ -47,11 +47,11 @@ test('full-screen ride back returns Home while Edit route reopens pickup and des
   }
 });
 
-test('pickup and destination use MapLibre with Geoapify OSM search and MatMove verified places', () => {
-  assert.match(picker, /MatMoveMap/);
+test('pickup and destination use the shared Google Maps canvas with Sierra Leone place search and MatMove verified places', () => {
+  assert.match(picker, /GoogleMapCanvas/);
   assert.match(picker, /onMapReady=\{handleMapReady\}/);
-  assert.match(picker, /new maplibre\.Marker/);
-  assert.match(picker, /draggable: true/);
+  assert.match(picker, /new google\.maps\.marker\.AdvancedMarkerElement/);
+  assert.match(picker, /gmpDraggable: true/);
   assert.match(picker, /searchMatMovePlaces/);
   assert.match(picker, /matmovePlaces\.filter/);
   assert.match(picker, /verified\.map\(place/);
@@ -62,20 +62,23 @@ test('pickup and destination use MapLibre with Geoapify OSM search and MatMove v
   assert.match(picker, /route\.distanceKm/);
   assert.match(picker, /route\.durationSeconds/);
   assert.doesNotMatch(picker, /routesLibrary|computeRoutes|DirectionsService/);
-  assert.doesNotMatch(picker, /google\.maps|loadGoogleMaps|Geocoder|AutocompleteSuggestion|Google Maps/);
-  assert.match(picker, /mm-ride-preview-route/);
-  assert.match(picker, /mm-place-labels/);
+  assert.match(picker, /new google\.maps\.Polyline/);
+  assert.match(picker, /new google\.maps\.LatLngBounds/);
+  assert.match(picker, /country_code','SL'/);
+  assert.match(picker, /routeLines\.current/);
   assert.match(picker, /fitBounds\(bounds/);
-  assert.match(picker, /map\.current\?\.easeTo\(\{ center: \[position\.lng, position\.lat\]/);
+  assert.match(picker, /map\.current\.panTo\(position\)/);
+  assert.doesNotMatch(picker, /maplibre|MapLibre|MatMoveMap|DirectionsService/);
   assert.match(picker, /element\.innerHTML = markerSvg/);
 });
 
   
 test('one-finger map panning and pinch zoom remain enabled without the two-finger prompt', () => {
-  const map = readFileSync(new URL('../src/components/MatMoveMap.tsx', import.meta.url), 'utf8');
-  assert.match(map, /dragPan: true/);
-  assert.match(map, /touchZoomRotate: true/);
-  assert.match(map, /cooperativeGestures: false/);
+  const map = readFileSync(new URL('../src/lib/googleMapsOptions.ts', import.meta.url), 'utf8');
+  assert.match(map, /gestureHandling: 'greedy'/);
+  assert.match(map, /zoomControl: false/);
+  assert.match(map, /disableDefaultUI: true/);
+  assert.match(map, /strictBounds: true/);
 });
 
 test('pickup GPS is explicitly triggered and accepted positions update the selected pickup pin', () => {
@@ -91,9 +94,8 @@ test('route preview includes a driving-time estimate and a high-contrast branded
   assert.match(picker, /const formatEstimatedDriveTime=/);
   assert.ok(picker.includes('Math.ceil(durationMillis/60000)'));
   assert.ok(picker.includes('setEstimatedDriveTime(formatEstimatedDriveTime(route.durationSeconds * 1000))'));
-  assert.match(picker, /ROUTE_CASING_LAYER_ID/);
-  assert.match(picker, /line-color': '#ffffff', 'line-width': 11/);
-  assert.match(picker, /line-color': '#1599c8', 'line-width': 6/);
+  assert.match(picker, /strokeColor: '#ffffff', strokeOpacity: 0.98, strokeWeight: 11/);
+  assert.match(picker, /strokeColor: '#1599c8', strokeOpacity: 0.98, strokeWeight: 6/);
   assert.match(picker, /aria-label="Route preview summary"/);
   assert.match(picker, /routePreviewReady/);
   assert.match(picker, /estimatedDriveTime/);
@@ -134,10 +136,10 @@ test('Plan Your Ride typeahead shows address suggestions without Find, voice or 
 });
 
 test('route preview frames pickup, destination and road geometry together', () => {
-  assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
-  assert.match(picker, /bounds\.extend\(destination\.coords\)/);
-  assert.match(picker, /route\.coordinates\.forEach\(coordinate => bounds\.extend\(coordinate\)\)/);
-  assert.match(picker, /padding: \{ top: 92, right: 36, bottom: 318, left: 36 \}/);
+  assert.match(picker, /new google\.maps\.LatLngBounds\(\)/);
+  assert.match(picker, /bounds\.extend\(\{ lat: destination\.coords\[1\], lng: destination\.coords\[0\] \}\)/);
+  assert.match(picker, /route\.coordinates\.forEach\(\(\[lng, lat\]\) => bounds\.extend\(\{ lat, lng \}\)\)/);
+  assert.match(picker, /top: 92, right: 36, bottom: 318, left: 36/);
   assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
   assert.match(picker, /setShowRoutePreview\(true\)/);
   assert.match(picker, /setLocationSheetSnap\('collapsed'\)/);
@@ -146,11 +148,10 @@ test('pickup and destination markers remain independent and visibly distinct', (
   assert.match(picker, /markers = useRef<Partial<Record<Target, RideMapMarker>>>/);
   assert.match(picker, /markerColour = target === 'pickup' \? '#059669' : '#dc2626'/);
   assert.match(picker, /markers\.current\[target\] = marker/);
-  assert.match(picker, /markers\.current\[target\]!\.addTo\(map\.current\)\.setLngLat/);
+  assert.match(picker, /markers\.current\[target\]!\.position = position/);
   assert.match(picker, /selectTarget\('pickup'\);locate\(true\)/);
-  assert.match(picker, /markers\.current\[target\]\?\.remove\(\); delete markers\.current\[target\]/);
-  assert.match(picker, /new mapLibreModule\.current\.LngLatBounds\(pickup\.coords, pickup\.coords\)/);
-  assert.match(picker, /bounds\.extend\(destination\.coords\)/);
+  assert.match(picker, /markers\.current\[target\]!\.map = null/);
+  assert.match(picker, /new google\.maps\.LatLngBounds/);
 });
 
 test('confirmed route summary keeps distance and estimated drive visible above the map', () => {
@@ -161,8 +162,8 @@ test('confirmed route summary keeps distance and estimated drive visible above t
 
 
 test('map-first ride planning supports direct pickup and drop-off pinning plus compact saved places', () => {
-  assert.match(picker, /instance\.on\('click', event =>/);
-  assert.match(picker, /selectCoordinates\(target, \[event\.lngLat\.lng, event\.lngLat\.lat\]\)/);
+  assert.match(picker, /instance\.addListener\('click', event =>/);
+  assert.match(picker, /selectCoordinates\(target, \[event\.latLng\.lng\(\), event\.latLng\.lat\(\)\]\)/);
   assert.match(picker, /Pickup pinned\. Tap the map again to choose your drop-off/);
   assert.match(picker, /Drop-off pinned\. Drag either pin to fine-tune the route/);
   assert.match(picker, /aria-pressed=\{activeTarget==='pickup'\}/);
