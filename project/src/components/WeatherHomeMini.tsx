@@ -76,7 +76,7 @@ export default function WeatherHomeMini() {
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const query = new URLSearchParams({ lat: place.lat.toFixed(2), lon: place.lon.toFixed(2) });
-      const response = await fetch(`/api/weather?${query.toString()}`, { method: 'GET', headers: { Accept: 'application/json' }, signal });
+      const response = await fetch(`/api/get-live-wallet?action=weather_public&${query.toString()}`, { method: 'GET', headers: { Accept: 'application/json' }, signal });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         if (payload?.error === 'weather_not_configured') throw new Error('Weather setup is not complete yet.');
