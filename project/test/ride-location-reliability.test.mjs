@@ -164,12 +164,12 @@ test('confirmed route summary keeps distance and estimated drive visible above t
 test('map-first ride planning supports direct pickup and drop-off pinning plus compact saved places', () => {
   assert.match(picker, /instance\.addListener\('click', \(event: google\.maps\.MapMouseEvent\) =>/);
   assert.match(picker, /selectCoordinates\(target, \[event\.latLng\.lng\(\), event\.latLng\.lat\(\)\]\)/);
-  assert.match(picker, /Pickup pinned\. Tap the map again to choose your drop-off/);
+  assert.match(picker, /Pickup pinned\. Choose Map beside Drop-off to place your destination/);
   assert.match(picker, /Drop-off pinned\. Drag either pin to fine-tune the route/);
-  assert.match(picker, /aria-pressed=\{activeTarget==='pickup'\}/);
-  assert.match(picker, /aria-pressed=\{activeTarget==='destination'\}/);
-  assert.match(picker, /Use my current location/);
-  assert.match(picker, /Tap map to place/);
+  assert.match(picker, /aria-pressed=\{activeTarget===target\}/);
+  assert.match(picker, /Current location/);
+  assert.match(picker, /Choose on map/);
+  assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /aria-label="Saved places"/);
   assert.match(picker, /place\.kind==='home'\?'Home':'Work'/);
 });
