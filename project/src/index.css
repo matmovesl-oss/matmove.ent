@@ -4572,3 +4572,49 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
  .mm-home-vehicle-picker-copy small { font-size:9px; }
 }
 @media (prefers-reduced-motion:reduce) { .mm-home-vehicle-launcher,.mm-home-vehicle-picker,.mm-home-vehicle-picker-card { transition:none !important; animation:none !important; } }
+
+
+/* Rider Home: match the Merchant's tighter fit while keeping readable labels. */
+.mm-home-rider .mm-home-topbar { min-width:0; gap:.3rem; }
+.mm-home-rider .mm-home-swipe-hint { min-width:0; max-width:calc(100% - 7.6rem); gap:.28rem; padding:.38rem .52rem !important; font-size:8px !important; letter-spacing:.08em !important; }
+.mm-home-rider .mm-home-pagination { gap:.28rem !important; padding:.14rem .24rem !important; }
+.mm-home-rider .mm-home-pagination > button { width:1.4rem; height:1.4rem; }
+.mm-home-rider .mm-home-pagination > span { font-size:9px; }
+.mm-home-rider .mm-home-overview { min-width:0; padding-inline:.05rem; }
+.mm-home-rider .mm-home-overview > header { min-width:0; gap:.5rem !important; }
+.mm-home-rider .mm-home-overview > header > div:first-child { min-width:0; }
+.mm-home-rider .mm-home-overview > header h1 { font-size:clamp(1.1rem,4.8vw,1.35rem) !important; line-height:1.12 !important; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-overview > header p { font-size:11px !important; line-height:1.3 !important; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-overview > header .mm-glass-icon { width:2.45rem; height:2.45rem; border-radius:.85rem; }
+.mm-home-rider .mm-home-overview .mm-glass-hero { width:100%; min-width:0; padding:.72rem .82rem !important; border-radius:1.25rem !important; }
+.mm-home-rider .mm-home-overview .mm-glass-hero > .relative.max-w-xl { width:100%; max-width:none; min-width:0; }
+.mm-home-rider .mm-home-overview .mm-glass-hero > .relative.max-w-xl > span { max-width:100%; gap:.3rem; padding:.36rem .55rem; font-size:9px; line-height:1.2; white-space:normal; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-overview .mm-glass-hero h2 { margin-top:.35rem !important; font-size:clamp(1.18rem,4.9vw,1.48rem) !important; line-height:1.12 !important; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-overview .mm-glass-hero p { margin-top:.3rem !important; font-size:11px !important; line-height:1.38 !important; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-overview .mm-home-ride-panel { min-width:0; padding:.58rem !important; border-radius:1.2rem; }
+.mm-home-rider .mm-home-overview .mm-home-ride-heading { gap:.4rem; margin-bottom:.34rem; }
+.mm-home-rider .mm-home-overview .mm-home-ride-heading h2 { font-size:.9rem; }
+.mm-home-rider .mm-home-overview .mm-home-ride-heading p { font-size:9px; line-height:1.3; }
+.mm-home-rider .mm-home-overview .mm-home-ride-mark { width:1.9rem; height:1.9rem; border-radius:.68rem; }
+.mm-home-rider .mm-home-vehicle-launcher { min-width:0; min-height:56px; gap:.45rem; padding:.36rem .48rem; border-radius:.85rem; }
+.mm-home-rider .mm-home-vehicle-launcher-art { width:4.2rem; height:2.65rem; flex-basis:4.2rem; }
+.mm-home-rider .mm-home-vehicle-launcher-copy strong { font-size:12px; }
+.mm-home-rider .mm-home-vehicle-launcher-copy small { font-size:8.5px; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-vehicle-launcher-action { min-height:2rem; gap:.25rem; padding-inline:.45rem; font-size:9px; }
+.mm-home-rider .mm-home-plan-ride { min-width:0; min-height:48px; margin-top:.35rem; border-radius:.9rem; }
+.mm-home-rider .mm-home-plan-ride-icon { width:2rem; height:2rem; }
+.mm-home-rider .mm-home-plan-ride-copy { min-width:0; }
+.mm-home-rider .mm-home-plan-ride-copy strong { font-size:12px; }
+.mm-home-rider .mm-home-plan-ride-copy small { font-size:8.5px; }
+.mm-home-rider .mm-home-service-grid { gap:.55rem; }
+.mm-home-rider .mm-home-service-grid > button { height:clamp(6.4rem,15vh,8rem); padding:.55rem !important; border-radius:1.1rem; }
+.mm-home-rider .mm-home-service-grid > button > span:first-child { width:2.65rem; height:2.35rem; margin-bottom:.3rem; }
+.mm-home-rider .mm-home-service-grid > button > span:nth-child(2) { font-size:12px; line-height:1.2; overflow-wrap:anywhere; }
+.mm-home-rider .mm-home-service-grid > button > span:nth-child(3) { font-size:10px; line-height:1.3; overflow-wrap:anywhere; }
+@media (max-width:380px) {
+ .mm-home-rider .mm-home-swipe-hint { padding-inline:.42rem !important; }
+ .mm-home-rider .mm-home-pagination { gap:.2rem !important; }
+ .mm-home-rider .mm-home-pagination > button { width:1.3rem; height:1.3rem; }
+ .mm-home-rider .mm-home-vehicle-launcher-art { width:3.8rem; flex-basis:3.8rem; }
+ .mm-home-rider .mm-home-vehicle-launcher-action { padding-inline:.36rem; }
+}
