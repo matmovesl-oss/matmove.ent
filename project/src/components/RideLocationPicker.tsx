@@ -44,6 +44,8 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
   const saveBusy = useRef(false);
   const [texts, setTexts] = useState({ pickup: '', destination: '' });
   const [activeTarget, setActiveTarget] = useState<Target>('pickup');
+  const activeTargetRef = useRef<Target>('pickup');
+  const selectTarget = (target: Target) => { activeTargetRef.current = target; setActiveTarget(target); };
   const [voiceTarget, setVoiceTarget] = useState<Target | null>(null);
   const [ready, setReady] = useState(false);
   const placeSearchAbort = useRef<AbortController | null>(null);
@@ -98,6 +100,18 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     }
 
     map.current = instance;
+    if (layout === 'map-first') {
+      instance.on('click', event => {
+        const target = activeTargetRef.current;
+        selectCoordinates(target, [event.lngLat.lng, event.lngLat.lat]);
+        if (target === 'pickup') {
+          selectTarget('destination');
+          setMessage('Pickup pinned. Tap the map again to choose your drop-off.');
+        } else {
+          setMessage('Drop-off pinned. Drag either pin to fine-tune the route.');
+        }
+      });
+    }
     void import('maplibre-gl').then(module => {
       if (map.current !== instance) return;
       mapLibreModule.current = module;
@@ -260,6 +274,10 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
 
       report('Pickup set to your current location.', true);
       putPoint('pickup', { coords, address: 'Current location' });
+      if (explicit) {
+        selectTarget('destination');
+        setMessage('Live pickup pinned. Tap the map to choose your drop-off.');
+      }
     };
 
     const retryWithNetworkLocation = (reason: GeolocationPositionError) => {
@@ -373,7 +391,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       return;
     }
     voiceCancelRef.current?.();
-    setActiveTarget(target);
+    selectTarget(target);
     setMessage('');
     if (!locationVoiceAvailable()) {
       const userAgent = navigator.userAgent || '';
@@ -557,7 +575,17 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
         <MatMoveMap key={`ride-location-map:${layout}:${retry}`} center={[CENTER.lng,CENTER.lat]} zoom={13} className="h-full w-full" ariaLabel="Choose pickup and destination on the map" onMapReady={handleMapReady} onMapError={detail=>setMapError(detail||'MatMove map resources are unavailable. Retry when connected.')}/>
       </Suspense>
     </div>}
-    {mapFirst&&onBack&&<button type="button" onClick={onBack} aria-label="Back to Home" title="Back to Home" className="fixed left-4 top-[calc(env(safe-area-inset-top)+14px)] z-[60] flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/92 text-slate-900 shadow-xl backdrop-blur-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><ArrowLeft size={21} strokeWidth={2.5}/></button>}
+    {mapFirst&&onBack&&<button type="button" onClick={onBack} aria-label="Back to Home" title="Back to Home" className="fixed left-4 top-[calc(env(safe-area-inset-top)+14px)] z-[60] flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/92 text-slate-900 shadow-xl backdrop-blur-md transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><ArrowLeft size={21} strokeWidth={2.5}/></button>
+    {mapFirst&&editingRoute&&!routePreviewReady&&<>
+      <div className="absolute left-[4.5rem] right-4 top-[calc(env(safe-area-inset-top)+14px)] z-50 flex justify-end">
+        <div className="flex items-center gap-1 rounded-2xl border border-white/80 bg-white/95 p-1 shadow-xl backdrop-blur-xl">
+          <button type="button" aria-pressed={activeTarget==='pickup'} onClick={()=>selectTarget('pickup')} className={\`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold transition \${activeTarget==='pickup'?'bg-emerald-50 text-emerald-800':'text-slate-600 hover:bg-slate-50'}\`}><span className="h-2 w-2 rounded-full bg-emerald-600"/>Pickup</button>
+          <button type="button" aria-pressed={activeTarget==='destination'} onClick={()=>selectTarget('destination')} className={\`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold transition \${activeTarget==='destination'?'bg-rose-50 text-rose-800':'text-slate-600 hover:bg-slate-50'}\`}><span className="h-2 w-2 rounded-full bg-rose-600"/>Drop-off</button>
+          <button type="button" disabled={!mapReady||locating} onClick={()=>{selectTarget('pickup');locate(true);}} aria-label="Use live location for pickup" title="Use my current location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-800 transition hover:bg-sky-100 disabled:opacity-40"><Crosshair size={18}/></button>
+        </div>
+      </div>
+      <p className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top)+68px)] z-40 -translate-x-1/2 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-slate-600 shadow-lg backdrop-blur">Tap map to place {activeTarget==='pickup'?'pickup':'drop-off'} · Drag to adjust</p>
+    </>}}
     {mapFirst&&bookingReady&&!editingRoute&&<div className="absolute left-4 right-4 top-[calc(env(safe-area-inset-top)+72px)] z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/95 p-3 shadow-lg backdrop-blur"><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Route selected</p><p className="truncate text-xs font-bold text-slate-800">From: {textsRef.current.pickup||'Pickup selected'}</p><p className="truncate text-xs text-slate-500">To: {textsRef.current.destination||'Destination selected'}</p>{distance!==null&&<p className="mt-1 text-xs font-extrabold text-sky-800">{distance.toFixed(1)} km · {estimatedDriveTime||'Drive time unavailable'}</p>}</div>{onBackToSelection&&<button type="button" onClick={()=>{setEditingRoute(true);onRouteEditingChange?.(true);onBackToSelection();}} className="min-h-10 shrink-0 rounded-xl bg-sky-50 px-3 text-xs font-extrabold text-sky-800">Edit route</button>}</div>}
     {(!mapFirst||!bookingReady||editingRoute)&&<div id={mapFirst?'mm-ride-location-sheet':undefined} data-snap-state={mapFirst?locationSheetSnap:undefined} className={mapFirst?'mm-ride-location-sheet fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-none min-w-0 overflow-visible rounded-t-[2rem] border border-white/80 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_50px_rgba(15,23,42,.22)] backdrop-blur-2xl sm:px-6':"relative z-20 space-y-3 rounded-2xl border bg-white p-3 sm:p-4"} style={mapFirst?{height:locationSheetDragging?'clamp(164px,calc('+locationDragStartHeight.current+'px - '+locationDragDelta+'px),min(88dvh,820px))':routePreviewReady&&locationSheetSnap==='collapsed'?'292px':locationSheetSnap==='expanded'?'min(88dvh,820px)':locationSheetSnap==='half'?'min(68dvh,460px)':'164px',maxHeight:'min(88dvh,820px)',transition:locationSheetDragging?'none':'height 260ms cubic-bezier(.22,1,.36,1)',willChange:'height'}:undefined}>
       
@@ -580,14 +608,13 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
               return <div key={target} className={`relative min-w-0 ${hasSuggestions?'z-[70]':'z-10'}`}>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label htmlFor={'mm-'+target+'-address'} className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">{target}</label>
-                  <button type="button" onClick={() => speakAddress(target)} disabled={voiceTarget !== null && voiceTarget !== target} aria-label={voiceTarget === target ? `Stop speaking ${target}` : `Speak ${target}`} aria-pressed={voiceTarget === target} className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 disabled:opacity-40 ${voiceTarget === target ? 'bg-sky-100 text-sky-800' : 'text-sky-700 hover:bg-sky-50'}`}>
+                  <button type="button" onClick={() => speakAddress(target)} disabled={voiceTarget !== null && voiceTarget !== target} aria-label={voiceTarget === target ? \`Stop speaking \${target}\` : \`Speak \${target}\`} aria-pressed={voiceTarget === target} title={voiceTarget === target ? 'Listening' : \`Speak \${target}\`} className={\`inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 disabled:opacity-40 \${voiceTarget === target ? 'bg-sky-100 text-sky-800' : 'text-sky-700 hover:bg-sky-50'}\`}>
+                    <span className="sr-only">{voiceTarget === target ? \`Stop speaking \${target}\` : \`Speak \${target}\`}</span>
                     {voiceTarget === target ? <MicOff size={15}/> : <Mic size={15}/>}
-                    <span>{voiceTarget === target ? 'Listening…' : `Speak ${target}`}</span>
                   </button>
                 </div>
                 <div className="relative">
-                  <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>setActiveTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 ${target==='pickup'?'pr-16':'pr-4'} text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
-                  {target==='pickup'&&<button type="button" disabled={!mapReady||locating} onClick={()=>{setActiveTarget('pickup');locate(true);}} aria-label="Use live location for pickup" title="Use live location" className="absolute right-1 top-1 flex min-h-12 min-w-12 items-center justify-center rounded-xl text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"><Crosshair size={21}/></button>}
+                  <input id={'mm-'+target+'-address'} aria-label={target==='pickup'?'Pickup address':'Destination address'} type="search" autoComplete="off" value={texts[target]} maxLength={300} placeholder={target==='pickup'?'Current location or enter pickup':'Where to?'} onFocus={()=>selectTarget(target)} onChange={e=>typeAddress(target,e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}placeSearchAbort.current?.abort();placeSearchAbort.current=null;tokens.current[target]++;setResults(null);setSearching(null);setMessage('');}else if(e.key==='Enter'){e.preventDefault();if(placeSearchDebounce.current!==null){window.clearTimeout(placeSearchDebounce.current);placeSearchDebounce.current=null;}void searchAddress(target);}}} className={`min-h-14 w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-3 pl-4 ${target==='pickup'?'pr-4':'pr-4'} text-base font-semibold text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100`}/>
                 </div>
                 {hasSuggestions&&<div className="absolute left-0 right-0 top-full z-[80] mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1 shadow-2xl" role="listbox" aria-label={target==='pickup'?'Pickup address suggestions':'Destination address suggestions'}>
                   {searching===target&&<p role="status" className="px-3 py-3 text-xs font-medium text-slate-500">Searching places…</p>}
@@ -599,9 +626,12 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
               </div>;
             })}
           </div>
-          {(saved.length>0||userId&&value.current[activeTarget])&&<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Saved places for selected field">
-            {saved.map(place=><button key={place.kind} type="button" disabled={!ready||savedLoading||!!savedError} onClick={()=>useSaved(activeTarget,place)} className="min-h-11 min-w-[76px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold capitalize text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50">{place.kind}</button>)}
-            {userId&&value.current[activeTarget]&&(['home','work'] as const).map(kind=>{const existing=saved.find(place=>place.kind===kind),PlaceIcon=kind==='home'?Home:Briefcase;return <button key={'save-'+kind} type="button" disabled={saving||savedLoading||!!savedError} onClick={()=>void savePlace(activeTarget,kind)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"><PlaceIcon size={15}/>{existing?'Update':'Save'} {kind}</button>;})}
+          {saved.length>0&&<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Saved places">
+            <span className="mr-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Saved</span>
+            {saved.map(place=>{const PlaceIcon=place.kind==='home'?Home:Briefcase;return <button key={place.kind} type="button" disabled={!ready||savedLoading||!!savedError} onClick={()=>useSaved(activeTarget,place)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold capitalize text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"><PlaceIcon size={14}/>{place.kind==='home'?'Home':'Work'}</button>;})}
+          </div>}
+          {userId&&value.current[activeTarget]&&<div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Save selected location">
+            {(['home','work'] as const).map(kind=>{const existing=saved.find(place=>place.kind===kind),PlaceIcon=kind==='home'?Home:Briefcase;return <button key={'save-'+kind} type="button" disabled={saving||savedLoading||!!savedError} onClick={()=>void savePlace(activeTarget,kind)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-bold text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"><PlaceIcon size={13}/>{existing?'Update':'Save'} {kind}</button>;})}
           </div>}
           {message&&<p role="status" className="mt-2 text-xs leading-5 text-rose-700">{message}</p>}
           <button type="button" onClick={()=>previewRoute()} disabled={!ready||routing||!value.current.pickup||!value.current.destination} className="mt-3 min-h-[52px] w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-sky-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/10 transition hover:brightness-105 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-45">{routing?'Finding route…':'Preview route'}</button>
