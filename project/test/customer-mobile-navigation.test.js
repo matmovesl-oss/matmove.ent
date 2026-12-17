@@ -164,7 +164,7 @@ test('all customer roles have a clear back path from services and role dashboard
   const services = await readFile('src/components/PortalHome.tsx', 'utf8');
   assert.ok(app.includes('Back to Services'));
   assert.ok(app.includes('Back to Home'));
-  assert.ok(app.includes("activeSection === 'trips' ? (role === 'driver' ? 'trips' : '')"));
+  assert.ok(app.includes("activeSection === 'trips' ? (role === 'driver' ? 'trips' : 'services')"));
   assert.ok(app.includes("activeSection === 'ride' || activeSection === 'delivery' ? (role === 'driver' ? 'home' : 'ride')"));
   assert.ok(services.includes('aria-label="Back to Home"'));
   assert.ok(services.includes("onNavigate('home')"));
