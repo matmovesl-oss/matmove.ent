@@ -26,6 +26,9 @@ test('pickup GPS and map pinning controls live inside Plan Your Ride, not above 
   assert.doesNotMatch(picker, /absolute left-\[4\.5rem\] right-4 top-\[calc\(env\(safe-area-inset-top\)\+14px\)\]/);
   assert.doesNotMatch(picker, /Tap map to place/);
   assert.match(picker, /setLocationSheetSnap\('half'\);/);
+  assert.match(picker, /locationSheetSnap === 'collapsed'/);
+  assert.match(picker, /Place your \\${activeTarget/);
+  assert.match(picker, /Show address fields/);
 });
 
 test('driver dashboard remains independent of the customer Home viewport changes', () => {
