@@ -62,7 +62,6 @@ import {
   ShieldAlert,
   Home,
   Wallet,
-  Navigation,
   Car,
   ShoppingBag,
   Store,
