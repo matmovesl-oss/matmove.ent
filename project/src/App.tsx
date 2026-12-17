@@ -500,6 +500,7 @@ function PortalContent() {
         ? "portal-shell relative h-[100dvh] w-full overflow-hidden bg-slate-50 pb-0 [&_.mm-home-heading>button]:hidden"
         : "portal-shell relative min-h-screen bg-slate-50 pb-32 [&_.mm-home-heading>button]:hidden"}
       data-ride-fullscreen={rideFullscreen ? 'true' : undefined}
+      data-customer-home={activeSection === 'home' && role !== 'driver' ? 'true' : undefined}
     >
       {!rideFullscreen && accountHeader}
       {!rideFullscreen && <OfflineStatus />}
@@ -511,7 +512,7 @@ function PortalContent() {
           </button>
         </div>
       )}
-      <div className={sectionTransitioning ? 'mm-section-enter' : undefined}>
+      <div className={[activeSection === 'home' && role !== 'driver' ? 'mm-portal-home-workspace' : '', sectionTransitioning ? 'mm-section-enter' : ''].filter(Boolean).join(' ') || undefined}>
         <Suspense fallback={<CustomerWorkspaceLoading />}>
           {activeSection === 'home' && role !== 'driver' && <CustomerHome key={`${profile.id}:${role}`} profile={profile} onNavigate={setActiveSection} />}
           {activeSection === 'services' && <PortalHome key={`${profile.id}:${role}:services`} profile={profile} mode="services" onNavigate={setActiveSection} />}
