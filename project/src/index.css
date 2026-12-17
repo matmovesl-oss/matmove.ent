@@ -4337,3 +4337,165 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Customer Home viewport correction: keep the account header, content, and dock in one screen. */
+.portal-shell[data-customer-home="true"] {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100%;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+.portal-shell[data-customer-home="true"] > header {
+  position: relative;
+  top: auto;
+  z-index: 35;
+  flex: 0 0 auto;
+}
+.portal-shell[data-customer-home="true"] > .mm-customer-home-content {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.portal-shell[data-customer-home="true"] .mm-home-carousel {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100%;
+  margin: 0 auto !important;
+  overflow: hidden !important;
+  padding-top: .5rem !important;
+  padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-slides {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto !important;
+  min-height: 0;
+}
+.portal-shell[data-customer-home="true"] .mm-home-slide {
+  min-height: 0;
+  height: 100%;
+  justify-content: flex-start;
+  gap: clamp(.28rem, .85vh, .58rem);
+  padding: .2rem .1rem .35rem;
+}
+.portal-shell[data-customer-home="true"] .mm-home-overview {
+  justify-content: flex-start !important;
+  gap: clamp(.28rem, .85vh, .58rem) !important;
+  overflow: hidden !important;
+  overflow-y: hidden !important;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+.portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  padding: clamp(.68rem, 1.35vh, 1rem) clamp(.85rem, 2.6vw, 1.3rem) !important;
+}
+.portal-shell[data-customer-home="true"] .mm-home-overview .mm-home-ride-panel {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: clamp(.58rem, 1.1vh, .8rem);
+}
+.portal-shell[data-customer-home="true"] .mm-home-pagination {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto .38rem;
+  z-index: 1;
+}
+.portal-shell[data-customer-home="true"] .mm-home-pagination > button {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+@media (max-width: 640px) {
+  .portal-shell[data-customer-home="true"] .mm-home-carousel {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-heading {
+    gap: .5rem;
+    margin-bottom: .38rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-mark {
+    width: 2rem;
+    height: 2rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-pagination {
+    gap: .42rem;
+    padding: .18rem .35rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-grid {
+    gap: .35rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card {
+    min-height: 88px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-visual {
+    height: 48px;
+  }
+}
+@media (max-height: 740px) {
+  .portal-shell[data-customer-home="true"] .mm-home-overview {
+    gap: .3rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+    padding: .62rem .85rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card {
+    min-height: 76px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-visual {
+    height: 40px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card-art img {
+    max-height: 40px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-plan-ride {
+    min-height: 52px;
+    margin-top: .35rem;
+  }
+}
+@media (max-height: 650px) {
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero {
+    padding: .48rem .72rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero h2 {
+    font-size: 1.22rem !important;
+    margin-top: .32rem !important;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-overview .mm-glass-hero p {
+    margin-top: .28rem !important;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-ride-panel {
+    padding: .48rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-card {
+    min-height: 68px;
+    padding: .3rem;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-vehicle-visual {
+    height: 34px;
+  }
+  .portal-shell[data-customer-home="true"] .mm-home-plan-ride {
+    min-height: 48px;
+    margin-top: .25rem;
+  }
+}
