@@ -61,7 +61,7 @@ test('ride booking uses a fixed full-screen map, draggable overlay panel and a f
   assert.match(picker,/>Edit route<\/button>/,'selected routes should expose a separate edit action');
   assert.doesNotMatch(picker,/Back to plan your ride|MapScrollCue|ChevronDown/);
   assert.match(picker,/target==='pickup'/,'live location belongs only to Pickup');
-  assert.match(picker,/Use live location for pickup/);
+  assert.match(picker,/Use current location for pickup/);\n  assert.match(picker,/Choose on map/);\n  assert.match(picker,/id=\\{mapFirst\\?'mm-ride-location-sheet':undefined\\}/);\n  assert.doesNotMatch(picker,/Tap map to place/);
   assert.match(ride,/bookingReady=\{Boolean\(pickupCoords && destinationCoords && !routeEditing\)\}/);
   assert.match(ride,/onRouteEditingChange=\{setRouteEditing\}/);
   assert.match(app,/onBack=\{\s*\(\) =>\s*setActiveSection\('home'\)\s*\}/);
@@ -293,7 +293,7 @@ test('Home dashboard makes swipe navigation obvious for every signed-in role',as
  assert.match(home,/Swipe or tap to explore/);
  assert.match(home,/mm-home-pagination/);
  assert.ok(home.includes("scrollTo({left:next*track.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})"));
- assert.match(home,/aria-label="Home dashboard slides"/);
+ assert.match(home,/aria-label="Home dashboard panels"/);
  assert.match(css,/mm-home-panel-enter/);
  assert.match(css,/mm-home-pagination-dots/);
 });
