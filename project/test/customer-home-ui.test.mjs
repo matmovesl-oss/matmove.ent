@@ -529,7 +529,7 @@ test('rider and merchant Home include a compact weather tile without touching ri
  assert.match(weather,/Next hours/);
  assert.match(weather,/OpenWeather/);
  assert.match(api,/OPENWEATHER_API_KEY/);
- assert.match(api,/onecall\/current/);
+ assert.match(api,/currentUrl =/);
  assert.match(api,/timeline\/1h/);
  assert.match(api,/s-maxage=\$\{FRESH_SECONDS\}/);
  assert.doesNotMatch(weather,/RideLocationPicker|setPickup|setDestination/);
