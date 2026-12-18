@@ -14,7 +14,9 @@ test('Customer offline install precaches every Vite entry without caching privat
   assert.match(worker, /entry\.file/);
   assert.match(worker, /entry\.css/);
   assert.match(worker, /entry\.assets/);
-  assert.match(worker, /precacheBuildAssets\(cache\)/);\n  assert.match(worker, /Cache shell files independently/);\n  assert.match(worker, /cache\\.put\\(path, response\\)/);
+  assert.match(worker, /precacheBuildAssets\(cache\)/);
+  assert.match(worker, /Cache shell files independently/);
+  assert.match(worker, /cache\.put\(path, response\)/);
   assert.match(worker, /isVersionedViteAsset/);
   assert.match(worker, /matmove-shell-v6/);
   assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
