@@ -251,6 +251,7 @@ test('customer-facing screens do not render animated loader or spinner icons', a
     'src/components/PortalHome.tsx',
     'src/components/WalletTopUp.tsx',
     'src/components/FareNegotiation.tsx',
+    'src/services/FareNegotiation.tsx',
     'src/components/SupportMediaPage.tsx',
     'src/components/DocumentUpload.tsx',
     'src/components/AccountProfile.tsx',
