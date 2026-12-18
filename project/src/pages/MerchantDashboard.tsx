@@ -9,6 +9,7 @@ import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 
 
 import WalletCardsView from '@/components/WalletCards';
+import TransferRecipientPicker from '@/components/TransferRecipientPicker';
 import TransactionHistory from '@/components/TransactionHistory';
 
 import TripHistory from '@/components/TripHistory';
@@ -674,13 +675,13 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
           <div role="dialog" aria-modal="true" aria-labelledby="mm-merchant-transfer-title" className="relative max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl bg-white p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
             <button onClick={closeModals} disabled={isProcessingTransfer} className="absolute right-4 top-4 p-2 text-slate-400"><X size={20} /></button>
             <h2 id="mm-merchant-transfer-title" className="text-2xl font-bold mb-1">Account Transfer</h2>
-            <label className="my-4 block text-sm font-bold">Send from<select value={transferCurrency} disabled={isProcessingTransfer} onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferError(''); setTransferNotice(''); }} className="mt-2 block w-full rounded-xl border p-3"><option value="SLE">SLE wallet → SLE account</option><option value="USD">USD wallet → USD account</option></select></label>
+            <label className="my-4 block text-sm font-bold">Send from<select value={transferCurrency} disabled={isProcessingTransfer} onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferRecipient(''); setTransferError(''); setTransferNotice(''); }} className="mt-2 block w-full rounded-xl border p-3"><option value="SLE">SLE wallet → SLE account</option><option value="USD">USD wallet → USD account</option></select></label>
             {transferError && <p role="alert" className="mb-3 text-sm text-red-700">{transferError}</p>}
             {transferNotice && <p role="status" className="mb-3 text-sm text-blue-700">{transferNotice}</p>}
-            <p className="mb-4 text-sm text-slate-500">Paste the recipient’s account ID for the selected currency.</p>
+            <p className="mb-4 text-sm text-slate-500">Verify the recipient by phone number, MatMove wallet ID or a selected phone contact.</p>
             <div className="mb-6 space-y-4">
               <input type="number" min="0.01" step="0.01" disabled={isProcessingTransfer} placeholder={`Amount (${transferCurrency})`} value={transferAmount} onChange={e => setTransferAmount(e.target.value)} className="w-full rounded-xl border p-4 text-xl font-bold" />
-              <input type="text" disabled={isProcessingTransfer} placeholder="Recipient account ID (fac-...)" value={transferRecipient} onChange={e => setTransferRecipient(e.target.value)} className="w-full rounded-xl border p-4" />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={typeof navigator !== 'undefined' && navigator.onLine} recipientAccountId={transferRecipient} onVerified={setTransferRecipient} />
             </div>
             <button onClick={() => void executeTransfer()} disabled={!canTransact || isProcessingTransfer || !transferAmount || !transferRecipient} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50">
               {isProcessingTransfer ? <Loader2 size={20} className="animate-spin" /> :<Users size={20} />} Send Transfer
