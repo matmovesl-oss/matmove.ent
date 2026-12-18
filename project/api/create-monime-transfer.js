@@ -1,5 +1,6 @@
 import { merchantPaymentAction, reconcileMerchantPayments } from '../server/merchant-payments.js';
 import { purchaseTransfer } from '../server/travel-event-payments.js';
+import { resolveCustomerRole } from '../shared/customer-access.js';
 import {
   protectedWallet,
   verifiedAccount,
@@ -50,16 +51,19 @@ export async function transferHandler(req, res) {
   }
 
   // Recipient authorization needs only role, KYC and freeze state—not the full profile.
-  const [profileResult, walletsResult] = await Promise.all([
-    db.from('profiles').select('role,kyc_status,is_wallet_frozen').eq('id', recipient.user_id).single(),
+  const [profileResult, walletsResult, rolesResult] = await Promise.all([
+    db.from('profiles').select('id,role,kyc_status,is_wallet_frozen').eq('id', recipient.user_id).single(),
     db.from('wallets').select('is_frozen').eq('user_id', recipient.user_id),
+    db.from('user_roles').select('role').eq('profile_id', recipient.user_id),
   ]);
 
-  if (profileResult.error || walletsResult.error) {
+  if (profileResult.error || walletsResult.error || rolesResult.error) {
     throw new HttpError(503, 'Unable to verify recipient permissions.');
   }
 
-  assertAllowed(profileResult.data, walletsResult.data || [], 'transfer');
+  const recipientRole = resolveCustomerRole(profileResult.data, rolesResult.data || []);
+  if (!recipientRole) throw new HttpError(403, 'Recipient is not an eligible MatMove customer.');
+  assertAllowed({ ...profileResult.data, role: recipientRole }, walletsResult.data || [], 'transfer');
   await verifiedAccount(db, recipient);
 
   const rawResponse = await monime('internal-transfers', {
