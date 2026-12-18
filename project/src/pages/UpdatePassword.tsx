@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { hasVerifiedPasswordRecovery, clearVerifiedPasswordRecovery } from '@/services/authRecoveryState';
-import { LockKeyhole, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { LockKeyhole, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export function UpdatePassword() {
   const navigate = useNavigate();
@@ -135,7 +135,7 @@ export function UpdatePassword() {
             <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required minLength={8} autoComplete="new-password" className="w-full border border-slate-300 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-blue-600" placeholder="Re-enter your password" />
           </div>
           <button type="submit" disabled={loading || checkingRecovery || !recoveryReady} className="w-full bg-blue-600 text-white p-3.5 rounded-xl font-bold mt-2 hover:bg-blue-700 transition flex justify-center disabled:opacity-50">
-            {loading ? <Loader2 className="animate-spin" size={20} /> : 'Save new password'}
+            {loading ? 'Saving password…' : 'Save new password'}
           </button>
         </form>
       </div>
