@@ -1,19 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Contact, Search, ShieldCheck } from 'lucide-react';
 import { walletFetch } from '@/lib/apiFetch';
 
 type Currency = 'SLE' | 'USD';
 type VerifiedRecipient = { name: string; maskedPhone: string; currency: Currency; accountId: string; verified: true };
 type ContactPicker = { select: (properties: string[], options?: { multiple?: boolean }) => Promise<Array<{ name?: string[]; tel?: string[] }>> };
-type Props = { currency: Currency; disabled: boolean; online: boolean; recipientAccountId: string; onVerified: (accountId: string) => void; };
+type Props = { currency: Currency; disabled: boolean; online: boolean; onVerified: (accountId: string) => void; };
 
-export default function TransferRecipientPicker({ currency, disabled, online, recipientAccountId, onVerified }: Props) {
+export default function TransferRecipientPicker({ currency, disabled, online, onVerified }: Props) {
   const [mode, setMode] = useState<'user' | 'contact'>('user');
   const [value, setValue] = useState('');
   const [verified, setVerified] = useState<VerifiedRecipient | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [browserOnline, setBrowserOnline] = useState(typeof navigator === 'undefined' ? false : navigator.onLine);
+  useEffect(() => {
+    const cameOnline = () => setBrowserOnline(true);
+    const wentOffline = () => setBrowserOnline(false);
+    window.addEventListener('online', cameOnline);
+    window.addEventListener('offline', wentOffline);
+    return () => { window.removeEventListener('online', cameOnline); window.removeEventListener('offline', wentOffline); };
+  }, []);
+  const isOnline = online && browserOnline;
 
   function updateValue(next: string) {
     setValue(next);
@@ -25,7 +34,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, re
 
   async function verify(rawValue = value) {
     if (busy || disabled) return;
-    if (!online || !navigator.onLine) {
+    if (!isOnline || !navigator.onLine) {
       setError('Reconnect to the internet before verifying a recipient.');
       return;
     }
@@ -93,14 +102,14 @@ export default function TransferRecipientPicker({ currency, disabled, online, re
 
       {mode === 'contact' && <div className="rounded-xl border border-sky-100 bg-sky-50 p-3">
         <p className="text-xs leading-5 text-sky-900">Choose one contact. MatMove only reads the selected name and phone number for this transfer check; it does not change your phone contacts or upload your address book.</p>
-        <button type="button" disabled={disabled || busy || !online} onClick={() => void chooseContact()} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-sky-900 shadow-sm disabled:opacity-50"><Contact size={16}/>Choose from phone contacts</button>
+        <button type="button" disabled={disabled || busy || !isOnline} onClick={() => void chooseContact()} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-sky-900 shadow-sm disabled:opacity-50"><Contact size={16}/>Choose from phone contacts</button>
       </div>}
 
       <div className="space-y-2">
         <label className="block text-xs font-bold text-slate-700">{mode === 'user' ? 'Phone number or MatMove wallet ID' : 'Selected contact phone number'}
           <input type="text" inputMode="text" autoComplete="off" value={value} disabled={disabled || busy} onChange={event => updateValue(event.target.value)} placeholder="+232 76 000 000 or fac-..." className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-500"/>
         </label>
-        <button type="button" disabled={disabled || busy || !online || !value.trim()} onClick={() => void verify()} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white disabled:opacity-50">
+        <button type="button" disabled={disabled || busy || !isOnline || !value.trim()} onClick={() => void verify()} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white disabled:opacity-50">
           <Search size={16}/>{busy ? 'Verifying recipient…' : 'Find MatMove recipient'}
         </button>
       </div>
