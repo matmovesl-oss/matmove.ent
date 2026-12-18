@@ -5,6 +5,7 @@ import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } f
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 import WalletCardsView from '@/components/WalletCards';
+import TransferRecipientPicker from '@/components/TransferRecipientPicker';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import type { MerchantPayment } from '@/services/merchantPaymentService';
@@ -1054,7 +1055,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
               <select
                 value={transferCurrency}
                 disabled={isProcessingTransfer}
-                onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferError(''); setTransferNotice(''); }}
+                onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferRecipient(''); setTransferError(''); setTransferNotice(''); }}
                 className="block w-full rounded-xl border p-3 mt-2"
               >
                 <option value="SLE">SLE wallet → SLE account</option>
@@ -1074,14 +1075,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 onChange={e => setTransferAmount(e.target.value)}
                 className="w-full border p-4 rounded-xl font-bold text-xl outline-none focus:border-purple-500"
               />
-              <input
-                type="text"
-                disabled={isProcessingTransfer}
-                placeholder="Recipient Account ID (e.g. fac-k6V8...)"
-                value={transferRecipient}
-                onChange={e => setTransferRecipient(e.target.value)}
-                className="w-full border p-4 rounded-xl font-bold text-sm outline-none bg-white focus:border-purple-500"
-              />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={networkOnline} recipientAccountId={transferRecipient} onVerified={setTransferRecipient} />
             </div>
 
             <button
