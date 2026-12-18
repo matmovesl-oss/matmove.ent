@@ -19,3 +19,25 @@ test('trip receipt uses natural scrolling with one clear download instruction', 
   assert.doesNotMatch(source, /ChevronDown|scrollToReceiptDetails|Full details/);
   assert.match(source, /Download \/ Share full receipt PDF/);
 });
+
+test('transfer recipient lookup is authenticated, currency-matched and role-verified', async () => {
+  const [helper, route, picker, rider, merchant] = await Promise.all([
+    readFile('server/transfer-recipient.js', 'utf8'),
+    readFile('api/get-live-wallet.js', 'utf8'),
+    readFile('src/components/TransferRecipientPicker.tsx', 'utf8'),
+    readFile('src/pages/RiderDashboard.tsx', 'utf8'),
+    readFile('src/pages/MerchantDashboard.tsx', 'utf8')
+  ]);
+  assert.match(route, /protectedWallet\('read'/);
+  assert.match(route, /transfer_recipient_lookup/);
+  assert.match(helper, /assertAllowed\(senderProfile, senderWallets, 'transfer'\)/);
+  assert.match(helper, /resolveCustomerRole/);
+  assert.match(helper, /assertAllowed\(recipientProfile, recipientWallets/);
+  assert.match(helper, /verifiedAccount\(db, matching\[0\]\)/);
+  assert.match(helper, /Transfers must stay SLE-to-SLE or USD-to-USD/);
+  assert.match(picker, /contacts\.select\(\['name', 'tel'\]/);
+  assert.match(picker, /MatMove only reads the selected name and phone number/);
+  assert.match(picker, /ShieldCheck/);
+  assert.match(rider, /TransferRecipientPicker/);
+  assert.match(merchant, /TransferRecipientPicker/);
+});
