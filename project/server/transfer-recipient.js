@@ -1,4 +1,5 @@
 import { HttpError, assertAllowed, verifiedAccount } from './wallet-security.js';
+import { resolveCustomerRole } from '../shared/customer-access.js';
 
 function normalizePhone(value) {
   let phone = String(value || '').trim().replace(/[\\s().-]/g, '');
@@ -20,6 +21,14 @@ function displayName(profile) {
   return String(profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'MatMove user').trim();
 }
 
+async function customerProfile(db, profile) {
+  const { data: roles, error } = await db.from('user_roles').select('role').eq('profile_id', profile.id);
+  if (error) throw new HttpError(503, 'Recipient permissions could not be verified.');
+  const role = resolveCustomerRole(profile, roles || []);
+  if (!role) throw new HttpError(404, 'We could not verify a MatMove user with that detail and wallet currency.');
+  return { ...profile, role, roles: (roles || []).map(row => row.role) };
+}
+
 async function uniquePhoneProfile(db, phone) {
   const [byPhone, byPhoneNumber] = await Promise.all([
     db.from('profiles').select('id,role,kyc_status,is_wallet_frozen,full_name,first_name,last_name,phone,phone_number').eq('phone', phone),
@@ -29,7 +38,7 @@ async function uniquePhoneProfile(db, phone) {
   const rows = [...(byPhone.data || []), ...(byPhoneNumber.data || [])];
   const unique = [...new Map(rows.map(row => [row.id, row])).values()];
   if (unique.length !== 1) throw new HttpError(404, 'We could not verify a MatMove user with that detail and wallet currency.');
-  return unique[0];
+  return customerProfile(db, unique[0]);
 }
 
 export async function lookupTransferRecipient(req, res) {
@@ -59,7 +68,7 @@ export async function lookupTransferRecipient(req, res) {
       .select('id,role,kyc_status,is_wallet_frozen,full_name,first_name,last_name,phone,phone_number')
       .eq('id', wallet.user_id).maybeSingle();
     if (profileError || !profile) throw new HttpError(404, 'We could not verify a MatMove user with that detail and wallet currency.');
-    recipientProfile = profile;
+    recipientProfile = await customerProfile(db, profile);
   } else {
     if (!phoneValue) throw new HttpError(400, 'Enter a phone number or MatMove wallet ID.');
     recipientProfile = await uniquePhoneProfile(db, normalizePhone(phoneValue));
