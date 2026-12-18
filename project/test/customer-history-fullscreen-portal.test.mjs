@@ -44,13 +44,10 @@ test('transaction receipt opens in a document-level portal above the all-transac
 });
 
 
-test('trip receipt exposes a visible down-arrow cue that scrolls within the receipt to full details',async()=>{
+test('trip receipt uses natural scrolling with one clear download instruction',async()=>{
  const source=await readFile(new URL('../src/components/TripHistory.tsx',import.meta.url),'utf8');
- assert.match(source,/ChevronDown/);
- assert.match(source,/function scrollToReceiptDetails/);
- assert.match(source,/container\.scrollTo\(\{top:/);
- assert.match(source,/Scroll down to see the full trip details/);
- assert.match(source,/aria-label="Scroll down for full trip details"/);
- assert.match(source,/receiptDetailsRef/);
- assert.doesNotMatch(source,/scrollIntoView\(\{behavior:'smooth',block:'start'\}\)/);
+ assert.match(source,/Scroll down to download your receipt/);
+ assert.match(source,/Download \/ Share full receipt PDF/);
+ assert.match(source,/max-h-\[88dvh\].*overflow-y-auto/);
+ assert.doesNotMatch(source,/ChevronDown|scrollToReceiptDetails|receiptDetailsRef/);
 });
