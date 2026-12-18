@@ -63,3 +63,11 @@ test('signup and onboarding use international phone entry with Sierra Leone as t
   assert.match(shared, /normalizeCustomerPhone/);
   assert.match(shared, /7,14/);
 });
+
+test('offline startup is static and clearly read-only instead of showing a sync animation', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  assert.match(app, /MatMove is offline/);
+  assert.match(app, /READ-ONLY SAVED VIEW/);
+  assert.match(app, /Live wallet balances, payment statuses and trip bookings cannot be refreshed or confirmed/);
+  assert.match(app, /Your saved app shell is available/);
+});
