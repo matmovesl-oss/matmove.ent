@@ -27,9 +27,10 @@ test('driver and merchant account transfers only display completed when provider
 
 test('recipient transfer permission checks load only the fields required for authorisation', async () => {
   const route = await readFile(new URL('../api/create-monime-transfer.js', import.meta.url), 'utf8');
-  assert.match(route, /from\('profiles'\)\.select\('role,kyc_status,is_wallet_frozen'\)/);
+  assert.match(route, /from\('profiles'\)\.select\('id,role,kyc_status,is_wallet_frozen'\)/);
   assert.match(route, /from\('wallets'\)\s*\.select\('id,user_id,currency,monime_account_id,metadata'\)/);
   assert.match(route, /from\('wallets'\)\.select\('is_frozen'\)/);
+  assert.match(route, /from\('user_roles'\)\.select\('role'\)/);
   assert.doesNotMatch(route, /from\('profiles'\)\.select\('\*'\)/);
 });
 
