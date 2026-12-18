@@ -28,7 +28,7 @@ import { useWalletAccess } from '@/lib/useWalletAccess';
 import { walletFetch } from '@/lib/apiFetch';
 import { updateRide, readRidePayment } from '@/services/rideService';
 import {
-  Store, Plus, Package, RefreshCw, X, Loader2, MapPin,
+  Store, Plus, Package, RefreshCw, X, MapPin,
   Car, CalendarClock, Phone, Minus, Smartphone,
   ArrowDownLeft, ArrowUpRight, Users, ArrowRight,
   Trash2, Wallet, Activity, Copy, Check, Share2,
@@ -524,7 +524,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
                   {Number(offerAmount)>0&&<div className="mt-3 flex justify-between rounded-xl border border-slate-100 bg-white p-2 text-[11px] font-bold shadow-sm"><span className="text-emerald-700">Driver earns: SLE {(Number(offerAmount)*.85).toFixed(2)}</span><span className="text-rose-600">Platform fee: SLE {(Number(offerAmount)*.15).toFixed(2)}</span></div>}
                 </div>
                 {serviceType==='scheduled'&&<label className="block text-xs font-bold text-slate-700">Schedule your trip<input type="datetime-local" value={scheduledTime} onChange={e=>setScheduledTime(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"/></label>}
-                <button type="button" onClick={()=>void handleDispatchDelivery()} disabled={isRequesting||tripLoading||!!tripError||routeEditing||!canCreateTrip||(!!tripRequest.error&&!tripRequest.retained)||!pickupCoords||!destinationCoords} className="w-full rounded-2xl bg-slate-900 py-4 font-bold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-50">{isRequesting?<Loader2 size={20} className="mx-auto animate-spin"/>:serviceType==='delivery'?'Confirm Delivery Request':'Confirm Request'}</button>
+                <button type="button" onClick={()=>void handleDispatchDelivery()} disabled={isRequesting||tripLoading||!!tripError||routeEditing||!canCreateTrip||(!!tripRequest.error&&!tripRequest.retained)||!pickupCoords||!destinationCoords} className="w-full rounded-2xl bg-slate-900 py-4 font-bold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-50">{isRequesting?'Submitting…':serviceType==='delivery'?'Confirm Delivery Request':'Confirm Request'}</button>
               </>
             ) : (
               <div className="py-6 text-center">
@@ -552,14 +552,13 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
                     )}
                     {activeBooking.status === 'in_progress' && activeBooking.payment_method === 'cash' && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{activeBooking.cashPayment?.driverCashConfirmed ? 'The assigned driver has confirmed cash received.' : 'Waiting for the assigned driver to confirm receipt.'} {activeBooking.cashPayment?.riderCashConfirmed ? 'Your handover is recorded.' : 'Confirm only after handing over the physical cash.'} MatMove's fee capture is verified only after both confirmations.</p>}
                     {activeBooking.status === 'in_progress' && (
-                      activeBooking.payment_method === 'cash' ? <button type="button" onClick={handleCashRideConfirmation} disabled={isRequesting || activeBooking.cashPayment?.riderCashConfirmed} className="w-full rounded-xl bg-emerald-700 py-4 font-bold text-white disabled:opacity-50">{isRequesting?<Loader2 size={20} className="mx-auto animate-spin"/>:activeBooking.cashPayment?.riderCashConfirmed?'Cash handover confirmed':'Confirm Cash Handed to Driver'}</button> : <button onClick={handleOpenPaymentModal} disabled={isRequesting} className="w-full rounded-xl bg-emerald-600 py-4 font-bold text-white disabled:opacity-50 flex items-center justify-center gap-2">
-                        {isRequesting ? <Loader2 size={20} className="animate-spin" /> : <><Banknote size={20}/> Confirm Arrival & Release Payment</>}
+                      activeBooking.payment_method === 'cash' ? <button type="button" onClick={handleCashRideConfirmation} disabled={isRequesting || activeBooking.cashPayment?.riderCashConfirmed} className="w-full rounded-xl bg-emerald-700 py-4 font-bold text-white disabled:opacity-50">{isRequesting?'Confirming…':activeBooking.cashPayment?.riderCashConfirmed?'Cash handover confirmed':'Confirm Cash Handed to Driver'}</button> : <button onClick={handleOpenPaymentModal} disabled={isRequesting} className="w-full rounded-xl bg-emerald-600 py-4 font-bold text-white disabled:opacity-50 flex items-center justify-center gap-2">
+                        {isRequesting ? 'Confirming…' : <><Banknote size={20}/> Confirm Arrival & Release Payment</>}
                       </button>
                     )}
                   </>
                 ) : (
                   <>
-                    <Loader2 size={40} className="mx-auto mb-4 animate-spin text-orange-600" />
                     <h4 className="text-lg font-bold">{activeBooking.status === 'pending_admin' ? 'Request sent to Dispatch' : 'Finding a driver'}</h4>
                     <button onClick={cancelTrip} disabled={isRequesting} className="mt-4 text-sm font-bold text-red-600">Cancel Request</button>
                   </>
@@ -656,7 +655,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
             </div>
 
             <button onClick={executeRidePayment} disabled={isRequesting} className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 transition font-bold rounded-xl text-white flex justify-center items-center gap-2 shadow-md">
-              {isRequesting ? <Loader2 className="animate-spin" size={20} /> : <><ShieldCheck size={20}/> Confirm & Transfer</>}
+              {isRequesting ? 'Transferring…' : <><ShieldCheck size={20}/> Confirm & Transfer</>}
             </button>
           </div>
         </div>
