@@ -47,7 +47,7 @@ test('signup and onboarding use international phone entry with Sierra Leone as t
     readFile('src/components/InternationalPhoneInput.tsx', 'utf8'),
     readFile('src/pages/AuthPages.tsx', 'utf8'),
     readFile('src/pages/OnboardingPages.tsx', 'utf8'),
-    readFile('../shared/customer-access.js', 'utf8')
+    readFile('shared/customer-access.js', 'utf8')
   ]);
   assert.match(phoneInput, /Sierra Leone \(\+232\)/);
   assert.match(phoneInput, /Other \(enter full number\)/);
