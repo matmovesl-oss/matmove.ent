@@ -15,6 +15,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [browserOnline, setBrowserOnline] = useState(typeof navigator === 'undefined' ? false : navigator.onLine);
+  const [contactPickerAvailable] = useState(typeof navigator !== 'undefined' && !!(navigator as Navigator & { contacts?: ContactPicker }).contacts?.select);
   useEffect(() => {
     const cameOnline = () => setBrowserOnline(true);
     const wentOffline = () => setBrowserOnline(false);
@@ -102,7 +103,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
 
       {mode === 'contact' && <div className="rounded-xl border border-sky-100 bg-sky-50 p-3">
         <p className="text-xs leading-5 text-sky-900">Choose one contact. MatMove only reads the selected name and phone number for this transfer check; it does not change your phone contacts or upload your address book.</p>
-        <button type="button" disabled={disabled || busy || !isOnline} onClick={() => void chooseContact()} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-sky-900 shadow-sm disabled:opacity-50"><Contact size={16}/>Choose from phone contacts</button>
+        {contactPickerAvailable ? <button type="button" disabled={disabled || busy || !isOnline} onClick={() => void chooseContact()} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-sky-900 shadow-sm disabled:opacity-50"><Contact size={16}/>Choose from phone contacts</button> : <p className="mt-2 text-xs font-semibold text-sky-900">This browser does not provide a contact picker. Enter or paste the person’s international phone number below.</p>}
       </div>}
 
       <div className="space-y-2">
