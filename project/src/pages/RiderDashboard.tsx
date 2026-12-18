@@ -59,7 +59,7 @@ type RawRiderCartRow = { id: string; rider_id: string; product_id: string; quant
 type RiderDashboardProps = {
   profile: RiderProfile; wallet?: WalletRecord | null; activeSection?: string;
   initialServiceType?: 'ride' | 'delivery' | 'scheduled';
-  onBack?: () => void; resumeTripId?: string | null;
+  onBack?: () => void; onCashReviewChange?: (open: boolean) => void; resumeTripId?: string | null;
   onOpenTrips?: (bookingId?: string | null) => void; onResumeTrip?: (bookingId: string) => void;
 };
 const DEFAULT_RIDER_PRICING: Record<string, RiderPricingRate> = {
@@ -101,7 +101,7 @@ export function RiderDashboard(props: RiderDashboardProps) {
   />;
 }
 
-function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpenTrips, initialServiceType }: RiderDashboardProps) {
+function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange, resumeTripId, onOpenTrips, initialServiceType }: RiderDashboardProps) {
   const [sleWallet, setSleWallet] = useState<WalletRecord | null>(wallet || null);
   const [rideNotice, setRideNotice] = useState('');
   const [cashSuccessOpen, setCashSuccessOpen] = useState(false);
@@ -1021,11 +1021,11 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
         {activeSection === 'wallet' && (
           cashReviewOpen ? (
-            <CashPaymentReview userId={profile.id} role="rider" onBack={() => setCashReviewOpen(false)} />
+            <CashPaymentReview userId={profile.id} role="rider" onBack={() => { setCashReviewOpen(false); onCashReviewChange?.(false); }} />
           ) : (
             <div className="w-full space-y-6">
               <h2 className="text-2xl font-bold text-slate-900 mb-4 px-2">My Wallets</h2>
-              <button type="button" onClick={() => setCashReviewOpen(true)} className="mx-2 flex min-h-[76px] w-[calc(100%-1rem)] items-center gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-left shadow-sm transition hover:bg-amber-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
+              <button type="button" onClick={() => { setCashReviewOpen(true); onCashReviewChange?.(true); }} className="mx-2 flex min-h-[76px] w-[calc(100%-1rem)] items-center gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-left shadow-sm transition hover:bg-amber-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-800"><Banknote size={21}/></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold text-slate-950">Cash payment review</strong><small className="mt-1 block text-xs text-slate-500">{hasCashReviewCases ? 'You have a cash-payment case that needs attention.' : 'Review the status of any cash-payment case.'}</small></span>
                 <span className={hasCashReviewCases ? "shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-900" : "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800"}>{hasCashReviewCases ? 'Review needed' : 'All clear'}</span>
