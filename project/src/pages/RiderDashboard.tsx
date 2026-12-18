@@ -25,7 +25,7 @@ import { supabase } from '@/lib/supabase';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
-  Check, Clock, Loader2, MessageCircle, Trash2, Banknote
+  Check, Clock, MessageCircle, Trash2, Banknote
 } from 'lucide-react';
 
 type RiderProfile = {
@@ -899,7 +899,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                     disabled={isRequesting || routeEditing || !tripRequest.ready || (!!tripRequest.error && !tripRequest.retained)}
                     className="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl hover:bg-slate-800 transition shadow-md mt-4"
                   >
-                    {isRequesting || tripRequest.working ? <Loader2 size={20} className="animate-spin mx-auto" /> : tripRequest.retained ? 'Check Original Request' : 'Confirm Request'}
+                    {isRequesting || tripRequest.working ? 'Submitting request…' : tripRequest.retained ? 'Check Original Request' : 'Confirm Request'}
                   </button>
                 </>
               ) : (
@@ -955,13 +955,12 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                           disabled={isRequesting || (activeBooking.payment_method === 'cash' && activeBooking.cashPayment?.riderCashConfirmed)}
                           className="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-xs hover:bg-emerald-700 transition shadow-lg flex items-center justify-center gap-2"
                         >
-                          {isRequesting ? <Loader2 size={18} className="animate-spin" /> : activeBooking.payment_method === 'cash' ? (activeBooking.cashPayment?.riderCashConfirmed ? 'Cash handover confirmed' : 'Confirm Cash Handed to Driver') : 'Confirm Arrival & Release Driver Payment'}
+                          {isRequesting ? 'Confirming…' : activeBooking.payment_method === 'cash' ? (activeBooking.cashPayment?.riderCashConfirmed ? 'Cash handover confirmed' : 'Confirm Cash Handed to Driver') : 'Confirm Arrival & Release Driver Payment'}
                         </button>
                       )}
                     </>
                   ) : activeBooking ? (
                     <>
-                      <Loader2 size={36} className="animate-spin text-orange-600 mx-auto mb-3" />
                       <h4 className="font-bold text-base text-slate-900">
                         {activeBooking.status === 'cash_reserve_pending' ? 'Securing MatMove cash fee…' : activeBooking.status === 'cash_review_required' ? 'Cash payment requires support review' : activeBooking.status === 'pending_admin' ? 'Request sent to Dispatch...' : 'Searching for Drivers...'}
                       </h4>
@@ -1377,7 +1376,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         </header>
         {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
         {productsLoading ? (
-          <div role="status" className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="mx-auto mb-2 animate-spin" /> Loading products…</div>
+          <div role="status" className="py-12 text-center text-sm text-slate-500">Loading products…</div>
         ) : productsError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={() => void fetchShopProducts()} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
         ) : (
@@ -1422,7 +1421,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
             </header>
             {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
             {cartLoading && !cartItems.length ? (
-              <div role="status" className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" /> Loading your cart…</div>
+              <div role="status" className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">Loading your cart…</div>
             ) : cartError ? (
               <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-800">{cartError}<button type="button" onClick={() => void fetchCart()} className="ml-2 underline">Retry</button></div>
             ) : !cartItems.length ? (
