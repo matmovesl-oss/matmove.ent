@@ -5,7 +5,7 @@ import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } f
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 import WalletCardsView from '@/components/WalletCards';
-import TransferRecipientPicker from '@/components/TransferRecipientPicker';
+import TransferRecipientPicker, { type VerifiedRecipient } from '@/components/TransferRecipientPicker';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
 import type { MerchantPayment } from '@/services/merchantPaymentService';
@@ -226,7 +226,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [transferError, setTransferError] = useState('');
   const [transferNotice, setTransferNotice] = useState('');
   const [transferRecipient, setTransferRecipient] = useState('');
-  const [transferRecipientDetails, setTransferRecipientDetails] = useState<any>(null);
+  const [transferRecipientDetails, setTransferRecipientDetails] = useState<VerifiedRecipient | null>(null);
   const [transferConfirmOpen, setTransferConfirmOpen] = useState(false);
   const [isProcessingTransfer, setIsProcessingTransfer] = useState(false);
 
