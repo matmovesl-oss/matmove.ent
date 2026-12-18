@@ -612,6 +612,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
     setIsProcessingTransfer(false);
     setTransferAmount('');
     setTransferRecipient('');
+    setTransferRecipientDetails(null);
+    setTransferConfirmOpen(false);
   };
 
   const executeTransfer = async () => {
@@ -1075,7 +1077,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 type="number"
                 placeholder={`Amount (${transferCurrency})`}
                 value={transferAmount}
-                disabled={isProcessingTransfer}
+                disabled={isProcessingTransfer || transferConfirmOpen}
                 onChange={e => setTransferAmount(e.target.value)}
                 className="w-full border p-4 rounded-xl font-bold text-xl outline-none focus:border-purple-500"
               />
