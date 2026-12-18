@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Camera,Loader2,RefreshCw,UserCircle,Fingerprint,UploadCloud} from 'lucide-react';
+import {Camera,RefreshCw,UserCircle,Fingerprint,UploadCloud} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {beginProfilePhotoPicker} from '@/lib/profilePhotoPicker';
 
@@ -208,7 +208,7 @@ export default function AccountProfile({userId,showPasskey=true,showDisplayName=
  return <section aria-labelledby="mm-profile-edit-title" className="mb-6 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
   {showPasskey&&<PasskeySecurity userId={userId}/>}
   <div className="flex flex-wrap items-center gap-4"><Photo size="large" url={removePhoto?'':preview||photoUrl} onImageError={()=>void reload()}/><div><h2 id="mm-profile-edit-title" className="text-lg font-bold text-slate-900">{showDisplayName?'Your profile photo & display name':'Your profile photograph'}</h2><p className="mt-1 max-w-lg text-sm text-slate-600">{showDisplayName?'Personalize your account here. Your legal name, phone, email and verified identity are managed separately through KYC.':'Take a fresh profile photo with your camera or choose an image from this device.'}</p></div></div>
-  {loading?<p role="status" className="mt-4 flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin"/>Loading profile…</p>:error?<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>:null}
+  {loading?<p role="status" className="mt-4 text-sm text-slate-600">Loading profile…</p>:error?<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>:null}
   {photoError&&!loading&&<p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{photoError}</p>}
   <div className="mt-4 space-y-4">
    {showDisplayName&&<label className="block text-sm font-bold text-slate-700">Display name (optional)<input type="text" autoComplete="nickname" value={name} maxLength={60} disabled={busy||loading||!!error||!record} onChange={e=>{setName(e.target.value);dirty.current=true;setNotice('');}} className="mt-2 w-full rounded-xl border p-3 text-base font-normal" placeholder="How you want your account to appear"/></label>}
