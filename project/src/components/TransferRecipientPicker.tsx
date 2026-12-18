@@ -123,7 +123,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
         <CheckCircle2 size={16} className="shrink-0 text-emerald-700"/>
       </div>}
       {notice && <p role="status" className="text-xs font-semibold text-emerald-800">{notice}</p>}
-      {!online && <p className="text-xs text-amber-800">You are offline. Recipient verification and transfers are unavailable.</p>}
+      {!isOnline && <p className="text-xs text-amber-800">You are offline. Recipient verification and transfers are unavailable.</p>}
       <p className="text-[11px] leading-4 text-slate-500">Only a verified recipient with a matching {currency} wallet can be selected. SLE transfers stay SLE-to-SLE; USD transfers stay USD-to-USD.</p>
     </section>
   );
