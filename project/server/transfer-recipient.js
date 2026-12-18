@@ -2,18 +2,18 @@ import { HttpError, assertAllowed, verifiedAccount } from './wallet-security.js'
 import { resolveCustomerRole } from '../shared/customer-access.js';
 
 function normalizePhone(value) {
-  let phone = String(value || '').trim().replace(/[\\s().-]/g, '');
+  let phone = String(value || '').trim().replace(/[\s().-]/g, '');
   if (/^0[0-9]{8}$/.test(phone)) phone = '+232' + phone.slice(1);
   else if (/^232[0-9]{8}$/.test(phone)) phone = '+' + phone;
   else if (/^[0-9]{8}$/.test(phone)) phone = '+232' + phone;
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) {
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) {
     throw new HttpError(400, 'Enter a valid international phone number with its country code.');
   }
   return phone;
 }
 
 function maskedPhone(value) {
-  const digits = String(value || '').replace(/\\D/g, '');
+  const digits = String(value || '').replace(/\D/g, '');
   return digits.length > 4 ? '•••• ' + digits.slice(-4) : '••••';
 }
 
