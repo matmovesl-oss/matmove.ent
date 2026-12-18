@@ -681,7 +681,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
             <p className="mb-4 text-sm text-slate-500">Verify the recipient by phone number, MatMove wallet ID or a selected phone contact.</p>
             <div className="mb-6 space-y-4">
               <input type="number" min="0.01" step="0.01" disabled={isProcessingTransfer} placeholder={`Amount (${transferCurrency})`} value={transferAmount} onChange={e => setTransferAmount(e.target.value)} className="w-full rounded-xl border p-4 text-xl font-bold" />
-              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={typeof navigator !== 'undefined' && navigator.onLine} onVerified={setTransferRecipient} />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={true} onVerified={setTransferRecipient} />
             </div>
             <button onClick={() => void executeTransfer()} disabled={!canTransact || isProcessingTransfer || !transferAmount || !transferRecipient} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50">
               {isProcessingTransfer ? <Loader2 size={20} className="animate-spin" /> :<Users size={20} />} Send Transfer
