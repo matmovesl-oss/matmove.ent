@@ -14,6 +14,7 @@ import { createMatMoveGoogleMapOptions } from '@/lib/googleMapsOptions';
 
 
 import WalletCardsView from '@/components/WalletCards';
+import TransferRecipientPicker, { type VerifiedRecipient } from '@/components/TransferRecipientPicker';
 import TransactionHistory from '@/components/TransactionHistory';
 
 import TripHistory from '@/components/TripHistory';
@@ -209,6 +210,8 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const [transferError, setTransferError] = useState('');
   const [transferNotice,setTransferNotice] = useState('');
   const [transferRecipient, setTransferRecipient] = useState('');
+  const [transferRecipientDetails, setTransferRecipientDetails] = useState<VerifiedRecipient | null>(null);
+  const [transferConfirmOpen, setTransferConfirmOpen] = useState(false);
   const [isProcessingTransfer, setIsProcessingTransfer] = useState(false);
 
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -581,7 +584,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const closeModals = () => {
     if (isProcessingPayout || isProcessingTransfer) return;
     setIsLoadModalOpen(false); setIsPayoutModalOpen(false); setIsTransferModalOpen(false);
-    setPayoutAmount(''); setPayoutPhone(''); setTransferAmount(''); setTransferRecipient(''); setTransferError(''); setTransferNotice('');
+    setPayoutAmount(''); setPayoutPhone(''); setTransferAmount(''); setTransferRecipient(''); setTransferRecipientDetails(null); setTransferConfirmOpen(false); setTransferError(''); setTransferNotice('');
   };
 
 
@@ -589,16 +592,22 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
   const executeTransfer = async () => {
     if (isProcessingTransfer) return;
     if (!canTransact) { setTransferError('Wallet access is unavailable.'); return; }
-    if (!/^fac-[A-Za-z0-9_-]+$/.test(transferRecipient.trim())) { setTransferError('Enter the recipient MatMove account ID.'); return; }
-
+    if (!/^fac-[A-Za-z0-9_-]+$/.test(transferRecipient.trim()) || !transferRecipientDetails?.verified) { setTransferError('Verify a MatMove recipient before sending.'); return; }
+    if (!Number.isFinite(Number(transferAmount)) || Number(transferAmount) <= 0) { setTransferError('Enter an amount greater than zero.'); return; }
     setIsProcessingTransfer(true); setTransferError(''); setTransferNotice('');
     try {
       const { response, data, finish } = await walletFetch('/api/create-monime-transfer', { amount: transferAmount, currency: transferCurrency, recipientAccountId: transferRecipient.trim() });
       if (!response.ok) throw new Error(data.error || 'Transfer could not be submitted.');
-      const status = data.data?.status;
-
-      setTransferNotice(status === 'completed' ? 'Transfer completed.' : `Transfer ${status || 'submitted'}. Do not create another payment while this transfer is pending.`);
-      if (status === 'completed' || status === 'failed') { finish(); setTransferAmount(''); }
+      const status = String(data?.status || data?.data?.status || 'unknown').toLowerCase();
+      if (status === 'unknown' || status === 'review_required') {
+        setTransferError(data?.error || 'Transfer status could not be verified. Do not submit another transfer.');
+        await fetchLiveBalance();
+        return;
+      }
+      setTransferNotice(status === 'completed' ? 'Transfer completed successfully.' : `Transfer ${status}. Do not create another transfer while it is pending.`);
+      if (status === 'completed' || status === 'failed') {
+        finish?.(); setTransferAmount(''); setTransferRecipient(''); setTransferRecipientDetails(null); setTransferConfirmOpen(false);
+      }
       await fetchLiveBalance();
     } catch (err: any) { setTransferError(err.message || 'Transfer could not be submitted.'); } finally { setIsProcessingTransfer(false); }
   };
@@ -786,21 +795,32 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
       {isGetPaidOpen && <ReceiveMoneyPanel sleWallet={sleWallet} onClose={() => setIsGetPaidOpen(false)} />}
 
       {isTransferModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full relative shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-900/60 p-2 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-label="Account transfer" className="relative max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
             <button onClick={closeModals} disabled={isProcessingTransfer} className="absolute right-4 top-4 p-2 text-slate-400"><X size={20} /></button>
-            <h2 className="text-2xl font-bold mb-1">Account Transfer</h2>
-            <label className="my-4 block text-sm font-bold">Send from<select value={transferCurrency} disabled={isProcessingTransfer} onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferError(''); setTransferNotice(''); }} className="mt-2 block w-full rounded-xl border p-3"><option value="SLE">SLE wallet → SLE account</option><option value="USD">USD wallet → USD account</option></select></label>
+            <h2 className="mb-1 text-2xl font-bold">Account Transfer</h2>
+            <label className="my-4 block text-sm font-bold">Send from<select value={transferCurrency} disabled={isProcessingTransfer || transferConfirmOpen} onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferRecipient(''); setTransferRecipientDetails(null); setTransferConfirmOpen(false); setTransferError(''); setTransferNotice(''); }} className="mt-2 block w-full rounded-xl border p-3"><option value="SLE">SLE wallet → SLE account</option><option value="USD">USD wallet → USD account</option></select></label>
             {transferError && <p role="alert" className="mb-3 text-sm text-red-700">{transferError}</p>}
             {transferNotice && <p role="status" className="mb-3 text-sm text-blue-700">{transferNotice}</p>}
-            <p className="mb-4 text-sm text-slate-500">Paste the recipient’s account ID for the selected currency.</p>
-            <div className="mb-6 space-y-4">
-              <input type="number" min="0.01" step="0.01" disabled={isProcessingTransfer} placeholder={`Amount (${transferCurrency})`} value={transferAmount} onChange={e => setTransferAmount(e.target.value)} className="w-full rounded-xl border p-4 text-xl font-bold" />
-              <input type="text" disabled={isProcessingTransfer} placeholder="Recipient account ID (fac-...)" value={transferRecipient} onChange={e => setTransferRecipient(e.target.value)} className="w-full rounded-xl border p-4" />
+            <p className="mb-3 text-sm text-slate-500">Find a MatMove user by phone or wallet ID, or choose a contact when your browser supports it.</p>
+            <div className="mb-5 space-y-4">
+              <input type="number" min="0.01" step="0.01" disabled={isProcessingTransfer || transferConfirmOpen} placeholder={`Amount (${transferCurrency})`} value={transferAmount} onChange={e => setTransferAmount(e.target.value)} className="w-full rounded-xl border p-4 text-xl font-bold" />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer || transferConfirmOpen} online={typeof navigator !== 'undefined' && navigator.onLine} onVerified={recipient => { setTransferRecipient(recipient?.accountId || ''); setTransferRecipientDetails(recipient); }} />
             </div>
-            <button onClick={() => void executeTransfer()} disabled={!canTransact || isProcessingTransfer || !transferAmount || !transferRecipient} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50">
-              {isProcessingTransfer ? <Loader2 size={20} className="animate-spin" /> : <Users size={20} />} Send Transfer
-            </button>
+            <button onClick={() => setTransferConfirmOpen(true)} disabled={!canTransact || isProcessingTransfer || transferConfirmOpen || !transferAmount || Number(transferAmount) <= 0 || !transferRecipientDetails?.verified} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50"><Users size={20}/> Review transfer</button>
+            {transferConfirmOpen && transferRecipientDetails && (
+              <section aria-label="Confirm transfer" className="mt-4 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                <h3 className="text-base font-extrabold text-emerald-950">Confirm this transfer</h3>
+                <p className="text-sm text-emerald-900">You are sending <strong>{transferCurrency} {Number(transferAmount).toFixed(2)}</strong> to <strong>{transferRecipientDetails.name}</strong>.</p>
+                <p className="text-xs text-emerald-900">Phone: {transferRecipientDetails.maskedPhone}</p>
+                <p className="break-all text-xs text-emerald-900">Recipient wallet ID: {transferRecipientDetails.accountId}</p>
+                <p className="text-xs text-emerald-900">Currency must match exactly. No exchange or automatic conversion will occur.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" disabled={isProcessingTransfer} onClick={() => setTransferConfirmOpen(false)} className="min-h-11 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900">Go back</button>
+                  <button type="button" disabled={isProcessingTransfer} onClick={() => void executeTransfer()} className="min-h-11 rounded-xl bg-emerald-800 px-3 text-sm font-bold text-white">{isProcessingTransfer ? 'Sending…' : 'Confirm & Transfer'}</button>
+                </div>
+              </section>
+            )}
           </div>
         </div>
       )}
