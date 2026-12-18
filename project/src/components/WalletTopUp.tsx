@@ -1,7 +1,7 @@
 
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { walletFetch } from '@/lib/apiFetch';
 
 type Quote = {
@@ -251,7 +251,7 @@ export function WalletTopUp({userId, allowed, onClose, onPaid}: {
         {quote && quotedAmount === amount && !uncertain && <div className="space-y-2 rounded-xl bg-blue-50 p-4">
           {quote.netMode ? <><p>Expected wallet credit: <b>{money(quote.walletCreditMinor!)}</b></p><p>Collection processing fee: <b>{money(quote.feeMinor!)}</b></p><p>Payment requested from mobile money: <b>{money(quote.totalMinor)}</b></p><p className="text-sm">The collection fee is added above your wallet amount. Your network may separately charge a mobile-money service fee; confirm its final charge on your phone.</p></> : <><p>Payment amount: <b>{money(quote.totalMinor)}</b></p><p className="text-sm">Processing fees are deducted from this amount. Your wallet receives the net amount.</p></>}
         </div>}
-        <button type="button" disabled={busy || closing || !allowed || (!uncertain && (quoting || !quote || quotedAmount !== amount))} onClick={() => void create()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 p-4 font-bold text-white disabled:opacity-50">{busy && <Loader2 size={20} className="animate-spin"/>}{uncertain ? 'Recover same payment request' : quote ? `Generate code — ${money(quote.totalMinor)}` : 'Generate payment code'}</button>
+        <button type="button" disabled={busy || closing || !allowed || (!uncertain && (quoting || !quote || quotedAmount !== amount))} onClick={() => void create()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 p-4 font-bold text-white disabled:opacity-50">{busy ? 'Creating payment code…' : uncertain ? 'Recover same payment request' : quote ? `Generate code — ${money(quote.totalMinor)}` : 'Generate payment code'}</button>
       </> : <>
         <p className="font-bold">Collection payment: {money(code.amount.value)}</p>
         {code.quote?.netMode && <p>Expected wallet credit: {money(code.quote.walletCreditMinor!)} · Processing fee: {money(code.quote.feeMinor!)}</p>}

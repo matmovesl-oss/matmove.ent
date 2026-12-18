@@ -507,7 +507,7 @@ function PortalContent() {
       {!rideFullscreen && accountHeader}
       {!rideFullscreen && <OfflineStatus />}
       {!rideFullscreen && <div className="mx-auto max-w-6xl px-4"><KycStatusNotice profile={profile} onVerify={() => { sessionStorage.setItem('ob_role', role); navigate('/onboarding/personal?resume=1'); }}/></div>}
-      {!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && (
+      {!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && activeSection !== 'wallet' && (
         <div className="mx-auto flex max-w-6xl justify-start px-4 pt-4 pb-1">
           <button type="button" aria-label={activeSection === 'ride' || activeSection === 'delivery' ? 'Back to Home' : 'Back to Services'} title={activeSection === 'ride' || activeSection === 'delivery' ? 'Home' : 'Services'} onClick={() => setActiveSection(activeSection === 'ride' || activeSection === 'delivery' ? 'home' : 'services')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
             <ArrowLeft size={19}/>
@@ -614,6 +614,7 @@ function AccountSection({
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [viewingWallet, setViewingWallet] = useState(false);
+  const [cashReviewOpenInWallet, setCashReviewOpenInWallet] = useState(false);
   const [
     showDeleteConfirm,
     setShowDeleteConfirm,
@@ -1447,14 +1448,14 @@ function AccountSection({
 
   if (viewingWallet) {
     const walletPage = profile.role === 'rider'
-      ? <RiderDashboard profile={profile} wallet={wallet} activeSection="wallet" />
+      ? <RiderDashboard profile={profile} wallet={wallet} activeSection="wallet" onCashReviewChange={setCashReviewOpenInWallet} />
       : profile.role === 'driver'
         ? <DriverDashboard profile={profile} wallet={wallet} activeSection="wallet" />
         : <MerchantDashboard profile={profile} wallet={wallet} activeSection="wallet" />;
     return <div className="min-h-screen bg-slate-50 px-4 pb-24 pt-4">
-      <div className="mx-auto mb-3 max-w-6xl">
-        <button type="button" onClick={() => setViewingWallet(false)} aria-label="Back to Account" title="Account" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      </div>
+      {!cashReviewOpenInWallet && <div className="mx-auto mb-3 max-w-6xl">
+        <button type="button" onClick={() => { setCashReviewOpenInWallet(false); setViewingWallet(false); }} aria-label="Back to Account" title="Account" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
+      </div>}
       {walletPage}
     </div>;
   }

@@ -232,3 +232,38 @@ test('customer header keeps the bell beside Quick guide on Home and uses the ded
   assert.match(home, /Hello, \{name\}\./);
   assert.doesNotMatch(app, /Where to, \{profile\?\.first_name/);
 });
+
+
+test('wallet cash review shows one back arrow without the outer wallet back control', async () => {
+  const app = await readFile('src/App.tsx', 'utf8');
+  const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
+  const review = await readFile('src/components/CashPaymentReview.tsx', 'utf8');
+  assert.match(app, /!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && activeSection !== 'wallet'/);
+  assert.match(app, /!cashReviewOpenInWallet && <div className="mx-auto mb-3 max-w-6xl">/);
+  assert.match(app, /onCashReviewChange=\{setCashReviewOpenInWallet\}/);
+  assert.match(rider, /onCashReviewChange\?\.\(true\)/);
+  assert.match(rider, /onCashReviewChange\?\.\(false\)/);
+  assert.match(rider, /<CashPaymentReview userId=\{profile\.id\} role="rider" onBack=\{\(\) => \{ setCashReviewOpen\(false\); onCashReviewChange\?\.\(false\); \}\} \/>/);
+  assert.equal((review.match(/aria-label="Back to Wallet"/g) || []).length, 1);
+});
+
+test('customer-facing screens do not render animated loader or spinner icons', async () => {
+  const paths = [
+    'src/pages/RiderDashboard.tsx',
+    'src/pages/DriverDashboard.tsx',
+    'src/pages/MerchantDashboard.tsx',
+    'src/components/PortalHome.tsx',
+    'src/components/WalletTopUp.tsx',
+    'src/components/FareNegotiation.tsx',
+    'src/services/FareNegotiation.tsx',
+    'src/components/SupportMediaPage.tsx',
+    'src/components/DocumentUpload.tsx',
+    'src/components/AccountProfile.tsx',
+    'src/components/NotificationPreferences.tsx',
+    'src/pages/ReceivePayLinkPage.tsx',
+  ];
+  for (const path of paths) {
+    const source = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /\bLoader2\b|\bLoaderCircle\b|animate-spin/, path + ' still contains a visible spinner');
+  }
+});

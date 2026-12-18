@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { UploadCloud, RefreshCw, CheckCircle2, Trash2, Camera } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Trash2, Camera } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import type { DocumentType, UploadedDocument } from '@/types';
@@ -84,7 +84,7 @@ export function DocumentUpload({type,document,onUpload,onRemove}:Props) {
     <input ref={cameraInput} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" capture={type==='selfie'?'user':'environment'} disabled={busy} onChange={chooseFile}/>
     <input ref={fileInput} type="file" className="hidden" accept={type==='selfie'?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'} disabled={busy} onChange={chooseFile}/>
     {preview&&<img src={preview} alt={type==='selfie'?'Your uploaded selfie':'Your uploaded document'} className="mx-auto max-h-56 rounded-xl object-contain"/>}
-    {busy?<p role="status" className="flex items-center justify-center gap-2 font-semibold text-blue-700"><RefreshCw size={20} className="animate-spin"/>Uploading and verifying… Keep this page open.</p>:current?<p className="flex items-center justify-center gap-2 break-all text-emerald-700"><CheckCircle2 size={20}/>{current.fileName} · Uploaded</p>:<p className="text-sm text-slate-500">{type==='selfie'?'Take a live selfie using your front camera, or choose an existing image.':'Photograph the document clearly with your rear camera, or choose a photo or PDF.'} Maximum 10 MB.</p>}
+    {busy?<p role="status" className="font-semibold text-blue-700">Uploading and verifying… Keep this page open.</p>:current?<p className="flex items-center justify-center gap-2 break-all text-emerald-700"><CheckCircle2 size={20}/>{current.fileName} · Uploaded</p>:<p className="text-sm text-slate-500">{type==='selfie'?'Take a live selfie using your front camera, or choose an existing image.':'Photograph the document clearly with your rear camera, or choose a photo or PDF.'} Maximum 10 MB.</p>}
     {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <div className="flex flex-wrap justify-center gap-3">
       <button type="button" disabled={busy} onClick={()=>cameraInput.current?.click()} className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50"><Camera size={18}/>{current?(type==='selfie'?'Retake selfie':'Retake photo'):(type==='selfie'?'Take selfie':'Take photo')}</button>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, ShieldCheck, Wallet, CircleCheck, Smartphone } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Wallet, CircleCheck, Smartphone } from 'lucide-react';
 
 type PublicLink = { id: string; publicName: string; recipientCode: string; currency: 'SLE' };
 
@@ -109,7 +109,7 @@ export default function ReceivePayLinkPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500" role="status"><Loader2 className="animate-spin" size={18}/> Checking payment link…</div>
+            <div className="py-12 text-center text-sm text-slate-500" role="status">Checking payment link…</div>
           ) : error && !recipient ? (
             <div className="mt-5 rounded-2xl bg-rose-50 p-4 text-sm text-rose-700" role="alert">{error}</div>
           ) : recipient ? (
@@ -134,8 +134,7 @@ export default function ReceivePayLinkPage() {
               </div>
 
               <button type="submit" disabled={submitting || !amount} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 via-teal-700 to-blue-700 px-5 py-3 font-extrabold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-55">
-                {submitting ? <Loader2 className="animate-spin" size={18}/> : <ShieldCheck size={18}/>}
-                {submitting ? 'Connecting securely…' : 'Continue to secure payment'}
+                {submitting ? 'Connecting securely…' : <><ShieldCheck size={18}/> Continue to secure payment</>}
               </button>
               {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
               {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}

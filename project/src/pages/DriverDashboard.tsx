@@ -30,7 +30,7 @@ import { walletFetch } from '@/lib/apiFetch';
 import { updateRide, readRidePayment, readCashRideStatus } from '@/services/rideService';
 import {
   Car, MapPin, Navigation, Power, User, Phone,
-  Loader2, X, Smartphone, ArrowUpRight, ArrowDownLeft,
+  X, Smartphone, ArrowUpRight, ArrowDownLeft,
   Users, RefreshCw, Plus, Wallet, Activity, Copy,
   Check, Share2
 } from 'lucide-react';
@@ -650,7 +650,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
             <p className="hidden text-xs text-slate-500 sm:block">Manage availability and nearby ride requests.</p>
           </div>
           <button type="button" aria-label={checkingGps ? 'Checking GPS' : isOnline ? 'Go offline' : 'Go online'} aria-pressed={isOnline} disabled={checkingGps} onClick={toggleOnline} className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-wait disabled:opacity-80 sm:px-4 ${isOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-transparent bg-gradient-to-r from-emerald-600 to-sky-600 text-white'}`}>
-            {checkingGps ? <Loader2 size={15} className="animate-spin" /> : <span className={`h-2.5 w-2.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-white'}`} />}
+            <span className={`h-2.5 w-2.5 rounded-full ${checkingGps ? 'bg-sky-500' : isOnline ? 'bg-emerald-500' : 'bg-white'}`} />
             <span className="text-xs font-extrabold">{checkingGps ? 'CHECKING GPS' : isOnline ? 'GO OFFLINE' : 'GO ONLINE'}</span>
             {!checkingGps && <span className={`rounded-full px-2 py-1 text-[9px] font-black tracking-wide ${isOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-white/15 text-white'}`}>{isOnline ? 'ON' : 'OFF'}</span>}
           </button>
@@ -713,7 +713,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                     {['pending', 'pending_admin'].includes(r.status) && (
                       <>
                         <button type="button" onClick={() => void handleAcceptBooking(r)} disabled={!!acceptingId || !canTransact || !!fareBlockReason(r) || !!vehicleBlockReason(r)} className="w-full rounded-xl bg-slate-900 py-3 font-bold text-white disabled:opacity-50">
-                          {acceptingId === r.id ? <span className="flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin"/> Checking request…</span> : Number.isFinite(Number(r.fare_amount))&&Number(r.fare_amount)>0?`Accept SLE ${Number(r.fare_amount).toFixed(2)}`:'Awaiting fare confirmation'}
+                          {acceptingId === r.id ? 'Checking request…' : Number.isFinite(Number(r.fare_amount))&&Number(r.fare_amount)>0?`Accept SLE ${Number(r.fare_amount).toFixed(2)}`:'Awaiting fare confirmation'}
                         </button>
                         {fareBlockReason(r) && <p role="status" className="text-xs text-amber-900">{fareBlockReason(r)}</p>}
                         {vehicleBlockReason(r) && <p role="status" className="text-xs text-amber-900">{vehicleBlockReason(r)}</p>}
@@ -725,28 +725,28 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
                     {r.status === 'accepted' && r.driver_id === profile.id && (
                       <div className="flex gap-2">
                         <button onClick={() => void handleStartRide(r)} disabled={acceptingId === r.id} className="flex-1 bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-                          {acceptingId === r.id ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Arrived / Start'}
+                          {acceptingId === r.id ? 'Updating…' : 'Arrived / Start'}
                         </button>
                         <button onClick={() => void handleCancelRide(r)} disabled={acceptingId === r.id} className="flex-1 bg-red-50 text-red-600 border border-red-200 font-bold py-3.5 rounded-xl hover:bg-red-100 disabled:opacity-50">
-                          {acceptingId === r.id ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Cancel & Find Another Driver'}
+                          {acceptingId === r.id ? 'Updating…' : 'Cancel & Find Another Driver'}
                         </button>
                       </div>
                     )}
 
                     {r.status === 'in_progress' && r.driver_id === profile.id && (
                       r.payment_method === 'cash' ? (
-                        r.cashPayment?.driverCashConfirmed ? <div className="space-y-2"><div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-semibold text-emerald-900">{r.cashPayment?.riderCashConfirmed ? 'Both parties confirmed. MatMove fee capture is being verified.' : 'Waiting for the customer to confirm the handover. The customer can reopen this same request from Active Requests.'}</div><button type="button" onClick={()=>void handleRefreshCashStatus(r)} disabled={acceptingId===r.id} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 disabled:opacity-50">{acceptingId===r.id?<Loader2 size={16} className="mx-auto animate-spin"/>:'Refresh verified handover status'}</button></div> : <div className="space-y-2">
+                        r.cashPayment?.driverCashConfirmed ? <div className="space-y-2"><div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-semibold text-emerald-900">{r.cashPayment?.riderCashConfirmed ? 'Both parties confirmed. MatMove fee capture is being verified.' : 'Waiting for the customer to confirm the handover. The customer can reopen this same request from Active Requests.'}</div><button type="button" onClick={()=>void handleRefreshCashStatus(r)} disabled={acceptingId===r.id} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 disabled:opacity-50">{acceptingId===r.id?'Checking…':'Refresh verified handover status'}</button></div> : <div className="space-y-2">
                           <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-semibold text-amber-900">
                             Collect the agreed physical cash from the customer. Confirm only after you have actually received it.
                           </div>
                           {!canTransact && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800">Cash confirmation is locked because your driver wallet is frozen or awaiting approval. Contact MatMove support before continuing.</p>}
                           <button type="button" onClick={() => void handleConfirmCashReceived(r)} disabled={acceptingId === r.id || !canTransact} className="w-full rounded-xl bg-emerald-700 py-3.5 font-bold text-white disabled:opacity-50">
-                            {acceptingId === r.id ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Confirm Cash Received'}
+                            {acceptingId === r.id ? 'Confirming cash…' : 'Confirm Cash Received'}
                           </button>
                         </div>
                       ) : (
                         <div className="w-full bg-amber-100 text-amber-800 font-bold py-3.5 rounded-xl text-center text-sm border border-amber-200 flex items-center justify-center gap-2 shadow-inner">
-                          <Loader2 size={16} className="animate-spin" /> Waiting for Rider to Pay…
+                          Waiting for Rider to Pay…
                         </div>
                       )
                     )}

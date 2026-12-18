@@ -90,7 +90,7 @@ export default function SupportMediaPage({onBack}:{onBack:()=>void}){
           <p className="mt-1 text-sm text-slate-500">Connect with MatMove through our official channels.</p>
         </div>
         <button type="button" onClick={()=>{setRefreshing(true);void load();}} disabled={loading||refreshing} aria-label="Refresh support media" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-600 disabled:opacity-50">
-          <RefreshCw size={17} className={refreshing?'animate-spin':''}/>
+          <RefreshCw size={17}/>
         </button>
       </header>
 
