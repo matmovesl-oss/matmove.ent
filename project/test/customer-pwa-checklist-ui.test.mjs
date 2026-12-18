@@ -39,7 +39,7 @@ test('transfer recipient lookup is authenticated, currency-matched and role-veri
   assert.match(transferApi, /resolveCustomerRole/);
   assert.match(transferApi, /recipientRole/);
   assert.match(transferApi, /assertAllowed\(\{ \.\.\.profileResult\.data, role: recipientRole \}/);
-  assert.match(picker, /contacts\.select\(\['name', 'tel'\]/);
+  assert.match(picker, /contactPicker\.select\(\['name', 'tel'\]/);
   assert.match(picker, /MatMove only reads the selected name and phone number/);
   assert.match(picker, /ShieldCheck/);
   assert.match(rider, /TransferRecipientPicker/);
