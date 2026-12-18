@@ -226,6 +226,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
   const [transferError, setTransferError] = useState('');
   const [transferNotice, setTransferNotice] = useState('');
   const [transferRecipient, setTransferRecipient] = useState('');
+  const [transferRecipientDetails, setTransferRecipientDetails] = useState<any>(null);
+  const [transferConfirmOpen, setTransferConfirmOpen] = useState(false);
   const [isProcessingTransfer, setIsProcessingTransfer] = useState(false);
 
   const [showPolicy, setShowPolicy] = useState(false);
@@ -652,6 +654,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
         finish?.();
         setTransferAmount('');
         setTransferRecipient('');
+        setTransferRecipientDetails(null);
+        setTransferConfirmOpen(false);
       }
 
       await fetchLiveBalance();
@@ -1054,8 +1058,8 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
               Send from
               <select
                 value={transferCurrency}
-                disabled={isProcessingTransfer}
-                onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferRecipient(''); setTransferError(''); setTransferNotice(''); }}
+                disabled={isProcessingTransfer || transferConfirmOpen}
+                onChange={e => { setTransferCurrency(e.target.value as 'SLE' | 'USD'); setTransferRecipient(''); setTransferRecipientDetails(null); setTransferConfirmOpen(false); setTransferError(''); setTransferNotice(''); }}
                 className="block w-full rounded-xl border p-3 mt-2"
               >
                 <option value="SLE">SLE wallet → SLE account</option>
@@ -1075,17 +1079,29 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 onChange={e => setTransferAmount(e.target.value)}
                 className="w-full border p-4 rounded-xl font-bold text-xl outline-none focus:border-purple-500"
               />
-              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={networkOnline} onVerified={setTransferRecipient} />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer || transferConfirmOpen} online={networkOnline} onVerified={recipient => { setTransferRecipient(recipient?.accountId || ''); setTransferRecipientDetails(recipient); }} />
             </div>
 
             <button
-              onClick={executeTransfer}
-              disabled={!networkOnline || !canSend || !hasSleAccount || isProcessingTransfer || !transferAmount || !transferRecipient}
+              onClick={() => setTransferConfirmOpen(true)}
+              disabled={!networkOnline || !canSend || !hasSleAccount || isProcessingTransfer || transferConfirmOpen || !transferAmount || !transferRecipientDetails?.verified}
               className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold p-4 rounded-xl flex justify-center items-center gap-2 transition disabled:opacity-50"
             >
-              {isProcessingTransfer ? <Loader2 size={20} className="animate-spin" /> : <Users size={20} />}
-              Send Transfer
+              <Users size={20}/> Review transfer
             </button>
+            {transferConfirmOpen && transferRecipientDetails && (
+              <section aria-label="Confirm transfer" className="mt-4 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                <h3 className="text-base font-extrabold text-emerald-950">Confirm this transfer</h3>
+                <p className="text-sm text-emerald-900">You are sending <strong>{transferCurrency} {Number(transferAmount).toFixed(2)}</strong> to <strong>{transferRecipientDetails.name}</strong>.</p>
+                <p className="text-xs text-emerald-900">Phone: {transferRecipientDetails.maskedPhone}</p>
+                <p className="break-all text-xs text-emerald-900">Recipient wallet ID: {transferRecipientDetails.accountId}</p>
+                <p className="text-xs text-emerald-900">Currency must match exactly. No exchange or automatic conversion will occur.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" disabled={isProcessingTransfer} onClick={() => setTransferConfirmOpen(false)} className="min-h-11 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold text-emerald-900">Go back</button>
+                  <button type="button" disabled={isProcessingTransfer} onClick={executeTransfer} className="min-h-11 rounded-xl bg-emerald-800 px-3 text-sm font-bold text-white">{isProcessingTransfer ? 'Sending…' : 'Confirm & Transfer'}</button>
+                </div>
+              </section>
+            )}
           </div>
         </div>
       )}
