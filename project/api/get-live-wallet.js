@@ -11,6 +11,7 @@ import { spinAction, reconcileSpins, customerSpinFeatureEnabled } from '../serve
 import { arcadeAction, publicArcadeConfig, reconcileArcades } from '../server/arcade-payments.js';
 import { manageReceiveLink, getPublicReceiveLink, handleReceiveUssdExchange } from '../server/receive-money.js';
 import { servePublicWeather } from '../server/weather.js';
+import { lookupTransferRecipient } from '../server/transfer-recipient.js';
 
 const spinActions = new Set(['spin_config','spin_enter','spin_status','spin_draw','spin_cancel_entry']);
 const arcadeActions = new Set(['arcade_config','arcade_quote','arcade_enter','arcade_cancel','arcade_status','arcade_draw']);
@@ -22,6 +23,7 @@ const customer = protectedWallet('read', async (req, res) => {
     return res.status(200).json({ gamesEnabled });
   }
   if (action === 'transactions_page') return res.status(200).json(await loadMoreTransactionHistory(req.matmove, req.body.cursors));
+  if (action === 'transfer_recipient_lookup') return lookupTransferRecipient(req, res);
   if (action === 'sync_account_labels') return res.status(200).json(await syncMonimeWalletLabels(req.matmove));
   if (action === 'receive_link_manage') return res.status(200).json(await manageReceiveLink(req.matmove, req.body || {}));
   if (action === 'activity_analytics') return activityAnalyticsAction(req, res);

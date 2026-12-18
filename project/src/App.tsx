@@ -185,7 +185,7 @@ function OfflineStatus(){
   return()=>{window.removeEventListener('online',connected);window.removeEventListener('offline',disconnected);};
  },[]);
  if(online)return null;
- return <div role="status" className="mx-auto max-w-6xl px-4 pt-2"><p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Offline mode · saved information only. Wallet actions, new ride requests and ticket purchases need an internet connection.</p></div>;
+ return <div role="status" className="mx-auto max-w-6xl px-4 pt-2"><p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Offline mode · saved information only. Live wallet balances, payment statuses and trip bookings cannot be refreshed or confirmed. Wallet actions, new ride requests and purchases need an internet connection.</p></div>;
 }
 
 function PortalContent() {
@@ -568,16 +568,22 @@ function PortalContent() {
 
 
 function CustomerWorkspaceLoading({label='Preparing your MatMove workspace…',fullScreen=false}:{label?:string;fullScreen?:boolean}) {
+  const [online,setOnline]=useState(()=>typeof navigator==='undefined'||navigator.onLine!==false);
+  useEffect(()=>{
+    const connected=()=>setOnline(true),disconnected=()=>setOnline(false);
+    window.addEventListener('online',connected);window.addEventListener('offline',disconnected);
+    return()=>{window.removeEventListener('online',connected);window.removeEventListener('offline',disconnected);};
+  },[]);
   return (
-    <section role="status" aria-live="polite" aria-label="Syncing MatMove" className={fullScreen ? "relative grid min-h-[100dvh] place-items-center overflow-hidden bg-[linear-gradient(145deg,#f3faf8_0%,#edf6fc_55%,#f8fbff_100%)] px-5 py-10" : "mx-auto max-w-6xl px-4 py-8"}>
+    <section role="status" aria-live="polite" aria-label={online ? "Syncing MatMove" : "MatMove offline"} className={fullScreen ? "relative grid min-h-[100dvh] place-items-center overflow-hidden bg-[linear-gradient(145deg,#f3faf8_0%,#edf6fc_55%,#f8fbff_100%)] px-5 py-10" : "mx-auto max-w-6xl px-4 py-8"}>
       {fullScreen && <><div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-emerald-200/55 blur-3xl"/><div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-sky-200/60 blur-3xl"/></>}
       <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-white/90 bg-white/65 p-7 text-center shadow-[0_24px_75px_rgba(16,50,83,.13)] backdrop-blur-2xl sm:p-9">
-        <div className="mm-sync-morph" aria-hidden="true"><img src="/logo.jpg" alt=""/></div>
+        {online ? <div className="mm-sync-morph" aria-hidden="true"><img src="/logo.jpg" alt=""/></div> : <img src="/logo.jpg" alt="MatMove" className="mx-auto h-16 w-16 object-contain"/>}
         <p className="mt-6 text-[10px] font-black uppercase tracking-[.22em] text-emerald-800">MatMove · Your everyday, connected</p>
-        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#102d49] sm:text-2xl">Syncing your MatMove experience</h2>
-        <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-slate-600">{label}</p>
-        <div className="mx-auto mt-7 h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100"><div className="h-full w-1/3 motion-safe:animate-pulse rounded-full bg-gradient-to-r from-emerald-600 to-sky-500"/></div>
-        <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-400"><span className="h-1.5 w-1.5 motion-safe:animate-pulse rounded-full bg-emerald-500"/><span>SECURE SESSION</span><span className="text-slate-300">·</span><span>LIVE WORKSPACE</span></div>
+        <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#102d49] sm:text-2xl">{online ? 'Syncing your MatMove experience' : 'MatMove is offline'}</h2>
+        <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-slate-600">{online ? label : 'Your saved app shell is available. Reconnect to refresh your account, wallet balances and live trip information.'}</p>
+        {online ? <div className="mx-auto mt-7 h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100"><div className="h-full w-1/3 motion-safe:animate-pulse rounded-full bg-gradient-to-r from-emerald-600 to-sky-500"/></div> : <p className="mt-7 rounded-xl bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900">OFFLINE · SAVED APP SHELL</p>}
+        <div className="mt-5 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/><span>SECURE SESSION</span><span className="text-slate-300">·</span><span>{online ? 'LIVE WORKSPACE' : 'READ-ONLY SAVED VIEW'}</span></div>
       </div>
     </section>
   );

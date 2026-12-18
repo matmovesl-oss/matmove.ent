@@ -16,7 +16,8 @@ test('landing page account actions reach the real signup route', () => {
 test('email signup validates the required identity fields before submission', () => {
   const signup = pages.slice(pages.indexOf('export function SignupPage()'));
   assert.match(signup, /type="email" required autoComplete="email"/);
-  assert.match(pages, /type="tel" required autoComplete="tel"/);
+  assert.match(pages, /InternationalPhoneInput/);
+  assert.match(pages, /if \(!email \|\| !phone \|\| !password\)/);
   assert.match(pages, /minLength=\{8\} autoComplete="new-password"/);
   assert.match(pages, /Passwords do not match/);
 });

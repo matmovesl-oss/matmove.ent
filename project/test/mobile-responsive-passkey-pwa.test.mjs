@@ -99,7 +99,7 @@ test('PWA shell does not cache API, authentication or private user data', async 
   assert.match(worker, /auth\|wallet\|payment\|transaction\|profile\|booking/i);
   assert.match(worker, /APP_SHELL/);
   assert.match(worker, /offline\.html/);
-  assert.ok(worker.includes("return (await caches.match('/index.html')) || (await caches.match('/offline.html'))"), 'offline navigation must prefer the cached app shell over the fallback page');
+  assert.ok(worker.includes("return (await caches.match('/index.html')) || (await caches.match('/')) || (await caches.match('/offline.html'))"), 'offline navigation must prefer the cached app shell over the fallback page');
 });
 
 test('customer account uses compact arrow rows and focused profile, referral and policy screens', async () => {
@@ -166,7 +166,7 @@ test('production passkey domain, uncluttered ride planner and receipt close cont
 test('offline navigation returns the cached MatMove app shell, never caches private API data, and keeps versioned assets ready', async () => {
   const worker = await readFile('public/sw.js', 'utf8');
   assert.match(worker, /const CACHE_NAME = 'matmove-shell-v[0-9]+'/);
-  assert.match(worker, /return \(await caches\.match\('\/index\.html'\)\) \|\| \(await caches\.match\('\/offline\.html'\)\)/);
+  assert.match(worker, /return \(await caches\.match\('\/index\.html'\)\) \|\| \(await caches\.match\('\/'\)\) \|\| \(await caches\.match\('\/offline\.html'\)\)/);
   assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
   assert.match(worker, /precacheBuildAssets\(cache\)/);
   assert.match(worker, /fetch\('\/manifest\.json'/);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matmove-shell-v5';
+const CACHE_NAME = 'matmove-shell-v6';
 const APP_SHELL = ['/', '/index.html', '/offline.html', '/logo.jpg', '/image-unavailable.svg'];
 const VERSIONED_VITE_ASSET = /^\/assets\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif)$/i;
 const BACKSLASH = String.fromCharCode(92);
@@ -53,7 +53,15 @@ async function precacheBuildAssets(cache) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
+    // Cache shell files independently so one optional missing asset cannot cancel the offline install.
+    await Promise.all(APP_SHELL.map(async path => {
+      try {
+        const response = await fetch(path, { cache: 'reload' });
+        if (response.ok && response.type === 'basic') await cache.put(path, response);
+      } catch {
+        // The remaining shell assets can still make the installed PWA usable offline.
+      }
+    }));
     await precacheBuildAssets(cache);
     await self.skipWaiting();
   })());
@@ -86,7 +94,7 @@ self.addEventListener('fetch', event => {
         }
         return response;
       } catch {
-        return (await caches.match('/index.html')) || (await caches.match('/offline.html'));
+        return (await caches.match('/index.html')) || (await caches.match('/')) || (await caches.match('/offline.html'));
       }
     })());
     return;

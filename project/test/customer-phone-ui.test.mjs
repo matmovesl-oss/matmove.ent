@@ -8,9 +8,9 @@ test('customer role selection validates international phone numbers before accou
  assert.match(src,/import \{ normalizeCustomerPhone \} from '\.\.\/\.\.\/shared\/customer-access\.js'/);
  assert.match(page,/normalizeCustomerPhone\(phone\)/);
  assert.match(page,/disabled=\{!selected \|\| \(!phoneLocked && \(!phone\.trim\(\) \|\| !phoneIsValid\)\) \|\| busy \|\| loading/);
- assert.match(page,/onBlur=\{\(\) => \{ setPhoneTouched\(true\); setPhone\(current => formatSierraLeonePhone\(current\)\); \}\}/);
+ assert.match(page,/InternationalPhoneInput value=\{phone\}/);
  assert.match(page,/Use your international mobile number with its country calling code/);
- assert.match(page,/aria-invalid=\{!!phoneValidationMessage\}/);
+ assert.match(page,/invalid=\{!!phoneValidationMessage\}/);
  assert.match(src,/This phone number is already linked to another MatMove account/);
 });
 
