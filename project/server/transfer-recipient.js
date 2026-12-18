@@ -52,7 +52,8 @@ export async function lookupTransferRecipient(req, res) {
   await verifiedAccount(db, sourceWallets[0]);
 
   let recipientProfile;
-  const accountId = String(req.body.accountId || '').trim();
+  let accountId = String(req.body.accountId || '').trim();
+  if (/^fac-/i.test(accountId)) accountId = 'fac-' + accountId.slice(4);
   const phoneValue = String(req.body.phone || '').trim();
 
   if (accountId) {
