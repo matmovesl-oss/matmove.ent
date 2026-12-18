@@ -243,7 +243,7 @@ test('wallet cash review shows one back arrow without the outer wallet back cont
   assert.match(app, /onCashReviewChange=\{setCashReviewOpenInWallet\}/);
   assert.match(rider, /onCashReviewChange\?\.\(true\)/);
   assert.match(rider, /onCashReviewChange\?\.\(false\)/);
-  assert.match(rider, /<CashPaymentReview userId=\{profile\.id\} role="rider" onBack=\{\(\) => setCashReviewOpen\(false\)\} \/>/);
+  assert.match(rider, /<CashPaymentReview userId=\{profile\.id\} role="rider" onBack=\{\(\) => \{ setCashReviewOpen\(false\); onCashReviewChange\?\.\(false\); \}\} \/>/);
   assert.equal((review.match(/aria-label="Back to Wallet"/g) || []).length, 1);
 });
 
