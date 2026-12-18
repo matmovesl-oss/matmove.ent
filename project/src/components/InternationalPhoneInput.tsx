@@ -21,15 +21,15 @@ const CALLING_CODES = [
 const OTHER = 'other';
 
 function parsePhone(value: string) {
-  const raw = String(value || '').trim().replace(/[\\s().-]/g, '');
+  const raw = String(value || '').trim().replace(/[\s().-]/g, '');
   if (!raw) return { code: '+232', local: '' };
   if (raw.startsWith('+')) {
     const match = [...CALLING_CODES].sort((a, b) => b.code.length - a.code.length).find(item => raw.startsWith(item.code));
     return match
-      ? { code: match.code, local: raw.slice(match.code.length).replace(/\\D/g, '') }
+      ? { code: match.code, local: raw.slice(match.code.length).replace(/\D/g, '') }
       : { code: OTHER, local: raw };
   }
-  return { code: '+232', local: raw.replace(/\\D/g, '') };
+  return { code: '+232', local: raw.replace(/\D/g, '') };
 }
 
 type Props = { value: string; onChange: (value: string) => void; disabled?: boolean; className?: string; id?: string; invalid?: boolean; };
@@ -51,7 +51,7 @@ export default function InternationalPhoneInput({ value, onChange, disabled = fa
       onChange('');
       return;
     }
-    const digits = local.replace(/\\D/g, '');
+    const digits = local.replace(/\D/g, '');
     onChange(digits ? next + digits : '');
   }
 
@@ -59,10 +59,10 @@ export default function InternationalPhoneInput({ value, onChange, disabled = fa
     if (next.trim().startsWith('+')) {
       setCode(OTHER);
       setLocal(next);
-      onChange(next.replace(/[\\s().-]/g, ''));
+      onChange(next.replace(/[\s().-]/g, ''));
       return;
     }
-    const digits = next.replace(/\\D/g, '');
+    const digits = next.replace(/\D/g, '');
     setLocal(digits);
     onChange(digits ? (code === OTHER ? '+' + digits : code + digits) : '');
   }
