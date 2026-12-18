@@ -19,7 +19,7 @@ test('driver and merchant account transfers only display completed when provider
     readFile(driverFile, 'utf8'),
     readFile(merchantFile, 'utf8')
   ]);
-  assert.match(driver, /status === 'completed' \? 'Transfer completed\.'/);
+  assert.match(driver, /status === 'completed' \? 'Transfer completed successfully\.'/);
   assert.match(merchant, /status === 'completed' \? 'Transfer completed\.'/);
   assert.doesNotMatch(driver, /\|\| 'completed'/);
   assert.doesNotMatch(merchant, /\|\| 'completed'/);
