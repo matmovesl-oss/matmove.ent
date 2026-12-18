@@ -507,7 +507,7 @@ function PortalContent() {
       {!rideFullscreen && accountHeader}
       {!rideFullscreen && <OfflineStatus />}
       {!rideFullscreen && <div className="mx-auto max-w-6xl px-4"><KycStatusNotice profile={profile} onVerify={() => { sessionStorage.setItem('ob_role', role); navigate('/onboarding/personal?resume=1'); }}/></div>}
-      {!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && (
+      {!rideFullscreen && activeSection !== 'home' && activeSection !== 'services' && activeSection !== 'wallet' && (
         <div className="mx-auto flex max-w-6xl justify-start px-4 pt-4 pb-1">
           <button type="button" aria-label={activeSection === 'ride' || activeSection === 'delivery' ? 'Back to Home' : 'Back to Services'} title={activeSection === 'ride' || activeSection === 'delivery' ? 'Home' : 'Services'} onClick={() => setActiveSection(activeSection === 'ride' || activeSection === 'delivery' ? 'home' : 'services')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
             <ArrowLeft size={19}/>
