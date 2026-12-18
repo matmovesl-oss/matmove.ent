@@ -3,9 +3,9 @@ import { CheckCircle2, Contact, Search, ShieldCheck } from 'lucide-react';
 import { walletFetch } from '@/lib/apiFetch';
 
 type Currency = 'SLE' | 'USD';
-type VerifiedRecipient = { name: string; maskedPhone: string; currency: Currency; accountId: string; verified: true };
+export type VerifiedRecipient = { name: string; maskedPhone: string; currency: Currency; accountId: string; verified: true };
 type ContactPicker = { select: (properties: string[], options?: { multiple?: boolean }) => Promise<Array<{ name?: string[]; tel?: string[] }>> };
-type Props = { currency: Currency; disabled: boolean; online: boolean; onVerified: (accountId: string) => void; };
+type Props = { currency: Currency; disabled: boolean; online: boolean; onVerified: (recipient: VerifiedRecipient | null) => void; };
 
 export default function TransferRecipientPicker({ currency, disabled, online, onVerified }: Props) {
   const [mode, setMode] = useState<'user' | 'contact'>('user');
@@ -29,7 +29,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
     setVerified(null);
     setError('');
     setNotice('');
-    onVerified('');
+    onVerified(null);
   }
 
   async function verify(rawValue = value) {
@@ -60,7 +60,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
       }
       const recipient = result.data.recipient as VerifiedRecipient;
       setVerified(recipient);
-      onVerified(recipient.accountId);
+      onVerified(recipient);
       setNotice('Recipient verified. Check the name and currency before continuing.');
     } catch (cause: any) {
       setError(cause?.message || 'Recipient verification is temporarily unavailable.');
