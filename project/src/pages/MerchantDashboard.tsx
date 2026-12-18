@@ -685,7 +685,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
               <input type="number" min="0.01" step="0.01" disabled={isProcessingTransfer || transferConfirmOpen} placeholder={`Amount (${transferCurrency})`} value={transferAmount} onChange={e => setTransferAmount(e.target.value)} className="w-full rounded-xl border p-4 text-xl font-bold" />
               <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer || transferConfirmOpen} online={true} onVerified={recipient => { setTransferRecipient(recipient?.accountId || ''); setTransferRecipientDetails(recipient); }} />
             </div>
-            <button onClick={() => setTransferConfirmOpen(true)} disabled={!canTransact || isProcessingTransfer || transferConfirmOpen || !transferAmount || !transferRecipientDetails?.verified} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50">
+            <button onClick={() => setTransferConfirmOpen(true)} disabled={!canTransact || isProcessingTransfer || transferConfirmOpen || !transferAmount || Number(transferAmount) <= 0 || !transferRecipientDetails?.verified} className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 p-4 font-bold text-white disabled:opacity-50">
               <Users size={20}/> Review transfer
             </button>
             {transferConfirmOpen && transferRecipientDetails && (
