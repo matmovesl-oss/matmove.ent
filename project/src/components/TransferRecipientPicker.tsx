@@ -48,7 +48,7 @@ export default function TransferRecipientPicker({ currency, disabled, online, on
     setError('');
     setNotice('');
     setVerified(null);
-    onVerified('');
+    onVerified(null);
     try {
       const result = await walletFetch('/api/get-live-wallet', {
         action: 'transfer_recipient_lookup',
