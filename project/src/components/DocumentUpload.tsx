@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { UploadCloud, RefreshCw, CheckCircle2, Trash2, Camera } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Trash2, Camera } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import type { DocumentType, UploadedDocument } from '@/types';
