@@ -499,11 +499,11 @@ test('customer home reserves space for the fixed bottom dock so the slide conten
 });
 
 
-test('Trip receipts always show a working scroll-to-details cue and refresh silently', async () => {
+test('Trip receipts use natural scrolling with one clear download instruction and refresh silently', async () => {
  const trip=await read('../src/components/TripHistory.tsx');
- assert.match(trip,/Scroll down to see the full trip details/);
- assert.match(trip,/onClick=\{scrollToReceiptDetails\}/);
- assert.match(trip,/container\.scrollTo\(\{top:/);
+ assert.match(trip,/Scroll down to download your receipt/);
+ assert.match(trip,/Download \/ Share full receipt PDF/);
+ assert.doesNotMatch(trip,/scrollToReceiptDetails|ChevronDown|receiptDetailsRef/);
  assert.doesNotMatch(trip,/Checking your latest trips|Checking your complete trip history|animate-spin/);
  assert.ok(trip.includes('? null : filteredTrips.length===0'));
 });
