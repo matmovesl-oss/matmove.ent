@@ -41,3 +41,18 @@ test('transfer recipient lookup is authenticated, currency-matched and role-veri
   assert.match(rider, /TransferRecipientPicker/);
   assert.match(merchant, /TransferRecipientPicker/);
 });
+
+test('signup and onboarding use international phone entry with Sierra Leone as the default code', async () => {
+  const [phoneInput, auth, onboarding, shared] = await Promise.all([
+    readFile('src/components/InternationalPhoneInput.tsx', 'utf8'),
+    readFile('src/pages/AuthPages.tsx', 'utf8'),
+    readFile('src/pages/OnboardingPages.tsx', 'utf8'),
+    readFile('../shared/customer-access.js', 'utf8')
+  ]);
+  assert.match(phoneInput, /Sierra Leone \(\+232\)/);
+  assert.match(phoneInput, /Other \(enter full number\)/);
+  assert.match(phoneInput, /onChange\(digits \? \(code === OTHER \? '\+' \+ digits : code \+ digits\) : ''\)/);
+  assert.match(auth, /InternationalPhoneInput/);
+  assert.match(onboarding, /InternationalPhoneInput/);
+  assert.match(shared, /\\\+\[1-9\]\\d\{7,14\}/);
+});
