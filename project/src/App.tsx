@@ -614,6 +614,7 @@ function AccountSection({
   const resumeVerification = () => { if (profile.kyc_status === 'approved') return; sessionStorage.setItem('ob_role', profile.role); navigate('/onboarding/personal?resume=1'); };
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [viewingWallet, setViewingWallet] = useState(false);
+  const [cashReviewOpenInWallet, setCashReviewOpenInWallet] = useState(false);
   const [
     showDeleteConfirm,
     setShowDeleteConfirm,
@@ -1447,14 +1448,14 @@ function AccountSection({
 
   if (viewingWallet) {
     const walletPage = profile.role === 'rider'
-      ? <RiderDashboard profile={profile} wallet={wallet} activeSection="wallet" />
+      ? <RiderDashboard profile={profile} wallet={wallet} activeSection="wallet" onCashReviewChange={setCashReviewOpenInWallet} />
       : profile.role === 'driver'
         ? <DriverDashboard profile={profile} wallet={wallet} activeSection="wallet" />
         : <MerchantDashboard profile={profile} wallet={wallet} activeSection="wallet" />;
     return <div className="min-h-screen bg-slate-50 px-4 pb-24 pt-4">
-      <div className="mx-auto mb-3 max-w-6xl">
-        <button type="button" onClick={() => setViewingWallet(false)} aria-label="Back to Account" title="Account" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
-      </div>
+      {!cashReviewOpenInWallet && <div className="mx-auto mb-3 max-w-6xl">
+        <button type="button" onClick={() => { setCashReviewOpenInWallet(false); setViewingWallet(false); }} aria-label="Back to Account" title="Account" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm"><ArrowLeft size={19}/></button>
+      </div>}
       {walletPage}
     </div>;
   }
