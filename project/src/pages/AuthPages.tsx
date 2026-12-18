@@ -3,8 +3,9 @@ import {normalizeReferralCode,prepareReferralSignup} from '@/services/referralSi
 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
-import { CarFront, ArrowRight, Mail, Lock, Phone, Eye, EyeOff, ShieldCheck, Zap, Fingerprint } from 'lucide-react';
+import { CarFront, ArrowRight, Mail, Lock, Eye, EyeOff, ShieldCheck, Zap, Fingerprint } from 'lucide-react';
 import { AuthShell, AuthFormCard, AuthBackButton } from '@/components/AuthShell';
+import InternationalPhoneInput from '@/components/InternationalPhoneInput';
 import { useAuth, customerPath } from '@/context/AuthContext';
 import { signInWithGoogle, resendSignupConfirmation } from '@/services/authService';
 import { supabase } from '@/lib/supabase';
@@ -152,7 +153,8 @@ export function SignupPage() {
             <div className="input-field"><Mail size={17} /><input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setExistingAccount(false); setNotice(''); }} placeholder="you@email.com" /></div>
           </label>
           <label className="field"><span>Phone number</span>
-            <div className="input-field"><Phone size={17} /><input type="tel" required autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+232 76 000 000 or +1 202 555 0100" /></div><span className="mt-1 block text-xs font-normal text-slate-500">Use your international mobile number with its country calling code. Spaces are optional.</span>
+            <InternationalPhoneInput value={phone} onChange={setPhone} disabled={busy || loading}/>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Sierra Leone (+232) is selected by default. Choose another calling code or select Other to enter a full international number.</span>
           </label>
           <label className="field"><span>Password</span>
             <div className="input-field">
