@@ -254,19 +254,6 @@ function normalizePhone(value: string): string {
   return value.trim().replace(/[^\d+]/g, '');
 }
 
-function formatSierraLeonePhone(value: string): string {
-  try {
-    const normalized = normalizeCustomerPhone(value);
-    if (normalized.startsWith('+232') && normalized.length === 12) {
-      const local = normalized.slice(4);
-      return `+232 ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5, 8)}`;
-    }
-    return normalized;
-  } catch {
-    return value.trim();
-  }
-}
-
 function customerAccountErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error || '');
   if (/INVALID:.*valid phone number/i.test(message)) {
