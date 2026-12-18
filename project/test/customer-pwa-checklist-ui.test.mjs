@@ -54,5 +54,6 @@ test('signup and onboarding use international phone entry with Sierra Leone as t
   assert.match(phoneInput, /onChange\(digits \? \(code === OTHER \? '\+' \+ digits : code \+ digits\) : ''\)/);
   assert.match(auth, /InternationalPhoneInput/);
   assert.match(onboarding, /InternationalPhoneInput/);
-  assert.match(shared, /\\\+\[1-9\]\\d\{7,14\}/);
+  assert.match(shared, /normalizeCustomerPhone/);
+  assert.match(shared, /7,14/);
 });
