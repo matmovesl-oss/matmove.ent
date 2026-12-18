@@ -1086,7 +1086,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
 
             <button
               onClick={() => setTransferConfirmOpen(true)}
-              disabled={!networkOnline || !canSend || !hasSleAccount || isProcessingTransfer || transferConfirmOpen || !transferAmount || !transferRecipientDetails?.verified}
+              disabled={!networkOnline || !canSend || !hasSleAccount || isProcessingTransfer || transferConfirmOpen || !transferAmount || Number(transferAmount) <= 0 || !transferRecipientDetails?.verified}
               className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold p-4 rounded-xl flex justify-center items-center gap-2 transition disabled:opacity-50"
             >
               <Users size={20}/> Review transfer
