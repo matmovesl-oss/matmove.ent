@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useContext, createContext, type ReactNode,
 import { supabase } from '@/lib/supabase';
 import { CarFront, Truck, Store, ArrowRight, ArrowLeft, Check, ShieldCheck, UploadCloud, Camera } from 'lucide-react';
 import { OnboardingShell } from '@/components/AuthShell';
+import InternationalPhoneInput from '@/components/InternationalPhoneInput';
 import AccountProfile from '@/components/AccountProfile';
 import { DocumentUpload, SelfieUpload, isUploadedKyc, verifyKycDocument } from '@/components/DocumentUpload';
 import { useAuth } from '@/context/AuthContext';
@@ -385,14 +386,9 @@ export function RoleSelectionPage() {
       <strong>{roleLabels[key]}</strong><span>{roleDescriptions[key]}</span>
       <span className="text-xs font-semibold text-slate-500">{statusText(key)}</span>
       {selected === key && <Check size={16}/>}</button>)}</div>
-    {!phoneLocked && <label className="field mt-6"><span>Phone number</span><input
-      type="tel" inputMode="tel" autoComplete="tel" maxLength={24}
-      aria-invalid={!!phoneValidationMessage} aria-describedby="customer-phone-help"
-      className={'input-field ' + (phoneValidationMessage ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '')}
-      value={phone} onChange={e => { setPhone(e.target.value); setError(''); }}
-      onBlur={() => { setPhoneTouched(true); setPhone(current => formatSierraLeonePhone(current)); }}
-      placeholder="+232 76 000 000"
-    /></label>}
+    {!phoneLocked && <label className="field mt-6"><span>Phone number</span>
+      <InternationalPhoneInput value={phone} disabled={busy || loading} invalid={!!phoneValidationMessage} onChange={value => { setPhone(value); setError(''); }}/>
+    </label>}
     <p id="customer-phone-help" className="mt-2 text-xs text-slate-500">{phoneLocked ? 'Your MatMove number is linked to this identity: ' + session?.user.phone + '. Contact support for a verified number change.' : 'Use your international mobile number with its country calling code, for example +232 76 000 000 or +1 202 555 0100. Spaces are optional.'}</p>
     {phoneValidationMessage && <p role="alert" className="mt-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{phoneValidationMessage}</p>}
     <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
@@ -516,13 +512,7 @@ export function PersonalInfoPage() {
           </Field>
 
           <Field label="Phone number">
-            <input
-              className="ob-input"
-              value={info.phone ?? ''}
-              onChange={(e) => update('phone', e.target.value)}
-              placeholder="+232 76 123 456"
-              inputMode="tel"
-            />
+            <InternationalPhoneInput value={info.phone ?? ''} onChange={value => update('phone', value)} />
           </Field>
 
           <Field label="Date of birth">
