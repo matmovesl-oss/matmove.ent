@@ -1,6 +1,6 @@
 
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Loader2,RefreshCw,MessageSquare} from 'lucide-react';
+import {RefreshCw,MessageSquare} from 'lucide-react';
 import {readRideFares,proposeRideFare,decideRideFare,fareMinor,offerRequestKey,type FareSnapshot,type FareOffer} from '@/services/fareNegotiationService';
 
 type Props={userId:string;bookingId:string;role:'rider'|'merchant'|'driver';vehicleType?:string;onFareChange?:(snapshot:FareSnapshot)=>void;onAccepted?:()=>void};
@@ -73,8 +73,8 @@ export default function FareNegotiation({userId,bookingId,role,vehicleType='',on
   finally{mutex.current=false;if(currentIdentity())setBusy(false);}
  }
  return <section aria-label="Fare negotiation" className="my-3 space-y-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-3 text-sm">
-  <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><MessageSquare size={17}/> Fare negotiation</h3><button type="button" aria-label="Refresh fare offers" disabled={refreshing||busy} onClick={()=>void refresh()} className="min-h-10 rounded-lg border bg-white p-2 disabled:opacity-50"><RefreshCw size={16} className={refreshing?'animate-spin':''}/></button></div>
-  {loading&&!snapshot?<p role="status" className="flex items-center gap-2 text-slate-600"><Loader2 size={16} className="animate-spin"/> Loading fare offers…</p>:null}
+  <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-bold"><MessageSquare size={17}/> Fare negotiation</h3><button type="button" aria-label="Refresh fare offers" disabled={refreshing||busy} onClick={()=>void refresh()} className="min-h-10 rounded-lg border bg-white p-2 disabled:opacity-50"><RefreshCw size={16}/></button></div>
+  {loading&&!snapshot?<p role="status" className="text-slate-600">Loading fare offers…</p>:null}
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{error}</p>}
   {notice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</p>}
   {snapshot&&<>
