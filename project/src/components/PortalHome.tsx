@@ -1,7 +1,7 @@
 import {RideLocationPicker} from '@/components/RideLocationPicker';
 import ConciergeServices from '@/components/ConciergeServices';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Briefcase, Car, CreditCard, Eye, EyeOff, Home, Loader2, MapPin, Navigation, RefreshCw, ShieldCheck, ShoppingBag, Store, Trash2, Wallet, X, Bus, Ticket, Sparkles, CheckCircle2, Calendar, XCircle, Smartphone, Clock, Plane, Package, Ship, CalendarClock, Minus, Plus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, Car, CreditCard, Eye, EyeOff, Home, MapPin, Navigation, RefreshCw, ShieldCheck, ShoppingBag, Store, Trash2, Wallet, X, Bus, Ticket, Sparkles, CheckCircle2, Calendar, XCircle, Smartphone, Clock, Plane, Package, Ship, CalendarClock, Minus, Plus, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { walletFetch } from '@/lib/apiFetch';
 import { SkeletonBlock, SkeletonList } from '@/components/Skeleton';
@@ -1215,7 +1215,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
                     disabled={isRequesting}
                     className="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl hover:bg-slate-800 transition shadow-md mt-4"
                   >
-                    {isRequesting ? <Loader2 size={20} className="animate-spin mx-auto" /> : 'Confirm Request'}
+                    {isRequesting ? 'Submitting…' : 'Confirm Request'}
                   </button>
                 </>
               ) : (
@@ -1263,13 +1263,12 @@ function RiderMain({ profile, wallet, activeSection }: any) {
                           disabled={isRequesting}
                           className="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-xs hover:bg-emerald-700 transition shadow-lg flex items-center justify-center gap-2"
                         >
-                          {isRequesting ? <Loader2 size={18} className="animate-spin" /> : 'Confirm Arrival & Release Driver Payment'}
+                          {isRequesting ? 'Confirming…' : 'Confirm Arrival & Release Driver Payment'}
                         </button>
                       )}
                     </>
                   ) : activeBooking ? (
                     <>
-                      <Loader2 size={36} className="animate-spin text-orange-600 mx-auto mb-3" />
                       <h4 className="font-bold text-base text-slate-900">
                         {activeBooking.status === 'pending_admin' ? 'Request sent to Dispatch...' : 'Searching for Drivers...'}
                       </h4>
@@ -1424,7 +1423,7 @@ function RiderMain({ profile, wallet, activeSection }: any) {
               disabled={!canSend || !hasSleAccount || isProcessingTransfer || !transferAmount || !transferRecipient}
               className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold p-4 rounded-xl flex justify-center items-center gap-2 transition disabled:opacity-50"
             >
-              {isProcessingTransfer ? <Loader2 size={20} className="animate-spin" /> : <Users size={20} />}
+              {isProcessingTransfer ? 'Sending…' : <Users size={20} />}
               Send Transfer
             </button>
           </div>
@@ -2011,7 +2010,7 @@ function RiderShop({ profile, wallet }: any) {
         <button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button>
       </form>}
       {productsLoading && !products.length ? (
-        <div role="status" className="py-12 text-center text-sm text-slate-500"><Loader2 size={24} className="mx-auto mb-2 animate-spin" /> Loading products…</div>
+        <div role="status" className="py-12 text-center text-sm text-slate-500">Loading products…</div>
       ) : productsError ? (
         <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={()=>void fetchShopProducts(0,false)} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
       ) : !products.length ? (
