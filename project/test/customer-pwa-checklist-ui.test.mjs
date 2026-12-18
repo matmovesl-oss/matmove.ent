@@ -21,12 +21,13 @@ test('trip receipt uses natural scrolling with one clear download instruction', 
 });
 
 test('transfer recipient lookup is authenticated, currency-matched and role-verified', async () => {
-  const [helper, route, transferApi, picker, rider, merchant] = await Promise.all([
+  const [helper, route, transferApi, picker, rider, driver, merchant] = await Promise.all([
     readFile('server/transfer-recipient.js', 'utf8'),
     readFile('api/get-live-wallet.js', 'utf8'),
     readFile('api/create-monime-transfer.js', 'utf8'),
     readFile('src/components/TransferRecipientPicker.tsx', 'utf8'),
     readFile('src/pages/RiderDashboard.tsx', 'utf8'),
+    readFile('src/pages/DriverDashboard.tsx', 'utf8'),
     readFile('src/pages/MerchantDashboard.tsx', 'utf8')
   ]);
   assert.match(route, /protectedWallet\('read'/);
@@ -44,8 +45,10 @@ test('transfer recipient lookup is authenticated, currency-matched and role-veri
   assert.match(picker, /ShieldCheck/);
   assert.match(rider, /TransferRecipientPicker/);
   assert.match(merchant, /TransferRecipientPicker/);
+  assert.match(driver, /TransferRecipientPicker/);
   assert.match(rider, /Confirm this transfer/);
   assert.match(merchant, /Confirm this transfer/);
+  assert.match(driver, /Confirm this transfer/);
 });
 
 test('signup and onboarding use international phone entry with Sierra Leone as the default code', async () => {
