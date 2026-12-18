@@ -428,7 +428,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
       if (!response.ok) throw new Error(data.error || 'Transfer could not be submitted.');
       const status = data.data?.status;
       setTransferNotice(status === 'completed' ? 'Transfer completed.' : `Transfer ${status || 'submitted'}. Do not create another payment while this transfer is pending.`);
-      if (status === 'completed' || status === 'failed') { finish(); setTransferAmount(''); }
+      if (status === 'completed' || status === 'failed') { finish(); setTransferAmount(''); setTransferRecipient(''); }
       await fetchLiveBalance();
     } catch (err: any) { setTransferError(err.message || 'Transfer could not be submitted.'); } finally { setIsProcessingTransfer(false); }
   };
