@@ -1075,7 +1075,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, resumeTripId, onOpe
                 onChange={e => setTransferAmount(e.target.value)}
                 className="w-full border p-4 rounded-xl font-bold text-xl outline-none focus:border-purple-500"
               />
-              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={networkOnline} recipientAccountId={transferRecipient} onVerified={setTransferRecipient} />
+              <TransferRecipientPicker key={transferCurrency} currency={transferCurrency} disabled={isProcessingTransfer} online={networkOnline} onVerified={setTransferRecipient} />
             </div>
 
             <button
