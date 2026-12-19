@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Banknote, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Banknote, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { attachTripContacts } from '@/lib/tripContacts';
 
@@ -101,9 +101,7 @@ export default function CashPaymentReview({ userId, role, onBack }: Props) {
           <h1 className="text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Cash payment review</h1>
           <p className="mt-1 text-xs text-slate-500">Review cash-ride cases that need MatMove verification.</p>
         </div>
-        <button type="button" onClick={() => { setLoaded(false); setRefreshKey(value => value + 1); }} aria-label="Refresh cash payment cases" title="Refresh" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600">
-          <RefreshCw size={16}/>
-        </button>
+        <button type="button" onClick={() => { setRefreshKey(value => value + 1); }} aria-label="Refresh cash payment cases" className="min-h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">Refresh</button>
       </header>
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
