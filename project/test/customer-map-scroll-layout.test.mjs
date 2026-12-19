@@ -80,3 +80,42 @@ test('cash payment review opens its own read-only Wallet screen for riders and m
   assert.match(review, /No cash cases need review/);
   assert.match(review, /MatMove completes its verification/);
 });
+
+test('role dashboards and Trips use silent backend reads without visible loading spinners', async () => {
+  const [rider, driver, merchant, trips, cash, catalog] = await Promise.all([
+    readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/DriverDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/TripHistory.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/CashPaymentReview.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/ProductCatalog.tsx', import.meta.url), 'utf8'),
+  ]);
+
+  for (const source of [rider, driver, merchant]) {
+    assert.doesNotMatch(source, /SkeletonBlock|SkeletonList|animate-pulse|animate-spin|Loader2|LoaderCircle/,
+      'role dashboards must not show loading skeletons or spinner icons');
+  }
+  assert.doesNotMatch(rider, /Loading products…|Loading your cart…|Checking cash collection availability…/);
+  assert.doesNotMatch(driver, /Loading radar map/);
+  assert.doesNotMatch(merchant, /Loading active trip|Loading more orders…/);
+  assert.doesNotMatch(trips, /RefreshCw|animate-spin|Loader2|Loading more trips…/);
+  assert.doesNotMatch(cash, /RefreshCw|animate-spin|Loader2/);
+
+  // Keep the actual backend reads, realtime updates and retry paths.
+  assert.match(rider, /void fetchCart\(\)/);
+  assert.match(rider, /void fetchShopProducts\(\)/);
+  assert.match(rider, /walletFetch\(/);
+  assert.match(driver, /requestsLoading/);
+  assert.match(driver, /setRequestsLoading\(false\)/);
+  assert.match(merchant, /fetchProducts/);
+  assert.match(merchant, /fetchOrders/);
+  assert.match(trips, /postgres_changes/);
+  assert.match(trips, /void refresh\(\)/);
+  assert.match(cash, /postgres_changes/);
+  assert.match(cash, /void load\(\)/);
+
+  // The inventory title sits in its own header, not on the fieldset border.
+  assert.match(catalog, /<header className="mb-5 px-1">[\s\S]*<h2 id="merchant-product-form-title"/);
+  assert.match(catalog, /aria-labelledby="merchant-product-form-title"/);
+  assert.doesNotMatch(catalog, /<legend/);
+});
