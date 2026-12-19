@@ -202,4 +202,4 @@ test('the Plan your ride sheet cannot collapse to a Show address fields stub aft
  const sheet=nodes(h.tree).find(n=>n.type==='div'&&n.props.id==='mm-ride-location-sheet');
  assert.equal(sheet.props['data-snap-state'],'expanded','the handle should expand rather than collapse the completed route form');
  assert.doesNotMatch(h.text,/Show address fields/,'the completed route form must remain accessible without another reveal action');
-}));
+},{layout:'map-first'}));
