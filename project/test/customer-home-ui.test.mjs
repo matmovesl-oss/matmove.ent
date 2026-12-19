@@ -130,7 +130,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/position:'collapsed' as const/);
  assert.match(picker,/position:'half' as const/);
  assert.match(picker,/position:'expanded' as const/);
- assert.match(picker,/Math\.max\(164/);
+ assert.match(picker,/Math\.max\(minHeight/,'the completed pickup and destination pair must clamp the sheet above its tiny collapsed state');
  assert.match(picker,/fixed inset-x-0 bottom-0 z-40/);
  assert.match(picker,/height:locationSheetDragging/);
  assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
