@@ -122,7 +122,7 @@ test('saved Home and Work addresses render as bordered updateable cards',async()
 });
 
 
-test('Plan your ride is a persistent draggable glass sheet with three resting positions',async()=>{
+test('Plan your ride is a persistent draggable glass sheet with two accessible resting positions',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
  assert.match(picker,/id=\{mapFirst\?'mm-ride-location-sheet'/);
  assert.match(picker,/locationSheetSnap/);
@@ -131,7 +131,7 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/position:'half' as const/);
  assert.match(picker,/position:'expanded' as const/);
  assert.match(picker,/Math\.max\(half/,'the planning sheet must stay at least half-height while being dragged');
- assert.match(picker,/locationSheetSnap === 'collapsed' \? null/,'the map-pin state must not display a pickup prompt or address-fields reveal action');
+ assert.match(picker,/if \(layout === 'map-first'\) \{\s*setEditingRoute\(false\);\s*setLocationSheetSnap\('half'\);\s*onRouteEditingChange\?\.\(false\);\s*\} else \{\s*setEditingRoute\(true\);\s*setLocationSheetSnap\('collapsed'\);/,'only the map-first flow stays at an accessible height; the separate inline picker keeps its existing compact preview state');
  assert.doesNotMatch(picker,/Show address fields|Place your .* on the map/,'the separate prompt and button are removed');
  assert.match(picker,/fixed inset-x-0 bottom-0 z-40/);
  assert.match(picker,/height:locationSheetDragging/);
