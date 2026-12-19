@@ -747,16 +747,6 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                 </section>
               )}
 
-              {tripLoading && !activeBooking && viewMode === 'active' ? (
-                <div className="grid grid-cols-1 gap-4 animate-pulse">
-                  <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4">
-                    <div className="h-6 bg-slate-200 rounded w-1/2"></div>
-                    <div className="h-12 bg-slate-100 rounded-xl"></div>
-                    <div className="h-12 bg-slate-100 rounded-xl"></div>
-                  </div>
-                </div>
-              ) : null}
-
               {viewMode === 'new' || (!activeBooking && viewMode === 'active') ? (
                 <>
                   {serviceType !== 'delivery' && <div className="mb-4">
@@ -863,9 +853,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                             <option value="cash" disabled={!cashEnabled}>Physical cash + 15% SLE wallet fee</option>
                           </select>
                         </label>
-                        {cashConfigLoading ? (
-                          <p className="mt-2 text-xs text-slate-500">Checking cash collection availability…</p>
-                        ) : !cashEnabled ? (
+                        {!cashConfigLoading && !cashEnabled ? (
                           <p className="mt-2 text-xs text-amber-800">{cashAccountsVerified ? 'Both Monime SLE accounts are verified. Physical cash rides remain disabled until MatMove completes final production approval.' : 'Physical cash rides are not enabled yet. MatMove is still verifying the separate escrow and platform-fee accounts.'}</p>
                         ) : null}
                         {paymentMethod === 'cash' && Number(offerAmount) > 0 && (() => {
@@ -1375,10 +1363,10 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
           </button>
         </header>
         {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
-        {productsLoading ? (
-          <div role="status" className="py-12 text-center text-sm text-slate-500">Loading products…</div>
-        ) : productsError ? (
+        {productsError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={() => void fetchShopProducts()} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
+        ) : productsLoading && !products.length ? null : !products.length ? (
+          <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500">No products are available yet.</p>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {products.map(product => {
@@ -1420,9 +1408,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
               <div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-700">MatMove Marketplace</p><h1 className="text-2xl font-black text-slate-950">Your Cart</h1><p className="mt-1 text-xs text-slate-500">{cartItemCount} item{cartItemCount === 1 ? '' : 's'} · {cartItems.length} product{cartItems.length === 1 ? '' : 's'}</p></div>
             </header>
             {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
-            {cartLoading && !cartItems.length ? (
-              <div role="status" className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">Loading your cart…</div>
-            ) : cartError ? (
+            {cartLoading && !cartItems.length ? null : cartError ? (
               <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-800">{cartError}<button type="button" onClick={() => void fetchCart()} className="ml-2 underline">Retry</button></div>
             ) : !cartItems.length ? (
               <section className="rounded-3xl border border-white bg-white p-8 text-center shadow-sm">
