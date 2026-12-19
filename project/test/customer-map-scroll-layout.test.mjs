@@ -28,7 +28,7 @@ test('map-first ride planning keeps pickup and destination fields available and 
   const source = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /collapsed/, 'the map-first sheet must not collapse and hide the address fields');
   assert.ok(source.includes("setLocationSheetSnap('half');}} className={`inline-flex"), 'choosing a map pin keeps the address sheet accessible');
-  assert.match(source, /if \\(layout === 'map-first'\\) \\{\\s*setEditingRoute\\(false\\);\\s*setLocationSheetSnap\\('half'\\);\\s*onRouteEditingChange\\?\\.\\(false\\);/);
+  assert.match(source, /if \(layout === 'map-first'\) \{\s*setEditingRoute\(false\);\s*setLocationSheetSnap\('half'\);\s*onRouteEditingChange\?\.\(false\);/);
   assert.match(source, /bookingReady=\\{Boolean\\(pickupCoords && destinationCoords && !routeEditing\\)\\}/);
 });
 
