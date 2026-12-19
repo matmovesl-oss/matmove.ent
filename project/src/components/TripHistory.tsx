@@ -406,7 +406,7 @@ export default function TripHistory({ userId, role, onResume, accountLabel, acco
         </article>;
       })}
     </div>}
-    {showAllTrips&&allTripsHasMore&&!allTripsLoading&&<button type="button" onClick={()=>void loadAllTrips(allTrips.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700">Load 50 more trips</button>
+    {showAllTrips&&allTripsHasMore&&!allTripsLoading&&<button type="button" onClick={()=>void loadAllTrips(allTrips.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700">Load 50 more trips</button>}
     {showAllTrips&&!allTripsHasMore&&allTrips.length>0&&!allTripsLoading&&<p className="text-center text-xs text-slate-500">All {allTrips.length.toLocaleString()} of {allTripsTotal.toLocaleString()} matching trips have been loaded.</p>}
     <dialog ref={dialog} onClose={()=>{setSelectedId(null);setNotice('');}} className="m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-0 p-4 shadow-2xl backdrop:bg-slate-950/60 sm:p-6">
       {selected&&<><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold text-slate-900">{paymentConfirmed(selected)?'Trip receipt':'Request details'}</h2><p className="mt-1 text-xs text-slate-500">Reference {selected.id}</p></div><button type="button" autoFocus onClick={()=>dialog.current?.close()} className="inline-flex h-8 min-h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-slate-200 px-2 text-xs font-semibold leading-none">Close</button></div>
