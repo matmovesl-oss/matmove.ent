@@ -755,7 +755,7 @@ function DriverMain({ profile, wallet, activeSection, resumeTripId, isWorkspaceV
 
           {activeTrackedTrip?<div className="order-1 min-w-0 flex-1"><ActiveTripMap key={activeTrackedTrip.id} userId={profile.id} bookingId={activeTrackedTrip.id} driver vehicleType={activeTrackedTrip.matmove_confirmed_vehicle_type || profile.vehicle_type || activeTrackedTrip.vehicle_type}/></div>:          <div style={{height:"clamp(340px, 58dvh, 620px)"}} className="order-1 min-w-0 flex-1 rounded-2xl overflow-hidden relative min-h-[280px] w-full border border-slate-200 bg-slate-100 shadow-inner z-0">
             <div ref={mapContainer} className="absolute inset-0 w-full h-full" /><MapScrollCue/>
-            {mapError ? <p role="alert" className="absolute left-3 right-3 top-3 z-10 rounded-xl bg-red-50 p-3 text-sm text-red-800">{mapError}<button type="button" className="min-h-10 px-2 font-bold underline" onClick={() => setMapRetry(n => n+1)}>Retry map</button></p>}
+            {mapError && <p role="alert" className="absolute left-3 right-3 top-3 z-10 rounded-xl bg-red-50 p-3 text-sm text-red-800">{mapError}<button type="button" className="min-h-10 px-2 font-bold underline" onClick={() => setMapRetry(n => n+1)}>Retry map</button></p>}
           </div>}
         </div>
       )}
