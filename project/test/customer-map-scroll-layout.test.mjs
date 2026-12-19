@@ -23,6 +23,15 @@ test('map-first ride location picker uses a fixed full-screen map and a non-scro
   assert.doesNotMatch(source, /fixed bottom-\[calc\(82px/);
 });
 
+
+test('map-first ride planning keeps pickup and destination fields available and advances straight to vehicle selection after preview', async () => {
+  const source = await readFile(new URL('../src/components/RideLocationPicker.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /collapsed/, 'the map-first sheet must not collapse and hide the address fields');
+  assert.ok(source.includes("setLocationSheetSnap('half');}} className={`inline-flex"), 'choosing a map pin keeps the address sheet accessible');
+  assert.match(source, /if \\(layout === 'map-first'\\) \\{\\s*setEditingRoute\\(false\\);\\s*setLocationSheetSnap\\('half'\\);\\s*onRouteEditingChange\\?\\.\\(false\\);/);
+  assert.match(source, /bookingReady=\\{Boolean\\(pickupCoords && destinationCoords && !routeEditing\\)\\}/);
+});
+
 test('merchant wallet actions stay compact and accessible on phones and desktop', async () => {
   const source = await readFile(new URL('../src/pages/MerchantDashboard.tsx', import.meta.url), 'utf8');
   assert.match(source, /flex flex-nowrap items-center justify-between gap-2/);
@@ -115,7 +124,7 @@ test('role dashboards and Trips use silent backend reads without visible loading
   assert.match(cash, /void load\(\)/);
 
   // The inventory title sits in its own header, not on the fieldset border.
-  assert.match(catalog, /<header className="mb-5 px-1">[\s\S]*<h2 id="merchant-product-form-title"/);
+  assert.match(catalog, /<header className="mb-5 rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50\/90 via-white to-sky-50\/80 px-4 py-4 shadow-sm">[\s\S]*<h2 id="merchant-product-form-title"/);
   assert.match(catalog, /aria-labelledby="merchant-product-form-title"/);
   assert.doesNotMatch(catalog, /<legend/);
 });
