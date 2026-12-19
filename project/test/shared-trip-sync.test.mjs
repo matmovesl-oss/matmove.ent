@@ -180,7 +180,9 @@ test('Rider and Merchant route editing use one synchronized sheet and wait for a
  assert.doesNotMatch(picker,/setLocationPanelExpanded/);
  assert.match(picker,/setEditingRoute\(false\);\s*onRouteEditingChange\?\.\(false\)/);
  assert.match(picker,/requestMatMoveRoute\([\s\S]*?\.then\(route => \{/);
- assert.match(picker,/setMessage\(''\);\s*setEditingRoute\(true\);\s*setShowRoutePreview\(true\)/);
+ assert.match(picker,/setMessage\(''\);\s*setShowRoutePreview\(true\);\s*if \(layout === 'map-first'\)/);
+ assert.match(picker,/if \(layout === 'map-first'\)[\s\S]*?setEditingRoute\(false\);[\s\S]*?onRouteEditingChange\?\.\(false\)/);
+ assert.match(picker,/else \{\s*setEditingRoute\(true\);\s*setLocationSheetSnap\('collapsed'\)/);
  assert.match(picker,/Preview route/);
  assert.ok(picker.includes('>Continue</button>'));
 });

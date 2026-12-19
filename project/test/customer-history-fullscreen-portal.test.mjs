@@ -10,7 +10,9 @@ test('full Trips history is rendered in a document-level portal with a left-side
  const css=await readFile(new URL('../src/index.css',import.meta.url),'utf8');
  assert.match(css,/\.mm-history-fullscreen\s*\{[^}]*z-index:2147483000 !important/s);
  assert.match(source,/aria-label="Back to recent trips"/);
- assert.match(source,/RefreshCw/);
+ assert.match(source,/aria-label="Refresh trips"/);
+ assert.match(source,/>Refresh<\/button>/);
+ assert.doesNotMatch(source,/RefreshCw/,'Trips refresh is text-only, without a circular spinner glyph');
  assert.ok(source.includes('return showAllTrips ? createPortal(historySection,document.body) : historySection;'));
 });
 test('full Transactions history is rendered above application stacking contexts with a left-side Back action',async()=>{

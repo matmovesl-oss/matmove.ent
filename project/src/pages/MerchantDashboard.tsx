@@ -2,7 +2,6 @@ import {useTripRequest} from '@/lib/useTripRequest';
 import ActiveTripMap from '@/components/ActiveTripMap';
 import VehicleArtwork from '@/components/VehicleArtwork';
 import {MerchantProductCatalog, catalogMoney} from '@/components/ProductCatalog';
-import { SkeletonBlock, SkeletonList } from '@/components/Skeleton';
 
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
@@ -28,7 +27,7 @@ import { useWalletAccess } from '@/lib/useWalletAccess';
 import { walletFetch } from '@/lib/apiFetch';
 import { updateRide, readRidePayment } from '@/services/rideService';
 import {
-  Store, Plus, Package, RefreshCw, X, MapPin,
+  Store, Plus, Package, X, MapPin,
   Car, CalendarClock, Phone, Minus, Smartphone,
   ArrowDownLeft, ArrowUpRight, Users, ArrowRight,
   Trash2, Wallet, Activity, Copy, Check, Share2,
@@ -485,7 +484,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
 
             <div><p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700">Move around Freetown</p><h3 className="mt-1 text-lg font-black text-slate-950">{activeBooking ? (activeBooking.status==='accepted'?'Driver accepted · arriving':activeBooking.status==='in_progress'?'Trip in progress':'Your active request') : serviceType==='ride'?'Plan your ride':serviceType==='scheduled'?'Schedule your ride':'Plan your delivery'}</h3><p className="mt-1 text-sm text-slate-500">Choose your service, set your route and review your fare.</p></div>
             {tripError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{tripError}<button type="button" onClick={retryTrip} className="min-h-11 px-2 font-bold underline">Retry active trip</button></p>}
-              {tripLoading && !activeBooking ? <div role="status" aria-label="Loading active trip" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"><SkeletonBlock className="h-4 w-2/5" rounded="rounded-md"/><SkeletonBlock className="h-3 w-4/5" rounded="rounded-md"/><SkeletonBlock className="h-24 w-full" rounded="rounded-lg"/></div> : tripError && !activeBooking ? null : !activeBooking ? (
+              {tripError && !activeBooking ? null : !activeBooking ? (
               <>
                 <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5" aria-label="Choose a booking service">
                   <button type="button" onClick={() => setServiceType('ride')} aria-pressed={serviceType==='ride'} className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-extrabold transition ${serviceType==='ride'?'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100':'text-slate-500 hover:bg-white/70'}`}><Car size={16}/>Ride</button>
@@ -875,12 +874,12 @@ function MerchantInventory({ profile }: any) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-base font-extrabold text-slate-900">{showAllOrders?'All in-app orders':'Recent in-app orders'}</h2><p className="mt-1 text-xs text-slate-500">{showAllOrders?'Filter all your orders by status, date and product.':'Latest five customer orders.'}</p></div>
-            <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');setOrderSearch('');setOrderSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}{!showAllOrders&&ordersTotal>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}<button onClick={() => void refreshOrders()} className="flex min-h-10 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm"><RefreshCw size={16} /> Refresh</button></div>
+            <div className="flex items-center gap-2">{showAllOrders&&<button type="button" onClick={()=>{setShowAllOrders(false);setOrderDateFrom('');setOrderDateTo('');setOrderSearch('');setOrderSearchDraft('');}} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">Back</button>}{!showAllOrders&&ordersTotal>0&&<button type="button" onClick={()=>setShowAllOrders(true)} className="min-h-10 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">View All</button>}<button type="button" onClick={() => void refreshOrders()} className="min-h-10 rounded-xl border bg-white px-3 py-2 text-sm font-semibold">Refresh</button></div>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-1">{(['all', 'pending', 'completed', 'cancelled'] as const).map(filter => <button key={filter} onClick={() => setOrderFilter(filter)} className={`rounded-md px-3 py-2 text-sm font-bold capitalize ${orderFilter === filter ? 'bg-white shadow-sm' : ''}`}>{filter}</button>)}</div>
           {showAllOrders&&<HistoryDateFilter fromDate={orderDateFrom} toDate={orderDateTo} onFromDateChange={setOrderDateFrom} onToDateChange={setOrderDateTo} filteredCount={orders.length} totalCount={ordersTotal} noun="orders"/>}
           {showAllOrders&&<form onSubmit={event=>{event.preventDefault();setOrderSearch(orderSearchDraft.trim());}} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2"><input type="search" aria-label="Search in-app orders" value={orderSearchDraft} onChange={event=>setOrderSearchDraft(event.target.value)} placeholder="Search product name…" className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-slate-200 px-3 text-sm"/><button type="submit" className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white">Search</button></form>}
-          {ordersLoading && !orders.length ? <SkeletonList count={3} /> : ordersError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{ordersError}<button type="button" className="ml-2 min-h-11 px-2 font-bold underline" onClick={() => void fetchOrders()}>Retry orders</button></p> : !displayedOrders.length ? <p className="rounded-2xl border bg-white py-10 text-center text-slate-500">No orders found.</p> : null}
+          {ordersLoading && !orders.length ? null : ordersError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{ordersError}<button type="button" className="ml-2 min-h-11 px-2 font-bold underline" onClick={() => void fetchOrders()}>Retry orders</button></p> : !displayedOrders.length ? <p className="rounded-2xl border bg-white py-10 text-center text-slate-500">No orders found.</p> : null}
           <div className="mm-motion-list space-y-3">{displayedOrders.map(order => (
             <article key={order.id} className="flex flex-col justify-between gap-4 rounded-2xl border bg-white p-5 sm:flex-row">
               <div>
@@ -905,7 +904,7 @@ function MerchantInventory({ profile }: any) {
               </div>
             </article>
           ))}</div>
-          {showAllOrders&&ordersHasMore&&<button type="button" disabled={ordersLoading} onClick={()=>void fetchOrdersPage(orders.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">{ordersLoading?'Loading more orders…':'Load 50 more orders'}</button>}
+          {showAllOrders&&ordersHasMore&&<button type="button" disabled={ordersLoading} onClick={()=>void fetchOrdersPage(orders.length,true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 disabled:opacity-50">Load 50 more orders</button>}
           {showAllOrders&&!ordersHasMore&&orders.length>0&&!ordersLoading&&<p className="text-center text-xs text-slate-500">All {orders.length.toLocaleString()} of {ordersTotal.toLocaleString()} matching orders have been loaded.</p>}
         </div>
       )}

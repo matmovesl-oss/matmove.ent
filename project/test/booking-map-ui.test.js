@@ -24,10 +24,11 @@ async function bundle(file,{controlled=false,extra=''}={}){
  }catch(e){await rm(dir,{recursive:true,force:true});throw e;}
 }
 function place(address,lng=-13.23,lat=8.48){return {formatted_address:address,place_id:address,geometry:{location:{lng:()=>lng,lat:()=>lat}}};}
-async function withPicker(fn,{places=[],rpcError=null,voice=false}={}){
+async function withPicker(fn,{places=[],rpcError=null,voice=false,layout='default'}={}){
  const original={window:globalThis.window,document:globalThis.document,google:globalThis.google,navigator:Object.getOwnPropertyDescriptor(globalThis,'navigator')};
  let i=0,dirty=true,tree,timer=0,unmounted=false;
- const slots=[],effects=[],geocodes=[],routes=[],emitted=[],rpcs=[],gps=[],predictions=[],voices=[],savedTimers=new Map();
+ const slots=[],effects=[],geocodes=[],routes=[],emitted=[],rpcs=[],gps=[],predictions=[],voices=[],routeEditingEvents=[],savedTimers=new Map();
+ let routeEditing=true,selectedBothLocations=false;
  const changed=(a,b)=>!a||a.length!==b?.length||a.some((v,j)=>!Object.is(v,b[j]));
  globalThis.__bookingHooks={
   useState(initial){const x=i++;if(!(x in slots))slots[x]={value:typeof initial==='function'?initial():initial};return[slots[x].value,v=>{slots[x].value=typeof v==='function'?v(slots[x].value):v;dirty=true;}];},
@@ -53,10 +54,10 @@ async function withPicker(fn,{places=[],rpcError=null,voice=false}={}){
  let currentUser=uid;
  globalThis.__bookingDb={auth:{getSession:async()=>({data:{session:{user:{id:currentUser}}}})},rpc:async(name,args)=>{rpcs.push({name,args});if(name==='matmove_home_preferences')return{data:{user_id:uid,places},error:rpcError};return{data:{kind:args.p_kind,address:args.p_address,latitude:args.p_latitude,longitude:args.p_longitude,version:2},error:null};}};
  const built=await bundle('src/components/RideLocationPicker.tsx',{controlled:true});
- function render(){i=0;dirty=false;tree=built.module.RideLocationPicker({userId:uid,onChange:v=>emitted.push(JSON.parse(JSON.stringify(v)))});for(const n of nodes(tree))if(n.type==='div'&&n.ref&&typeof n.ref==='object')n.ref.current={};while(effects.length)effects.shift()();}
+ function render(){i=0;dirty=false;tree=built.module.RideLocationPicker({userId:uid,layout,bookingReady:selectedBothLocations&&!routeEditing,onRouteEditingChange:editing=>{routeEditing=editing;routeEditingEvents.push(editing);dirty=true;},onChange:v=>{emitted.push(JSON.parse(JSON.stringify(v)));selectedBothLocations=Boolean(v.pickup&&v.destination);dirty=true;}});for(const n of nodes(tree))if(n.type==='div'&&n.ref&&typeof n.ref==='object')n.ref.current={};while(effects.length)effects.shift()();}
  async function settle(){for(let x=0;x<10;x++){if(dirty&&!unmounted)render();await new Promise(resolve=>setImmediate(resolve));if(x>3&&!dirty)break;}if(dirty&&!unmounted)render();}
  function button(label){const matches=nodes(tree).filter(n=>n.type==='button'&&text(n)===label);assert.ok(matches.length,`Button missing: ${label}\n${text(tree)}`);return matches[0];}
- const h={get tree(){return tree;},get text(){return text(tree);},get last(){return emitted.at(-1);},geocodes,routes,gps,rpcs,predictions,voices,button,settle,setUser:id=>currentUser=id,
+ const h={get tree(){return tree;},get text(){return text(tree);},get last(){return emitted.at(-1);},geocodes,routes,gps,rpcs,predictions,voices,routeEditingEvents,button,settle,setUser:id=>currentUser=id,
   async timers(ms){for(const[id,t]of [...savedTimers])if(t.ms===ms){savedTimers.delete(id);t.cb();}await settle();},
   async click(label){const b=button(label);assert.ok(!b.props.disabled,`Disabled: ${label}`);b.props.onClick();await settle();},
   async type(target,value){const input=nodes(tree).find(n=>n.type==='input'&&n.props['aria-label']===`${target} address`);assert.ok(input);input.props.onChange({target:{value}});await settle();},
@@ -179,3 +180,26 @@ test('starting voice editing clears the previous destination and fare before any
  await h.click('Speak destination');assert.equal(h.last.destination,null);assert.equal(h.last.distanceKm,null);assert.equal(h.button('Preview route').props.disabled,true);
  await h.click('Stop microphone');assert.equal(h.last.destination,null);assert.equal(h.voices[0].aborted,true);
 },{voice:true}));
+
+test('map-first route preview advances directly into vehicle selection without a second Continue action',()=>withPicker(async h=>{
+ await h.choose('Pickup','Pickup Street');
+ await h.choose('Destination','Destination Street');
+ await h.route();
+ assert.ok(h.routeEditingEvents.includes(false),'successful Preview route must advance the parent booking step');
+ assert.match(h.text,/Route preview/,'the selected route remains visible above the booking sheet');
+ assert.match(h.text,/From: Pickup Street/);
+ assert.match(h.text,/To: Destination Street/);
+ assert.doesNotMatch(h.text,/Continue/,'there must not be a second confirmation button after Preview route');
+},{layout:'map-first'}));
+
+test('the Plan your ride sheet cannot collapse to a Show address fields stub after both locations are selected',()=>withPicker(async h=>{
+ await h.choose('Pickup','Pickup Street');
+ await h.choose('Destination','Destination Street');
+ const handle=nodes(h.tree).find(n=>n.type==='button'&&n.props['aria-controls']==='mm-ride-location-sheet');
+ assert.ok(handle,'ride sheet handle should be present while editing the route');
+ handle.props.onClick();
+ await h.settle();
+ const sheet=nodes(h.tree).find(n=>n.type==='div'&&n.props.id==='mm-ride-location-sheet');
+ assert.equal(sheet.props['data-snap-state'],'expanded','the handle should expand rather than collapse the completed route form');
+ assert.doesNotMatch(h.text,/Show address fields/,'the completed route form must remain accessible without another reveal action');
+},{layout:'map-first'}));

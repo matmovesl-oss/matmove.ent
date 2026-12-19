@@ -127,10 +127,12 @@ test('Plan your ride is a persistent draggable glass sheet with three resting po
  assert.match(picker,/id=\{mapFirst\?'mm-ride-location-sheet'/);
  assert.match(picker,/locationSheetSnap/);
  assert.match(picker,/locationSheetDragging/);
- assert.match(picker,/position:'collapsed' as const/);
+ assert.doesNotMatch(picker,/position:'collapsed' as const/,'dragging must never snap the planning sheet to the tiny collapsed state');
  assert.match(picker,/position:'half' as const/);
  assert.match(picker,/position:'expanded' as const/);
- assert.match(picker,/Math\.max\(164/);
+ assert.match(picker,/Math\.max\(half/,'the planning sheet must stay at least half-height while being dragged');
+ assert.match(picker,/locationSheetSnap === 'collapsed' \? null/,'the map-pin state must not display a pickup prompt or address-fields reveal action');
+ assert.doesNotMatch(picker,/Show address fields|Place your .* on the map/,'the separate prompt and button are removed');
  assert.match(picker,/fixed inset-x-0 bottom-0 z-40/);
  assert.match(picker,/height:locationSheetDragging/);
  assert.match(picker,/height 260ms cubic-bezier\(\.22,1,\.36,1\)/);
