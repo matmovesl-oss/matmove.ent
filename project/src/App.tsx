@@ -41,6 +41,7 @@ import { customerHelpSection } from '@/lib/customerHelpNavigation';
 import HistoryDateFilter from '@/components/HistoryDateFilter';
 
 import { LandingPage } from '@/pages/LandingPage';
+const CareersPage = lazy(() => import('@/pages/CareersPage'));
 import {
   LoginPage,
   SignupPage,
@@ -1714,6 +1715,8 @@ export default function App() {
       <Route path="/pay/complete" element={<ReceivePaymentCompletePage />} />
       <Route path="/pay/:slug" element={<ReceivePayLinkPage />} />
       {import.meta.env.VITE_MATMOVE_MAP_PREVIEW === "1" && <Route path="/_internal/maplibre-preview" element={<MapLibrePreviewPage />} />}
+      <Route path="/careers" element={<CareersPage />} />
+
       <Route
         path="/"
         element={<LandingPage />}
