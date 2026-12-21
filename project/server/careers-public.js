@@ -225,7 +225,7 @@ export async function sendCareerConfirmationEmail(
     'MatMove Careers',
     'Freetown, Sierra Leone',
     'https://matmove.space/careers',
-  ].join('\\n');
+  ].join('\n');
 
   try {
     const response = await fetchImpl('https://api.resend.com/emails', {
