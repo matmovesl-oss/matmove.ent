@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature } from '../server/careers-public.js';
+import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature, sendCareerConfirmationEmail } from '../server/careers-public.js';
 
 const vacancyId='11111111-2222-4333-8444-555555555555';
 const validUpload={vacancyId,fileName:'CV.pdf',contentType:'application/pdf',size:125000};
@@ -84,4 +84,40 @@ test('Public Careers page adapts its content and application form from phone thr
   assert.match(page,/xl:grid-cols-\[\.92fr_1\.08fr\]/);
   assert.match(page,/min-h-11 w-full/);
   assert.match(page,/sm:grid-cols-2/);
+});
+
+
+test('Career application confirmation uses the server-side Resend key and a retry-safe idempotency key',async()=>{
+  let sentRequest=null;
+  const sent=await sendCareerConfirmationEmail({
+    email:'ada@example.com',fullName:'Ada Conteh',vacancyTitle:'Product Lead',
+    referenceCode:'MM-ABC1234567',applicationId:vacancyId,
+  },{
+    RESEND_API_KEY:'re_test_only',
+    CAREERS_FROM_EMAIL:'MatMove Careers <careers@matmove.space>',
+  },async(url,options)=>{
+    sentRequest={url,options};
+    return {ok:true,json:async()=>({id:'email_test_123'})};
+  });
+  assert.equal(sent,true);
+  assert.equal(sentRequest.url,'https://api.resend.com/emails');
+  assert.equal(sentRequest.options.headers.Authorization,'Bearer re_test_only');
+  assert.equal(sentRequest.options.headers['Idempotency-Key'],'matmove-careers-'+vacancyId);
+  const payload=JSON.parse(sentRequest.options.body);
+  assert.deepEqual(payload.to,['ada@example.com']);
+  assert.equal(payload.from,'MatMove Careers <careers@matmove.space>');
+  assert.match(payload.text,/MM-ABC1234567/);
+
+  let called=false;
+  const notConfigured=await sendCareerConfirmationEmail({email:'ada@example.com',fullName:'Ada',vacancyTitle:'Product Lead',referenceCode:'MM-123',applicationId:vacancyId},{RESEND_API_KEY:'re_test_only'},async()=>{called=true;return {ok:true,json:async()=>({id:'x'})};});
+  assert.equal(notConfigured,false);
+  assert.equal(called,false);
+  const rejected=await sendCareerConfirmationEmail({email:'ada@example.com',fullName:'Ada',vacancyTitle:'Product Lead',referenceCode:'MM-123',applicationId:vacancyId},{RESEND_API_KEY:'re_test_only',CAREERS_FROM_EMAIL:'careers@matmove.space'},async()=>({ok:false,status:403,json:async()=>({})}));
+  assert.equal(rejected,false);
+});
+
+test('Career application receipt explains when an email confirmation could not be sent',async()=>{
+  const page=await readFile(new URL('../src/pages/CareersPage.tsx',import.meta.url),'utf8');
+  assert.match(page,/emailSent: result\.emailSent === true/);
+  assert.match(page,/We could not send the confirmation email automatically/);
 });
