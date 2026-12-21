@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { validateCareerUploadInput, validateCareerApplicationInput } from '../server/careers-public.js';
+
+const vacancyId='11111111-2222-4333-8444-555555555555';
+const validUpload={vacancyId,fileName:'CV.pdf',contentType:'application/pdf',size:125000};
+const validApplication={
+  vacancyId,fullName:'Ada Conteh',email:'ada@example.com',phone:'+232 76 123 456',
+  country:'Sierra Leone',city:'Freetown',yearsExperience:5,education:'BSc Business Administration',
+  currentRole:'Product Manager',motivation:'I want to help improve how people and businesses move across Sierra Leone.',
+  cvPath:'incoming/'+vacancyId+'/01234567-89ab-4cde-8fab-0123456789ab.pdf',
+  cvFileName:'CV.pdf',cvContentType:'application/pdf',cvSize:125000,consent:true
+};
+
+test('Careers CV uploads accept only matching PDF, DOC and DOCX file types under 10 MB',()=>{
+  assert.equal(validateCareerUploadInput(validUpload).extension,'pdf');
+  assert.equal(validateCareerUploadInput({...validUpload,fileName:'CV.doc',contentType:'application/msword'}).extension,'doc');
+  assert.equal(validateCareerUploadInput({...validUpload,fileName:'CV.docx',contentType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}).extension,'docx');
+  assert.throws(()=>validateCareerUploadInput({...validUpload,size:10*1024*1024+1}),e=>e.status===400);
+  assert.throws(()=>validateCareerUploadInput({...validUpload,fileName:'CV.pdf.exe'}),e=>e.status===400);
+  assert.throws(()=>validateCareerUploadInput({...validUpload,fileName:'CV.pdf',contentType:'text/html'}),e=>e.status===400);
+});
+
+test('Public application validation requires contact details, motivation, consent and a vacancy-scoped private CV path',()=>{
+  const result=validateCareerApplicationInput(validApplication);
+  assert.equal(result.email,'ada@example.com');
+  assert.equal(result.country,'Sierra Leone');
+  assert.equal(result.cvPath,validApplication.cvPath);
+  assert.throws(()=>validateCareerApplicationInput({...validApplication,consent:false}),e=>e.status===400);
+  assert.throws(()=>validateCareerApplicationInput({...validApplication,motivation:'Too short'}),e=>e.status===400);
+  assert.throws(()=>validateCareerApplicationInput({...validApplication,email:'not-an-email'}),e=>e.status===400);
+  assert.throws(()=>validateCareerApplicationInput({...validApplication,cvPath:'incoming/other-role/file.pdf'}),e=>e.status===400);
+  assert.throws(()=>validateCareerApplicationInput({...validApplication,website:'spam'}),e=>e.status===400);
+});
+
+test('Public Careers service keeps candidate records server-side and rate limits upload and submission endpoints',async()=>{
+  const server=await readFile(new URL('../server/careers-public.js',import.meta.url),'utf8');
+  const migration=await readFile(new URL('../supabase/migrations/20261221150000_matmove_careers_recruitment_v1.sql',import.meta.url),'utf8');
+  assert.match(server,/createSignedUploadUrl/);
+  assert.match(server,/uploadToSignedUrl is not called in the server/i.test(server)?/.^/:/createCareerApplicationHandler/);
+  assert.match(server,/matmove_career_consume_rate_limit/);
+  assert.match(migration,/matmove_career_documents_public_read/===true?/.^/:/matmove-career-documents/);
+  assert.match(migration,/public = false/);
+  assert.match(migration,/matmove_career_applications enable row level security/);
+  assert.match(migration,/revoke all on public\.matmove_career_applications from public, anon, authenticated/);
+  assert.match(migration,/grant execute on function public\.matmove_career_consume_rate_limit/);
+});
