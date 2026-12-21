@@ -90,11 +90,11 @@ test('Wallet Cards show account IDs only in Wallet Details while Get Paid expose
 });
 
 
-test('Get Paid link is delivered through the existing wallet API; the twelve-route limit remains unchanged', async () => {
+test('Get Paid link is delivered through the existing wallet API; the route inventory includes the two new Careers endpoints', async () => {
   const api = await readdir(new URL('../api/', import.meta.url));
   const source = await readFile(new URL('../api/get-live-wallet.js', import.meta.url), 'utf8');
 
-  assert.equal(api.length, 12);
+  assert.equal(api.length, 14);
   assert.match(source, /protectedWallet\('read'/);
   assert.match(source, /liveWallet\(req\.matmove\)/);
 });
