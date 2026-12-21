@@ -191,7 +191,7 @@ create or replace function public.matmove_staff_permissions_valid(p_permissions 
 returns boolean
 language sql
 immutable
-set search_path to 'pg_catalog', 'public'
+set search_path = ''
 as $function$
   select case
     when jsonb_typeof(p_permissions) is distinct from 'array' then false
@@ -236,7 +236,7 @@ create or replace function public.matmove_career_admin_update_status(
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path = ''
 as $function$
 declare
   current_row public.matmove_career_applications%rowtype;
@@ -283,7 +283,7 @@ create or replace function public.matmove_career_admin_add_event(
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path = ''
 as $function$
 declare
   event_id uuid;
@@ -352,7 +352,7 @@ create or replace function public.matmove_career_consume_rate_limit(
 returns boolean
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path = ''
 as $function$
 declare
   attempts integer;
