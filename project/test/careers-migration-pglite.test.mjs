@@ -43,7 +43,10 @@ test('Careers recruitment migration creates public vacancies and private applica
       $$;
     `);
 
-    await db.exec(migrationSql);
+    // PGlite does not emulate PostgREST's NOTIFY payload; verify the
+    // production migration includes it, then replay the PostgreSQL DDL.
+    assert.match(migrationSql, /notify pgrst, 'reload schema'/i);
+    await db.exec(migrationSql.replace(/notify pgrst, 'reload schema';/i, ''));
 
     const vacancies = await db.query(`
       select title, slug, location, employment_type, status
