@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { createHmac } from 'node:crypto';
 
 const BUCKET = 'matmove-career-documents';
 const MAX_CV_BYTES = 10 * 1024 * 1024;
@@ -20,6 +21,22 @@ function serverClient(env = process.env, factory = createClient) {
   return factory(url, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+}
+
+async function enforceRateLimit(client, req, scope, limit, windowSeconds, env, subject = '') {
+  const forwarded = req.headers?.['x-forwarded-for'];
+  const address = String(req.headers?.['x-real-ip'] || (Array.isArray(forwarded) ? forwarded[0] : forwarded) || req.socket?.remoteAddress || 'unknown')
+    .split(',')[0].trim().slice(0, 160);
+  const secret = env.CAREERS_RATE_LIMIT_SECRET || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw failure(503, 'Careers application service is not configured.');
+  const keyHash = createHmac('sha256', secret).update(scope + ':' + address + ':' + subject).digest('hex');
+  const { data, error } = await client.rpc('matmove_career_consume_rate_limit', {
+    p_key_hash: keyHash,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error || typeof data !== 'boolean') throw failure(503, 'The application service is temporarily unavailable. Please retry.');
+  if (data !== true) throw failure(429, 'Too many attempts. Please try again later.');
 }
 
 function parseBody(req) {
@@ -147,6 +164,7 @@ export function createCareerUploadHandler({ env = process.env, clientFactory = c
       const body = parseBody(req);
       const input = validateCareerUploadInput(body);
       const client = serverClient(env, clientFactory);
+      await enforceRateLimit(client, req, 'cv-upload', 12, 3600, env);
       await openVacancy(client, input.vacancyId);
       const path = `incoming/${input.vacancyId}/${crypto.randomUUID()}.${input.extension}`;
       const { data, error } = await client.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false });
@@ -168,6 +186,8 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
     try {
       const input = validateCareerApplicationInput(parseBody(req));
       const client = serverClient(env, clientFactory);
+      await enforceRateLimit(client, req, 'application-ip', 6, 86400, env);
+      await enforceRateLimit(client, req, 'application-email', 3, 86400, env, input.email);
       await openVacancy(client, input.vacancyId);
       await verifyUploadedCv(client, input);
       const { data, error } = await client
