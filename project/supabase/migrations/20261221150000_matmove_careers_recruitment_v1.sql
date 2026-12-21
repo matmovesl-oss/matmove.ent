@@ -241,7 +241,7 @@ as $function$
 declare
   current_row public.matmove_career_applications%rowtype;
 begin
-  if p_status not in ('new','under_review','shortlisted','interview_scheduled','interviewed','selected','rejected','withdrawn')
+  if p_status is null or p_status not in ('new','under_review','shortlisted','interview_scheduled','interviewed','selected','rejected','withdrawn')
      or p_note is null or length(btrim(p_note)) < 1 or length(p_note) > 3000 then
     raise exception 'INVALID: Provide a valid recruitment status and note.';
   end if;
@@ -288,7 +288,7 @@ as $function$
 declare
   event_id uuid;
 begin
-  if p_event_type not in ('note','contact')
+  if p_event_type is null or p_event_type not in ('note','contact')
      or p_note is null or length(btrim(p_note)) < 1 or length(p_note) > 3000
      or (p_event_type = 'contact' and (p_contact_method is null or p_contact_method not in ('email','phone','whatsapp','meeting','other')))
      or (p_event_type = 'note' and p_contact_method is not null) then
@@ -362,18 +362,18 @@ begin
      or p_window_seconds < 60 or p_window_seconds > 86400 then
     raise exception 'INVALID: Invalid rate-limit parameters.';
   end if;
-  insert into public.matmove_career_rate_limits(key_hash,window_started_at,request_count,updated_at)
+  insert into public.matmove_career_rate_limits as current_rate(key_hash,window_started_at,request_count,updated_at)
   values(p_key_hash,clock_timestamp(),1,clock_timestamp())
   on conflict(key_hash) do update set
     window_started_at = case
-      when public.matmove_career_rate_limits.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+      when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
       then clock_timestamp()
-      else public.matmove_career_rate_limits.window_started_at
+      else current_rate.window_started_at
     end,
     request_count = case
-      when public.matmove_career_rate_limits.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+      when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
       then 1
-      else public.matmove_career_rate_limits.request_count + 1
+      else current_rate.request_count + 1
     end,
     updated_at = clock_timestamp()
   returning request_count into attempts;
