@@ -330,5 +330,58 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+
+-- Public endpoints use a keyed digest of the caller address so raw IP addresses
+-- are not retained. This table and its counter are service-role only.
+create table if not exists public.matmove_career_rate_limits (
+  key_hash text primary key check (key_hash ~ '^[0-9a-f]{64}
+),
+  window_started_at timestamptz not null,
+  request_count integer not null check (request_count > 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.matmove_career_rate_limits enable row level security;
+revoke all on public.matmove_career_rate_limits from public, anon, authenticated;
+grant all on public.matmove_career_rate_limits to service_role;
+
+create or replace function public.matmove_career_consume_rate_limit(
+  p_key_hash text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public'
+as $function$
+declare
+  attempts integer;
+begin
+  if p_key_hash !~ '^[0-9a-f]{64}
+ or p_limit < 1 or p_limit > 100
+     or p_window_seconds < 60 or p_window_seconds > 86400 then
+    raise exception 'INVALID: Invalid rate-limit parameters.';
+  end if;
+  insert into public.matmove_career_rate_limits(key_hash,window_started_at,request_count,updated_at)
+  values(p_key_hash,clock_timestamp(),1,clock_timestamp())
+  on conflict(key_hash) do update set
+    window_started_at = case
+      when public.matmove_career_rate_limits.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+      then clock_timestamp()
+      else public.matmove_career_rate_limits.window_started_at
+    end,
+    request_count = case
+      when public.matmove_career_rate_limits.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+      then 1
+      else public.matmove_career_rate_limits.request_count + 1
+    end,
+    updated_at = clock_timestamp()
+  returning request_count into attempts;
+  return attempts <= p_limit;
+end;
+$function$;
+revoke all on function public.matmove_career_consume_rate_limit(text,integer,integer) from public, anon, authenticated;
+grant execute on function public.matmove_career_consume_rate_limit(text,integer,integer) to service_role;
+
 notify pgrst, 'reload schema';
 commit;
