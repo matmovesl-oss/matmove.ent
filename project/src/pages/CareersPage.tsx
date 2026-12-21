@@ -65,7 +65,7 @@ export default function CareersPage() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [receipt, setReceipt] = useState<{referenceCode:string;message:string}|null>(null);
+  const [receipt, setReceipt] = useState<{referenceCode:string;message:string;emailSent:boolean}|null>(null);
   const formRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -179,7 +179,7 @@ export default function CareersPage() {
       });
       const result = await applicationResponse.json().catch(() => ({}));
       if (!applicationResponse.ok || result.success !== true) throw new Error(result.error || 'Your application could not be submitted. Please retry.');
-      setReceipt({ referenceCode: result.referenceCode, message: result.message });
+      setReceipt({ referenceCode: result.referenceCode, message: result.message, emailSent: result.emailSent === true });
       setCv(null);
       setConsent(false);
       setForm(emptyForm);
@@ -283,6 +283,7 @@ export default function CareersPage() {
                   <span className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><CheckCircle2 size={34}/></span>
                   <h2 className="mt-6 text-2xl font-black text-[#16364b]">Application received</h2>
                   <p className="mt-3 max-w-sm text-sm leading-6 text-[#607a8b]">{receipt.message}</p>
+                  {!receipt.emailSent && <p className="mt-3 max-w-sm text-xs leading-5 text-amber-700">We could not send the confirmation email automatically. Please keep your reference number for future enquiries.</p>}
                   <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[#607a8b]">Your reference number</p>
                   <p className="mt-2 rounded-xl bg-sky-50 px-5 py-3 text-xl font-black tracking-widest text-sky-800">{receipt.referenceCode}</p>
                   <button type="button" onClick={() => { setReceipt(null); setError(''); }} className="mt-7 min-h-11 rounded-xl border border-sky-100 px-5 text-sm font-bold text-sky-800 hover:bg-sky-50">Return to Careers</button>
