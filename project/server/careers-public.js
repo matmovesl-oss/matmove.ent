@@ -1,0 +1,219 @@
+import { createClient } from '@supabase/supabase-js';
+
+const BUCKET = 'matmove-career-documents';
+const MAX_CV_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_TYPES = new Map([
+  ['application/pdf', 'pdf'],
+  ['application/msword', 'doc'],
+  ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx'],
+]);
+
+function failure(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+function serverClient(env = process.env, factory = createClient) {
+  const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+  if (!url || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw failure(503, 'Careers application service is not configured.');
+  }
+  return factory(url, env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+function parseBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { throw failure(400, 'Invalid application request.'); }
+  }
+  return {};
+}
+
+function cleanText(value, maxLength) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
+function fileExtension(fileName) {
+  const match = /\.([a-z0-9]{2,5})$/i.exec(String(fileName || ''));
+  return match?.[1]?.toLowerCase() || '';
+}
+
+function validHttpUrl(value) {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch { return null; }
+}
+
+async function openVacancy(client, vacancyId) {
+  const { data, error } = await client
+    .from('matmove_career_vacancies')
+    .select('id,slug,title,status,closing_at')
+    .eq('id', vacancyId)
+    .maybeSingle();
+  if (error) throw failure(503, 'Unable to verify this vacancy. Please try again.');
+  if (!data || data.status !== 'open' || (data.closing_at && Date.parse(data.closing_at) <= Date.now())) {
+    throw failure(404, 'This vacancy is no longer accepting applications.');
+  }
+  return data;
+}
+
+export function validateCareerUploadInput(body) {
+  if (cleanText(body.website, 200)) throw failure(400, 'Invalid application request.');
+  const vacancyId = cleanText(body.vacancyId, 80);
+  const fileName = cleanText(body.fileName, 180);
+  const contentType = cleanText(body.contentType, 120).toLowerCase();
+  const size = Number(body.size);
+  const extension = fileExtension(fileName);
+  if (!/^[0-9a-f-]{36}$/i.test(vacancyId)) throw failure(400, 'Select a valid vacancy.');
+  if (!fileName || !ACCEPTED_TYPES.has(contentType) || extension !== ACCEPTED_TYPES.get(contentType)) {
+    throw failure(400, 'Upload your CV as a PDF, DOC or DOCX file.');
+  }
+  if (!Number.isInteger(size) || size < 1 || size > MAX_CV_BYTES) {
+    throw failure(400, 'Your CV must be no larger than 10 MB.');
+  }
+  return { vacancyId, fileName, contentType, size, extension };
+}
+
+export function validateCareerApplicationInput(body) {
+  if (cleanText(body.website, 200)) throw failure(400, 'Invalid application request.');
+  const vacancyId = cleanText(body.vacancyId, 80);
+  const fullName = cleanText(body.fullName, 120);
+  const email = cleanText(body.email, 254).toLowerCase();
+  const phone = cleanText(body.phone, 40);
+  const country = cleanText(body.country, 100);
+  const city = cleanText(body.city, 100);
+  const yearsExperience = Number(body.yearsExperience);
+  const education = cleanText(body.education, 500);
+  const currentRole = cleanText(body.currentRole, 160) || null;
+  const motivation = cleanText(body.motivation, 5000);
+  const linkedinUrl = body.linkedinUrl ? validHttpUrl(cleanText(body.linkedinUrl, 500)) : null;
+  const portfolioUrl = body.portfolioUrl ? validHttpUrl(cleanText(body.portfolioUrl, 500)) : null;
+  const cvPath = cleanText(body.cvPath, 300);
+  const cvFileName = cleanText(body.cvFileName, 180);
+  const cvContentType = cleanText(body.cvContentType, 120).toLowerCase();
+  const cvSize = Number(body.cvSize);
+  if (!/^[0-9a-f-]{36}$/i.test(vacancyId)) throw failure(400, 'Select a valid vacancy.');
+  if (fullName.length < 2) throw failure(400, 'Enter your full name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw failure(400, 'Enter a valid email address.');
+  if (phone.length < 5) throw failure(400, 'Enter a valid international phone number.');
+  if (country.length < 2 || city.length < 2) throw failure(400, 'Enter your country and city of residence.');
+  if (!Number.isInteger(yearsExperience) || yearsExperience < 0 || yearsExperience > 60) throw failure(400, 'Enter your years of relevant experience.');
+  if (education.length < 2) throw failure(400, 'Enter your education or professional training.');
+  if (motivation.length < 30) throw failure(400, 'Please tell us why you are applying (at least 30 characters).');
+  if ((body.linkedinUrl && !linkedinUrl) || (body.portfolioUrl && !portfolioUrl)) throw failure(400, 'Enter a valid website link using http or https.');
+  if (typeof body.consent !== 'boolean' || body.consent !== true) throw failure(400, 'Please confirm the application privacy notice.');
+  const extension = fileExtension(cvFileName);
+  if (!ACCEPTED_TYPES.has(cvContentType) || extension !== ACCEPTED_TYPES.get(cvContentType)) throw failure(400, 'Upload your CV as a PDF, DOC or DOCX file.');
+  if (!Number.isInteger(cvSize) || cvSize < 1 || cvSize > MAX_CV_BYTES) throw failure(400, 'Your CV must be no larger than 10 MB.');
+  const prefix = `incoming/${vacancyId}/`;
+  if (!cvPath.startsWith(prefix) || cvPath.includes('..') || !/^[\w/-]+\.(pdf|doc|docx)$/i.test(cvPath)) {
+    throw failure(400, 'The CV upload could not be verified. Please upload it again.');
+  }
+  return {
+    vacancyId, fullName, email, phone, country, city, yearsExperience,
+    education, currentRole, motivation, linkedinUrl, portfolioUrl,
+    cvPath, cvFileName, cvContentType, cvSize,
+  };
+}
+
+async function verifyUploadedCv(client, input) {
+  const folder = `incoming/${input.vacancyId}`;
+  const name = input.cvPath.slice(folder.length + 1);
+  const { data, error } = await client.storage.from(BUCKET).list(folder, {
+    limit: 100,
+    search: name,
+  });
+  if (error) throw failure(503, 'The uploaded CV could not be verified. Please retry.');
+  const file = (data || []).find(item => item.name === name);
+  const actualSize = Number(file?.metadata?.size);
+  const actualType = String(file?.metadata?.mimetype || '').toLowerCase();
+  if (!file || !Number.isInteger(actualSize) || actualSize !== input.cvSize || actualSize > MAX_CV_BYTES ||
+      (actualType && actualType !== input.cvContentType)) {
+    throw failure(400, 'Your CV upload is incomplete or does not match the selected file. Please upload it again.');
+  }
+}
+
+export function createCareerUploadHandler({ env = process.env, clientFactory = createClient } = {}) {
+  return async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+    try {
+      const body = parseBody(req);
+      const input = validateCareerUploadInput(body);
+      const client = serverClient(env, clientFactory);
+      await openVacancy(client, input.vacancyId);
+      const path = `incoming/${input.vacancyId}/${crypto.randomUUID()}.${input.extension}`;
+      const { data, error } = await client.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false });
+      if (error || !data?.token) throw failure(503, 'Secure CV upload could not be started. Please retry.');
+      return res.status(200).json({ path, token: data.token, bucket: BUCKET });
+    } catch (error) {
+      return res.status(error.status || 503).json({
+        error: error.status ? error.message : 'MatMove could not start the secure CV upload. Please retry.',
+      });
+    }
+  };
+}
+
+export function createCareerApplicationHandler({ env = process.env, clientFactory = createClient } = {}) {
+  return async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+    try {
+      const input = validateCareerApplicationInput(parseBody(req));
+      const client = serverClient(env, clientFactory);
+      await openVacancy(client, input.vacancyId);
+      await verifyUploadedCv(client, input);
+      const { data, error } = await client
+        .from('matmove_career_applications')
+        .insert({
+          vacancy_id: input.vacancyId,
+          full_name: input.fullName,
+          email: input.email,
+          phone: input.phone,
+          country: input.country,
+          city: input.city,
+          years_experience: input.yearsExperience,
+          education: input.education,
+          current_role: input.currentRole,
+          motivation: input.motivation,
+          linkedin_url: input.linkedinUrl,
+          portfolio_url: input.portfolioUrl,
+          cv_storage_path: input.cvPath,
+          cv_file_name: input.cvFileName,
+          cv_content_type: input.cvContentType,
+          cv_size_bytes: input.cvSize,
+          consent_at: new Date().toISOString(),
+        })
+        .select('id,reference_code')
+        .single();
+      if (error) {
+        if (error.code === '23505') throw failure(409, 'An application has already been submitted for this role using that email address.');
+        if (error.code === '23503') throw failure(404, 'This vacancy is no longer available.');
+        throw failure(503, 'Your application could not be saved. Please try again.');
+      }
+      await client.from('matmove_career_application_events').insert({
+        application_id: data.id,
+        event_type: 'status_change',
+        previous_status: null,
+        new_status: 'new',
+        note: 'Application submitted by candidate.',
+      });
+      return res.status(201).json({
+        success: true,
+        referenceCode: data.reference_code,
+        message: 'Your application has been received. Keep your reference number for future enquiries.',
+      });
+    } catch (error) {
+      return res.status(error.status || 503).json({
+        error: error.status ? error.message : 'MatMove could not submit your application. Please retry.',
+      });
+    }
+  };
+}
