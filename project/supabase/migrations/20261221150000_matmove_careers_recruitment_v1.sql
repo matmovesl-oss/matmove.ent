@@ -29,7 +29,7 @@ create table if not exists public.matmove_career_vacancies (
 create table if not exists public.matmove_career_applications (
   id uuid primary key default gen_random_uuid(),
   reference_code text not null unique default (
-    'MM-' || upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 10))
+    'MM-' || upper(substr(encode(extensions.gen_random_bytes(6), 'hex'), 1, 10))
   ),
   vacancy_id uuid not null references public.matmove_career_vacancies(id) on delete restrict,
   full_name text not null check (length(btrim(full_name)) between 2 and 120),
