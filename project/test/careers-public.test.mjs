@@ -74,3 +74,14 @@ test('Careers endpoints use one Vercel function and preserve their existing publ
   assert.ok(routes.some(route=>route.src.startsWith('/api/careers-apply/')&&route.src.endsWith(dollar)&&route.dest==='/api/careers?action=apply'));
   assert.ok(routes.some(route=>route.src.startsWith('/api/create-usd-wallet/')&&route.src.endsWith(dollar)&&route.dest==='/api/create-monime-wallet?currency=USD'));
 });
+
+
+test('Public Careers page adapts its content and application form from phone through desktop widths',async()=>{
+  const page=await readFile(new URL('../src/pages/CareersPage.tsx',import.meta.url),'utf8');
+  assert.match(page,/w-full min-w-0 overflow-x-hidden/);
+  assert.match(page,/text-\[clamp\(2rem,7\.5vw,3\.75rem\)\]/);
+  assert.match(page,/sm:grid-cols-2 xl:grid-cols-3/);
+  assert.match(page,/xl:grid-cols-\[\.92fr_1\.08fr\]/);
+  assert.match(page,/min-h-11 w-full/);
+  assert.match(page,/sm:grid-cols-2/);
+});
