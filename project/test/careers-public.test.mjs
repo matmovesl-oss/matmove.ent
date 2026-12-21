@@ -83,6 +83,7 @@ test('Public Careers page adapts its content and application form from phone thr
   assert.match(page,/sm:grid-cols-2 xl:grid-cols-3/);
   assert.match(page,/xl:grid-cols-\[\.92fr_1\.08fr\]/);
   assert.match(page,/min-h-11 w-full/);
+  assert.match(page,/text-base sm:text-sm/);
   assert.match(page,/sm:grid-cols-2/);
 });
 
