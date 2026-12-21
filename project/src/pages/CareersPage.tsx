@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, CheckCircle2, FileText, MapPin, UploadCloud } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2, FileText, MapPin, UploadCloud } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type Vacancy = {
@@ -208,7 +208,7 @@ export default function CareersPage() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-sky-200/60 blur-3xl"/>
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-1/3 h-64 w-64 rounded-full bg-emerald-200/60 blur-3xl"/>
           <div className="relative max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-800"><BriefcaseBusiness size={14}/> Careers at MatMove</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-800"><Briefcase size={14}/> Careers at MatMove</span>
             <h1 className="mt-6 text-4xl font-black leading-[1.04] tracking-[-.05em] text-[#16364b] sm:text-6xl">Build what moves <span className="text-[#0f9f75]">Sierra Leone</span> forward.</h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7485] sm:text-lg">Help shape easier movement for people and businesses. We are building our team in Freetown and welcome applications from people ready to make a practical difference.</p>
             <div className="mt-7 flex flex-wrap gap-3 text-xs font-bold text-[#436276]">
@@ -234,7 +234,7 @@ export default function CareersPage() {
             {vacancies.map(vacancy => (
               <article key={vacancy.id} className="flex h-full flex-col rounded-[1.6rem] border border-white bg-white/85 p-6 shadow-[0_14px_42px_rgba(18,69,93,.065)]">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="rounded-xl bg-sky-50 p-3 text-sky-700"><BriefcaseBusiness size={21}/></span>
+                  <span className="rounded-xl bg-sky-50 p-3 text-sky-700"><Briefcase size={21}/></span>
                   <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-800">{vacancy.employment_type}</span>
                 </div>
                 <h3 className="mt-5 text-xl font-black text-[#16364b]">{vacancy.title}</h3>
