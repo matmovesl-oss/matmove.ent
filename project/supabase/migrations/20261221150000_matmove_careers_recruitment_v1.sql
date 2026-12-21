@@ -39,7 +39,7 @@ create table if not exists public.matmove_career_applications (
   city text not null check (length(btrim(city)) between 2 and 100),
   years_experience integer not null check (years_experience between 0 and 60),
   education text not null check (length(btrim(education)) between 2 and 500),
-  current_role text check (current_role is null or length(current_role) <= 160),
+  current_position text check (current_position is null or length(current_position) <= 160),
   motivation text not null check (length(btrim(motivation)) between 30 and 5000),
   linkedin_url text check (linkedin_url is null or length(linkedin_url) <= 500),
   portfolio_url text check (portfolio_url is null or length(portfolio_url) <= 500),
