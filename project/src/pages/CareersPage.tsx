@@ -297,49 +297,49 @@ export default function CareersPage() {
                   <form className="mt-6 space-y-4" onSubmit={submit}>
                     <label className="sr-only">Leave this field blank<input tabIndex={-1} autoComplete="off" value={form.website} onChange={event=>update('website',event.target.value)} className="hidden" /></label>
                     <label className="block text-xs font-bold text-[#35546a]">Position applied for
-                      <select value={selected.id} onChange={event=>setSelectedId(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+                      <select value={selected.id} onChange={event=>setSelectedId(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-sm">
                         {vacancies.map(vacancy=><option key={vacancy.id} value={vacancy.id}>{vacancy.title}</option>)}
                       </select>
                     </label>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-xs font-bold text-[#35546a]">Full name *
-                        <input required maxLength={120} value={form.fullName} onChange={event=>update('fullName',event.target.value)} autoComplete="name" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required maxLength={120} value={form.fullName} onChange={event=>update('fullName',event.target.value)} autoComplete="name" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                       <label className="block text-xs font-bold text-[#35546a]">Email address *
-                        <input required type="email" maxLength={254} value={form.email} onChange={event=>update('email',event.target.value)} autoComplete="email" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required type="email" maxLength={254} value={form.email} onChange={event=>update('email',event.target.value)} autoComplete="email" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-xs font-bold text-[#35546a]">Phone number *
-                        <input required type="tel" maxLength={40} value={form.phone} onChange={event=>update('phone',event.target.value)} placeholder="+232 ..." autoComplete="tel" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required type="tel" maxLength={40} value={form.phone} onChange={event=>update('phone',event.target.value)} placeholder="+232 ..." autoComplete="tel" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                       <label className="block text-xs font-bold text-[#35546a]">Years of relevant experience *
-                        <input required type="number" min={0} max={60} step={1} value={form.yearsExperience} onChange={event=>update('yearsExperience',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required type="number" min={0} max={60} step={1} value={form.yearsExperience} onChange={event=>update('yearsExperience',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-xs font-bold text-[#35546a]">Country of residence *
-                        <input required maxLength={100} value={form.country} onChange={event=>update('country',event.target.value)} autoComplete="country-name" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required maxLength={100} value={form.country} onChange={event=>update('country',event.target.value)} autoComplete="country-name" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                       <label className="block text-xs font-bold text-[#35546a]">City / town *
-                        <input required maxLength={100} value={form.city} onChange={event=>update('city',event.target.value)} autoComplete="address-level2" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input required maxLength={100} value={form.city} onChange={event=>update('city',event.target.value)} autoComplete="address-level2" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                     </div>
                     <label className="block text-xs font-bold text-[#35546a]">Current role (optional)
-                      <input maxLength={160} value={form.currentRole} onChange={event=>update('currentRole',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                      <input maxLength={160} value={form.currentRole} onChange={event=>update('currentRole',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                     </label>
                     <label className="block text-xs font-bold text-[#35546a]">Education / professional training *
-                      <input required maxLength={500} value={form.education} onChange={event=>update('education',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                      <input required maxLength={500} value={form.education} onChange={event=>update('education',event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                     </label>
                     <label className="block text-xs font-bold text-[#35546a]">Why are you interested in this position? *
-                      <textarea required minLength={30} maxLength={5000} rows={5} value={form.motivation} onChange={event=>update('motivation',event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm leading-6"/>
+                      <textarea required minLength={30} maxLength={5000} rows={5} value={form.motivation} onChange={event=>update('motivation',event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-base sm:text-sm leading-6"/>
                     </label>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-xs font-bold text-[#35546a]">LinkedIn profile (optional)
-                        <input type="url" maxLength={500} value={form.linkedinUrl} onChange={event=>update('linkedinUrl',event.target.value)} placeholder="https://" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input type="url" maxLength={500} value={form.linkedinUrl} onChange={event=>update('linkedinUrl',event.target.value)} placeholder="https://" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                       <label className="block text-xs font-bold text-[#35546a]">Portfolio / website (optional)
-                        <input type="url" maxLength={500} value={form.portfolioUrl} onChange={event=>update('portfolioUrl',event.target.value)} placeholder="https://" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/>
+                        <input type="url" maxLength={500} value={form.portfolioUrl} onChange={event=>update('portfolioUrl',event.target.value)} placeholder="https://" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-sm"/>
                       </label>
                     </div>
                     <label className="block text-xs font-bold text-[#35546a]">Upload your CV *
