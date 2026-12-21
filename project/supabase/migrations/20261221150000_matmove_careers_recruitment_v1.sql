@@ -350,36 +350,37 @@ create or replace function public.matmove_career_consume_rate_limit(
   p_window_seconds integer
 )
 returns boolean
-language plpgsql
+language sql
 security definer
 set search_path = ''
 as $function$
-declare
-  attempts integer;
-begin
-  if p_key_hash is null
-     or length(p_key_hash) <> 64
-     or p_limit < 1 or p_limit > 100
-     or p_window_seconds < 60 or p_window_seconds > 86400 then
-    raise exception 'INVALID: Invalid rate-limit parameters.';
-  end if;
-  insert into public.matmove_career_rate_limits as current_rate(key_hash,window_started_at,request_count,updated_at)
-  values(p_key_hash,clock_timestamp(),1,clock_timestamp())
-  on conflict(key_hash) do update set
-    window_started_at = case
-      when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
-      then clock_timestamp()
-      else current_rate.window_started_at
-    end,
-    request_count = case
-      when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
-      then 1
-      else current_rate.request_count + 1
-    end,
-    updated_at = clock_timestamp()
-  returning request_count into attempts;
-  return attempts <= p_limit;
-end;
+  with valid_input as (
+    select p_key_hash as key_hash
+    where p_key_hash is not null
+      and length(p_key_hash) = 64
+      and p_limit between 1 and 100
+      and p_window_seconds between 60 and 86400
+  ),
+  upserted as (
+    insert into public.matmove_career_rate_limits as current_rate
+      (key_hash, window_started_at, request_count, updated_at)
+    select key_hash, clock_timestamp(), 1, clock_timestamp()
+    from valid_input
+    on conflict (key_hash) do update set
+      window_started_at = case
+        when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+        then clock_timestamp()
+        else current_rate.window_started_at
+      end,
+      request_count = case
+        when current_rate.window_started_at <= clock_timestamp() - make_interval(secs => p_window_seconds)
+        then 1
+        else current_rate.request_count + 1
+      end,
+      updated_at = clock_timestamp()
+    returning request_count
+  )
+  select coalesce((select request_count <= p_limit from upserted), false);
 $function$;
 revoke all on function public.matmove_career_consume_rate_limit(text,integer,integer) from public, anon, authenticated;
 grant execute on function public.matmove_career_consume_rate_limit(text,integer,integer) to service_role;
