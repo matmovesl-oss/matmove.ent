@@ -189,7 +189,7 @@ export function createCareerUploadHandler({ env = process.env, clientFactory = c
       const input = validateCareerUploadInput(body);
       const client = serverClient(env, clientFactory);
       await enforceRateLimit(client, req, 'cv-upload', 12, 3600, env);
-      await openVacancy(client, input.vacancyId);
+      const vacancy = await openVacancy(client, input.vacancyId);
       const path = `incoming/${input.vacancyId}/${randomUUID()}.${input.extension}`;
       const { data, error } = await client.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false });
       if (error || !data?.token) throw failure(503, 'Secure CV upload could not be started. Please retry.');
@@ -202,7 +202,57 @@ export function createCareerUploadHandler({ env = process.env, clientFactory = c
   };
 }
 
-export function createCareerApplicationHandler({ env = process.env, clientFactory = createClient } = {}) {
+
+export async function sendCareerConfirmationEmail(
+  { email, fullName, vacancyTitle, referenceCode, applicationId },
+  env = process.env,
+  fetchImpl = globalThis.fetch
+) {
+  const apiKey = cleanText(env.RESEND_API_KEY, 512);
+  const from = cleanText(env.CAREERS_FROM_EMAIL || env.RESEND_FROM_EMAIL, 254);
+  if (!apiKey || !from || typeof fetchImpl !== 'function') return false;
+
+  const text = [
+    `Hello ${fullName},`,
+    '',
+    'Thank you for applying to join MatMove. We have received your application.',
+    '',
+    `Position: ${vacancyTitle}`,
+    `Application reference: ${referenceCode}`,
+    '',
+    'Our recruitment team will review your application. Please keep this reference number and include it in any follow-up enquiry.',
+    '',
+    'MatMove Careers',
+    'Freetown, Sierra Leone',
+    'https://matmove.space/careers',
+  ].join('\\n');
+
+  try {
+    const response = await fetchImpl('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `matmove-careers-${applicationId}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: `MatMove has received your application — ${referenceCode}`,
+        text,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json().catch(() => null);
+    return Boolean(result && typeof result.id === 'string' && result.id.length > 0);
+  } catch {
+    // The application is already safely stored; email delivery must never undo it.
+    return false;
+  }
+}
+
+export function createCareerApplicationHandler({ env = process.env, clientFactory = createClient, fetchImpl = globalThis.fetch } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -255,10 +305,20 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
         new_status: 'new',
         note: 'Application submitted by candidate.',
       });
+      const emailSent = await sendCareerConfirmationEmail({
+        email: input.email,
+        fullName: input.fullName,
+        vacancyTitle: vacancy.title,
+        referenceCode: data.reference_code,
+        applicationId: data.id,
+      }, env, fetchImpl);
       return res.status(201).json({
         success: true,
         referenceCode: data.reference_code,
-        message: 'Your application has been received. Keep your reference number for future enquiries.',
+        emailSent,
+        message: emailSent
+          ? 'Your application has been received. A confirmation email has been sent to your address.'
+          : 'Your application has been received. Keep your reference number for future enquiries.',
       });
     } catch (error) {
       if (cleanupClient && uploadedPath && !applicationSaved) {
