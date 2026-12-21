@@ -66,7 +66,7 @@ export default function CareersPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<{referenceCode:string;message:string}|null>(null);
-  const formRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -84,8 +84,9 @@ export default function CareersPage() {
         setVacancies([]);
       } else {
         const rows = (data || []) as Vacancy[];
-        setVacancies(rows.filter(row => !row.closing_at || Date.parse(row.closing_at) > Date.now()));
-        setSelectedId(current => current || rows[0]?.id || '');
+        const openRows = rows.filter(row => !row.closing_at || Date.parse(row.closing_at) > Date.now());
+        setVacancies(openRows);
+        setSelectedId(current => openRows.some(row => row.id === current) ? current : (openRows[0]?.id || ''));
       }
       setLoading(false);
     }
@@ -225,7 +226,7 @@ export default function CareersPage() {
               <p className="text-[10px] font-black uppercase tracking-[.2em] text-emerald-700">Open opportunities</p>
               <h2 className="mt-2 text-2xl font-black tracking-tight text-[#16364b] sm:text-3xl">Find your next move.</h2>
             </div>
-            <p className="text-sm text-[#6d8190]">All positions are full-time and based in Freetown.</p>
+            <p className="text-sm text-[#6d8190]">All positions are full-time and based in Freetown. Applicants should be able to work from Sierra Leone.</p>
           </div>
           {loading && <p className="rounded-2xl bg-white/80 p-6 text-sm text-slate-600">Loading open positions…</p>}
           {loadError && <p role="alert" className="rounded-2xl border border-red-100 bg-white p-5 text-sm text-red-700">{loadError}</p>}
