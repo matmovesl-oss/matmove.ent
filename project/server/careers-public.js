@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 const BUCKET = 'matmove-career-documents';
 const MAX_CV_BYTES = 10 * 1024 * 1024;
@@ -166,7 +166,7 @@ export function createCareerUploadHandler({ env = process.env, clientFactory = c
       const client = serverClient(env, clientFactory);
       await enforceRateLimit(client, req, 'cv-upload', 12, 3600, env);
       await openVacancy(client, input.vacancyId);
-      const path = `incoming/${input.vacancyId}/${crypto.randomUUID()}.${input.extension}`;
+      const path = `incoming/${input.vacancyId}/${randomUUID()}.${input.extension}`;
       const { data, error } = await client.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false });
       if (error || !data?.token) throw failure(503, 'Secure CV upload could not be started. Please retry.');
       return res.status(200).json({ path, token: data.token, bucket: BUCKET });
