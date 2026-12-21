@@ -209,7 +209,7 @@ as $function$
             'financials','special','transactions','payouts',
             'games.overview','games.players','games.entries','games.winnings','games.settings','games.recovery',
             'sports','support','notifications','staff','logs','careers'
-          ]::text[])
+          ]::text[]))
       )
       and (
         not exists (
