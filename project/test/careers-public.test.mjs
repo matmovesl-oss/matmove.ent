@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature } from '../server/careers-public.js';
 
 const vacancyId='11111111-2222-4333-8444-555555555555';
@@ -57,4 +57,20 @@ test('Public Careers service keeps candidate records server-side and rate limits
   assert.match(migration,/matmove_career_applications enable row level security/);
   assert.match(migration,/revoke all on public\.matmove_career_applications from public, anon, authenticated/);
   assert.match(migration,/grant execute on function public\.matmove_career_consume_rate_limit/);
+});
+
+test('Careers endpoints use one Vercel function and preserve their existing public URLs',async()=>{
+  const apiFiles=await readdir(new URL('../api/',import.meta.url));
+  const vercel=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
+  const walletCreate=await readFile(new URL('../api/create-monime-wallet.js',import.meta.url),'utf8');
+  const careers=await readFile(new URL('../api/careers.js',import.meta.url),'utf8');
+  const routes=vercel.routes.filter(route=>route.src&&route.dest);
+  const dollar=String.fromCharCode(36);
+  assert.equal(apiFiles.length,12);
+  assert.match(careers,/createCareerUploadHandler/);
+  assert.match(careers,/createCareerApplicationHandler/);
+  assert.match(walletCreate,/req\.query\?\.currency === 'USD'/);
+  assert.ok(routes.some(route=>route.src.startsWith('/api/careers-upload/')&&route.src.endsWith(dollar)&&route.dest==='/api/careers?action=upload'));
+  assert.ok(routes.some(route=>route.src.startsWith('/api/careers-apply/')&&route.src.endsWith(dollar)&&route.dest==='/api/careers?action=apply'));
+  assert.ok(routes.some(route=>route.src.startsWith('/api/create-usd-wallet/')&&route.src.endsWith(dollar)&&route.dest==='/api/create-monime-wallet?currency=USD'));
 });
