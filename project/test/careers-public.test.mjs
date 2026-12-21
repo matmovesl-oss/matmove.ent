@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { validateCareerUploadInput, validateCareerApplicationInput } from '../server/careers-public.js';
+import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature } from '../server/careers-public.js';
 
 const vacancyId='11111111-2222-4333-8444-555555555555';
 const validUpload={vacancyId,fileName:'CV.pdf',contentType:'application/pdf',size:125000};
@@ -22,6 +22,16 @@ test('Careers CV uploads accept only matching PDF, DOC and DOCX file types under
   assert.throws(()=>validateCareerUploadInput({...validUpload,fileName:'CV.pdf',contentType:'text/html'}),e=>e.status===400);
 });
 
+
+test('CV signature validation rejects files whose actual bytes do not match the claimed document type',()=>{
+  assert.equal(validateCareerCvSignature('application/pdf',new Uint8Array([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37])),true);
+  assert.equal(validateCareerCvSignature('application/msword',new Uint8Array([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])),true);
+  assert.equal(validateCareerCvSignature('application/vnd.openxmlformats-officedocument.wordprocessingml.document',new Uint8Array([0x50,0x4b,0x03,0x04,0x14,0x00,0x00,0x00])),true);
+  assert.equal(validateCareerCvSignature('application/pdf',new Uint8Array([0x50,0x4b,0x03,0x04])),false);
+  assert.equal(validateCareerCvSignature('application/msword',new Uint8Array([0x25,0x50,0x44,0x46])),false);
+  assert.equal(validateCareerCvSignature('application/pdf',new Uint8Array([0x25,0x50])),false);
+});
+
 test('Public application validation requires contact details, motivation, consent and a vacancy-scoped private CV path',()=>{
   const result=validateCareerApplicationInput(validApplication);
   assert.equal(result.email,'ada@example.com');
@@ -39,6 +49,8 @@ test('Public Careers service keeps candidate records server-side and rate limits
   const migration=await readFile(new URL('../supabase/migrations/20261221150000_matmove_careers_recruitment_v1.sql',import.meta.url),'utf8');
   assert.match(server,/createSignedUploadUrl/);
   assert.match(server,/createCareerApplicationHandler/);
+  assert.match(server,/validateCareerCvSignature/);
+  assert.match(server,/storage\.from\(BUCKET\)\.remove\(\[uploadedPath\]\)/);
   assert.match(server,/matmove_career_consume_rate_limit/);
   assert.match(migration,/matmove-career-documents/);
   assert.match(migration,/public = false/);
