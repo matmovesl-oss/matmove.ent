@@ -102,6 +102,10 @@ test('Careers recruitment migration creates public vacancies and private applica
     assert.equal(first.rows[0].allowed,true);
     assert.equal(second.rows[0].allowed,true);
     assert.equal(third.rows[0].allowed,false);
+    const invalidKey=await db.query('select public.matmove_career_consume_rate_limit($1,2,60) as allowed',['not-a-hash']);
+    const invalidLimit=await db.query('select public.matmove_career_consume_rate_limit($1,101,60) as allowed',[key]);
+    assert.equal(invalidKey.rows[0].allowed,false);
+    assert.equal(invalidLimit.rows[0].allowed,false);
 
     const permissionCheck=await db.query(
       "select public.matmove_staff_permissions_valid('[''careers'']'::jsonb) as valid"
