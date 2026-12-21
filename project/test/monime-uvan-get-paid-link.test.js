@@ -93,15 +93,21 @@ test('Wallet Cards show account IDs only in Wallet Details while Get Paid expose
 test('Get Paid and Careers aliases stay within the Vercel Hobby function budget', async () => {
   const api = await readdir(new URL('../api/', import.meta.url));
   const source = await readFile(new URL('../api/get-live-wallet.js', import.meta.url), 'utf8');
+  const walletCreate = await readFile(new URL('../api/create-monime-wallet.js', import.meta.url), 'utf8');
+  const careers = await readFile(new URL('../api/careers.js', import.meta.url), 'utf8');
+  const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const rewrites = vercel.routes.filter(route => route.src && route.dest);
 
   assert.equal(api.length, 12);
   assert.match(source, /protectedWallet\('read'/);
   assert.match(source, /liveWallet\(req\.matmove\)/);
-  const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const rewrites = vercel.routes.filter(route => route.src && route.dest);
-  assert.ok(rewrites.some(route => route.src === '/api/careers-upload/?
+  assert.match(walletCreate, /req\.query\?\.currency === 'USD'/);
+  assert.match(careers, /createCareerUploadHandler/);
+  assert.match(careers, /createCareerApplicationHandler/);
+  assert.ok(rewrites.some(route => route.src === '/api/careers-upload/?$' && route.dest === '/api/careers?action=upload'));
+  assert.ok(rewrites.some(route => route.src === '/api/careers-apply/?$' && route.dest === '/api/careers?action=apply'));
+  assert.ok(rewrites.some(route => route.src === '/api/create-usd-wallet/?$' && route.dest === '/api/create-monime-wallet?currency=USD'));
 });
-
 
 test('Activity date filtering is inclusive and handles one-sided ranges', () => {
   assert.equal(localDateKey('2026-11-26T12:00:00.000Z'), '2026-11-26');
