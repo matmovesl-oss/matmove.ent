@@ -230,7 +230,7 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
           city: input.city,
           years_experience: input.yearsExperience,
           education: input.education,
-          current_role: input.currentRole,
+          current_position: input.currentRole,
           motivation: input.motivation,
           linkedin_url: input.linkedinUrl,
           portfolio_url: input.portfolioUrl,
