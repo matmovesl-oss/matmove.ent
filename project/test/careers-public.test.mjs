@@ -46,7 +46,7 @@ test('Public application validation requires contact details, motivation, consen
 
 test('Public Careers service keeps candidate records server-side and rate limits upload and submission endpoints',async()=>{
   const server=await readFile(new URL('../server/careers-public.js',import.meta.url),'utf8');
-  const migration=await readFile(new URL('../supabase/migrations/20261221150000_matmove_careers_recruitment_v1.sql',import.meta.url),'utf8');
+  const migration=await readFile(new URL('../supabase/migrations/20261221155257_matmove_careers_recruitment_v1.sql',import.meta.url),'utf8');
   assert.match(server,/createSignedUploadUrl/);
   assert.match(server,/createCareerApplicationHandler/);
   assert.match(server,/validateCareerCvSignature/);
