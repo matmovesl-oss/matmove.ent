@@ -359,7 +359,6 @@ declare
 begin
   if p_key_hash is null
      or length(p_key_hash) <> 64
-     or translate(p_key_hash, '0123456789abcdef', '') <> ''
      or p_limit < 1 or p_limit > 100
      or p_window_seconds < 60 or p_window_seconds > 86400 then
     raise exception 'INVALID: Invalid rate-limit parameters.';
