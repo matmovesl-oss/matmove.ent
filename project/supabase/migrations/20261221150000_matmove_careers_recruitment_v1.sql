@@ -334,8 +334,7 @@ on conflict (id) do update set
 -- Public endpoints use a keyed digest of the caller address so raw IP addresses
 -- are not retained. This table and its counter are service-role only.
 create table if not exists public.matmove_career_rate_limits (
-  key_hash text primary key check (key_hash ~ '^[0-9a-f]{64}
-),
+  key_hash text primary key check (length(key_hash) = 64),
   window_started_at timestamptz not null,
   request_count integer not null check (request_count > 0),
   updated_at timestamptz not null default now()
