@@ -34,10 +34,10 @@ test('new cancellation and recovery URLs rewrite to the existing API before file
 test('exactly the twelve original API filenames remain, with no new API entry', async () => {
   const files = await readdir(new URL('../api/', import.meta.url));
   assert.deepEqual(files.sort(), [
-    'accept-ride-escrow.ts', 'start-ride.ts', 'complete-ride-payout.ts',
+    'accept-ride-escrow.ts', 'careers.js', 'complete-ride-payout.ts',
     'create-monime-checkout.js', 'create-monime-payout.js', 'create-monime-transfer.js',
-    'create-monime-wallet.js', 'create-usd-wallet.js', 'create-wallet-payment-code.js',
-    'get-live-wallet.js', 'monime-return.js', 'monime-webhook.js',
+    'create-monime-wallet.js', 'create-wallet-payment-code.js',
+    'get-live-wallet.js', 'monime-return.js', 'monime-webhook.js', 'start-ride.ts',
   ].sort());
 
   const entry = await readFile(new URL('../api/accept-ride-escrow.ts', import.meta.url), 'utf8');

@@ -8,6 +8,8 @@ import {
 
 export default protectedWallet(
   'create',
-  async (req, res) =>
-    createWallet(req, res, 'SLE')
+  async (req, res) => {
+    const currency = req.query?.currency === 'USD' ? 'USD' : 'SLE';
+    return createWallet(req, res, currency);
+  }
 );

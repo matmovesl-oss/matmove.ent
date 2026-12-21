@@ -34,6 +34,18 @@
       "dest": "/api/get-live-wallet?action=payment_reconcile"
     },
     {
+      "src": "/api/careers-upload/?$",
+      "dest": "/api/careers?action=upload"
+    },
+    {
+      "src": "/api/careers-apply/?$",
+      "dest": "/api/careers?action=apply"
+    },
+    {
+      "src": "/api/create-usd-wallet/?$",
+      "dest": "/api/create-monime-wallet?currency=USD"
+    },
+    {
       "handle": "filesystem"
     },
     {
