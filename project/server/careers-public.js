@@ -79,6 +79,24 @@ async function openVacancy(client, vacancyId) {
   return data;
 }
 
+export function validateCareerCvSignature(contentType, bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 4) return false;
+  const prefix = [...bytes.slice(0, 8)];
+  if (contentType === 'application/pdf') {
+    return prefix.length >= 5 && prefix[0] === 0x25 && prefix[1] === 0x50 &&
+      prefix[2] === 0x44 && prefix[3] === 0x46 && prefix[4] === 0x2d;
+  }
+  if (contentType === 'application/msword') {
+    return prefix.length >= 8 &&
+      [0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1].every((value,index) => prefix[index] === value);
+  }
+  if (contentType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    return prefix.length >= 4 && prefix[0] === 0x50 && prefix[1] === 0x4b &&
+      prefix[2] === 0x03 && prefix[3] === 0x04;
+  }
+  return false;
+}
+
 export function validateCareerUploadInput(body) {
   if (cleanText(body.website, 200)) throw failure(400, 'Invalid application request.');
   const vacancyId = cleanText(body.vacancyId, 80);
@@ -153,6 +171,12 @@ async function verifyUploadedCv(client, input) {
       (actualType && actualType !== input.cvContentType)) {
     throw failure(400, 'Your CV upload is incomplete or does not match the selected file. Please upload it again.');
   }
+  const { data: uploadedFile, error: downloadError } = await client.storage.from(BUCKET).download(input.cvPath);
+  if (downloadError || !uploadedFile) throw failure(503, 'The uploaded CV could not be verified. Please retry.');
+  const signatureBytes = new Uint8Array(await uploadedFile.arrayBuffer()).slice(0, 8);
+  if (!validateCareerCvSignature(input.cvContentType, signatureBytes)) {
+    throw failure(400, 'The CV content does not match its file type. Please upload a valid PDF, DOC or DOCX file.');
+  }
 }
 
 export function createCareerUploadHandler({ env = process.env, clientFactory = createClient } = {}) {
@@ -183,9 +207,14 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+    let cleanupClient;
+    let uploadedPath = '';
+    let applicationSaved = false;
     try {
       const input = validateCareerApplicationInput(parseBody(req));
+      uploadedPath = input.cvPath;
       const client = serverClient(env, clientFactory);
+      cleanupClient = client;
       await enforceRateLimit(client, req, 'application-ip', 6, 86400, env);
       await enforceRateLimit(client, req, 'application-email', 3, 86400, env, input.email);
       await openVacancy(client, input.vacancyId);
@@ -218,6 +247,7 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
         if (error.code === '23503') throw failure(404, 'This vacancy is no longer available.');
         throw failure(503, 'Your application could not be saved. Please try again.');
       }
+      applicationSaved = true;
       await client.from('matmove_career_application_events').insert({
         application_id: data.id,
         event_type: 'status_change',
@@ -231,6 +261,9 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
         message: 'Your application has been received. Keep your reference number for future enquiries.',
       });
     } catch (error) {
+      if (cleanupClient && uploadedPath && !applicationSaved) {
+        try { await cleanupClient.storage.from(BUCKET).remove([uploadedPath]); } catch { /* Failed applications must not expose or retain an orphan CV. */ }
+      }
       return res.status(error.status || 503).json({
         error: error.status ? error.message : 'MatMove could not submit your application. Please retry.',
       });
