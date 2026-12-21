@@ -191,26 +191,26 @@ export default function CareersPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[linear-gradient(145deg,#f3fbf8_0%,#eff8fc_54%,#f8fbfd_100%)] text-[#16364b]">
+    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[linear-gradient(145deg,#f3fbf8_0%,#eff8fc_54%,#f8fbfd_100%)] text-[#16364b]">
       <header className="sticky top-0 z-30 border-b border-white/80 bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-7">
-          <Link to="/" className="flex items-center gap-3" aria-label="MatMove home">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-3 sm:px-7">
+          <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="MatMove home">
             <img src="/logo.jpg" alt="MatMove" className="h-11 w-auto object-contain" />
             <span className="hidden text-[10px] font-extrabold uppercase tracking-[.18em] text-emerald-800 sm:block">Movement Made Easy.</span>
           </Link>
-          <Link to="/" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#176184] transition hover:bg-sky-50">
+          <Link to="/" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-2.5 text-xs font-bold text-[#176184] sm:px-3 sm:text-sm transition hover:bg-sky-50">
             <ArrowLeft size={16}/> Back to MatMove
           </Link>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-7 sm:pt-16">
-        <section className="relative overflow-hidden rounded-[2rem] border border-white bg-white/75 px-6 py-10 shadow-[0_28px_80px_rgba(18,69,93,.09)] backdrop-blur-xl sm:px-10 sm:py-14 lg:px-14">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-16 pt-8 sm:px-7 sm:pb-20 sm:pt-12 lg:pt-16">
+        <section className="relative overflow-hidden rounded-[1.5rem] border border-white bg-white/75 px-5 py-8 shadow-[0_28px_80px_rgba(18,69,93,.09)] backdrop-blur-xl sm:rounded-[2rem] sm:px-10 sm:py-12 lg:px-14 lg:py-14">
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-sky-200/60 blur-3xl"/>
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-1/3 h-64 w-64 rounded-full bg-emerald-200/60 blur-3xl"/>
           <div className="relative max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-800"><Briefcase size={14}/> Careers at MatMove</span>
-            <h1 className="mt-6 text-4xl font-black leading-[1.04] tracking-[-.05em] text-[#16364b] sm:text-6xl">Build what moves <span className="text-[#0f9f75]">Sierra Leone</span> forward.</h1>
+            <h1 className="mt-6 text-[clamp(2rem,7.5vw,3.75rem)] font-black leading-[1.04] tracking-[-.05em] text-[#16364b] sm:text-6xl">Build what moves <span className="text-[#0f9f75]">Sierra Leone</span> forward.</h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#5d7485] sm:text-lg">Help shape easier movement for people and businesses. We are building our team in Freetown and welcome applications from people ready to make a practical difference.</p>
             <div className="mt-7 flex flex-wrap gap-3 text-xs font-bold text-[#436276]">
               <span className="inline-flex items-center gap-2 rounded-xl bg-sky-50 px-3 py-2.5"><MapPin size={15} className="text-sky-600"/> Freetown, Sierra Leone</span>
@@ -231,7 +231,7 @@ export default function CareersPage() {
           {loading && <p className="rounded-2xl bg-white/80 p-6 text-sm text-slate-600">Loading open positions…</p>}
           {loadError && <p role="alert" className="rounded-2xl border border-red-100 bg-white p-5 text-sm text-red-700">{loadError}</p>}
           {!loading && !loadError && vacancies.length === 0 && <p className="rounded-2xl bg-white/80 p-6 text-sm text-[#5d7485]">There are no open vacancies at the moment. Please check back soon.</p>}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {vacancies.map(vacancy => (
               <article key={vacancy.id} className="flex h-full flex-col rounded-[1.6rem] border border-white bg-white/85 p-6 shadow-[0_14px_42px_rgba(18,69,93,.065)]">
                 <div className="flex items-start justify-between gap-3">
@@ -250,8 +250,8 @@ export default function CareersPage() {
         </section>
 
         {selected && (
-          <section className="mt-12 grid scroll-mt-24 gap-5 lg:grid-cols-[.92fr_1.08fr]" id="apply" ref={formRef}>
-            <article className="rounded-[1.7rem] border border-white bg-white/85 p-6 shadow-[0_16px_48px_rgba(18,69,93,.07)] sm:p-8">
+          <section className="mt-10 grid min-w-0 scroll-mt-24 gap-5 sm:mt-12 xl:grid-cols-[.92fr_1.08fr]" id="apply" ref={formRef}>
+            <article className="min-w-0 rounded-[1.5rem] border border-white bg-white/85 p-5 shadow-[0_16px_48px_rgba(18,69,93,.07)] sm:rounded-[1.7rem] sm:p-8">
               <p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">Role details</p>
               <h2 className="mt-3 text-2xl font-black tracking-tight text-[#16364b]">{selected.title}</h2>
               <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold text-[#607a8b]">
@@ -277,7 +277,7 @@ export default function CareersPage() {
               <p className="mt-7 rounded-xl bg-[#f1f8fb] p-4 text-xs leading-5 text-[#5d7485]">{selected.salary_note}</p>
             </article>
 
-            <article className="rounded-[1.7rem] border border-white bg-white/90 p-6 shadow-[0_16px_48px_rgba(18,69,93,.07)] sm:p-8">
+            <article className="min-w-0 rounded-[1.5rem] border border-white bg-white/90 p-5 shadow-[0_16px_48px_rgba(18,69,93,.07)] sm:rounded-[1.7rem] sm:p-8">
               {receipt ? (
                 <div className="flex min-h-[430px] flex-col items-center justify-center text-center">
                   <span className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><CheckCircle2 size={34}/></span>
