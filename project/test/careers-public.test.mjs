@@ -38,9 +38,9 @@ test('Public Careers service keeps candidate records server-side and rate limits
   const server=await readFile(new URL('../server/careers-public.js',import.meta.url),'utf8');
   const migration=await readFile(new URL('../supabase/migrations/20261221150000_matmove_careers_recruitment_v1.sql',import.meta.url),'utf8');
   assert.match(server,/createSignedUploadUrl/);
-  assert.match(server,/uploadToSignedUrl is not called in the server/i.test(server)?/.^/:/createCareerApplicationHandler/);
+  assert.match(server,/createCareerApplicationHandler/);
   assert.match(server,/matmove_career_consume_rate_limit/);
-  assert.match(migration,/matmove_career_documents_public_read/===true?/.^/:/matmove-career-documents/);
+  assert.match(migration,/matmove-career-documents/);
   assert.match(migration,/public = false/);
   assert.match(migration,/matmove_career_applications enable row level security/);
   assert.match(migration,/revoke all on public\.matmove_career_applications from public, anon, authenticated/);
