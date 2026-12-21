@@ -111,7 +111,8 @@ test('Careers recruitment migration creates public vacancies and private applica
     assert.equal(invalidLimit.rows[0].allowed,false);
 
     const permissionCheck=await db.query(
-      "select public.matmove_staff_permissions_valid('[''careers'']'::jsonb) as valid"
+      'select public.matmove_staff_permissions_valid($1::jsonb) as valid',
+      ['["careers"]']
     );
     assert.equal(permissionCheck.rows[0].valid,true);
   } finally {
