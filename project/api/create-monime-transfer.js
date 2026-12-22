@@ -1,3 +1,5 @@
+export const config = { maxDuration: 60 };
+
 import { merchantPaymentAction, reconcileMerchantPayments } from '../server/merchant-payments.js';
 import { purchaseTransfer } from '../server/travel-event-payments.js';
 import { resolveCustomerRole } from '../shared/customer-access.js';
