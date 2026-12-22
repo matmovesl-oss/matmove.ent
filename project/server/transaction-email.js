@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual } from 'node:crypto';
 
 const OUTBOX = 'matmove_transaction_email_outbox';
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -228,7 +229,7 @@ export async function reconcileTransactionEmailOutbox(
   }
   const expected = Buffer.from(`Bearer ${secret}`, 'utf8');
   const actual = Buffer.from(String(req.headers?.authorization || ''), 'utf8');
-  if (actual.length !== expected.length || !(await import('node:crypto')).timingSafeEqual(actual, expected)) {
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return res.status(401).json({ error: 'Unauthorized.' });
   }
   try {
