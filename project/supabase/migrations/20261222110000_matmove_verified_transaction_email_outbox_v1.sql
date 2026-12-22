@@ -19,7 +19,7 @@ create table if not exists public.matmove_transaction_email_outbox (
   currency text not null check (currency in ('SLE','USD')),
   reference text not null,
   status text not null default 'pending' check (status in ('pending','processing','sent','skipped','failed')),
-  attempts integer not null default 0 check (attempts between 0 and 20),
+  attempts integer not null default 0 check (attempts between 0 and 100),
   next_attempt_at timestamptz not null default now(),
   locked_at timestamptz,
   resend_email_id text,
