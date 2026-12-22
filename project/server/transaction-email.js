@@ -15,6 +15,8 @@ const EVENT_COPY = Object.freeze({
   merchant_payment_received: { title: 'Merchant payment received', action: 'A customer payment has been successfully processed for your MatMove business.' },
   wallet_withdrawal: { title: 'Withdrawal completed successfully', action: 'Your MatMove wallet withdrawal has been completed successfully.' },
   purchase: { title: 'Purchase completed successfully', action: 'Your MatMove purchase payment has been confirmed and fulfilled.' },
+  ride_payment_sent: { title: 'Ride payment completed', action: 'Your digital ride payment has been successfully settled.' },
+  ride_payment_received: { title: 'Ride earnings received', action: 'Your earnings from a MatMove digital ride have been successfully released.' },
 });
 
 function serviceClient() {
