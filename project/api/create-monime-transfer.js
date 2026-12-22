@@ -166,12 +166,19 @@ export async function transferHandler(req, res) {
     transfer.destinationFinancialAccount?.id === recipientId;
 
   if (!receiptMatches) {
-    await db.from('matmove_wallet_transfers').update({
+    const providerId = typeof transfer?.id === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(transfer.id)
+      ? transfer.id
+      : null;
+    const { error: reviewSaveError } = await db.from('matmove_wallet_transfers').update({
       status: 'review_required',
+      provider_transfer_id: providerId,
       provider_status: status || null,
       error_code: 'provider_receipt_mismatch',
       updated_at: new Date().toISOString()
     }).eq('id', localTransfer.id);
+    if (reviewSaveError) {
+      throw new HttpError(503, 'The provider receipt requires review, but MatMove could not save the review record. Do not submit another transfer.');
+    }
     return res.status(202).json({
       success: false,
       pending: true,
