@@ -177,6 +177,8 @@ test('peer transfer is durably recorded before Monime and reconciled by its exac
   assert.match(worker, /\['walletTransfer', metadata\.matmoveWalletTransferId\]/);
   assert.match(worker, /target\.kind === 'walletTransfer'/);
   assert.match(worker, /matmove_wallet_transfers/);
+  assert.match(worker, /saved\.provider_transfer_id && saved\.provider_transfer_id !== transfer\.id/);
+  assert.match(worker, /provider_transfer_id: transfer\.id/);
 
   const transfer = {
     id: 'itr_123',
