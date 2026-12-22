@@ -12,6 +12,7 @@ import { arcadeAction, publicArcadeConfig, reconcileArcades } from '../server/ar
 import { manageReceiveLink, getPublicReceiveLink, handleReceiveUssdExchange } from '../server/receive-money.js';
 import { servePublicWeather } from '../server/weather.js';
 import { lookupTransferRecipient } from '../server/transfer-recipient.js';
+import { reconcileTransactionEmailOutbox } from '../server/transaction-email.js';
 
 const spinActions = new Set(['spin_config','spin_enter','spin_status','spin_draw','spin_cancel_entry']);
 const arcadeActions = new Set(['arcade_config','arcade_quote','arcade_enter','arcade_cancel','arcade_status','arcade_draw']);
@@ -55,6 +56,7 @@ export default async function handler(req, res) {
   if (action === undefined && req.body?.action === 'referral_status') return referralStatus(req, res);
   if (action === 'spin_reconcile') return reconcileSpins(req, res);
   if (action === 'arcade_reconcile') return reconcileArcades(req, res);
+  if (action === 'transaction_email_reconcile') return reconcileTransactionEmailOutbox(req, res);
   if (action === 'payment_reconcile') {
     if (req.method !== 'GET') return res.status(405).json({error:'Method not allowed.'});
     return reconcileMatMovePayments(req, res);
