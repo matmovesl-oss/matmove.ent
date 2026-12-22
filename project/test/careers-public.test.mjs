@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature, sendCareerConfirmationEmail } from '../server/careers-public.js';
+import { validateCareerUploadInput, validateCareerApplicationInput, validateCareerCvSignature, sendCareerConfirmationEmail, createCareerApplicationHandler } from '../server/careers-public.js';
 
 const vacancyId='11111111-2222-4333-8444-555555555555';
 const validUpload={vacancyId,fileName:'CV.pdf',contentType:'application/pdf',size:125000};
@@ -122,4 +122,65 @@ test('Career application receipt explains when an email confirmation could not b
   const page=await readFile(new URL('../src/pages/CareersPage.tsx',import.meta.url),'utf8');
   assert.match(page,/emailSent: result\.emailSent === true/);
   assert.match(page,/We could not send the confirmation email automatically/);
+});
+
+
+test('Successful Careers application save returns a receipt and sends confirmation with the selected vacancy title',async()=>{
+  const savedEvents=[];
+  let emailPayload=null;
+  const client={
+    rpc:async()=>({data:true,error:null}),
+    from(table){
+      if(table==='matmove_career_vacancies') return {
+        select:()=>({eq:()=>({maybeSingle:async()=>({data:{
+          id:vacancyId,slug:'product-lead',title:'Product Lead',status:'open',closing_at:null
+        },error:null})})})
+      };
+      if(table==='matmove_career_applications') return {
+        insert:()=>({select:()=>({single:async()=>({data:{
+          id:'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',reference_code:'MM-ABC1234567'
+        },error:null})})})
+      };
+      if(table==='matmove_career_application_events') return {
+        insert:async(event)=>{savedEvents.push(event);return {data:null,error:null};}
+      };
+      throw new Error('Unexpected table: '+table);
+    },
+    storage:{
+      from:()=>({
+        list:async(folder,options)=>({data:[{name:options.search,metadata:{size:validApplication.cvSize,mimetype:'application/pdf'}}],error:null}),
+        download:async()=>({data:new Blob([new Uint8Array([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37])]),error:null}),
+        remove:async()=>({data:[],error:null})
+      })
+    }
+  };
+  const env={
+    SUPABASE_URL:'https://matmove-test.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY:'service-role-test',
+    CAREERS_RATE_LIMIT_SECRET:'rate-limit-test',
+    RESEND_API_KEY:'re_test_only',
+    CAREERS_FROM_EMAIL:'MatMove Careers <careers@mail.matmove.space>'
+  };
+  const handler=createCareerApplicationHandler({
+    env,
+    clientFactory:()=>client,
+    fetchImpl:async(_url,options)=>{
+      emailPayload=JSON.parse(options.body);
+      return {ok:true,json:async()=>({id:'email_test_123'})};
+    }
+  });
+  const response={
+    statusCode:0,body:null,
+    setHeader(){},
+    status(code){this.statusCode=code;return this;},
+    json(body){this.body=body;return this;}
+  };
+  await handler({method:'POST',body:{...validApplication},headers:{'x-real-ip':'192.0.2.44'},socket:{}},response);
+  assert.equal(response.statusCode,201);
+  assert.equal(response.body.success,true);
+  assert.equal(response.body.referenceCode,'MM-ABC1234567');
+  assert.equal(response.body.emailSent,true);
+  assert.match(emailPayload.text,/Position: Product Lead/);
+  assert.equal(savedEvents.length,1);
+  assert.equal(savedEvents[0].new_status,'new');
 });
