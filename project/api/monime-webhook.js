@@ -26,7 +26,7 @@ async function runWorker(req, res) {
   try {
     const result = await processMonimeWebhookBatch({ limit: 3 });
     let transactionEmails = null;
-    try { transactionEmails = await processTransactionEmailOutbox({ limit: 10 }); }
+    try { transactionEmails = await processTransactionEmailOutbox({ limit: 5 }); }
     catch { console.error('MatMove transaction email flush deferred', { source: 'monime_worker' }); }
     return res.status(result.failed > 0 ? 503 : 200).json({ ...result, transactionEmails });
   } catch (error) {
@@ -108,7 +108,7 @@ async function receiveWebhook(req, res) {
         console.error('Monime webhook immediate processing deferred', { failure: 'settlement_pending' });
         return res.status(503).json({ error: 'Webhook event stored; settlement is pending.' });
       }
-      try { await processTransactionEmailOutbox({ db: supabase, limit: 10 }); }
+      try { await processTransactionEmailOutbox({ db: supabase, limit: 5 }); }
       catch { console.error('MatMove transaction email flush deferred', { source: 'monime_webhook' }); }
     } catch {
       console.error('Monime webhook immediate processing deferred', { failure: 'worker_unavailable' });
