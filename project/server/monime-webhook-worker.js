@@ -49,6 +49,7 @@ export function classifyMonimeTransfer(event, transfer) {
   const metadata = transfer?.metadata || {};
   if (event?.object_type === 'internal_transfer' && ['internal_transfer.completed', 'internal_transfer.failed'].includes(event?.event_type)) {
     const candidates = [
+      ['walletTransfer', metadata.matmoveWalletTransferId],
       ['purchase', metadata.matmovePurchasePaymentId],
       ['ride', metadata.bookingId],
       ['merchant', metadata.merchantPaymentId],
@@ -107,12 +108,88 @@ async function reconcileLoadingBonanzaFunding(db, fundingId) {
   return 'pending';
 }
 
+async function reconcileWalletTransfer(db, transferId, transfer) {
+  const { data: saved, error } = await db.from('matmove_wallet_transfers')
+    .select('*').eq('id', transferId).maybeSingle();
+  if (error) throw new Error('Could not read the MatMove wallet transfer record.');
+  if (!saved) throw new ManualReviewError('The MatMove wallet transfer record was not found; manual review required.');
+
+  // The API creates the local attempt before contacting Monime. If a webhook
+  // races the API's provider-ID write, leave the signed event pending for retry.
+  if (!saved.provider_transfer_id) return 'pending';
+  if (saved.provider_transfer_id !== transfer.id) {
+    throw new ManualReviewError('Monime transfer ID does not match the MatMove wallet transfer record; manual review required.');
+  }
+
+  const matches =
+    transfer.metadata?.matmoveWalletTransferId === saved.id &&
+    transfer.metadata?.userId === saved.user_id &&
+    transfer.metadata?.recipientUserId === saved.recipient_user_id &&
+    transfer.amount?.currency === saved.currency &&
+    transfer.amount?.value === Number(saved.amount_minor) &&
+    transfer.sourceFinancialAccount?.id === saved.source_financial_account_id &&
+    transfer.destinationFinancialAccount?.id === saved.destination_financial_account_id;
+  if (!matches) {
+    throw new ManualReviewError('Monime transfer details do not match the MatMove wallet transfer record; manual review required.');
+  }
+
+  const status = String(transfer.status || '').toLowerCase();
+  const now = new Date().toISOString();
+  if (status === 'pending' || status === 'processing') {
+    if (saved.status === 'completed' || saved.status === 'failed') {
+      throw new ManualReviewError('Monime pending status conflicts with a final MatMove wallet transfer; manual review required.');
+    }
+    const { error: updateError } = await db.from('matmove_wallet_transfers')
+      .update({ status, provider_status: status, updated_at: now })
+      .eq('id', saved.id);
+    if (updateError) throw new Error('Could not record the pending MatMove wallet transfer status.');
+    return 'pending';
+  }
+
+  if (status === 'failed') {
+    if (saved.status === 'completed') {
+      throw new ManualReviewError('Monime reports a failed transfer for an already completed MatMove transfer; manual review required.');
+    }
+    const { error: updateError } = await db.from('matmove_wallet_transfers')
+      .update({
+        status: 'failed',
+        provider_status: 'failed',
+        error_code: 'provider_failed',
+        failed_at: saved.failed_at || now,
+        updated_at: now
+      })
+      .eq('id', saved.id);
+    if (updateError) throw new Error('Could not record the failed MatMove wallet transfer.');
+    return 'processed';
+  }
+
+  if (status !== 'completed') {
+    throw new ManualReviewError('Monime has not confirmed a final wallet transfer status; manual review required.');
+  }
+  if (saved.status === 'failed') {
+    throw new ManualReviewError('Monime reports a completed transfer for an already failed MatMove transfer; manual review required.');
+  }
+
+  const { error: updateError } = await db.from('matmove_wallet_transfers')
+    .update({
+      status: 'completed',
+      provider_status: 'completed',
+      error_code: null,
+      completed_at: saved.completed_at || now,
+      updated_at: now
+    })
+    .eq('id', saved.id);
+  if (updateError) throw new Error('Could not confirm the completed MatMove wallet transfer.');
+  return 'processed';
+}
+
 async function processLinkedTransfer(db, event, transfer) {
   const target = classifyMonimeTransfer(event, transfer);
   if (!target || transfer?.id !== event.object_id) {
     throw new ManualReviewError('Monime event does not identify one supported MatMove ledger operation; manual review required.');
   }
 
+  if (target.kind === 'walletTransfer') return reconcileWalletTransfer(db, target.id, transfer);
   if (target.kind === 'purchase') return processPurchaseTransfer(db, event, transfer);
 
   if (target.kind === 'ride') {
