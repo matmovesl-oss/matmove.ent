@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
 import { normalizeEnvelope, readRawBody, verifyMonimeSignature } from '../server/monime-webhook-inbox.js';
 import { processMonimeWebhookBatch } from '../server/monime-webhook-worker.js';
+import { processTransactionEmailOutbox } from '../server/transaction-email.js';
 
 export const config = {
   api: { bodyParser: false },
@@ -24,7 +25,10 @@ async function runWorker(req, res) {
 
   try {
     const result = await processMonimeWebhookBatch({ limit: 3 });
-    return res.status(result.failed > 0 ? 503 : 200).json(result);
+    let transactionEmails = null;
+    try { transactionEmails = await processTransactionEmailOutbox({ limit: 10 }); }
+    catch { console.error('MatMove transaction email flush deferred', { source: 'monime_worker' }); }
+    return res.status(result.failed > 0 ? 503 : 200).json({ ...result, transactionEmails });
   } catch (error) {
     console.error('Monime webhook worker failed', { failure: 'worker_unavailable' });
     return res.status(503).json({ error: 'Webhook worker unavailable.' });
@@ -104,6 +108,8 @@ async function receiveWebhook(req, res) {
         console.error('Monime webhook immediate processing deferred', { failure: 'settlement_pending' });
         return res.status(503).json({ error: 'Webhook event stored; settlement is pending.' });
       }
+      try { await processTransactionEmailOutbox({ db: supabase, limit: 10 }); }
+      catch { console.error('MatMove transaction email flush deferred', { source: 'monime_webhook' }); }
     } catch {
       console.error('Monime webhook immediate processing deferred', { failure: 'worker_unavailable' });
       return res.status(503).json({ error: 'Webhook event stored; settlement is pending.' });
