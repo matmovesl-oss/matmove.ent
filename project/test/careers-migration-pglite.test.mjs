@@ -8,7 +8,7 @@ const migrationSql = await readFile(
   'utf8'
 );
 const positionsMigrationSql = await readFile(
-  new URL('../supabase/migrations/20261222142200_matmove_careers_lead_positions_v1.sql', import.meta.url),
+  new URL('../supabase/migrations/20261222152513_matmove_careers_lead_positions_v1.sql', import.meta.url),
   'utf8'
 );
 
