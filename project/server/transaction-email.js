@@ -233,7 +233,7 @@ export async function reconcileTransactionEmailOutbox(
     return res.status(401).json({ error: 'Unauthorized.' });
   }
   try {
-    const counts = await processBatch({ limit: 25 });
+    const counts = await processBatch({ limit: 5 });
     const unavailable = counts.failed > 0 || counts.retrying > 0;
     return res.status(unavailable ? 503 : 200).json({ success: !unavailable, transactionEmails: counts });
   } catch {
