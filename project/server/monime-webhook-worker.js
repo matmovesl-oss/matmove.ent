@@ -114,10 +114,10 @@ async function reconcileWalletTransfer(db, transferId, transfer) {
   if (error) throw new Error('Could not read the MatMove wallet transfer record.');
   if (!saved) throw new ManualReviewError('The MatMove wallet transfer record was not found; manual review required.');
 
-  // The API creates the local attempt before contacting Monime. If a webhook
-  // races the API's provider-ID write, leave the signed event pending for retry.
-  if (!saved.provider_transfer_id) return 'pending';
-  if (saved.provider_transfer_id !== transfer.id) {
+  // The API creates the local attempt before contacting Monime. If the API
+  // loses its response, a signed webhook may safely attach the provider ID after
+  // the metadata, amount, currency and both financial accounts all match.
+  if (saved.provider_transfer_id && saved.provider_transfer_id !== transfer.id) {
     throw new ManualReviewError('Monime transfer ID does not match the MatMove wallet transfer record; manual review required.');
   }
 
@@ -140,7 +140,7 @@ async function reconcileWalletTransfer(db, transferId, transfer) {
       throw new ManualReviewError('Monime pending status conflicts with a final MatMove wallet transfer; manual review required.');
     }
     const { error: updateError } = await db.from('matmove_wallet_transfers')
-      .update({ status, provider_status: status, updated_at: now })
+      .update({ status, provider_transfer_id: transfer.id, provider_status: status, updated_at: now })
       .eq('id', saved.id);
     if (updateError) throw new Error('Could not record the pending MatMove wallet transfer status.');
     return 'pending';
@@ -153,6 +153,7 @@ async function reconcileWalletTransfer(db, transferId, transfer) {
     const { error: updateError } = await db.from('matmove_wallet_transfers')
       .update({
         status: 'failed',
+        provider_transfer_id: transfer.id,
         provider_status: 'failed',
         error_code: 'provider_failed',
         failed_at: saved.failed_at || now,
@@ -173,6 +174,7 @@ async function reconcileWalletTransfer(db, transferId, transfer) {
   const { error: updateError } = await db.from('matmove_wallet_transfers')
     .update({
       status: 'completed',
+      provider_transfer_id: transfer.id,
       provider_status: 'completed',
       error_code: null,
       completed_at: saved.completed_at || now,
