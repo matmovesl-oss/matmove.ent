@@ -197,9 +197,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  merchant_amount_minor bigint;
 begin
   if new.state = 'completed'
      and (tg_op = 'INSERT' or old.state is distinct from 'completed') then
+    select amount_minor into merchant_amount_minor
+    from public.matmove_merchant_payment_legs
+    where payment_id = new.id and kind = 'merchant' and status = 'completed'
+    limit 1;
+
     perform public.matmove_queue_transaction_email(
       'merchant-payment-sent:' || new.id::text,
       'merchant_payment_sent',
@@ -208,14 +215,19 @@ begin
       'SLE',
       'MM-' || upper(substr(replace(new.id::text,'-',''),1,16))
     );
-    perform public.matmove_queue_transaction_email(
-      'merchant-payment-received:' || new.id::text,
-      'merchant_payment_received',
-      new.merchant_id,
-      new.total_minor,
-      'SLE',
-      'MM-' || upper(substr(replace(new.id::text,'-',''),1,16))
-    );
+
+    -- Notify the merchant with the amount actually transferred to their account,
+    -- not the rider's gross checkout total (which also includes platform fees).
+    if merchant_amount_minor is not null then
+      perform public.matmove_queue_transaction_email(
+        'merchant-payment-received:' || new.id::text,
+        'merchant_payment_received',
+        new.merchant_id,
+        merchant_amount_minor,
+        'SLE',
+        'MM-' || upper(substr(replace(new.id::text,'-',''),1,16))
+      );
+    end if;
   end if;
   return new;
 end;
@@ -264,7 +276,7 @@ begin
         'wallet-withdrawal:' || new.id::text,
         'wallet_withdrawal',
         new.user_id,
-        new.total_minor,
+        new.amount_minor,
         wallet_currency,
         'MM-' || upper(substr(replace(new.id::text,'-',''),1,16))
       );
