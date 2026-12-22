@@ -274,7 +274,7 @@ export default async function handler(req, res) {
     ? await merchantPayments(req, res)
     : await transfers(req, res);
   if (req.matmove?.db) {
-    try { await processTransactionEmailOutbox({ db: req.matmove.db, limit: 10 }); }
+    try { await processTransactionEmailOutbox({ db: req.matmove.db, limit: 2 }); }
     catch { console.error('MatMove transaction email flush deferred', { source: 'wallet_operation' }); }
   }
   return result;
