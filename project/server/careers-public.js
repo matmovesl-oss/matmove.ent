@@ -267,7 +267,7 @@ export function createCareerApplicationHandler({ env = process.env, clientFactor
       cleanupClient = client;
       await enforceRateLimit(client, req, 'application-ip', 6, 86400, env);
       await enforceRateLimit(client, req, 'application-email', 3, 86400, env, input.email);
-      await openVacancy(client, input.vacancyId);
+      const vacancy = await openVacancy(client, input.vacancyId);
       await verifyUploadedCv(client, input);
       const { data, error } = await client
         .from('matmove_career_applications')
