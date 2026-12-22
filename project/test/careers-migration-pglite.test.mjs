@@ -7,8 +7,12 @@ const migrationSql = await readFile(
   new URL('../supabase/migrations/20261221155257_matmove_careers_recruitment_v1.sql', import.meta.url),
   'utf8'
 );
+const positionsMigrationSql = await readFile(
+  new URL('../supabase/migrations/20261222142200_matmove_careers_lead_positions_v1.sql', import.meta.url),
+  'utf8'
+);
 
-test('Careers recruitment migration creates public vacancies and private applicant records with role-scoped controls', async () => {
+test('Careers migrations publish the agreed Lead roles and preserve closed historical vacancies', async () => {
   const db = new PGlite();
   try {
     await db.exec(`
@@ -48,16 +52,33 @@ test('Careers recruitment migration creates public vacancies and private applica
     assert.match(migrationSql, /notify pgrst, 'reload schema'/i);
     await db.exec(migrationSql.replace(/notify pgrst, 'reload schema';/i, ''));
 
+    // Refresh the live vacancies without renaming rows that may have
+    // candidate applications linked to them.
+    await db.exec(positionsMigrationSql);
+
     const vacancies = await db.query(`
       select title, slug, location, employment_type, status
       from public.matmove_career_vacancies
       order by slug
     `);
     assert.deepEqual(vacancies.rows, [
-      { title:'Marketing Lead', slug:'marketing-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
-      { title:'Product Lead', slug:'product-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
-      { title:'Sales Lead', slug:'sales-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
+      { title:'Business Development & Partnerships Lead', slug:'business-development-partnerships-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
+      { title:'Business Operations & Customer Experience Lead', slug:'business-operations-customer-experience-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
+      { title:'Marketing & Customer Growth Lead', slug:'marketing-customer-growth-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'open' },
+      { title:'Marketing Lead', slug:'marketing-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'closed' },
+      { title:'Product Lead', slug:'product-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'closed' },
+      { title:'Sales Lead', slug:'sales-lead', location:'Freetown, Sierra Leone', employment_type:'Full-time', status:'closed' },
     ]);
+
+    const quality = await db.query(`
+      select count(*)::int as count
+      from public.matmove_career_vacancies
+      where status='open'
+        and cardinality(responsibilities) >= 5
+        and cardinality(qualifications) >= 5
+        and salary_note = 'Compensation will be discussed with shortlisted candidates.'
+    `);
+    assert.equal(quality.rows[0].count, 3);
 
     const tables = await db.query(`
       select c.relname, c.relrowsecurity
