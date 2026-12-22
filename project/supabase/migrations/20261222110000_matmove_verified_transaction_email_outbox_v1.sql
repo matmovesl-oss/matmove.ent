@@ -12,7 +12,9 @@ create table if not exists public.matmove_transaction_email_outbox (
     'merchant_payment_sent',
     'merchant_payment_received',
     'wallet_withdrawal',
-    'purchase'
+    'purchase',
+    'ride_payment_sent',
+    'ride_payment_received'
   )),
   recipient_user_id uuid not null,
   amount_minor bigint not null check (amount_minor > 0),
@@ -286,6 +288,40 @@ begin
 end;
 $function$;
 
+create or replace function public.matmove_transaction_email_ride_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  -- ride_payments contains digital SLE wallet settlement only. Cash rides use
+  -- a separate confirmation workflow and are deliberately excluded.
+  if new.state = 'released'
+     and (tg_op = 'INSERT' or old.state is distinct from 'released') then
+    perform public.matmove_queue_transaction_email(
+      'ride-payment-sent:' || new.booking_id::text,
+      'ride_payment_sent',
+      new.payer_id,
+      new.fare_minor,
+      'SLE',
+      'MM-RIDE-' || upper(substr(replace(new.booking_id::text,'-',''),1,12))
+    );
+    if new.driver_id is not null then
+      perform public.matmove_queue_transaction_email(
+        'ride-payment-received:' || new.booking_id::text,
+        'ride_payment_received',
+        new.driver_id,
+        new.driver_minor,
+        'SLE',
+        'MM-RIDE-' || upper(substr(replace(new.booking_id::text,'-',''),1,12))
+      );
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
 create or replace function public.matmove_transaction_email_wallet_transfer_trigger()
 returns trigger
 language plpgsql
@@ -341,6 +377,11 @@ create trigger matmove_transaction_email_withdrawal
 after insert or update on public.matmove_withdrawals
 for each row execute function public.matmove_transaction_email_withdrawal_trigger();
 
+drop trigger if exists matmove_transaction_email_ride on public.ride_payments;
+create trigger matmove_transaction_email_ride
+after insert or update on public.ride_payments
+for each row execute function public.matmove_transaction_email_ride_trigger();
+
 drop trigger if exists matmove_transaction_email_wallet_transfer on public.matmove_wallet_transfers;
 create trigger matmove_transaction_email_wallet_transfer
 after insert or update on public.matmove_wallet_transfers
@@ -353,6 +394,7 @@ revoke all on function public.matmove_transaction_email_received_payment_trigger
 revoke all on function public.matmove_transaction_email_merchant_trigger() from public, anon, authenticated;
 revoke all on function public.matmove_transaction_email_purchase_trigger() from public, anon, authenticated;
 revoke all on function public.matmove_transaction_email_withdrawal_trigger() from public, anon, authenticated;
+revoke all on function public.matmove_transaction_email_ride_trigger() from public, anon, authenticated;
 revoke all on function public.matmove_transaction_email_wallet_transfer_trigger() from public, anon, authenticated;
 grant execute on function public.matmove_transaction_email_claim(integer) to service_role;
 
