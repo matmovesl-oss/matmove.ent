@@ -1025,7 +1025,8 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
     setNotice('');
     try {
       const session = await supabase.auth.getSession();
-      if (session.error || session.data.session?.user.id !== profile.id || !session.data.session.access_token) {
+      const authSession = session.data.session;
+      if (session.error || !authSession || authSession.user.id !== profile.id || !authSession.access_token) {
         throw new Error('Your sign-in changed. Reopen Business and try again.');
       }
       const payload = {
