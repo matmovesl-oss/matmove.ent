@@ -8,7 +8,7 @@ const initialSql = await readFile(
   'utf8'
 );
 const fixSql = await readFile(
-  new URL('../supabase/migrations/20261223224512_matmove_public_storefront_whatsapp_validation_fix_v1.sql', import.meta.url),
+  new URL('../supabase/migrations/20261223224452_matmove_public_storefront_whatsapp_validation_fix_v1.sql', import.meta.url),
   'utf8'
 );
 
