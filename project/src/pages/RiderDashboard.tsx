@@ -22,6 +22,7 @@ import { updateRide } from '@/services/rideService';
 import { useTripRequest } from '@/lib/useTripRequest';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Link } from 'react-router-dom';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
@@ -54,6 +55,7 @@ type RiderProduct = {
   merchant_id?: string | null; image_url?: string | null; image_paths?: string[] | null; is_available?: boolean | null;
   [key: string]: unknown;
 };
+type RiderStorefront = { merchant_id: string; slug: string; display_name: string };
 type RiderCartItem = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | null };
 type RawRiderCartRow = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | RiderProduct[] | null };
 type RiderDashboardProps = {
@@ -1102,6 +1104,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
 
 function RiderShop({ profile }: { profile: RiderProfile }) {
   const [products, setProducts] = useState<RiderProduct[]>([]);
+  const [storefrontsByMerchant, setStorefrontsByMerchant] = useState<Record<string, RiderStorefront>>({});
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
   const [productDetailOpen, setProductDetailOpen] = useState(false);
@@ -1214,6 +1217,20 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
       if (result.error) throw result.error;
       if (!Array.isArray(result.data)) throw new Error('The product catalog could not be verified.');
       setProducts(result.data);
+      // Storefront metadata is optional: a storefront lookup must never hide a working product catalogue.
+      const storefrontResult = await supabase.from('merchant_storefronts')
+        .select('merchant_id,slug,display_name');
+      if (!storefrontResult.error && Array.isArray(storefrontResult.data)) {
+        const next: Record<string, RiderStorefront> = {};
+        for (const storefront of storefrontResult.data as RiderStorefront[]) {
+          if (storefront?.merchant_id && storefront.slug && storefront.display_name) {
+            next[storefront.merchant_id] = storefront;
+          }
+        }
+        setStorefrontsByMerchant(next);
+      } else {
+        setStorefrontsByMerchant({});
+      }
     } catch (error: unknown) {
       setProductsError(errorMessage(error, 'Could not load shop products.'));
     } finally {
@@ -1371,6 +1388,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {products.map(product => {
               const chatUrl = productWhatsAppUrl(product);
+              const storefront = product.merchant_id ? storefrontsByMerchant[product.merchant_id] : undefined;
               const alreadyAdded = cartProductIds.has(product.id);
               return (
                 <article key={product.id} className="mm-shop-product-card overflow-hidden rounded-3xl">
@@ -1382,6 +1400,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                     </div>
                     <div className="mt-4 border-t border-slate-100 pt-3">
                       <span className="mb-3 block text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency ?? 'SLE')}</span>
+                      {storefront && <Link to={`/shop/${storefront.slug}`} className="mb-3 inline-flex min-h-9 items-center text-xs font-extrabold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-sky-800">Visit {storefront.display_name}</Link>}
                       <div className="mm-shop-card-actions grid grid-cols-2 gap-2">
                         <button type="button" disabled={cartBusy || alreadyAdded || !catalogCheckoutAllowed(product)} onClick={() => void handleAddToCart(product)} className="mm-shop-product-action flex items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-3 text-xs font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60">
                           <ShoppingCart size={14} /> {alreadyAdded ? 'Already added' : cartBusy ? 'Adding…' : 'Add to Cart'}
