@@ -64,6 +64,9 @@ export interface DriverInfo {
 export interface MerchantInfo {
   businessName: string;
   businessType: string;
+  businessCategory: string;
+  businessSubcategory: string;
+  businessSubcategoryOther?: string;
   businessRegNumber: string;
   businessAddress: string;
   authRepName: string;

@@ -24,6 +24,21 @@ function ReferralSignupNotice({userId}:{userId:string}){
 }
 
 const KYC_DRAFT_KEYS = ['ob_personal','ob_identity','ob_docs','ob_selfie','ob_vehicle','ob_driver','ob_merchant'] as const;
+const MERCHANT_BUSINESS_CATEGORIES: Record<string, string[]> = {
+  'Food & Groceries': ['Grocery & supermarket', 'Fresh produce', 'Butchery & fish', 'Drinks & beverages', 'Other'],
+  'Restaurants & Food Service': ['Restaurant', 'Fast food', 'Cafe & coffee shop', 'Bakery & confectionery', 'Catering', 'Other'],
+  'Health & Pharmacy': ['Pharmacy', 'Medical supplies', 'Health & wellness', 'Other'],
+  'Electronics & Technology': ['Mobile phones & accessories', 'Computers & IT', 'Consumer electronics', 'Home appliances', 'Repairs & services', 'Other'],
+  'Fashion & Clothing': ['Clothing', 'Footwear', 'Bags & accessories', 'Tailoring', 'Other'],
+  'Beauty & Personal Care': ['Cosmetics & beauty products', 'Haircare & barber supplies', 'Salon & spa products', 'Other'],
+  'Home & Furniture': ['Furniture', 'Homeware', 'Kitchenware', 'Building & hardware', 'Other'],
+  'Automotive & Motor Parts': ['Spare parts', 'Tyres & batteries', 'Vehicle accessories', 'Automotive services', 'Other'],
+  'Books & Stationery': ['Books', 'School supplies', 'Office stationery', 'Printing services', 'Other'],
+  'Sports & Fitness': ['Sports goods', 'Fitness equipment', 'Outdoor & recreation', 'Other'],
+  'General Retail': ['Convenience retail', 'Household goods', 'Variety store', 'Other'],
+  'Professional & Local Services': ['Cleaning services', 'Repairs & maintenance', 'Business services', 'Other local services', 'Other'],
+  'Other Business': ['Other'],
+};
 const LEGACY_IDENTITY_DRAFT_FIELDS = ['idNumber','nationalId','national_id','nin'] as const;
 const KycDraftContext = createContext({beforeSubmit: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
 
@@ -597,6 +612,9 @@ export function IdentityPage() {
       {
         businessName: '',
         businessType: '',
+        businessCategory: '',
+        businessSubcategory: '',
+        businessSubcategoryOther: '',
         businessRegNumber: '',
         businessAddress: '',
         authRepName: '',
@@ -612,7 +630,7 @@ export function IdentityPage() {
     setDriver({ ...driver, [field]: value });
 
   const updateMerchant = (field: string, value: string) =>
-    setMerchant({ ...merchant, [field]: value });
+    setMerchant(current => ({ ...current, [field]: value }));
 
   // National ID is the identity document for every Sierra Leone role.
   // Driver's licence and business-registration documents are additional role documents.
@@ -622,6 +640,7 @@ export function IdentityPage() {
   const isDigitalMerchant =
     role === 'merchant' &&
     merchant.infrastructure === 'Digital / Online Only';
+  const [businessFormError, setBusinessFormError] = useState('');
 
   useEffect(() => {
     if (identity.idType !== currentIdType) updateId('idType', currentIdType);
@@ -718,6 +737,66 @@ export function IdentityPage() {
               </div>
             </Field>
 
+            <Field label="Business category">
+              <div className="ob-select-wrap">
+                <select
+                  className="ob-input"
+                  value={merchant.businessCategory ?? ''}
+                  aria-label="Business category"
+                  onChange={(e) => {
+                    updateMerchant('businessCategory', e.target.value);
+                    updateMerchant('businessSubcategory', '');
+                    updateMerchant('businessSubcategoryOther', '');
+                    setBusinessFormError('');
+                  }}
+                >
+                  <option value="">Select business category</option>
+                  {Object.keys(MERCHANT_BUSINESS_CATEGORIES).map(category => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </div>
+            </Field>
+
+            <Field label="Business subcategory">
+              <div className="ob-select-wrap">
+                <select
+                  className="ob-input"
+                  value={merchant.businessSubcategory ?? ''}
+                  aria-label="Business subcategory"
+                  disabled={!merchant.businessCategory}
+                  onChange={(e) => {
+                    updateMerchant('businessSubcategory', e.target.value);
+                    updateMerchant('businessSubcategoryOther', '');
+                    setBusinessFormError('');
+                  }}
+                >
+                  <option value="">Select business subcategory</option>
+                  {(MERCHANT_BUSINESS_CATEGORIES[merchant.businessCategory || ''] || []).map(subcategory => (
+                    <option key={subcategory} value={subcategory}>{subcategory}</option>
+                  ))}
+                </select>
+              </div>
+            </Field>
+
+            {merchant.businessSubcategory === 'Other' && (
+              <Field label="Describe your business" full>
+                <input
+                  className="ob-input"
+                  value={merchant.businessSubcategoryOther ?? ''}
+                  maxLength={120}
+                  onChange={(e) => {
+                    updateMerchant('businessSubcategoryOther', e.target.value);
+                    setBusinessFormError('');
+                  }}
+                  placeholder="Enter your business type"
+                />
+              </Field>
+            )}
+            {businessFormError && (
+              <p role="alert" className="ob-field-error rounded-xl bg-red-50 p-3 text-sm text-red-800">{businessFormError}</p>
+            )}
+
             {!isDigitalMerchant && (
               <Field label="Business registration number">
                 <input
@@ -754,7 +833,23 @@ export function IdentityPage() {
           <button
             type="button"
             className="primary-button"
-            onClick={() => navigate('/onboarding/documents')}
+            onClick={() => {
+              if (role === 'merchant') {
+                const category = merchant.businessCategory || '';
+                const subcategory = merchant.businessSubcategory || '';
+                const validSubcategories = MERCHANT_BUSINESS_CATEGORIES[category] || [];
+                if (!category || !validSubcategories.includes(subcategory)) {
+                  setBusinessFormError('Choose a business category and subcategory to continue.');
+                  return;
+                }
+                if (subcategory === 'Other' && !(merchant.businessSubcategoryOther || '').trim()) {
+                  setBusinessFormError('Describe your business so customers can find it in the right category.');
+                  return;
+                }
+              }
+              setBusinessFormError('');
+              navigate('/onboarding/documents');
+            }}
           >
             Continue <ArrowRight size={17} />
           </button>
@@ -1155,7 +1250,11 @@ export function ReviewPage() {
           idExpiryDate: identity.idExpiryDate || '', vehicleType: vehicle.type, plateNumber: vehicle.plateNumber,
           operatingRegion: vehicle.region, driverLicenseNumber: driver.licenseNumber || '',
           driverLicenseClass: driver.licenseClass || '', businessName: merchant.businessName || '',
-          businessType: merchant.infrastructure || '', businessRegNumber: merchant.businessRegNumber || '',
+          businessType: merchant.infrastructure || '',
+          businessCategory: merchant.businessCategory || '',
+          businessSubcategory: merchant.businessSubcategory || '',
+          businessSubcategoryOther: merchant.businessSubcategory === 'Other' ? (merchant.businessSubcategoryOther || '').trim() : '',
+          businessRegNumber: merchant.businessRegNumber || '',
           businessAddress: merchant.businessAddress || '', authRepName: merchant.authRepName || '',
           authRepPhone: merchant.authRepPhone || '' },
         p_documents: documents
@@ -1281,6 +1380,24 @@ export function ReviewPage() {
                     </small>
                     <strong className="text-slate-900">
                       {merchant.infrastructure || '—'}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small className="block text-slate-500">
+                      Business Category
+                    </small>
+                    <strong className="text-slate-900">
+                      {merchant.businessCategory || '—'}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small className="block text-slate-500">
+                      Business Subcategory
+                    </small>
+                    <strong className="text-slate-900">
+                      {merchant.businessSubcategory === 'Other' ? (merchant.businessSubcategoryOther || 'Other') : merchant.businessSubcategory || '—'}
                     </strong>
                   </div>
 
