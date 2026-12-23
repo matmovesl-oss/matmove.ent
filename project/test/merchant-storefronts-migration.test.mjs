@@ -86,6 +86,12 @@ test('merchant storefront access keeps drafts private and limits writes to the a
       where merchant_id='${ownerB}' returning slug
     `);
     assert.equal(blocked.rows.length, 0);
+
+    const validPhone = await db.query(`
+      update public.merchant_storefronts set whatsapp_number='+23276123456'
+      where merchant_id='${ownerA}' returning whatsapp_number
+    `);
+    assert.deepEqual(validPhone.rows, [{whatsapp_number:'+23276123456'}]);
     await assert.rejects(
       db.query(`insert into public.merchant_storefronts(merchant_id,slug,display_name) values ('${ownerB}','wrong-owner','Wrong Owner')`),
       /row-level security/i
