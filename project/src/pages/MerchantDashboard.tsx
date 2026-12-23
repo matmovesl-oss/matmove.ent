@@ -1005,7 +1005,7 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
     return () => { live = false; };
   }, [profile.id]);
 
-  const publicUrl = typeof window !== 'undefined' ? `${window.location.origin}/shop/${slug}` : '';
+  const publicUrl = typeof window !== 'undefined' && store?.is_published ? `${window.location.origin}/shop/${store.slug}` : '';
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
