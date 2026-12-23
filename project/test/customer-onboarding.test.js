@@ -110,8 +110,19 @@ test('missing, cross-user or incomplete uploads cannot approve a rider and failu
 
 test('drivers and merchants may finish onboarding but all wallet movement remains pending Admin approval',()=>withDb(async f=>{
  for(const [id,role,phone,types] of [[driver,'driver','+23276000002',['identity_front','identity_back','drivers_license_front','selfie']],[merchant,'merchant','+23276000003',['identity_front','identity_back','business_document','selfie']]]){
-  await f.session(id);const docs=await f.files(id,types);const result=await f.rpc('matmove_submit_customer_kyc',[role,details(phone),docs]);assert.equal(result.kyc_status,'submitted');
+  await f.session(id);const docs=await f.files(id,types);
+  const submissionDetails=role==='merchant'
+   ?{...details(phone),businessName:'Test Pharmacy',businessType:'Physical Shop / Location',businessCategory:'Health & Pharmacy',businessSubcategory:'Pharmacy'}
+   :details(phone);
+  const result=await f.rpc('matmove_submit_customer_kyc',[role,submissionDetails,docs]);assert.equal(result.kyc_status,'submitted');
   const p=(await f.pg.query('select * from profiles where id=$1',[id])).rows[0];assert.equal(customerCapabilities(p).dashboard,true);assert.doesNotThrow(()=>assertAllowed(p,[],'read'));
+  if(role==='merchant'){
+   const stored=(await f.pg.query('select details from kyc_submissions where id=$1',[result.kyc_submission_id])).rows[0].details;
+   assert.equal(stored.businessCategory,'Health & Pharmacy');
+   assert.equal(stored.businessSubcategory,'Pharmacy');
+   assert.equal(stored.businessType,'Physical Shop / Location');
+   assert.equal(p.business_type,'Physical Shop / Location');
+  }
   for(const action of ['load','create','payout','transfer'])assert.throws(()=>assertAllowed(p,[],action),/Approval pending/);
   await f.pg.query("update profiles set kyc_status='approved' where id=$1",[id]);p.kyc_status='approved';assert.doesNotThrow(()=>assertAllowed(p,[],'load'));
  }
@@ -312,4 +323,25 @@ test('legacy National ID fields are removed from customer KYC drafts before loca
   assert.match(source, /sessionStorage\.setItem\(key, JSON\.stringify\(identity\.value\)\)/);
   assert.match(source, /removedLegacyIdentityFields/);
   assert.match(source, /savedDigest\.current = restore && !removedLegacyIdentityFields/);
+});
+
+
+test('merchant onboarding captures business classification separately from the existing infrastructure choice', async () => {
+  const source = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const types = await readFile(new URL('../src/types/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /MERCHANT_BUSINESS_CATEGORIES/);
+  assert.match(source, /'Restaurants & Food Service': \\['Restaurant', 'Fast food'/);
+  assert.match(source, /'Health & Pharmacy': \\['Pharmacy'/);
+  assert.match(source, /'Electronics & Technology'/);
+  assert.match(source, /Select business category/);
+  assert.match(source, /Select business subcategory/);
+  assert.match(source, /businessCategory: merchant\\.businessCategory \\|\\| ''/);
+  assert.match(source, /businessSubcategory: merchant\\.businessSubcategory \\|\\| ''/);
+  assert.match(source, /businessType: merchant\\.infrastructure \\|\\| ''/);
+  assert.match(source, /Choose a business category and subcategory to continue/);
+  assert.match(source, /Describe your business so customers can find it in the right category/);
+  assert.match(types, /businessCategory: string/);
+  assert.match(types, /businessSubcategory: string/);
+  assert.match(source, /Physical Shop \\/ Location/);
+  assert.match(source, /Digital \\/ Online Only/);
 });
