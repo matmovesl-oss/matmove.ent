@@ -121,7 +121,7 @@ export default function MerchantStorefrontPage() {
               <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[34px] border-white/10"/>
               <div className="relative flex flex-wrap items-end justify-between gap-5">
                 <div className="max-w-2xl">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.14em]"><Store size={13}/> Verified MatMove storefront</span>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.14em]"><Store size={13}/> MatMove storefront</span>
                   <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">{store.display_name}</h1>
                   {store.description && <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50 sm:text-base">{store.description}</p>}
                   {store.location_label && <p className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-white/90"><MapPin size={15}/>{store.location_label}</p>}
