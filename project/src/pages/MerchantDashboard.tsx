@@ -717,7 +717,7 @@ function nextMerchantOrderDateBoundary(value: string): string {
 }
 
 function MerchantInventory({ profile }: any) {
-  const [activeTab, setActiveTab] = useState<'products' | 'orders'>('products');
+  const [activeTab, setActiveTab] = useState<'products' | 'orders' | 'storefront'>('products');
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersTotal,setOrdersTotal]=useState(0);
@@ -865,11 +865,14 @@ function MerchantInventory({ profile }: any) {
         <div className="flex rounded-xl bg-slate-100 p-1">
           <button onClick={() => setActiveTab('products')} className={`rounded-lg px-4 py-2 text-sm font-bold ${activeTab === 'products' ? 'bg-white shadow-sm' : ''}`}>My Catalog</button>
           <button onClick={() => setActiveTab('orders')} className={`rounded-lg px-4 py-2 text-sm font-bold ${activeTab === 'orders' ? 'bg-white shadow-sm' : ''}`}>In-App Orders</button>
+          <button onClick={() => setActiveTab('storefront')} className={`rounded-lg px-4 py-2 text-sm font-bold ${activeTab === 'storefront' ? 'bg-white shadow-sm' : ''}`}>My Storefront</button>
         </div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
       {activeTab === 'products' ? (
         <MerchantProductCatalog key={profile.id} userId={profile.id} products={products} loading={productsLoading} loadError={productsError} onReload={fetchProducts}/>
+      ) : activeTab === 'storefront' ? (
+        <MerchantStorefrontSettings profile={profile}/>
       ) :(
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -932,5 +935,201 @@ function PolicyModal({ onAccept }: { onAccept: () => void }) {
         <div className="shrink-0 border-t bg-slate-50 p-4"><button onClick={onAccept} className="w-full rounded-xl bg-indigo-600 py-4 font-bold text-white">I Accept & Agree</button></div>
       </div>
     </div>
+  );
+}
+
+
+type MerchantStorefrontRecord = {
+  merchant_id: string;
+  slug: string;
+  display_name: string;
+  description: string;
+  location_label: string;
+  whatsapp_number: string | null;
+  is_published: boolean;
+};
+
+function storefrontSlug(value: string) {
+  return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/g, '');
+}
+
+function MerchantStorefrontSettings({ profile }: { profile: any }) {
+  const suggestedName = String(profile?.business_name || profile?.full_name || 'My business').trim();
+  const [store, setStore] = useState<MerchantStorefrontRecord | null>(null);
+  const [displayName, setDisplayName] = useState(suggestedName);
+  const [slug, setSlug] = useState(() => storefrontSlug(suggestedName) || `matmove-${String(profile?.id || '').slice(0, 8)}`);
+  const [description, setDescription] = useState('');
+  const [locationLabel, setLocationLabel] = useState(String(profile?.city || ''));
+  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [isPublished, setIsPublished] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const session = await supabase.auth.getSession();
+        if (session.error || session.data.session?.user.id !== profile.id) {
+          throw new Error('Your sign-in changed. Reopen Business and try again.');
+        }
+        const result = await supabase.from('merchant_storefronts')
+          .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published')
+          .eq('merchant_id', profile.id).maybeSingle();
+        if (result.error) throw result.error;
+        if (!live) return;
+        if (result.data) {
+          const row = result.data as MerchantStorefrontRecord;
+          if (row.merchant_id !== profile.id) throw new Error('The storefront owner could not be verified.');
+          setStore(row);
+          setDisplayName(row.display_name);
+          setSlug(row.slug);
+          setDescription(row.description || '');
+          setLocationLabel(row.location_label || '');
+          setWhatsappNumber(row.whatsapp_number || '');
+          setIsPublished(row.is_published === true);
+        }
+      } catch (loadError: any) {
+        if (live) setError(loadError?.message || 'Your storefront settings could not be loaded.');
+      } finally {
+        if (live) setLoading(false);
+      }
+    };
+    void load();
+    return () => { live = false; };
+  }, [profile.id]);
+
+  const publicUrl = typeof window !== 'undefined' ? `${window.location.origin}/shop/${slug}` : '';
+
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving || loading) return;
+    const name = displayName.trim();
+    const nextSlug = slug.trim().toLowerCase();
+    const summary = description.trim();
+    const location = locationLabel.trim();
+    const phone = whatsappNumber.trim();
+    if (name.length < 2 || name.length > 100) return setError('Business name must be between 2 and 100 characters.');
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nextSlug) || nextSlug.length < 3 || nextSlug.length > 48) return setError('Use a URL name between 3 and 48 characters, with lowercase letters, numbers and single hyphens.');
+    if (summary.length > 600 || (isPublished && summary.length < 10)) return setError(isPublished ? 'Add a short business description before publishing.' : 'Description must be 600 characters or fewer.');
+    if (location.length > 120) return setError('Location must be 120 characters or fewer.');
+    if (phone && !/^\+[1-9][0-9]{6,14}$/.test(phone)) return setError('Enter WhatsApp with the country code, for example +232XXXXXXXX.');
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const session = await supabase.auth.getSession();
+      if (session.error || session.data.session?.user.id !== profile.id || !session.data.session.access_token) {
+        throw new Error('Your sign-in changed. Reopen Business and try again.');
+      }
+      const payload = {
+        merchant_id: profile.id,
+        slug: nextSlug,
+        display_name: name,
+        description: summary,
+        location_label: location,
+        whatsapp_number: phone || null,
+        is_published: isPublished,
+        updated_at: new Date().toISOString(),
+      };
+      const result = await supabase.from('merchant_storefronts')
+        .upsert(payload, { onConflict: 'merchant_id' })
+        .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published')
+        .single();
+      if (result.error) {
+        if (result.error.code === '23505') throw new Error('That storefront URL is already in use. Choose another one.');
+        throw result.error;
+      }
+      if (!result.data || result.data.merchant_id !== profile.id || result.data.slug !== nextSlug) {
+        throw new Error('The storefront save could not be verified. Refresh and check your settings.');
+      }
+      setStore(result.data as MerchantStorefrontRecord);
+      setNotice(isPublished ? 'Your storefront is now published.' : 'Your storefront settings are saved as a draft.');
+    } catch (saveError: any) {
+      setError(saveError?.message || 'Your storefront could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyLink = async () => {
+    if (!store?.is_published || !publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError('Copy was not available in this browser. Copy the storefront address from the field above.');
+    }
+  };
+
+  return (
+    <section aria-label="Merchant storefront settings" className="mx-auto max-w-3xl space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-5">
+        <div className="min-w-0">
+          <p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-800">MatMove marketplace</p>
+          <h2 className="mt-1 text-xl font-black text-slate-950">Your public storefront</h2>
+          <p className="mt-1 max-w-xl text-sm leading-5 text-slate-600">Create a public page for your business and share its products with customers.</p>
+        </div>
+        <span className={store?.is_published ? 'rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-extrabold text-emerald-900' : 'rounded-full bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-700'}>
+          {store?.is_published ? 'Published' : 'Draft'}
+        </span>
+      </header>
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+      {loading ? (
+        <div className="rounded-2xl bg-white p-6 text-sm text-slate-500">Loading storefront settings…</div>
+      ) : (
+        <form onSubmit={save} className="space-y-4 rounded-3xl border border-white bg-white p-4 shadow-[0_12px_36px_rgba(16,85,70,.07)] sm:p-6">
+          <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+            Public business name
+            <input required maxLength={100} value={displayName} onChange={event => setDisplayName(event.target.value)} className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
+          </label>
+          <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+            Storefront web address
+            <span className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-500">matmove.space/shop/</span>
+            <input required maxLength={48} value={slug} onChange={event => setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))} placeholder="your-business-name" className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
+          </label>
+          <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+            About your business
+            <textarea maxLength={600} rows={4} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell customers what your business offers…" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
+            <span className="block text-right text-[11px] font-medium text-slate-500">{description.length}/600</span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+              Public location
+              <input maxLength={120} value={locationLabel} onChange={event => setLocationLabel(event.target.value)} placeholder="e.g. Freetown" className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
+            </label>
+            <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+              WhatsApp contact (optional)
+              <input type="tel" maxLength={16} value={whatsappNumber} onChange={event => setWhatsappNumber(event.target.value.replace(/[^0-9+]/g, '').replace(/(?!^)[+]/g, ''))} placeholder="+232XXXXXXXX" className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
+            </label>
+          </div>
+          <label className="flex min-h-14 items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm font-bold text-emerald-950">
+            <input type="checkbox" checked={isPublished} onChange={event => setIsPublished(event.target.checked)} className="h-5 w-5 accent-emerald-700"/>
+            Publish this storefront so customers can view it
+          </label>
+          <p className="text-xs leading-5 text-slate-500">Draft storefronts are private. When published, customers can see your public business name, description, location, contact and available products. Your account, wallet and KYC information stay private.</p>
+          <button type="submit" disabled={saving} className="min-h-12 w-full rounded-xl bg-gradient-to-r from-emerald-700 to-sky-700 px-5 text-sm font-extrabold text-white shadow-sm disabled:opacity-60">
+            {saving ? 'Saving…' : isPublished ? 'Save & publish storefront' : 'Save storefront as draft'}
+          </button>
+        </form>
+      )}
+      {store?.is_published && (
+        <section className="rounded-2xl border border-emerald-100 bg-white p-4">
+          <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-800">Share your storefront</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input readOnly value={publicUrl} aria-label="Public storefront address" className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700"/>
+            <button type="button" onClick={() => void copyLink()} className="min-h-11 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white">{copied ? 'Copied' : 'Copy link'}</button>
+            <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-emerald-200 px-4 text-xs font-extrabold text-emerald-800">Open store</a>
+          </div>
+        </section>
+      )}
+    </section>
   );
 }
