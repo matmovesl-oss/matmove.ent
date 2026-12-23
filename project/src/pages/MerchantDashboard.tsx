@@ -18,6 +18,7 @@ import HistoryDateFilter from '@/components/HistoryDateFilter';
 import PayoutPanel from '@/components/PayoutPanel';
 import ReceiveMoneyPanel from '@/components/ReceiveMoneyPanel';
 import { useEffect, useState, useRef, useCallback } from 'react';
+import type { FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { RideLocationPicker, TripLocations } from '@/components/RideLocationPicker';
@@ -1006,7 +1007,7 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
 
   const publicUrl = typeof window !== 'undefined' ? `${window.location.origin}/shop/${slug}` : '';
 
-  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || loading) return;
     const name = displayName.trim();
