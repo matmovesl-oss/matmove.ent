@@ -76,8 +76,13 @@ export default function MerchantStorefrontPage() {
       if (productsResult.error) throw productsResult.error;
       if (!Array.isArray(productsResult.data)) throw new Error('The product catalogue could not be verified.');
       setProducts(productsResult.data as PublicProduct[]);
-    } catch (loadError: any) {
-      setError(loadError?.message || 'This storefront could not be loaded. Check your connection and retry.');
+    } catch (loadError: unknown) {
+      const message = loadError instanceof Error
+        ? loadError.message
+        : typeof loadError === 'object' && loadError !== null && 'message' in loadError && typeof loadError.message === 'string'
+          ? loadError.message
+          : '';
+      setError(message || 'This storefront could not be loaded. Check your connection and retry.');
     } finally {
       setLoading(false);
     }
