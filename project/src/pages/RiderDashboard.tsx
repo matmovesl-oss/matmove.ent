@@ -1,5 +1,6 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
 import VehicleArtwork from '@/components/VehicleArtwork';
+import '@/components/VehicleSelection.css';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
 import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } from '@/components/ProductCatalog';
 import { MERCHANT_BUSINESS_CATEGORIES } from '@/lib/merchantBusinessCategories';
@@ -25,7 +26,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Link } from 'react-router-dom';
 import {
-  Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
+  Car, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
   Check, Clock, MessageCircle, Trash2, Banknote, Search, Store, MapPin
 } from 'lucide-react';
@@ -809,13 +810,16 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                       {(['keke', 'bike', 'car', 'van'] as const).map(v => {
                         const label = v === 'bike' ? 'Bike' : v === 'keke' ? 'Keke' : v === 'car' ? 'Car' : 'Van';
                         const selected = vehicleType === v;
-                        const VehicleIcon = v === 'bike' ? Bike : v === 'van' ? Truck : CarFront;
                         const detail = v==='keke'?'City three-wheeler':v==='bike'?'Quick solo ride':v==='car'?'Comfort ride':'Extra space';
                         return (
                           <button key={v} type="button" onClick={() => setVehicleType(v)} aria-label={`Choose ${label}`} aria-pressed={selected}
-                            className={`group relative flex min-h-[132px] flex-col items-center justify-between overflow-hidden rounded-2xl border px-2 py-2.5 text-center transition duration-200 ${selected ? 'border-emerald-400 bg-gradient-to-br from-emerald-50 via-white to-sky-50 shadow-[0_8px_24px_rgba(5,150,105,.12)] ring-1 ring-emerald-200' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md'}`}>
-                            <span className="relative flex h-[76px] w-full items-center justify-center rounded-xl"><VehicleArtwork type={v} variant="compact" className="h-full w-full rounded-xl"/>{selected&&<span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm"><Check size={12} strokeWidth={3}/></span>}</span>
-                            <span className="mt-1 flex items-center justify-center gap-1 text-xs font-black text-slate-900"><VehicleIcon size={12} aria-hidden="true" />{label}</span><span className="block text-[9px] font-medium text-slate-400">{detail}</span>
+                            className={`mm-ride-vehicle-choice group relative flex min-h-[142px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-2xl px-2 py-2.5 text-center transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 ${selected ? 'is-selected' : ''}`}>
+                            <span className={`mm-ride-vehicle-visual ${selected ? 'is-selected' : ''}`}>
+                              <VehicleArtwork type={v} variant="compact" className="mm-ride-vehicle-image h-full w-full"/>
+                              {selected&&<span className="mm-ride-vehicle-selected absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm"><Check size={12} strokeWidth={3}/></span>}
+                            </span>
+                            <span className="mm-ride-vehicle-name mt-1 block">{label}</span>
+                            <span className="mm-ride-vehicle-detail block">{detail}</span>
                           </button>
                         );
                       })}
