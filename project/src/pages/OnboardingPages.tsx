@@ -13,6 +13,7 @@ import { DocumentUpload, SelfieUpload, isUploadedKyc, verifyKycDocument } from '
 import { useAuth } from '@/context/AuthContext';
 import { roleLabels, roleDescriptions } from '@/services/roleService';
 import { normalizeCustomerPhone } from '../../shared/customer-access.js';
+import { MERCHANT_BUSINESS_CATEGORIES } from '@/lib/merchantBusinessCategories';
 import type { UserRole, PersonalInfo, IdentityInfo, DriverInfo, MerchantInfo, UploadedDocument, DocumentType } from '@/types';
 
 function ReferralSignupNotice({userId}:{userId:string}){
@@ -24,21 +25,6 @@ function ReferralSignupNotice({userId}:{userId:string}){
 }
 
 const KYC_DRAFT_KEYS = ['ob_personal','ob_identity','ob_docs','ob_selfie','ob_vehicle','ob_driver','ob_merchant'] as const;
-const MERCHANT_BUSINESS_CATEGORIES: Record<string, string[]> = {
-  'Food & Groceries': ['Grocery & supermarket', 'Fresh produce', 'Butchery & fish', 'Drinks & beverages', 'Other'],
-  'Restaurants & Food Service': ['Restaurant', 'Fast food', 'Cafe & coffee shop', 'Bakery & confectionery', 'Catering', 'Other'],
-  'Health & Pharmacy': ['Pharmacy', 'Medical supplies', 'Health & wellness', 'Other'],
-  'Electronics & Technology': ['Mobile phones & accessories', 'Computers & IT', 'Consumer electronics', 'Home appliances', 'Repairs & services', 'Other'],
-  'Fashion & Clothing': ['Clothing', 'Footwear', 'Bags & accessories', 'Tailoring', 'Other'],
-  'Beauty & Personal Care': ['Cosmetics & beauty products', 'Haircare & barber supplies', 'Salon & spa products', 'Other'],
-  'Home & Furniture': ['Furniture', 'Homeware', 'Kitchenware', 'Building & hardware', 'Other'],
-  'Automotive & Motor Parts': ['Spare parts', 'Tyres & batteries', 'Vehicle accessories', 'Automotive services', 'Other'],
-  'Books & Stationery': ['Books', 'School supplies', 'Office stationery', 'Printing services', 'Other'],
-  'Sports & Fitness': ['Sports goods', 'Fitness equipment', 'Outdoor & recreation', 'Other'],
-  'General Retail': ['Convenience retail', 'Household goods', 'Variety store', 'Other'],
-  'Professional & Local Services': ['Cleaning services', 'Repairs & maintenance', 'Business services', 'Other local services', 'Other'],
-  'Other Business': ['Other'],
-};
 const LEGACY_IDENTITY_DRAFT_FIELDS = ['idNumber','nationalId','national_id','nin'] as const;
 const KycDraftContext = createContext({beforeSubmit: async () => {}, cancelSubmit: () => {}, finishSubmit: () => {}});
 
