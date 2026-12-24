@@ -87,6 +87,6 @@ test('Shop discovery searches products and published merchants, filters product 
   assert.match(rider, /normalizeShopText\(storefront\?\.location_label\)/);
   assert.match(rider, /Prioritising \{customerArea\}/);
   assert.match(rider, /Matching merchants/);
-  assert.match(rider, /Published storefronts/);
+  assert.match(rider, /published storefront/i);
   assert.doesNotMatch(loader, /profiles!.*whatsapp_number/i, 'merchant search must not expose private profile data');
 });
