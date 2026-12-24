@@ -11,6 +11,8 @@ type PublicStorefront = {
   description: string;
   location_label: string;
   whatsapp_number: string | null;
+  delivery_enabled: boolean;
+  delivery_radius_km: number | string;
 };
 type PublicProduct = {
   id: string;
@@ -57,7 +59,7 @@ export default function MerchantStorefrontPage() {
     setUnavailable(false);
     try {
       const storeResult = await supabase.from('merchant_storefronts')
-        .select('merchant_id,slug,display_name,description,location_label,whatsapp_number')
+        .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,delivery_enabled,delivery_radius_km')
         .eq('slug', slug)
         .eq('is_published', true)
         .maybeSingle();
@@ -128,6 +130,7 @@ export default function MerchantStorefrontPage() {
                   <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">{store.display_name}</h1>
                   {store.description && <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50 sm:text-base">{store.description}</p>}
                   {store.location_label && <p className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-white/90"><MapPin size={15}/>{store.location_label}</p>}
+                  {store.delivery_enabled && <p className="mt-2 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">Delivery available within {Number(store.delivery_radius_km).toFixed(1)} km of this business</p>}
                 </div>
                 {businessContact && <a href={businessContact} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-5 text-sm font-extrabold text-emerald-900 shadow-sm"><MessageCircle size={17}/> Contact business</a>}
               </div>

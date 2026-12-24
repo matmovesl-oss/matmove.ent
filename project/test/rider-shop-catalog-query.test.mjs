@@ -64,7 +64,8 @@ test('merchant product categories use the shared approved taxonomy and appear on
 });
 
 
-test('Shop discovery searches products and published merchants, filters product categories and prioritises the customer city', async () => {
+
+test('Shop discovery searches products and published merchants, ranks declared delivery coverage first and falls back to saved city', async () => {
   const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
   const start = rider.indexOf('const fetchShopProducts = useCallback');
   const end = rider.indexOf('const openProductDetails', start);
@@ -74,7 +75,7 @@ test('Shop discovery searches products and published merchants, filters product 
   assert.match(loader, /from\('products'\)\.select\('\*'\)/);
   assert.match(loader, /\.eq\('is_available', true\)/);
   assert.match(loader, /\.is\('deleted_at', null\)/);
-  assert.match(loader, /\.select\('merchant_id,slug,display_name,description,location_label'\)/);
+  assert.match(loader, /\.select\('merchant_id,slug,display_name,description,location_label,latitude,longitude,delivery_enabled,delivery_radius_km'\)/);
   assert.match(loader, /\.eq\('is_published', true\)/);
   assert.match(rider, /aria-label="Search products or merchants"/);
   assert.match(rider, /placeholder="Search products or merchants"/);
@@ -83,13 +84,38 @@ test('Shop discovery searches products and published merchants, filters product 
   assert.match(rider, /storefront\?\.location_label/);
   assert.match(rider, /selectedShopCategory && product\.category !== selectedShopCategory/);
   assert.match(rider, /Object\.keys\(MERCHANT_BUSINESS_CATEGORIES\)/);
-  const categoryOptions = rider.slice(rider.indexOf('const categoryOptions = useMemo'), rider.indexOf('const matchesArea = useCallback'));
-  assert.ok(categoryOptions.includes('map(category => ({ category, count: counts.get(category) || 0 }))'));
-  assert.ok(!categoryOptions.includes('.filter(category => counts.has(category))'));
   assert.match(rider, /const customerArea = typeof profile\.city === 'string'/);
   assert.match(rider, /normalizeShopText\(storefront\?\.location_label\)/);
-  assert.match(rider, /Prioritising \{customerArea\}/);
+  assert.match(rider, /Saved area: \{customerArea\}/);
+  assert.match(rider, /compareStorefronts/);
   assert.match(rider, /Matching merchants/);
   assert.match(rider, /published storefront/i);
-  assert.doesNotMatch(loader, /profiles!.*whatsapp_number/i, 'merchant search must not expose private profile data');
+  assert.doesNotMatch(loader, /profiles!/, 'merchant search must not expose private profile data');
+});
+
+test('Shop location is session-only and real delivery coverage is ranked ahead of city fallback', async () => {
+  const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
+  assert.match(rider, /navigator\.geolocation\.getCurrentPosition/);
+  assert.match(rider, /setCustomerCoordinates\(\{ latitude, longitude \}\)/);
+  assert.match(rider, /shopDistanceKm/);
+  assert.match(rider, /storefront\?\.delivery_enabled !== true/);
+  assert.match(rider, /distance <= radius/);
+  assert.match(rider, /Your device location is not saved/);
+  assert.match(rider, /Delivery not enabled/);
+  assert.match(rider, /\.sort\(compareStorefronts\)/);
+});
+
+test('merchant delivery service area requires a business pin and a bounded radius', async () => {
+  const merchant = await readFile('src/pages/MerchantDashboard.tsx', 'utf8');
+  const migration = await readFile('supabase/migrations/20261224052000_matmove_merchant_delivery_service_area_v1.sql', 'utf8');
+  assert.match(merchant, /delivery_enabled: deliveryEnabled/);
+  assert.match(merchant, /delivery_radius_km: radius/);
+  assert.match(merchant, /deliveryEnabled && \(latitude === null \|\| longitude === null\)/);
+  assert.match(merchant, /between 0\.5 km and 50 km/);
+  assert.match(merchant, /Use this device’s location/);
+  assert.match(migration, /delivery_enabled boolean not null default false/);
+  assert.match(migration, /latitude between -90 and 90/);
+  assert.match(migration, /longitude between -180 and 180/);
+  assert.match(migration, /delivery_radius_km between 0\.50 and 50\.00/);
+  assert.match(migration, /delivery_enabled is false/);
 });

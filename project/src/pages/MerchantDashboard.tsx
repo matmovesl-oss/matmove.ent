@@ -948,6 +948,10 @@ type MerchantStorefrontRecord = {
   location_label: string;
   whatsapp_number: string | null;
   is_published: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  delivery_enabled: boolean;
+  delivery_radius_km: number | string;
 };
 
 function storefrontSlug(value: string) {
@@ -963,6 +967,11 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
   const [locationLabel, setLocationLabel] = useState(String(profile?.city || ''));
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isPublished, setIsPublished] = useState(false);
+  const [deliveryEnabled, setDeliveryEnabled] = useState(false);
+  const [deliveryRadiusKm, setDeliveryRadiusKm] = useState('5');
+  const [storeLatitude, setStoreLatitude] = useState('');
+  const [storeLongitude, setStoreLongitude] = useState('');
+  const [capturingStoreLocation, setCapturingStoreLocation] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -980,7 +989,7 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
           throw new Error('Your sign-in changed. Reopen Business and try again.');
         }
         const result = await supabase.from('merchant_storefronts')
-          .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published')
+          .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published,latitude,longitude,delivery_enabled,delivery_radius_km')
           .eq('merchant_id', profile.id).maybeSingle();
         if (result.error) throw result.error;
         if (!live) return;
@@ -994,6 +1003,10 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
           setLocationLabel(row.location_label || '');
           setWhatsappNumber(row.whatsapp_number || '');
           setIsPublished(row.is_published === true);
+          setDeliveryEnabled(row.delivery_enabled === true);
+          setDeliveryRadiusKm(String(row.delivery_radius_km ?? 5));
+          setStoreLatitude(row.latitude == null ? '' : String(row.latitude));
+          setStoreLongitude(row.longitude == null ? '' : String(row.longitude));
         }
       } catch (loadError: any) {
         if (live) setError(loadError?.message || 'Your storefront settings could not be loaded.');
@@ -1006,6 +1019,35 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
   }, [profile.id]);
 
   const publicUrl = typeof window !== 'undefined' && store?.is_published ? `${window.location.origin}/shop/${store.slug}` : '';
+
+  const captureBusinessLocation = () => {
+    if (!navigator.geolocation) {
+      setError('This browser does not provide location access. Enter the business coordinates manually.');
+      return;
+    }
+    setCapturingStoreLocation(true);
+    setError('');
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+          || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+          setError('The device returned an invalid business location.');
+        } else {
+          setStoreLatitude(latitude.toFixed(6));
+          setStoreLongitude(longitude.toFixed(6));
+          setNotice('Business location captured. Confirm you are at your business premises before saving.');
+        }
+        setCapturingStoreLocation(false);
+      },
+      () => {
+        setError('Could not access this device location. Enter the business coordinates manually or try again on-site.');
+        setCapturingStoreLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1020,6 +1062,22 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
     if (summary.length > 600 || (isPublished && summary.length < 10)) return setError(isPublished ? 'Add a short business description before publishing.' : 'Description must be 600 characters or fewer.');
     if (location.length > 120) return setError('Location must be 120 characters or fewer.');
     if (phone && !/^\+[1-9][0-9]{6,14}$/.test(phone)) return setError('Enter WhatsApp with the country code, for example +232XXXXXXXX.');
+    const hasLatitude = storeLatitude.trim().length > 0;
+    const hasLongitude = storeLongitude.trim().length > 0;
+    const latitude = hasLatitude ? Number(storeLatitude) : null;
+    const longitude = hasLongitude ? Number(storeLongitude) : null;
+    if (hasLatitude !== hasLongitude
+      || (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90))
+      || (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
+      return setError('Enter valid business latitude and longitude together.');
+    }
+    const radius = Number(deliveryRadiusKm);
+    if (!Number.isFinite(radius) || radius < 0.5 || radius > 50) {
+      return setError('Delivery distance must be between 0.5 km and 50 km.');
+    }
+    if (deliveryEnabled && (latitude === null || longitude === null)) {
+      return setError('Set your business location before enabling delivery.');
+    }
     setSaving(true);
     setError('');
     setNotice('');
@@ -1037,11 +1095,15 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
         location_label: location,
         whatsapp_number: phone || null,
         is_published: isPublished,
+        latitude,
+        longitude,
+        delivery_enabled: deliveryEnabled,
+        delivery_radius_km: radius,
         updated_at: new Date().toISOString(),
       };
       const result = await supabase.from('merchant_storefronts')
         .upsert(payload, { onConflict: 'merchant_id' })
-        .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published')
+        .select('merchant_id,slug,display_name,description,location_label,whatsapp_number,is_published,latitude,longitude,delivery_enabled,delivery_radius_km')
         .single();
       if (result.error) {
         if (result.error.code === '23505') throw new Error('That storefront URL is already in use. Choose another one.');
@@ -1112,6 +1174,42 @@ function MerchantStorefrontSettings({ profile }: { profile: any }) {
               <input type="tel" maxLength={16} value={whatsappNumber} onChange={event => setWhatsappNumber(event.target.value.replace(/[^0-9+]/g, '').replace(/(?!^)[+]/g, ''))} placeholder="+232XXXXXXXX" className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-950 outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50"/>
             </label>
           </div>
+          <section aria-label="Delivery service area" className="space-y-3 rounded-2xl border border-sky-100 bg-sky-50/60 p-4">
+            <div>
+              <h3 className="text-sm font-black text-slate-950">Delivery service area</h3>
+              <p className="mt-1 text-xs leading-5 text-slate-600">Choose whether your business delivers to customers. Your delivery area is measured from your business location in a straight line.</p>
+            </div>
+            <label className="flex min-h-12 items-center gap-3 rounded-xl bg-white px-3 py-2 text-sm font-bold text-slate-900">
+              <input type="checkbox" checked={deliveryEnabled} onChange={event => setDeliveryEnabled(event.target.checked)} className="h-5 w-5 accent-sky-700"/>
+              I offer delivery from this business
+            </label>
+            {deliveryEnabled && (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+                    Maximum delivery distance (km)
+                    <input type="number" required min="0.5" max="50" step="0.5" value={deliveryRadiusKm} onChange={event => setDeliveryRadiusKm(event.target.value)} className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-50"/>
+                  </label>
+                  <div className="flex items-end">
+                    <button type="button" onClick={captureBusinessLocation} disabled={capturingStoreLocation} className="min-h-12 w-full rounded-xl bg-sky-700 px-3 text-xs font-extrabold text-white disabled:opacity-60">
+                      {capturingStoreLocation ? 'Getting business location…' : 'Use this device’s location'}
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+                    Business latitude
+                    <input type="number" step="any" min="-90" max="90" value={storeLatitude} onChange={event => setStoreLatitude(event.target.value)} placeholder="Latitude" className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-50"/>
+                  </label>
+                  <label className="block space-y-1.5 text-xs font-extrabold text-slate-700">
+                    Business longitude
+                    <input type="number" step="any" min="-180" max="180" value={storeLongitude} onChange={event => setStoreLongitude(event.target.value)} placeholder="Longitude" className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-50"/>
+                  </label>
+                </div>
+                <p className="text-[11px] leading-5 text-slate-500">Set this while at your business premises. Coordinates are public on a published storefront so MatMove can check whether a customer is inside your delivery radius. They are not your personal home location.</p>
+              </>
+            )}
+          </section>
           <label className="flex min-h-14 items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm font-bold text-emerald-950">
             <input type="checkbox" checked={isPublished} onChange={event => setIsPublished(event.target.checked)} className="h-5 w-5 accent-emerald-700"/>
             Publish this storefront so customers can view it
