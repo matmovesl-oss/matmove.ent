@@ -58,7 +58,22 @@ type RiderProduct = {
   category?: string | null; subcategory?: string | null; subcategory_other?: string | null;
   [key: string]: unknown;
 };
-type RiderStorefront = { merchant_id: string; slug: string; display_name: string; description?: string | null; location_label?: string | null };
+type ShopCoordinates = { latitude: number; longitude: number };
+type RiderStorefront = {
+  merchant_id: string; slug: string; display_name: string;
+  description?: string | null; location_label?: string | null;
+  latitude?: number | null; longitude?: number | null;
+  delivery_enabled?: boolean | null; delivery_radius_km?: number | string | null;
+};
+function shopDistanceKm(from: ShopCoordinates, to: ShopCoordinates): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const latitudeDelta = radians(to.latitude - from.latitude);
+  const longitudeDelta = radians(to.longitude - from.longitude);
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude))
+    * Math.sin(longitudeDelta / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(Math.min(1, a)), Math.sqrt(Math.max(0, 1 - a)));
+}
 type RiderCartItem = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | null };
 type RawRiderCartRow = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | RiderProduct[] | null };
 type RiderDashboardProps = {
@@ -1111,6 +1126,9 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const [storefrontsByMerchant, setStorefrontsByMerchant] = useState<Record<string, RiderStorefront>>({});
   const [shopSearch, setShopSearch] = useState('');
   const [selectedShopCategory, setSelectedShopCategory] = useState('');
+  const [customerCoordinates, setCustomerCoordinates] = useState<ShopCoordinates | null>(null);
+  const [shopLocationState, setShopLocationState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [shopLocationNotice, setShopLocationNotice] = useState('');
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
   const [productDetailOpen, setProductDetailOpen] = useState(false);
@@ -1225,7 +1243,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
       setProducts(result.data);
       // Storefront metadata is optional: a storefront lookup must never hide a working product catalogue.
       const storefrontResult = await supabase.from('merchant_storefronts')
-        .select('merchant_id,slug,display_name,description,location_label')
+        .select('merchant_id,slug,display_name,description,location_label,latitude,longitude,delivery_enabled,delivery_radius_km')
         .eq('is_published', true)
         .order('display_name', { ascending: true });
       if (!storefrontResult.error && Array.isArray(storefrontResult.data)) {
@@ -1251,6 +1269,36 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     void fetchShopProducts();
   }, [fetchShopProducts]);
 
+  const requestShopLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setShopLocationState('error');
+      setShopLocationNotice('This browser does not provide location access. You can still browse using your saved city.');
+      return;
+    }
+    setShopLocationState('loading');
+    setShopLocationNotice('');
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+          || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+          setShopLocationState('error');
+          setShopLocationNotice('Your device returned an invalid location. You can still browse using your saved city.');
+          return;
+        }
+        setCustomerCoordinates({ latitude, longitude });
+        setShopLocationState('ready');
+        setShopLocationNotice('Nearby sorting is active for this Shop visit. Your device location is not saved.');
+      },
+      () => {
+        setShopLocationState('error');
+        setShopLocationNotice('Location access was unavailable. You can still browse using your saved city.');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
+  }, []);
+
   const customerArea = typeof profile.city === 'string' ? profile.city.trim() : '';
   const normalizedArea = normalizeShopText(customerArea);
   const normalizedQuery = normalizeShopText(shopSearch);
@@ -1270,6 +1318,55 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     return !!normalizedArea && !!location && (location.includes(normalizedArea) || normalizedArea.includes(location));
   }, [normalizedArea]);
 
+  const storefrontDistance = useCallback((storefront: RiderStorefront | undefined) => {
+    if (!customerCoordinates || !storefront
+      || typeof storefront.latitude !== 'number' || typeof storefront.longitude !== 'number'
+      || !Number.isFinite(storefront.latitude) || !Number.isFinite(storefront.longitude)
+      || storefront.latitude < -90 || storefront.latitude > 90
+      || storefront.longitude < -180 || storefront.longitude > 180) return null;
+    return shopDistanceKm(customerCoordinates, {
+      latitude: storefront.latitude,
+      longitude: storefront.longitude,
+    });
+  }, [customerCoordinates]);
+
+  const isDeliveryInRange = useCallback((storefront: RiderStorefront | undefined) => {
+    if (!customerCoordinates || storefront?.delivery_enabled !== true) return false;
+    const distance = storefrontDistance(storefront);
+    const radius = Number(storefront.delivery_radius_km);
+    return distance !== null && Number.isFinite(radius) && radius >= 0.5 && distance <= radius;
+  }, [customerCoordinates, storefrontDistance]);
+
+  const compareStorefronts = useCallback((left: RiderStorefront | undefined, right: RiderStorefront | undefined) => {
+    const rank = (storefront: RiderStorefront | undefined) => {
+      if (!customerCoordinates) return matchesArea(storefront) ? 0 : 1;
+      if (isDeliveryInRange(storefront)) return 0;
+      const distance = storefrontDistance(storefront);
+      if (distance !== null && distance <= 10) return 1;
+      if (matchesArea(storefront)) return 2;
+      return distance !== null ? 3 : 4;
+    };
+    const leftRank = rank(left), rightRank = rank(right);
+    if (leftRank !== rightRank) return leftRank - rightRank;
+    const leftDistance = storefrontDistance(left);
+    const rightDistance = storefrontDistance(right);
+    if (leftDistance !== null && rightDistance !== null && Math.abs(leftDistance - rightDistance) > 0.01) {
+      return leftDistance - rightDistance;
+    }
+    return String(left?.display_name || '').localeCompare(String(right?.display_name || ''));
+  }, [customerCoordinates, isDeliveryInRange, matchesArea, storefrontDistance]);
+
+  const deliveryLabelForStorefront = useCallback((storefront: RiderStorefront) => {
+    if (storefront.delivery_enabled !== true) return 'Delivery not enabled';
+    const radius = Number(storefront.delivery_radius_km);
+    const distance = storefrontDistance(storefront);
+    if (customerCoordinates && distance !== null) {
+      if (isDeliveryInRange(storefront)) return 'Within delivery area · ' + distance.toFixed(1) + ' km away';
+      return 'Outside delivery radius · ' + distance.toFixed(1) + ' km away';
+    }
+    return Number.isFinite(radius) ? 'Delivery radius · ' + radius.toFixed(1) + ' km' : 'Delivery available';
+  }, [customerCoordinates, isDeliveryInRange, storefrontDistance]);
+
   const visibleProducts = useMemo(() => {
     const filtered = products.filter(product => {
       if (selectedShopCategory && product.category !== selectedShopCategory) return false;
@@ -1285,11 +1382,11 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     return [...filtered].sort((left, right) => {
       const leftStore = left.merchant_id ? storefrontsByMerchant[left.merchant_id] : undefined;
       const rightStore = right.merchant_id ? storefrontsByMerchant[right.merchant_id] : undefined;
-      return Number(matchesArea(rightStore)) - Number(matchesArea(leftStore));
+      return compareStorefronts(leftStore, rightStore);
     });
-  }, [products, selectedShopCategory, normalizedQuery, storefrontsByMerchant, matchesArea]);
+  }, [products, selectedShopCategory, normalizedQuery, storefrontsByMerchant, compareStorefronts]);
 
-  const visibleMerchants = useMemo(() => storefronts.filter(storefront => {
+  const visibleMerchants = storefronts.filter(storefront => {
     const merchantProducts = products.filter(product => product.merchant_id === storefront.merchant_id);
     if (selectedShopCategory && !merchantProducts.some(product => product.category === selectedShopCategory)) return false;
     if (!normalizedQuery) return true;
@@ -1298,9 +1395,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
       [product.name, product.description, product.category, product.subcategory, product.subcategory_other]
         .map(normalizeShopText).join(' ').includes(normalizedQuery)
     );
-  }).sort((left, right) => Number(matchesArea(right)) - Number(matchesArea(left))), [
-    storefronts, products, selectedShopCategory, normalizedQuery, matchesArea,
-  ]);
+  }).sort(compareStorefronts);
 
   const openProductDetails = (product: RiderProduct) => {
     setSelectedProduct(product);
@@ -1441,15 +1536,25 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         </header>
         {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
         <section className="space-y-4 rounded-3xl border border-white bg-white/85 p-4 shadow-[0_12px_28px_rgba(25,74,88,.06)] sm:p-5" aria-label="Shop discovery">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-black text-slate-950">Discover by category</h2>
               <p className="mt-1 text-xs text-slate-500">Browse products first, or search for a merchant by name.</p>
             </div>
-            {customerArea
-              ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-extrabold text-emerald-800"><MapPin size={13}/> Prioritising {customerArea}</span>
-              : <span className="text-[11px] font-semibold text-slate-500">Set your city in your profile for local-first results.</span>}
+            <div className="flex flex-wrap items-center gap-2">
+              {customerCoordinates
+                ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-extrabold text-emerald-800"><MapPin size={13}/> Nearby location active</span>
+                : customerArea
+                  ? <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-extrabold text-sky-800"><MapPin size={13}/> Saved area: {customerArea}</span>
+                  : <span className="text-[11px] font-semibold text-slate-500">Use your location for nearby results.</span>}
+              <button type="button" onClick={requestShopLocation} disabled={shopLocationState === 'loading'} className="min-h-10 rounded-xl bg-sky-700 px-3 text-xs font-extrabold text-white disabled:opacity-60">
+                {shopLocationState === 'loading' ? 'Finding you…' : customerCoordinates ? 'Refresh location' : 'Use my location'}
+              </button>
+              {customerCoordinates && <button type="button" onClick={() => { setCustomerCoordinates(null); setShopLocationState('idle'); setShopLocationNotice('Location cleared. Using your saved city, if available.'); }} className="min-h-10 rounded-xl border border-sky-100 bg-white px-3 text-xs font-bold text-sky-800">Clear</button>}
+            </div>
           </div>
+          {shopLocationNotice && <p role="status" className="rounded-xl bg-sky-50 px-3 py-2.5 text-xs leading-5 text-sky-900">{shopLocationNotice}</p>}
+          <p className="text-[11px] leading-5 text-slate-500">Your device location is used only to sort results during this Shop visit. It is not saved to your MatMove profile.</p>
           <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-sky-100 bg-sky-50/70 px-4 shadow-inner">
             <Search size={18} className="shrink-0 text-sky-700"/>
             <input
@@ -1495,6 +1600,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                         <strong className="block truncate text-sm font-extrabold text-slate-950">{storefront.display_name}</strong>
                         {storefront.description && <span className="mt-1 line-clamp-2 block text-xs leading-5 text-slate-600">{storefront.description}</span>}
                         {storefront.location_label && <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800"><MapPin size={12}/>{storefront.location_label}</span>}
+                        <span className="mt-2 block text-[11px] font-semibold text-sky-800">{deliveryLabelForStorefront(storefront)}</span>
                       </span>
                       <ArrowRight size={16} className="mt-1 shrink-0 text-sky-700"/>
                     </Link>
