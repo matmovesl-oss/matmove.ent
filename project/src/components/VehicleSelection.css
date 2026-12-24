@@ -1,0 +1,119 @@
+/* Premium presentation for the four shared MatMove vehicle illustrations. */
+.mm-ride-vehicle-choice {
+  isolation: isolate;
+  border: 1px solid rgba(174, 205, 225, .72);
+  background: linear-gradient(148deg, rgba(255,255,255,.98) 0%, rgba(247,251,255,.96) 58%, rgba(239,250,246,.94) 100%);
+  box-shadow: 0 8px 22px rgba(24, 72, 103, .075), inset 0 1px 0 rgba(255,255,255,.96);
+  color: #102d4c;
+  -webkit-tap-highlight-color: transparent;
+}
+.mm-ride-vehicle-choice::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -18% -50% -18%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 24% 58%, rgba(34, 197, 94, .13), transparent 52%), radial-gradient(ellipse at 78% 34%, rgba(14, 165, 233, .16), transparent 56%);
+  opacity: .9;
+  pointer-events: none;
+}
+.mm-ride-vehicle-choice:hover {
+  border-color: rgba(56, 189, 248, .68);
+  box-shadow: 0 12px 26px rgba(20, 84, 123, .12), inset 0 1px 0 #fff;
+  transform: translateY(-2px);
+}
+.mm-ride-vehicle-choice.is-selected {
+  border-color: rgba(14, 165, 233, .88);
+  background: linear-gradient(145deg, #fff 0%, rgba(239, 249, 255, .98) 55%, rgba(239, 252, 245, .97) 100%);
+  box-shadow: 0 13px 28px rgba(14, 165, 233, .15), 0 0 0 2px rgba(14, 165, 233, .10), inset 0 1px 0 #fff;
+}
+.mm-ride-vehicle-visual {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 82px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  border: 1px solid rgba(192, 220, 237, .62);
+  border-radius: 15px;
+  background: radial-gradient(ellipse at 50% 86%, rgba(14, 165, 233, .14), transparent 64%), linear-gradient(145deg, rgba(245, 251, 255, .92), rgba(255,255,255,.9) 54%, rgba(242, 251, 246, .88));
+}
+.mm-ride-vehicle-visual::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  bottom: 9px;
+  left: 12%;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(22, 57, 82, .10);
+  filter: blur(7px);
+  pointer-events: none;
+}
+.mm-ride-vehicle-visual.is-selected {
+  border-color: rgba(125, 211, 252, .85);
+  background: radial-gradient(ellipse at 50% 86%, rgba(14, 165, 233, .19), transparent 64%), linear-gradient(145deg, #f1f9ff, #fff 54%, #effbf4);
+}
+.mm-ride-vehicle-visual .mm-vehicle-art {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+}
+.mm-ride-vehicle-visual .mm-vehicle-art img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform: scale(1.08);
+  filter: drop-shadow(0 7px 8px rgba(20, 58, 82, .20));
+  transition: transform 360ms cubic-bezier(.2,.8,.2,1), filter 360ms ease;
+}
+.mm-ride-vehicle-choice:hover .mm-ride-vehicle-visual .mm-vehicle-art img {
+  transform: translateY(-2px) scale(1.12);
+  filter: drop-shadow(0 10px 9px rgba(20, 58, 82, .23));
+}
+.mm-ride-vehicle-choice.is-selected .mm-ride-vehicle-visual .mm-vehicle-art img {
+  transform: scale(1.11);
+  filter: drop-shadow(0 9px 9px rgba(14, 96, 144, .23));
+}
+.mm-ride-vehicle-selected {
+  z-index: 3;
+  border: 2px solid rgba(255,255,255,.95);
+  background: linear-gradient(145deg, #1685ef, #075bd6);
+  box-shadow: 0 3px 9px rgba(8, 84, 168, .25);
+}
+.mm-ride-vehicle-name {
+  color: #102d4c;
+  font-size: .82rem;
+  font-weight: 850;
+  letter-spacing: -.015em;
+  line-height: 1.15;
+}
+.mm-ride-vehicle-detail {
+  color: #537086;
+  font-size: .64rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (max-width: 390px) {
+  .mm-ride-vehicle-visual { height: 74px; }
+  .mm-ride-vehicle-choice { min-height: 134px; padding: .5rem .4rem; }
+  .mm-ride-vehicle-name { font-size: .76rem; }
+  .mm-ride-vehicle-detail { font-size: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-ride-vehicle-choice,
+  .mm-ride-vehicle-visual .mm-vehicle-art img { transition: none !important; }
+  .mm-ride-vehicle-choice:hover { transform: none !important; }
+  .mm-ride-vehicle-choice:hover .mm-ride-vehicle-visual .mm-vehicle-art img,
+  .mm-ride-vehicle-choice.is-selected .mm-ride-vehicle-visual .mm-vehicle-art img { transform: none !important; }
+}
