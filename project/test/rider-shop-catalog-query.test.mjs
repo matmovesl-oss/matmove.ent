@@ -62,3 +62,31 @@ test('merchant product categories use the shared approved taxonomy and appear on
   assert.match(storefront, /category,subcategory,subcategory_other/);
   assert.match(storefront, /product\.category/);
 });
+
+
+test('Shop discovery searches products and published merchants, filters product categories and prioritises the customer city', async () => {
+  const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
+  const start = rider.indexOf('const fetchShopProducts = useCallback');
+  const end = rider.indexOf('const openProductDetails', start);
+  assert.ok(start >= 0 && end > start, 'Shop catalogue loading and discovery should be present');
+  const loader = rider.slice(start, end);
+
+  assert.match(loader, /from\('products'\)\.select\('\*'\)/);
+  assert.match(loader, /\.eq\('is_available', true\)/);
+  assert.match(loader, /\.is\('deleted_at', null\)/);
+  assert.match(loader, /\.select\('merchant_id,slug,display_name,description,location_label'\)/);
+  assert.match(loader, /\.eq\('is_published', true\)/);
+  assert.match(rider, /aria-label="Search products or merchants"/);
+  assert.match(rider, /placeholder="Search products or merchants"/);
+  assert.match(rider, /product\.name, product\.description, product\.category, product\.subcategory/);
+  assert.match(rider, /storefront\?\.display_name, storefront\?\.description/);
+  assert.match(rider, /storefront\?\.location_label/);
+  assert.match(rider, /selectedShopCategory && product\.category !== selectedShopCategory/);
+  assert.match(rider, /Object\.keys\(MERCHANT_BUSINESS_CATEGORIES\)/);
+  assert.match(rider, /const customerArea = typeof profile\.city === 'string'/);
+  assert.match(rider, /normalizeShopText\(storefront\?\.location_label\)/);
+  assert.match(rider, /Prioritising \{customerArea\}/);
+  assert.match(rider, /Matching merchants/);
+  assert.match(rider, /Published storefronts/);
+  assert.doesNotMatch(loader, /profiles!.*whatsapp_number/i, 'merchant search must not expose private profile data');
+});
