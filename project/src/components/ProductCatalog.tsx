@@ -70,7 +70,7 @@ export function MerchantProductCatalog({userId,products,loading,loadError,onRelo
  const [merchantCategory,setMerchantCategory]=useState('');
  const [draft,setDraft]=useState<Draft>(fresh()),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[retained,setRetained]=useState<Save|null>(null),[storageError,setStorageError]=useState(false),[deleteId,setDeleteId]=useState('');
  const formRef=useRef<HTMLFieldSetElement|null>(null);
- const mounted=useRef(false),current=useRef(userId),lock=useRef(false),epoch=useRef(0);current.current=userId;const key=`matmove:catalog-save:${userId}`;
+ const mounted=useRef(false),current=useRef(userId),lock=useRef(false),epoch=useRef(0);current.current=userId;const key=`matmove:catalog-save:v2:${userId}`;
  useEffect(()=>{mounted.current=true;epoch.current++;const generation=epoch.current;setMerchantCategory('');setDraft(fresh());setRetained(null);setStorageError(false);setError('');setNotice('');setBusy(false);setDeleteId('');lock.current=false;
   void bounded(supabase.rpc('matmove_catalog_merchant_business_category')).then(({data,error:categoryError}:any)=>{
    if(categoryError||!mounted.current||current.current!==userId||epoch.current!==generation)return;
