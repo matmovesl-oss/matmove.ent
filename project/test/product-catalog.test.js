@@ -15,7 +15,7 @@ test('Product catalog preserves existing listings and secures owned three-image 
   ('${merchant}','merchant','approved','{"businessCategory":"Food & Groceries","businessSubcategory":"Grocery & supermarket"}'::jsonb,now()),
   ('${other}','merchant','approved','{"businessCategory":"Electronics & Technology","businessSubcategory":"Computers & IT"}'::jsonb,now());
  create function matmove_preferences_role(uuid) returns text language sql security definer as $role$select role from profiles where id=$1 and id=auth.uid()$role$;
- create table products(id uuid primary key default gen_random_uuid(),merchant_id uuid,name text,price numeric,description text,image_url text,whatsapp_number text,created_at timestamptz default now());
+ create table products(id uuid primary key default gen_random_uuid(),merchant_id uuid,name text,price numeric,description text,image_url text,whatsapp_number text,created_at timestamptz default now(),deleted_at timestamptz);
  insert into products(id,merchant_id,name,price,image_url) values('${id}','${merchant}','Legacy rice',100,'https://example.invalid/old-product.jpg');
  create table matmove_merchant_payments(id uuid default gen_random_uuid(),merchant_id uuid,items jsonb);
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
