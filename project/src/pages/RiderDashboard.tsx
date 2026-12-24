@@ -1262,7 +1262,6 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
       }
     }
     return Object.keys(MERCHANT_BUSINESS_CATEGORIES)
-      .filter(category => counts.has(category))
       .map(category => ({ category, count: counts.get(category) || 0 }));
   }, [products]);
 
@@ -1473,8 +1472,9 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                 </button>
               ))}
             </div>
-          ) : (
-            <p className="rounded-2xl bg-[#f2f8f6] px-3 py-2.5 text-xs leading-5 text-slate-600">Product categories will appear here as merchants classify their listings. You can still search all available products.</p>
+          ) : null}
+          {categoryOptions.every(option => option.count === 0) && (
+            <p className="rounded-2xl bg-[#f2f8f6] px-3 py-2.5 text-xs leading-5 text-slate-600">Categories are ready. Products will appear in each one as merchants classify their listings; search is available in the meantime.</p>
           )}
         </section>
         {productsError ? (
