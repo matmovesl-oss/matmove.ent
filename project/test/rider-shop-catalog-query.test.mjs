@@ -84,8 +84,8 @@ test('Shop discovery searches products and published merchants, filters product 
   assert.match(rider, /selectedShopCategory && product\.category !== selectedShopCategory/);
   assert.match(rider, /Object\.keys\(MERCHANT_BUSINESS_CATEGORIES\)/);
   const categoryOptions = rider.slice(rider.indexOf('const categoryOptions = useMemo'), rider.indexOf('const matchesArea = useCallback'));
-  assert.match(categoryOptions, /map\\(category => \\(\\{ category, count: counts\\.get\\(category\\) \\|\\| 0 \\}\\)\\)/);
-  assert.doesNotMatch(categoryOptions, /filter\\(category => counts\\.has\\(category\\)\\)/);
+  assert.ok(categoryOptions.includes('map(category => ({ category, count: counts.get(category) || 0 }))'));
+  assert.ok(!categoryOptions.includes('.filter(category => counts.has(category))'));
   assert.match(rider, /const customerArea = typeof profile\.city === 'string'/);
   assert.match(rider, /normalizeShopText\(storefront\?\.location_label\)/);
   assert.match(rider, /Prioritising \{customerArea\}/);
