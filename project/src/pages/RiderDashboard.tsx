@@ -2,6 +2,7 @@ import ActiveTripMap from '@/components/ActiveTripMap';
 import VehicleArtwork from '@/components/VehicleArtwork';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
 import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } from '@/components/ProductCatalog';
+import { MERCHANT_BUSINESS_CATEGORIES } from '@/lib/merchantBusinessCategories';
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
 import WalletCardsView from '@/components/WalletCards';
@@ -20,18 +21,19 @@ import { useWalletAccess } from '@/lib/useWalletAccess';
 import { walletFetch } from '@/lib/apiFetch';
 import { updateRide } from '@/services/rideService';
 import { useTripRequest } from '@/lib/useTripRequest';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Link } from 'react-router-dom';
 import {
   Car, CarFront, Bike, Truck, Package, CalendarClock, Plus, Minus, ArrowRight,
   X, ArrowLeft, Smartphone, ArrowDownLeft, ArrowUpRight, Users, ShoppingCart,
-  Check, Clock, MessageCircle, Trash2, Banknote
+  Check, Clock, MessageCircle, Trash2, Banknote, Search, Store, MapPin
 } from 'lucide-react';
 
 type RiderProfile = {
   id: string;
   role?: string | null;
+  city?: string | null;
   full_name?: string | null;
   first_name?: string | null;
   email?: string | null;
@@ -56,7 +58,7 @@ type RiderProduct = {
   category?: string | null; subcategory?: string | null; subcategory_other?: string | null;
   [key: string]: unknown;
 };
-type RiderStorefront = { merchant_id: string; slug: string; display_name: string };
+type RiderStorefront = { merchant_id: string; slug: string; display_name: string; description?: string | null; location_label?: string | null };
 type RiderCartItem = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | null };
 type RawRiderCartRow = { id: string; rider_id: string; product_id: string; quantity: number; product: RiderProduct | RiderProduct[] | null };
 type RiderDashboardProps = {
@@ -1105,7 +1107,10 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
 
 function RiderShop({ profile }: { profile: RiderProfile }) {
   const [products, setProducts] = useState<RiderProduct[]>([]);
+  const [storefronts, setStorefronts] = useState<RiderStorefront[]>([]);
   const [storefrontsByMerchant, setStorefrontsByMerchant] = useState<Record<string, RiderStorefront>>({});
+  const [shopSearch, setShopSearch] = useState('');
+  const [selectedShopCategory, setSelectedShopCategory] = useState('');
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<RiderProduct | null>(null);
   const [productDetailOpen, setProductDetailOpen] = useState(false);
@@ -1214,22 +1219,25 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   const fetchShopProducts = useCallback(async () => {
     setProductsLoading(true); setProductsError('');
     try {
-      const result = await supabase.from('products').select('*').is('deleted_at', null).order('created_at', { ascending: false });
+      const result = await supabase.from('products').select('*').eq('is_available', true).is('deleted_at', null).order('created_at', { ascending: false });
       if (result.error) throw result.error;
       if (!Array.isArray(result.data)) throw new Error('The product catalog could not be verified.');
       setProducts(result.data);
       // Storefront metadata is optional: a storefront lookup must never hide a working product catalogue.
       const storefrontResult = await supabase.from('merchant_storefronts')
-        .select('merchant_id,slug,display_name');
+        .select('merchant_id,slug,display_name,description,location_label')
+        .eq('is_published', true)
+        .order('display_name', { ascending: true });
       if (!storefrontResult.error && Array.isArray(storefrontResult.data)) {
         const next: Record<string, RiderStorefront> = {};
-        for (const storefront of storefrontResult.data as RiderStorefront[]) {
-          if (storefront?.merchant_id && storefront.slug && storefront.display_name) {
-            next[storefront.merchant_id] = storefront;
-          }
-        }
+        const published = (storefrontResult.data as RiderStorefront[]).filter(storefront =>
+          storefront?.merchant_id && storefront.slug && storefront.display_name
+        );
+        for (const storefront of published) next[storefront.merchant_id] = storefront;
+        setStorefronts(published);
         setStorefrontsByMerchant(next);
       } else {
+        setStorefronts([]);
         setStorefrontsByMerchant({});
       }
     } catch (error: unknown) {
@@ -1242,6 +1250,58 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   useEffect(() => {
     void fetchShopProducts();
   }, [fetchShopProducts]);
+
+  const customerArea = typeof profile.city === 'string' ? profile.city.trim() : '';
+  const normalizedArea = normalizeShopText(customerArea);
+  const normalizedQuery = normalizeShopText(shopSearch);
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      if (product.category && Object.prototype.hasOwnProperty.call(MERCHANT_BUSINESS_CATEGORIES, product.category)) {
+        counts.set(product.category, (counts.get(product.category) || 0) + 1);
+      }
+    }
+    return Object.keys(MERCHANT_BUSINESS_CATEGORIES)
+      .filter(category => counts.has(category))
+      .map(category => ({ category, count: counts.get(category) || 0 }));
+  }, [products]);
+
+  const matchesArea = useCallback((storefront: RiderStorefront | undefined) => {
+    const location = normalizeShopText(storefront?.location_label);
+    return !!normalizedArea && !!location && (location.includes(normalizedArea) || normalizedArea.includes(location));
+  }, [normalizedArea]);
+
+  const visibleProducts = useMemo(() => {
+    const filtered = products.filter(product => {
+      if (selectedShopCategory && product.category !== selectedShopCategory) return false;
+      if (!normalizedQuery) return true;
+      const storefront = product.merchant_id ? storefrontsByMerchant[product.merchant_id] : undefined;
+      const searchable = [
+        product.name, product.description, product.category, product.subcategory,
+        product.subcategory_other, storefront?.display_name, storefront?.description,
+        storefront?.location_label,
+      ].map(normalizeShopText).join(' ');
+      return searchable.includes(normalizedQuery);
+    });
+    return [...filtered].sort((left, right) => {
+      const leftStore = left.merchant_id ? storefrontsByMerchant[left.merchant_id] : undefined;
+      const rightStore = right.merchant_id ? storefrontsByMerchant[right.merchant_id] : undefined;
+      return Number(matchesArea(rightStore)) - Number(matchesArea(leftStore));
+    });
+  }, [products, selectedShopCategory, normalizedQuery, storefrontsByMerchant, matchesArea]);
+
+  const visibleMerchants = useMemo(() => storefronts.filter(storefront => {
+    const merchantProducts = products.filter(product => product.merchant_id === storefront.merchant_id);
+    if (selectedShopCategory && !merchantProducts.some(product => product.category === selectedShopCategory)) return false;
+    if (!normalizedQuery) return true;
+    const merchantText = [storefront.display_name, storefront.description, storefront.location_label].map(normalizeShopText).join(' ');
+    return merchantText.includes(normalizedQuery) || merchantProducts.some(product =>
+      [product.name, product.description, product.category, product.subcategory, product.subcategory_other]
+        .map(normalizeShopText).join(' ').includes(normalizedQuery)
+    );
+  }).sort((left, right) => Number(matchesArea(right)) - Number(matchesArea(left))), [
+    storefronts, products, selectedShopCategory, normalizedQuery, matchesArea,
+  ]);
 
   const openProductDetails = (product: RiderProduct) => {
     setSelectedProduct(product);
@@ -1381,43 +1441,116 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
           </button>
         </header>
         {cartNotice && <p role="status" className="rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">{cartNotice}</p>}
+        <section className="space-y-4 rounded-3xl border border-white bg-white/85 p-4 shadow-[0_12px_28px_rgba(25,74,88,.06)] sm:p-5" aria-label="Shop discovery">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-black text-slate-950">Discover by category</h2>
+              <p className="mt-1 text-xs text-slate-500">Browse products first, or search for a merchant by name.</p>
+            </div>
+            {customerArea
+              ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-extrabold text-emerald-800"><MapPin size={13}/> Prioritising {customerArea}</span>
+              : <span className="text-[11px] font-semibold text-slate-500">Set your city in your profile for local-first results.</span>}
+          </div>
+          <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-sky-100 bg-sky-50/70 px-4 shadow-inner">
+            <Search size={18} className="shrink-0 text-sky-700"/>
+            <input
+              aria-label="Search products or merchants"
+              type="search"
+              value={shopSearch}
+              onChange={event => setShopSearch(event.target.value)}
+              placeholder="Search products or merchants"
+              maxLength={100}
+              className="min-w-0 flex-1 bg-transparent py-3 text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-500"
+            />
+            {shopSearch && <button type="button" aria-label="Clear Shop search" onClick={() => setShopSearch('')} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-slate-600"><X size={15}/></button>}
+          </label>
+          {categoryOptions.length > 0 ? (
+            <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Product categories">
+              <button type="button" aria-pressed={!selectedShopCategory} onClick={() => setSelectedShopCategory('')} className={'shrink-0 rounded-full px-4 py-2.5 text-xs font-extrabold transition ' + (!selectedShopCategory ? 'bg-gradient-to-r from-emerald-700 to-sky-700 text-white shadow-sm' : 'bg-[#edf5f3] text-slate-700 hover:bg-sky-50')}>All categories</button>
+              {categoryOptions.map(({category,count}) => (
+                <button key={category} type="button" aria-pressed={selectedShopCategory===category} onClick={() => setSelectedShopCategory(current => current===category ? '' : category)} className={'shrink-0 rounded-full px-4 py-2.5 text-xs font-extrabold transition ' + (selectedShopCategory===category ? 'bg-gradient-to-r from-emerald-700 to-sky-700 text-white shadow-sm' : 'bg-[#edf5f3] text-slate-700 hover:bg-sky-50')}>
+                  {category}<span className="ml-2 opacity-75">{count}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-[#f2f8f6] px-3 py-2.5 text-xs leading-5 text-slate-600">Product categories will appear here as merchants classify their listings. You can still search all available products.</p>
+          )}
+        </section>
         {productsError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{productsError}<button type="button" onClick={() => void fetchShopProducts()} className="ml-2 min-h-10 font-bold underline">Retry</button></div>
-        ) : productsLoading && !products.length ? null : !products.length ? (
-          <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500">No products are available yet.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map(product => {
-              const chatUrl = productWhatsAppUrl(product);
-              const storefront = product.merchant_id ? storefrontsByMerchant[product.merchant_id] : undefined;
-              const alreadyAdded = cartProductIds.has(product.id);
-              return (
-                <article key={product.id} className="mm-shop-product-card overflow-hidden rounded-3xl">
-                  <ProductGallery product={product} onOpen={() => openProductDetails(product)} />
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      <button type="button" onClick={() => openProductDetails(product)} className="text-left text-base font-extrabold text-slate-950 underline-offset-4 hover:underline">{product.name}</button>
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{product.description}</p>
-                      {product.category&&product.subcategory&&<div className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800">{product.category}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-extrabold text-sky-800">{product.subcategory==='Other'?product.subcategory_other:product.subcategory}</span></div>}
-                    </div>
-                    <div className="mt-4 border-t border-slate-100 pt-3">
-                      <span className="mb-3 block text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency ?? 'SLE')}</span>
-                      {storefront && <Link to={`/shop/${storefront.slug}`} className="mb-3 inline-flex min-h-9 items-center text-xs font-extrabold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-sky-800">Visit {storefront.display_name}</Link>}
-                      <div className="mm-shop-card-actions grid grid-cols-2 gap-2">
-                        <button type="button" disabled={cartBusy || alreadyAdded || !catalogCheckoutAllowed(product)} onClick={() => void handleAddToCart(product)} className="mm-shop-product-action flex items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-3 text-xs font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60">
-                          <ShoppingCart size={14} /> {alreadyAdded ? 'Already added' : cartBusy ? 'Adding…' : 'Add to Cart'}
-                        </button>
-                        <button type="button" disabled={!catalogCheckoutAllowed(product)} onClick={() => openProductDetails(product)} className="mm-shop-product-action mm-shop-order-action flex items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-extrabold text-white disabled:opacity-50">
-                          <ArrowRight size={14} /> Preview
-                        </button>
-                        {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label={'Chat with the merchant about ' + product.name + ' on WhatsApp'} className="mm-shop-product-action mm-shop-whatsapp-action col-span-2 flex items-center justify-center gap-2 rounded-xl px-2 py-3 text-xs font-extrabold"><MessageCircle size={14} /> WhatsApp merchant</a>}
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+        ) : productsLoading && !products.length ? null : (
+          <>
+            {visibleMerchants.length > 0 && (
+              <section className="space-y-3" aria-label="Matching merchants">
+                <div className="flex items-end justify-between gap-3">
+                  <div><h2 className="text-sm font-black text-slate-950">{normalizedQuery ? 'Matching merchants' : customerArea ? 'Merchants around your area' : 'MatMove merchants'}</h2><p className="mt-1 text-xs text-slate-500">{visibleMerchants.length} published storefront{visibleMerchants.length===1?'':'s'}</p></div>
+                  <Store size={18} className="text-emerald-700"/>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {visibleMerchants.map(storefront => (
+                    <Link key={storefront.merchant_id} to={`/shop/${storefront.slug}`} className="flex min-w-0 items-start gap-3 rounded-2xl border border-white bg-gradient-to-br from-white to-[#f1f8f6] p-4 shadow-[0_9px_22px_rgba(22,72,84,.06)] transition hover:-translate-y-0.5">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><Store size={19}/></span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate text-sm font-extrabold text-slate-950">{storefront.display_name}</strong>
+                        {storefront.description && <span className="mt-1 line-clamp-2 block text-xs leading-5 text-slate-600">{storefront.description}</span>}
+                        {storefront.location_label && <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800"><MapPin size={12}/>{storefront.location_label}</span>}
+                      </span>
+                      <ArrowRight size={16} className="mt-1 shrink-0 text-sky-700"/>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+            <section className="space-y-3" aria-label="Shop products">
+              <div className="flex items-end justify-between gap-3">
+                <div><h2 className="text-sm font-black text-slate-950">{selectedShopCategory || (normalizedQuery ? 'Search results' : 'Products for you')}</h2><p className="mt-1 text-xs text-slate-500">{visibleProducts.length} available product{visibleProducts.length===1?'':'s'}{normalizedArea ? ' · local merchants shown first' : ' · newest listings first'}</p></div>
+                {(selectedShopCategory || shopSearch) && <button type="button" onClick={() => {setSelectedShopCategory('');setShopSearch('');}} className="min-h-9 rounded-xl px-3 text-xs font-extrabold text-sky-800 underline underline-offset-4">Clear filters</button>}
+              </div>
+              {visibleProducts.length > 0 ? (
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleProducts.map(product => {
+                    const chatUrl = productWhatsAppUrl(product);
+                    const storefront = product.merchant_id ? storefrontsByMerchant[product.merchant_id] : undefined;
+                    const alreadyAdded = cartProductIds.has(product.id);
+                    return (
+                      <article key={product.id} className="mm-shop-product-card overflow-hidden rounded-3xl">
+                        <ProductGallery product={product} onOpen={() => openProductDetails(product)} />
+                        <div className="flex flex-1 flex-col justify-between p-4">
+                          <div>
+                            <button type="button" onClick={() => openProductDetails(product)} className="text-left text-base font-extrabold text-slate-950 underline-offset-4 hover:underline">{product.name}</button>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{product.description}</p>
+                            {product.category&&product.subcategory&&<div className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800">{product.category}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-extrabold text-sky-800">{product.subcategory==='Other'?product.subcategory_other:product.subcategory}</span></div>}
+                          </div>
+                          <div className="mt-4 border-t border-slate-100 pt-3">
+                            <span className="mb-3 block text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency ?? 'SLE')}</span>
+                            {storefront && <Link to={`/shop/${storefront.slug}`} className="mb-3 inline-flex min-h-9 items-center text-xs font-extrabold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-sky-800">Visit {storefront.display_name}</Link>}
+                            <div className="mm-shop-card-actions grid grid-cols-2 gap-2">
+                              <button type="button" disabled={cartBusy || alreadyAdded || !catalogCheckoutAllowed(product)} onClick={() => void handleAddToCart(product)} className="mm-shop-product-action flex items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-3 text-xs font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60">
+                                <ShoppingCart size={14} /> {alreadyAdded ? 'Already added' : cartBusy ? 'Adding…' : 'Add to Cart'}
+                              </button>
+                              <button type="button" disabled={!catalogCheckoutAllowed(product)} onClick={() => openProductDetails(product)} className="mm-shop-product-action mm-shop-order-action flex items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-extrabold text-white disabled:opacity-50">
+                                <ArrowRight size={14} /> Preview
+                              </button>
+                              {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" aria-label={'Chat with the merchant about ' + product.name + ' on WhatsApp'} className="mm-shop-product-action mm-shop-whatsapp-action col-span-2 flex items-center justify-center gap-2 rounded-xl px-2 py-3 text-xs font-extrabold"><MessageCircle size={14} /> WhatsApp merchant</a>}
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : products.length === 0 ? (
+                <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-slate-500">No products are available yet. Published merchant storefronts will appear above when available.</p>
+              ) : (
+                <div className="rounded-2xl bg-white px-4 py-8 text-center">
+                  <p className="text-sm font-extrabold text-slate-800">No matching products found.</p>
+                  <p className="mt-2 text-xs text-slate-500">Try another product name, merchant name, or category.</p>
+                  <button type="button" onClick={() => {setSelectedShopCategory('');setShopSearch('');}} className="mt-3 min-h-10 rounded-xl bg-sky-50 px-4 text-xs font-extrabold text-sky-800">Show all products</button>
+                </div>
+              )}
+            </section>
+          </>
         )}
       </div>
 
@@ -1546,6 +1679,10 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
     </div>
   );
 }
+function normalizeShopText(value: unknown): string {
+  return String(value ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('en').trim();
+}
+
 function RiderTrips({ profile, onResume }: { profile: RiderProfile; onResume?: (bookingId: string) => void }) {
   return <TripHistory userId={profile.id} role="rider" accountLabel={profile?.full_name || 'Rider'} accountEmail={profile?.email || undefined} onResume={onResume} />;
 }
