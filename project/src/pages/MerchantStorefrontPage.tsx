@@ -24,6 +24,9 @@ type PublicProduct = {
   whatsapp_number?: string | null;
   is_available?: boolean;
   deleted_at?: string | null;
+  category?: string | null;
+  subcategory?: string | null;
+  subcategory_other?: string | null;
 };
 
 function merchantWhatsApp(phone: string | null | undefined, productName?: string) {
@@ -68,7 +71,7 @@ export default function MerchantStorefrontPage() {
       const publicStore = storeResult.data as PublicStorefront;
       setStore(publicStore);
       const productsResult = await supabase.from('products')
-        .select('id,merchant_id,name,price,currency,description,image_url,image_paths,whatsapp_number,is_available,deleted_at')
+        .select('id,merchant_id,name,price,currency,description,image_url,image_paths,whatsapp_number,is_available,deleted_at,category,subcategory,subcategory_other')
         .eq('merchant_id', publicStore.merchant_id)
         .eq('is_available', true)
         .is('deleted_at', null)
@@ -142,7 +145,7 @@ export default function MerchantStorefrontPage() {
                       <article key={product.id} className="overflow-hidden rounded-3xl border border-white bg-white shadow-[0_10px_28px_rgba(22,56,72,.06)]">
                         <ProductGallery product={product}/>
                         <div className="space-y-3 p-4">
-                          <div><h3 className="font-extrabold text-slate-950">{product.name}</h3>{product.description && <p className="mt-1 line-clamp-3 text-xs leading-5 text-slate-600">{product.description}</p>}</div>
+                          <div><h3 className="font-extrabold text-slate-950">{product.name}</h3>{product.category&&product.subcategory&&<div className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800">{product.category}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-extrabold text-sky-800">{product.subcategory==='Other'?product.subcategory_other:product.subcategory}</span></div>}{product.description && <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-600">{product.description}</p>}</div>
                           <p className="text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency || 'SLE')}</p>
                           {contact && <a href={contact} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white"><MessageCircle size={15}/> Ask about this product</a>}
                         </div>

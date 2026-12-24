@@ -36,3 +36,29 @@ test('rider marketplace opens a full product preview before ordering and keeps c
   assert.match(gallery, /size\?:'card'\|'detail'/);
   assert.match(gallery, /View \$\{product\.name\} details and photos/);
 });
+
+
+test('merchant product categories use the shared approved taxonomy and appear on Shop and public storefront cards', async () => {
+  const catalog = await readFile('src/components/ProductCatalog.tsx', 'utf8');
+  const onboarding = await readFile('src/pages/OnboardingPages.tsx', 'utf8');
+  const rider = await readFile('src/pages/RiderDashboard.tsx', 'utf8');
+  const storefront = await readFile('src/pages/MerchantStorefrontPage.tsx', 'utf8');
+  const taxonomy = await readFile('src/lib/merchantBusinessCategories.ts', 'utf8');
+  const migration = await readFile('supabase/migrations/20261224021500_matmove_product_catalog_categories_v1.sql', 'utf8');
+
+  assert.match(onboarding, /from ['"]@\/lib\/merchantBusinessCategories['"]/);
+  assert.match(catalog, /from ['"]@\/lib\/merchantBusinessCategories['"]/);
+  assert.match(catalog, /matmove_catalog_merchant_business_category/);
+  assert.match(catalog, /p_category:draft\.category/);
+  assert.match(catalog, /p_subcategory:draft\.subcategory/);
+  assert.match(catalog, /Product category/);
+  assert.match(catalog, /Product subcategory/);
+  assert.match(taxonomy, /'Food & Groceries'/);
+  assert.match(taxonomy, /'Health & Pharmacy'/);
+  assert.match(migration, /matmove_catalog_valid_tag/);
+  assert.match(migration, /matmove_catalog_merchant_business_category/);
+  assert.match(rider, /product\.category/);
+  assert.match(rider, /selectedProduct\.subcategory/);
+  assert.match(storefront, /category,subcategory,subcategory_other/);
+  assert.match(storefront, /product\.category/);
+});

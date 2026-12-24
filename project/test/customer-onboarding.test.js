@@ -328,11 +328,12 @@ test('legacy National ID fields are removed from customer KYC drafts before loca
 
 test('merchant onboarding captures business classification separately from the existing infrastructure choice', async () => {
   const source = await readFile(new URL('../src/pages/OnboardingPages.tsx', import.meta.url), 'utf8');
+  const taxonomy = await readFile(new URL('../src/lib/merchantBusinessCategories.ts', import.meta.url), 'utf8');
   const types = await readFile(new URL('../src/types/index.ts', import.meta.url), 'utf8');
   assert.ok(source.includes('MERCHANT_BUSINESS_CATEGORIES'));
-  assert.ok(source.includes("'Restaurants & Food Service': ['Restaurant', 'Fast food'"));
-  assert.ok(source.includes("'Health & Pharmacy': ['Pharmacy'"));
-  assert.ok(source.includes("'Electronics & Technology'"));
+  assert.ok(taxonomy.includes("'Restaurants & Food Service': ['Restaurant', 'Fast food'"));
+  assert.ok(taxonomy.includes("'Health & Pharmacy': ['Pharmacy'"));
+  assert.ok(taxonomy.includes("'Electronics & Technology'"));
   assert.ok(source.includes('Select business category'));
   assert.ok(source.includes('Select business subcategory'));
   assert.ok(source.includes("businessCategory: merchant.businessCategory || ''"));

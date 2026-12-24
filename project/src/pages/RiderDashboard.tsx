@@ -53,6 +53,7 @@ type RiderProduct = {
   id: string; name: string; price: number | string;
   currency?: string | null; description?: string | null; whatsapp_number?: string | null; deleted_at?: string | null;
   merchant_id?: string | null; image_url?: string | null; image_paths?: string[] | null; is_available?: boolean | null;
+  category?: string | null; subcategory?: string | null; subcategory_other?: string | null;
   [key: string]: unknown;
 };
 type RiderStorefront = { merchant_id: string; slug: string; display_name: string };
@@ -1141,7 +1142,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
         throw new Error('Your sign-in changed. Reopen the Shop.');
       }
       const result = await supabase.from('cart_items')
-        .select('id,rider_id,product_id,quantity,created_at,product:products!cart_items_product_id_fkey(id,name,price,currency,description,image_url,image_paths,is_available,deleted_at,merchant_id,whatsapp_number)')
+        .select('id,rider_id,product_id,quantity,created_at,product:products!cart_items_product_id_fkey(id,name,price,currency,description,image_url,image_paths,is_available,deleted_at,merchant_id,whatsapp_number,category,subcategory,subcategory_other)')
         .eq('rider_id', profile.id)
         .order('created_at', { ascending: false });
       if (result.error) throw result.error;
@@ -1397,6 +1398,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
                     <div>
                       <button type="button" onClick={() => openProductDetails(product)} className="text-left text-base font-extrabold text-slate-950 underline-offset-4 hover:underline">{product.name}</button>
                       <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">{product.description}</p>
+                      {product.category&&product.subcategory&&<div className="mt-2 flex flex-wrap gap-1.5"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800">{product.category}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-extrabold text-sky-800">{product.subcategory==='Other'?product.subcategory_other:product.subcategory}</span></div>}
                     </div>
                     <div className="mt-4 border-t border-slate-100 pt-3">
                       <span className="mb-3 block text-lg font-black text-emerald-800">{catalogMoney(product.price, product.currency ?? 'SLE')}</span>
@@ -1512,6 +1514,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
               <span className={'rounded-full px-3 py-1.5 text-xs font-bold ' + (selectedProduct.is_available === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800')}>{selectedProduct.is_available === false ? 'Sold out' : 'Available'}</span>
             </div>
             <p className="mt-3 text-2xl font-black text-emerald-800">{catalogMoney(selectedProduct.price, selectedProduct.currency ?? 'SLE')}</p>
+            {selectedProduct.category&&selectedProduct.subcategory&&<div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800">{selectedProduct.category}</span><span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-800">{selectedProduct.subcategory==='Other'?selectedProduct.subcategory_other:selectedProduct.subcategory}</span></div>}
             <div className="my-4 h-px bg-slate-200/80"/>
             <h2 className="text-sm font-extrabold text-slate-900">About this product</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedProduct.description?.trim() || 'The merchant has not added a product description yet.'}</p>
