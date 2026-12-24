@@ -74,9 +74,12 @@ test('ride vehicle selector and map pins use branded visual markers instead of p
   read('../src/pages/RiderDashboard.tsx'),
   read('../src/components/RideLocationPicker.tsx')
  ]);
- assert.match(ride,/CarFront, Bike, Truck/);
+ assert.match(ride,/VehicleArtwork type={v} variant="compact"/);
+ assert.match(ride,/mm-ride-vehicle-choice/);
+ assert.match(ride,/mm-ride-vehicle-name/);
+ assert.doesNotMatch(ride,/CarFront, Bike, Truck/);
  assert.match(ride,/Choose \$\{label\}/);
- assert.match(ride,/bg-gradient-to-br from-emerald-50 via-white to-sky-50/);
+ assert.match(ride,/is-selected/);
  assert.match(ride,/Who is travelling\?/);
  assert.match(picker,/markerSvg/);
  assert.match(picker,/element\.innerHTML = markerSvg/,'map pin is rendered as a branded inline SVG');
