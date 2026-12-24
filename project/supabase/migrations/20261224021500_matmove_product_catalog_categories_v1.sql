@@ -144,6 +144,7 @@ $fn$;
 
 -- Replace the older untagged save endpoint so all new app saves carry validated tags.
 drop function if exists public.matmove_catalog_save(uuid, bigint, text, numeric, text, text, text, text[], boolean);
+drop function if exists public.matmove_catalog_save(uuid, bigint, text, numeric, text, text, text, text[], boolean, text, text, text);
 
 create function public.matmove_catalog_save(
   p_id uuid,
