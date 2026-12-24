@@ -70,7 +70,7 @@ test('Product catalog preserves existing listings and secures owned three-image 
   await assert.rejects(()=>runAs(rider,()=>save()),/Merchant/);await assert.rejects(()=>runAs(other,()=>save({p_id:id,p_expected:0})),/owning merchant/);
   await pg.exec(`insert into matmove_staff_access values('${other}',true,null)`);await assert.rejects(()=>runAs(other,()=>save()),/Merchant/);await pg.exec('delete from matmove_staff_access');
   await assert.rejects(()=>runAs(null,()=>save(),'anon'),/permission denied/);
-  await pg.exec('grant insert on products to anon');await assert.rejects(()=>runAs(null,()=>pg.query("insert into products(merchant_id,name,price) values($1,'Forged',1)",[merchant]),'anon'),/row-level security/);
+  await pg.exec('grant insert on products to anon');await assert.rejects(()=>runAs(null,()=>pg.query("insert into products(id,merchant_id,name,price,currency,description,whatsapp_number,image_paths,is_available,category,subcategory,subcategory_other) values(gen_random_uuid(),$1,'Forged',1,'SLE','','+23277123456',array[]::text[],true,'Food & Groceries','Fresh produce','')",[merchant]),'anon'),/row-level security/);
  });
  await t.test('old broad grants cannot update or delete another merchant product, forge versions or overwrite photos',async()=>{
   const changed=await runAs(other,()=>pg.query('update products set price=1 where id=$1 returning id',[id]));assert.equal(changed.rows.length,0);const removed=await runAs(other,()=>pg.query('delete from products where id=$1 returning id',[id]));assert.equal(removed.rows.length,0);
