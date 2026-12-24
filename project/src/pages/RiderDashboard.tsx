@@ -1680,7 +1680,7 @@ function RiderShop({ profile }: { profile: RiderProfile }) {
   );
 }
 function normalizeShopText(value: unknown): string {
-  return String(value ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('en').trim();
+  return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en').trim();
 }
 
 function RiderTrips({ profile, onResume }: { profile: RiderProfile; onResume?: (bookingId: string) => void }) {
