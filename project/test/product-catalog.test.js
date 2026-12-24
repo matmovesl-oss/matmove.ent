@@ -10,7 +10,11 @@ test('Product catalog preserves existing listings and secures owned three-image 
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create table profiles(id uuid primary key,role text);insert into profiles values('${merchant}','merchant'),('${other}','merchant'),('${rider}','rider');
  create table matmove_staff_access(id uuid,is_active boolean,removed_at timestamptz);
- create function matmove_preferences_role(uuid) returns text language sql security definer as $$select role from profiles where id=$1 and id=auth.uid()$$;
+ create table kyc_submissions(profile_id uuid,target_role text,status text,details jsonb,reviewed_at timestamptz,submitted_at timestamptz,created_at timestamptz default now());
+ insert into kyc_submissions(profile_id,target_role,status,details,reviewed_at) values
+  ('${merchant}','merchant','approved','{"businessCategory":"Food & Groceries","businessSubcategory":"Grocery & supermarket"}'::jsonb,now()),
+  ('${other}','merchant','approved','{"businessCategory":"Electronics & Technology","businessSubcategory":"Computers & IT"}'::jsonb,now());
+ create function matmove_preferences_role(uuid) returns text language sql security definer as $select role from profiles where id=$1 and id=auth.uid()$;
  create table products(id uuid primary key default gen_random_uuid(),merchant_id uuid,name text,price numeric,description text,image_url text,whatsapp_number text,created_at timestamptz default now());
  insert into products(id,merchant_id,name,price,image_url) values('${id}','${merchant}','Legacy rice',100,'https://example.invalid/old-product.jpg');
  create table matmove_merchant_payments(id uuid default gen_random_uuid(),merchant_id uuid,items jsonb);
@@ -23,9 +27,17 @@ test('Product catalog preserves existing listings and secures owned three-image 
  grant all on products,storage.objects to authenticated,anon;
  `);
  const sql=await readFile('docs/PRODUCT_CATALOG_SETUP.sql','utf8');await pg.exec(sql);await pg.exec(sql);
+ const categorySql=await readFile('supabase/migrations/20261224021500_matmove_product_catalog_categories_v1.sql','utf8');await pg.exec(categorySql);
  const runAs=async(u,fn,role='authenticated')=>{await pg.query("select set_config('request.jwt.claim.sub',$1,false)",[u||'']);await pg.exec('set role '+role);try{return await fn();}finally{await pg.exec('reset role');await pg.exec("select set_config('request.jwt.claim.sub','',false)");}};
- const save=async(patch={})=>{const p={p_id:uuid(10),p_expected:null,p_name:'Rice',p_price:'1000.50',p_currency:'SLE',p_description:'Good rice',p_whatsapp:'+23277123456',p_image_paths:[],p_available:true,...patch};return(await pg.query(`select matmove_catalog_save(${Object.values(p).map((_,i)=>'$'+(i+1)).join(',')}) v`,Object.values(p))).rows[0].v;};
+ const save=async(patch={})=>{const p={p_id:uuid(10),p_expected:null,p_name:'Rice',p_price:'1000.50',p_currency:'SLE',p_description:'Good rice',p_whatsapp:'+23277123456',p_image_paths:[],p_available:true,p_category:'Food & Groceries',p_subcategory:'Fresh produce',p_subcategory_other:'',...patch};return(await pg.query(`select matmove_catalog_save(${Object.values(p).map((_,i)=>'$'+(i+1)).join(',')}) v`,Object.values(p))).rows[0].v;};
  const upload=async(n=1,u=merchant,metadata={mimetype:'image/webp',size:100})=>pg.query("insert into storage.objects(bucket_id,name,owner_id,metadata) values('product_images',$1,$2,$3)",[photo(n,u),u,metadata]);
+ await t.test('merchant default-category RPC returns only the approved category for the signed-in merchant',async()=>{
+  const own=await runAs(merchant,()=>pg.query('select matmove_catalog_merchant_business_category() category'));
+  assert.equal(own.rows[0].category,'Food & Groceries');
+  const otherCategory=await runAs(other,()=>pg.query('select matmove_catalog_merchant_business_category() category'));
+  assert.equal(otherCategory.rows[0].category,'Electronics & Technology');
+  await assert.rejects(()=>runAs(rider,()=>pg.query('select matmove_catalog_merchant_business_category()')),/Merchant customer access/);
+ });
  await t.test('photo repair restores a pre-existing private catalog bucket without broadening KYC buckets',async()=>{
   await pg.exec("update storage.buckets set public=false where id='product_images'");
   const repair=await readFile('docs/PRODUCT_PHOTO_REPAIR.sql','utf8');await pg.exec(repair);await pg.exec(repair);
@@ -38,8 +50,9 @@ test('Product catalog preserves existing listings and secures owned three-image 
  });
  await t.test('an owning merchant creates and edits a product with exactly three confirmed owned image paths',async()=>{
   for(let i=1;i<=3;i++)await runAs(merchant,()=>upload(i));
-  const p=await runAs(merchant,()=>save({p_image_paths:[photo(1),photo(2),photo(3)]}));assert.equal(p.price,'1000.50');assert.equal(p.currency,'SLE');assert.equal(p.image_paths.length,3);assert.equal(p.catalog_version,'0');
-  const edited=await runAs(merchant,()=>save({p_expected:0,p_name:'Updated rice',p_currency:'USD',p_available:false,p_image_paths:[photo(1),photo(2)]}));assert.equal(edited.catalog_version,'1');assert.equal(edited.currency,'USD');assert.equal(edited.is_available,false);assert.equal(edited.image_url,null);
+  const p=await runAs(merchant,()=>save({p_image_paths:[photo(1),photo(2),photo(3)]}));assert.equal(p.price,'1000.50');assert.equal(p.currency,'SLE');assert.equal(p.image_paths.length,3);assert.equal(p.catalog_version,'0');assert.equal(p.category,'Food & Groceries');assert.equal(p.subcategory,'Fresh produce');
+  const edited=await runAs(merchant,()=>save({p_expected:0,p_name:'Updated rice',p_currency:'USD',p_available:false,p_image_paths:[photo(1),photo(2)],p_category:'Electronics & Technology',p_subcategory:'Mobile phones & accessories'}));assert.equal(edited.catalog_version,'1');assert.equal(edited.currency,'USD');assert.equal(edited.is_available,false);assert.equal(edited.image_url,null);assert.equal(edited.category,'Electronics & Technology');assert.equal(edited.subcategory,'Mobile phones & accessories');
+  const other=await runAs(merchant,()=>save({p_id:uuid(12),p_category:'General Retail',p_subcategory:'Other',p_subcategory_other:'Specialty household supplies'}));assert.equal(other.subcategory_other,'Specialty household supplies');
  });
  await t.test('a repeated create recovers its exact saved UUID but changed payloads and stale edits conflict',async()=>{
   const p=await runAs(merchant,()=>save({p_id:uuid(11)}));const again=await runAs(merchant,()=>save({p_id:uuid(11)}));assert.deepEqual(again,p);
@@ -47,7 +60,7 @@ test('Product catalog preserves existing listings and secures owned three-image 
   await assert.rejects(()=>runAs(merchant,()=>save({p_expected:0})),/changed/);
  });
  await t.test('currency, cents, invalid names and more than three, duplicated or missing uploads are rejected',async()=>{
-  for(const patch of [{p_currency:'EUR'},{p_price:'1.001'},{p_price:'0'},{p_name:''},{p_image_paths:[photo(1),photo(1)]},{p_image_paths:[photo(1),photo(2),photo(3),photo(4)]},{p_image_paths:[photo(999)]},{p_image_paths:[null]}])await assert.rejects(()=>runAs(merchant,()=>save({p_id:uuid(30),...patch})),/INVALID/);
+  for(const patch of [{p_currency:'EUR'},{p_price:'1.001'},{p_price:'0'},{p_name:''},{p_image_paths:[photo(1),photo(1)]},{p_image_paths:[photo(1),photo(2),photo(3),photo(4)]},{p_image_paths:[photo(999)]},{p_image_paths:[null]},{p_category:'Unknown category'},{p_category:'Food & Groceries',p_subcategory:'Mobile phones & accessories'},{p_subcategory:'Other',p_subcategory_other:''},{p_subcategory_other:'Not applicable'}])await assert.rejects(()=>runAs(merchant,()=>save({p_id:uuid(30),...patch})),/INVALID/);
  });
  await t.test('forged ownership, invalid metadata and non-owned image paths cannot become product images',async()=>{
   await runAs(other,()=>upload(1,other));await assert.rejects(()=>runAs(merchant,()=>save({p_id:uuid(31),p_image_paths:[photo(1,other)]})),/INVALID/);
@@ -77,7 +90,7 @@ test('Product catalog preserves existing listings and secures owned three-image 
   const result=await runAs(rider,()=>pg.query("update storage.objects set metadata='{}' where bucket_id='unrelated' returning id"));assert.equal(result.rows.length,1);
  });
  await t.test('rerunning installation preserves merchant edits, sold status and the current version',async()=>{
-  const before=(await pg.query('select * from products order by id')).rows;await pg.exec(sql);assert.deepEqual((await pg.query('select * from products order by id')).rows,before);
+  const before=(await pg.query('select * from products order by id')).rows;await pg.exec(sql);await pg.exec(categorySql);assert.deepEqual((await pg.query('select * from products order by id')).rows,before);
  });
  }finally{await pg.close();}
 });
