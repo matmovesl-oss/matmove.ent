@@ -1,5 +1,11 @@
-const CACHE_NAME = 'matmove-shell-v6';
-const APP_SHELL = ['/', '/index.html', '/offline.html', '/logo.jpg', '/image-unavailable.svg'];
+const CACHE_NAME = 'matmove-shell-v7';
+const VEHICLE_ART_ASSETS = new Set([
+  '/matmove-keke.svg',
+  '/matmove-bike.svg',
+  '/matmove-car.svg',
+  '/matmove-van.svg'
+]);
+const APP_SHELL = ['/', '/index.html', '/offline.html', '/logo.jpg', '/image-unavailable.svg', ...VEHICLE_ART_ASSETS];
 const VERSIONED_VITE_ASSET = /^\/assets\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif)$/i;
 const BACKSLASH = String.fromCharCode(92);
 
@@ -83,6 +89,23 @@ self.addEventListener('fetch', event => {
 
   // Never cache API, authentication, profile, wallet, booking, payment or transaction data.
   if (url.pathname.startsWith('/api/') || /auth|wallet|payment|transaction|profile|booking/i.test(url.pathname)) return;
+
+  // These public illustrations are safe to cache and must remain available offline.
+  // The cache is replaced atomically with each new service-worker version.
+  if (!url.search && VEHICLE_ART_ASSETS.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic') {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    })());
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {

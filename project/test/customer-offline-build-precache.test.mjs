@@ -18,7 +18,12 @@ test('Customer offline install precaches every Vite entry without caching privat
   assert.match(worker, /Cache shell files independently/);
   assert.match(worker, /cache\.put\(path, response\)/);
   assert.match(worker, /isVersionedViteAsset/);
-  assert.match(worker, /matmove-shell-v6/);
+  assert.match(worker, /matmove-shell-v7/);
+  assert.match(worker, /VEHICLE_ART_ASSETS/);
+  assert.match(worker, /VEHICLE_ART_ASSETS\.has\(url\.pathname\)/);
+  for (const asset of ['matmove-keke.svg', 'matmove-bike.svg', 'matmove-car.svg', 'matmove-van.svg']) {
+    assert.ok(worker.includes(asset), `offline vehicle artwork cache includes ${asset}`);
+  }
   assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
   assert.match(worker, /auth\|wallet\|payment\|transaction\|profile\|booking/);
   assert.match(worker, /response\.ok && response\.type === 'basic'/);

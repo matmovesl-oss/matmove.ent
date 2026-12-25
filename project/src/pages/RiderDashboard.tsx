@@ -1,5 +1,6 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
 import VehicleArtwork from '@/components/VehicleArtwork';
+import { useVehicleSelection } from '@/lib/useVehicleSelection';
 import '@/components/VehicleSelection.css';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
 import { ProductGallery, catalogMoney, catalogCheckoutAllowed, catalogPhotos } from '@/components/ProductCatalog';
@@ -161,7 +162,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
   const initialRideService = initialServiceType || (requestedVehicleType === 'van' ? 'delivery' : 'ride');
   const [serviceType, setServiceType] = useState<'ride' | 'delivery' | 'scheduled'>(initialRideService);
   useEffect(() => { setServiceType(initialRideService); }, [initialRideService]);
-  const [vehicleType, setVehicleType] = useState<'keke' | 'bike' | 'car' | 'van'>(requestedVehicleType || 'car');
+  const { vehicleType, selectVehicleType, queuedOffline: vehicleChoiceQueuedOffline } = useVehicleSelection(profile?.id || 'guest', requestedVehicleType);
   const [offerAmount, setOfferAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'digital' | 'cash'>('digital');
   const [cashEnabled, setCashEnabled] = useState(false);
@@ -806,13 +807,13 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                   </div>
 
                   <div className="space-y-3" hidden={routeEditing}>
-                    <div><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-800">Choose your vehicle</span><span className="text-[10px] font-semibold text-slate-400">Tap to select</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-800">Choose your vehicle</span><span className="text-[10px] font-semibold text-slate-500">{vehicleChoiceQueuedOffline ? 'Saved offline' : 'Tap to select'}</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {(['keke', 'bike', 'car', 'van'] as const).map(v => {
                         const label = v === 'bike' ? 'Bike' : v === 'keke' ? 'Keke' : v === 'car' ? 'Car' : 'Van';
                         const selected = vehicleType === v;
                         const detail = v==='keke'?'City three-wheeler':v==='bike'?'Quick solo ride':v==='car'?'Comfort ride':'Extra space';
                         return (
-                          <button key={v} type="button" onClick={() => setVehicleType(v)} aria-label={`Choose ${label}`} aria-pressed={selected}
+                          <button key={v} type="button" onClick={() => selectVehicleType(v)} aria-label={`Choose ${label}`} aria-pressed={selected}
                             className={`mm-ride-vehicle-choice group relative flex min-h-[142px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-2xl px-2 py-2.5 text-center transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 ${selected ? 'is-selected' : ''}`}>
                             <span className={`mm-ride-vehicle-visual ${selected ? 'is-selected' : ''}`}>
                               <VehicleArtwork type={v} variant="compact" className="mm-ride-vehicle-image h-full w-full"/>

@@ -112,8 +112,10 @@ test('MatMove vehicle artwork covers Keke, bike, car and van with branded green 
   read('../public/matmove-keke.svg'),read('../public/matmove-bike.svg'),read('../public/matmove-car.svg'),read('../public/matmove-van.svg')
  ]);
  for(const svg of [keke,bike,car,van]){assert.match(svg,/<svg/);assert.match(svg,/linearGradient/);assert.match(svg,/#2/);}
- assert.match(keke,/viewBox="0 0 512 320"/);
- assert.match(bike,/viewBox="0 0 512 320"/);
+ assert.match(keke,/viewBox="0 0 560 330"/);
+ assert.match(bike,/viewBox="0 0 560 330"/);
+ assert.match(car,/viewBox="0 0 560 330"/);
+ assert.match(van,/viewBox="0 0 560 330"/);
 });
 test('saved Home and Work addresses render as bordered updateable cards',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
