@@ -11,6 +11,25 @@ export const matMoveGeocodingProviderUrl = GEOAPIFY_API_KEY ? 'https://www.geoap
 const resultCache = new Map<string, { expiresAt: number; places: MatMoveGeocodedPlace[] }>();
 let providerRequestQueue: Promise<void> = Promise.resolve(), nextProviderRequestAt = 0;
 const textValue = (v: unknown) => typeof v === 'string' ? v.trim() : '';
+
+// Treat "Street A by Street B" as an intersection request, not a fuzzy nearby-place search.
+export function intersectionStreetNames(query: string): [string, string] | null {
+  const match = String(query || '').trim().match(/^(.+?)\\s+(?:by|&|and|at)\\s+(.+)$/i);
+  if (!match) return null;
+  const clean = (value: string) => value.replace(/[,;]+/g, ' ').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('en');
+  const first = clean(match[1]), second = clean(match[2]);
+  return first.length >= 4 && second.length >= 4 ? [first, second] : null;
+}
+export function isIntersectionQuery(query: string): boolean {
+  return intersectionStreetNames(query) !== null;
+}
+function matchesIntersection(label: string, streets: [string, string]): boolean {
+  const normalized = label.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  return streets.every(street => {
+    const needle = street.replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+    return needle.length > 0 && normalized.includes(needle);
+  });
+}
 function validBias(b?: MatMoveGeocodingBias): b is MatMoveGeocodingBias {
   return !!b && Number.isFinite(b.lat) && Math.abs(b.lat) <= 90 && Number.isFinite(b.lng) && Math.abs(b.lng) <= 180;
 }
@@ -112,7 +131,11 @@ export async function searchMatMovePlaces(
   if (cached && cached.expiresAt > Date.now()) return cached.places;
   if (cached) resultCache.delete(key);
   await waitForProviderSlot(options.signal);
-  const places = await fetchPlaces(normalized, options.bias, options.signal);
+  const streets = intersectionStreetNames(normalized);
+  const lookupQuery = streets ? normalized + ', Freetown, Sierra Leone' : normalized;
+  const fetched = await fetchPlaces(lookupQuery, options.bias, options.signal);
+  // Never return a nearby street as if it were the requested intersection.
+  const places = streets ? fetched.filter(place => matchesIntersection(place.label, streets)) : fetched;
   resultCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, places });
   if (resultCache.size > 100) {
     const now = Date.now();
