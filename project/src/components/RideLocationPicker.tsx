@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import GoogleMapCanvas from '@/components/GoogleMapCanvas';
 import { Home, Briefcase, Check, MapPin, Crosshair, ArrowLeft, Mic, MicOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { searchMatMovePlaces, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
+import { searchMatMovePlaces, isIntersectionQuery, matMoveGeocodingProviderName, matMoveGeocodingProviderUrl, type MatMoveGeocodedPlace } from '@/lib/matmoveGeocoding';
 import { requestMatMoveRoute, matMoveRouteModeForVehicleType, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
 import { locationVoiceAvailable, startLocationVoice } from '@/lib/voiceLocation';
 
@@ -421,7 +421,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
     try {
       const center = map.current?.getCenter();
       const items = await searchMatMovePlaces(query, {
-        bias: center ? { lat: center.lat(), lng: center.lng() } : undefined,
+        bias: CENTER,
         signal: controller.signal,
       });
       stopTimeout();
@@ -429,7 +429,9 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
       completed = true;
       setResults({ target, items });
       setSearching(null);
-      setMessage(items.length ? '' : 'No matching places. Try another spelling.');
+      setMessage(items.length ? '' : isIntersectionQuery(query)
+        ? 'No exact match found for both streets. MatMove will not substitute a nearby street. Try another spelling or place the pin at the intersection on the map.'
+        : 'No matching places. Try another spelling.');
     } catch (error) {
       stopTimeout();
       if (completed || !valid() || (error instanceof Error && error.name === 'AbortError')) return;
@@ -583,7 +585,7 @@ export function RideLocationPicker({ onChange, userId, vehicleType = 'car', layo
                   {searching===target&&<p role="status" className="px-3 py-3 text-xs font-medium text-slate-500">Searching places…</p>}
                   {verified.map(place=><button key={'verified-'+place.id} type="button" role="option" aria-selected="false" onClick={()=>{chooseMatMovePlace(target,place);setMessage('');}} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><MapPin size={17} className="shrink-0 text-emerald-700"/><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-900">{place.name}</span><span className="block truncate text-xs text-slate-500">{[place.address,place.city,place.region].filter(Boolean).join(', ')}</span></span></button>)}
                   {results?.target===target&&results.items.map(item=><button key={'search-'+item.id} type="button" role="option" aria-selected="false" onClick={()=>{putPoint(target,{address:item.label,coords:item.coordinates});setMessage('');}} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"><MapPin size={17} className="shrink-0 text-sky-700"/><span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{item.label}</span></button>)}
-                  {results?.target===target&&results.items.length===0&&verified.length===0&&<p className="px-3 py-3 text-xs text-slate-500">No matching places. Try another spelling.</p>}
+                  {results?.target===target&&results.items.length===0&&verified.length===0&&<p className="px-3 py-3 text-xs text-slate-500">{isIntersectionQuery(texts[target])?'No exact match found for both streets. MatMove will not substitute a nearby street. Try another spelling or place the pin at the intersection on the map.':'No matching places. Try another spelling.'}</p>}
                   {results?.target===target&&results.items.length>0&&<p className="px-3 pb-2 pt-1 text-[10px] text-slate-400">Search by <a href={matMoveGeocodingProviderUrl} target="_blank" rel="noreferrer" className="underline">{matMoveGeocodingProviderName}</a></p>}
                 </div>}
               </div>;
