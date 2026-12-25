@@ -128,14 +128,14 @@ test('vehicle selector uses the approved unbranded vehicle sprite without logo o
     readFile(new URL('../src/components/VehicleSelection.css', import.meta.url), 'utf8'),
     readFile(new URL('../public/sw.js', import.meta.url), 'utf8'),
   ]);
-  assert.match(artwork, /matmove-vehicles\\.webp/);
-  assert.match(artwork, /mm-vehicle-art-sprite-\\$\\{type\\}/);
-  assert.doesNotMatch(artwork, /mm-vehicle-art-brand|logo\\.jpg/);
+  assert.match(artwork, /matmove-vehicles\.webp/);
+  assert.match(artwork, /mm-vehicle-art-sprite-\$\{type\}/);
+  assert.doesNotMatch(artwork, /mm-vehicle-art-brand|logo\.jpg/);
   assert.match(styles, /mm-vehicle-art-sprite-keke/);
   assert.match(styles, /mm-vehicle-art-sprite-bike/);
   assert.match(styles, /mm-vehicle-art-sprite-van/);
   assert.doesNotMatch(styles, /mm-vehicle-art-brand/);
-  assert.match(worker, /matmove-vehicles\\.webp/);
+  assert.match(worker, /matmove-vehicles\.webp/);
 });
 
 test('intersection address searches require both named streets and use Freetown bias', async () => {
@@ -145,7 +145,7 @@ test('intersection address searches require both named streets and use Freetown 
   ]);
   assert.match(geocoding, /intersectionStreetNames/);
   assert.match(geocoding, /matchesIntersection/);
-  assert.match(geocoding, /fetched\\.filter\\(place => matchesIntersection\\(place\\.label, streets\\)\\)/);
+  assert.match(geocoding, /fetched\.filter\\(place => matchesIntersection\\(place\.label, streets\\)\\)/);
   assert.match(picker, /bias: CENTER/);
   assert.match(picker, /No exact match found for both streets/);
 });
