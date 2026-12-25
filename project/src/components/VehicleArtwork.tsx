@@ -10,10 +10,10 @@ type Props = {
 };
 
 const assets: Record<MatMoveVehicleKind, string> = {
-  keke: '/matmove-keke.svg',
-  bike: '/matmove-bike.svg',
-  car: '/matmove-car.svg',
-  van: '/matmove-van.svg',
+  keke: '/matmove-vehicles.webp',
+  bike: '/matmove-vehicles.webp',
+  car: '/matmove-vehicles.webp',
+  van: '/matmove-vehicles.webp',
 };
 const labels: Record<MatMoveVehicleKind, string> = { keke: 'Keke', bike: 'Bike', car: 'Car', van: 'Van' };
 
@@ -36,31 +36,27 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
 
   return (
     <span
-      className={`mm-vehicle-art mm-vehicle-art-${variant} ${animate ? 'is-animated' : ''} ${className}`.trim()}
+      className={`mm-vehicle-art mm-vehicle-art-${variant} mm-vehicle-art-kind-${type} ${animate ? 'is-animated' : ''} ${className}`.trim()}
       data-vehicle={type}
       data-load-state={failed ? 'fallback' : loaded ? 'loaded' : 'loading'}
     >
       {!loaded && !failed && <span className="mm-vehicle-art-skeleton" aria-hidden="true"><span /></span>}
       {failed ? (
-        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `MatMove ${labels[type]} vehicle illustration`}>
+        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `${labels[type]} vehicle`}>
           <span>{labels[type]}</span>
         </span>
       ) : (
         <>
           <img
             src={assets[type]}
-            alt={alt || `MatMove ${labels[type]} vehicle`}
+            alt={alt || `${labels[type]} vehicle`}
+            className={`mm-vehicle-art-sprite mm-vehicle-art-sprite-${type}`}
             loading={variant === 'compact' ? 'eager' : 'lazy'}
             decoding="async"
             draggable={false}
             onLoad={() => setLoaded(true)}
             onError={() => { setFailed(true); setLoaded(false); }}
           />
-          {loaded && (
-            <span className={`mm-vehicle-art-brand mm-vehicle-art-brand-${type}`} role="img" aria-label="MatMove logo decal">
-              <img src="/logo.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
-            </span>
-          )}
         </>
       )}
     </span>
