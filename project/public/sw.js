@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matmove-shell-v7';
+const CACHE_NAME = 'matmove-shell-v8';
 const VEHICLE_ART_ASSETS = new Set([
   '/matmove-keke.svg',
   '/matmove-bike.svg',
