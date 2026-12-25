@@ -125,7 +125,7 @@ test('public landing header stays contained on narrow iPhone widths and refreshe
   assert.match(css, /\.mm-landing-header[\s\S]*?isolation:\s*isolate/);
   assert.match(css, /@media \(max-width: 420px\)/);
   assert.match(css, /\.mm-landing-logo[\s\S]*?background:\s*transparent !important/);
-  assert.match(worker, /matmove-shell-v7/);
+  assert.match(worker, /matmove-shell-v8/);
 });
 
 
