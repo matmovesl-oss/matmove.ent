@@ -46,15 +46,22 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
           <span>{labels[type]}</span>
         </span>
       ) : (
-        <img
-          src={assets[type]}
-          alt={alt || `MatMove ${labels[type]} vehicle`}
-          loading={variant === 'compact' ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          onLoad={() => setLoaded(true)}
-          onError={() => { setFailed(true); setLoaded(false); }}
-        />
+        <>
+          <img
+            src={assets[type]}
+            alt={alt || `MatMove ${labels[type]} vehicle`}
+            loading={variant === 'compact' ? 'eager' : 'lazy'}
+            decoding="async"
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            onError={() => { setFailed(true); setLoaded(false); }}
+          />
+          {loaded && (
+            <span className={`mm-vehicle-art-brand mm-vehicle-art-brand-${type}`} role="img" aria-label="MatMove logo decal">
+              <img src="/logo.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
+            </span>
+          )}
+        </>
       )}
     </span>
   );
