@@ -115,7 +115,7 @@ test('ride request submission remains server-confirmed while vehicle preference 
   assert.match(dashboard, /if \(!networkOnline\).*Your ride request has not been sent/s);
   assert.match(requestHook, /localStorage\.setItem\(key, JSON\.stringify\(body\)\)/);
   assert.match(requestHook, /matmove_create_customer_trip/);
-  assert.match(worker, /matmove-shell-v7/);
+  assert.match(worker, /matmove-shell-v8/);
   assert.match(worker, /VEHICLE_ART_ASSETS/);
   assert.match(worker, /const cached = await cache\.match\(request\)/);
   assert.match(worker, /await cache\.put\(request, response\.clone\(\)\)/);
@@ -129,9 +129,13 @@ test('all four MatMove vehicle illustrations use the refreshed high-detail artwo
   ));
   for (const svg of artwork) {
     assert.match(svg, /viewBox="0 0 560 330"/);
+    assert.match(svg, /data-artwork="matmove-studio-v2"/);
+    assert.match(svg, /#25963b/);
+    assert.match(svg, /#2182ca/);
     assert.match(svg, /linearGradient/);
     assert.match(svg, /<filter id="shadow"/);
     assert.match(svg, /stroke-linecap="round"/);
   }
   assert.equal(new Set(artwork).size, 4, 'each vehicle must have its own distinct artwork');
+  assert.equal(artwork.every(svg => svg.includes('data-artwork="matmove-studio-v2"')), true, 'all four vehicles must use the new studio artwork set');
 });
