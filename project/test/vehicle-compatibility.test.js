@@ -115,7 +115,7 @@ test('ride request submission remains server-confirmed while vehicle preference 
   assert.match(dashboard, /if \(!networkOnline\).*Your ride request has not been sent/s);
   assert.match(requestHook, /localStorage\.setItem\(key, JSON\.stringify\(body\)\)/);
   assert.match(requestHook, /matmove_create_customer_trip/);
-  assert.match(worker, /matmove-shell-v7/);
+  assert.match(worker, /matmove-shell-v8/);
   assert.match(worker, /VEHICLE_ART_ASSETS/);
   assert.match(worker, /const cached = await cache\.match\(request\)/);
   assert.match(worker, /await cache\.put\(request, response\.clone\(\)\)/);
