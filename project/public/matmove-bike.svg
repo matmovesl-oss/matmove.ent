@@ -1,35 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 330" fill="none" data-artwork="matmove-studio-v2">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none" data-artwork="matmove-transport-suite-v3" data-kind="bike">
 <defs>
-  <radialGradient id="halo"><stop stop-color="#dff8ed"/><stop offset="1" stop-color="#eaf7ff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="shell" x1="160" y1="105" x2="410" y2="258" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".56" stop-color="#f1f8fb"/><stop offset="1" stop-color="#b4cad6"/></linearGradient>
-  <linearGradient id="green" x1="185" y1="115" x2="390" y2="228" gradientUnits="userSpaceOnUse"><stop stop-color="#9ad64b"/><stop offset=".5" stop-color="#25963b"/><stop offset="1" stop-color="#147a35"/></linearGradient>
-  <linearGradient id="blue" x1="165" y1="205" x2="432" y2="263" gradientUnits="userSpaceOnUse"><stop stop-color="#56b6e9"/><stop offset=".5" stop-color="#2182ca"/><stop offset="1" stop-color="#1555a6"/></linearGradient>
-  <linearGradient id="glass" x1="293" y1="59" x2="403" y2="167" gradientUnits="userSpaceOnUse"><stop stop-color="#78a4b7"/><stop offset=".5" stop-color="#173a50"/><stop offset="1" stop-color="#091d30"/></linearGradient>
-  <linearGradient id="rim" x1="95" y1="185" x2="175" y2="278" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".55" stop-color="#aec6d3"/><stop offset="1" stop-color="#506d80"/></linearGradient>
-  <filter id="shadow" x="20" y="241" width="520" height="73" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="9"/></filter>
-</defs>
-<ellipse cx="281" cy="164" rx="221" ry="124" fill="url(#halo)" opacity=".9"/>
-<path d="M65 277h432" stroke="#9bc6d8" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 9"/>
-<ellipse cx="281" cy="279" rx="210" ry="16" fill="#17354e" opacity=".18" filter="url(#shadow)"/>
-<g stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="131" cy="240" r="61" fill="#102536"/><circle cx="131" cy="240" r="46" fill="url(#rim)" stroke="#34556b" stroke-width="6"/><circle cx="131" cy="240" r="31" fill="#18354a" stroke="#d8edf5" stroke-width="4"/><circle cx="131" cy="240" r="9" fill="#f5fbfd"/>
-  <circle cx="425" cy="240" r="61" fill="#102536"/><circle cx="425" cy="240" r="46" fill="url(#rim)" stroke="#34556b" stroke-width="6"/><circle cx="425" cy="240" r="31" fill="#18354a" stroke="#d8edf5" stroke-width="4"/><circle cx="425" cy="240" r="9" fill="#f5fbfd"/>
-  <path d="m132 240 81-75 91 75 113-8-100-20-93-47" stroke="#19364a" stroke-width="11"/>
-  <path d="m207 165-30-53-32-10-19 9 11 17 38 12 34 37M210 166l-9-67 15-24 15 4 9 25 27 47" stroke="#18364a" stroke-width="9"/>
-  <path d="m166 103-19-29-30-10-19 10 7 14 34 13M214 99l-8-34 14-21 12 2 13 26" stroke="#18364a" stroke-width="7"/>
-  <path d="m100 82 10-20 28 0 17 18-12 17-31-3-12-12Z" fill="url(#shell)" stroke="#617f91" stroke-width="4"/>
-  <path d="m209 63 19-18 23 8 9 18-20 12-25-7-6-13Z" fill="url(#green)" stroke="#078b4d" stroke-width="4"/>
-  <path d="m209 165 57-31 67 13 42 54-52 39-95-17-35-31 21-27Z" fill="url(#shell)" stroke="#6d8798" stroke-width="5"/>
-  <path d="m229 155 42-23 58 12 29 42-51 29-72-19-25-23 19-18Z" fill="url(#green)" stroke="#078b4d" stroke-width="4"/>
-  <path d="m254 208 76-22 50 24-25 34-89 5-20-22 8-19Z" fill="url(#blue)" stroke="#1555a6" stroke-width="4"/>
-  <path d="m347 198 49-75 39-7 23 19-13 22-38 8-35 60-25-27Z" fill="url(#shell)" stroke="#5d798d" stroke-width="5"/>
-  <path d="m395 129 40-14 28 13-11 24-44 5-13-28Z" fill="url(#green)" stroke="#078b4d" stroke-width="4"/>
-  <path d="m402 156 50 1 9 29-34 20-45-13 20-37Z" fill="url(#blue)" stroke="#1555a6" stroke-width="4"/>
-  <path d="m367 140 18-47 22-19 19 7-3 18-19 9-12 49" stroke="#19364a" stroke-width="9"/>
-  <path d="m398 87 20-17 28 6 23 19-9 15-37-5-25-18Z" fill="url(#glass)" stroke="#476b81" stroke-width="4"/>
-  <path d="m185 179 20-17 19 4 9 16-17 17-25-3-6-17Z" fill="#f8fcfd" stroke="#9ab2bf" stroke-width="3"/>
-  <path d="m275 140 28-3 19 8" stroke="#fff" stroke-opacity=".9" stroke-width="4"/>
-  <path d="m256 231-15 19m94-16 14 17" stroke="#19364a" stroke-width="8"/>
-  <path d="M117 240h29m265 0h29" stroke="#203c50" stroke-width="5"/>
-</g>
-</svg>
+<radialGradient id="halo"><stop stop-color="#dff8ed"/><stop offset="1" stop-color="#eaf7ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="tank" x1="240" y1="132" x2="375" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#80e5a6"/><stop offset=".5" stop-color="#25963b"/><stop offset="1" stop-color="#087b43"/></linearGradient>
+<linearGradient id="frame" x1="150" y1="180" x2="480" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#dcebf0"/><stop offset=".5" stop-color="#64899b"/><stop offset="1" stop-color="#173c53"/></linearGradient>
+<linearGradient id="blue" x1="140" y1="244" x2="490" y2="288" gradientUnits="userSpaceOnUse"><stop stop-color="#72d6ff"/><stop offset=".5" stop-color="#2182ca"/><stop offset="1" stop-color="#1555a6"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fdff"/><stop offset=".55" stop-color="#9eb9c6"/><stop offset="1" stop-color="#526e7e"/></linearGradient>
+<linearGradient id="rubber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#344b5a"/><stop offset=".5" stop-color="#101e29"/><stop offset="1" stop-color="#07121b"/></linearGradient>
+<filter id="shadow" x="45" y="245" width="545" height="88"><feGaussianBlur stdDeviation="10"/></filter></defs>
+<ellipse cx="320" cy="174" rx="258" ry="136" fill="url(#halo)"/><ellipse cx="321" cy="302" rx="220" ry="15" fill="#12334a" opacity=".2" filter="url(#shadow)"/>
+<g data-vehicle-structure="two-wheel-motorcycle-engine" stroke-linecap="round" stroke-linejoin="round">
+<g data-wheel-position="rear"><circle cx="175" cy="266" r="49" fill="url(#rubber)" stroke="#081722" stroke-width="5"/><circle cx="175" cy="266" r="34" fill="url(#metal)" stroke="#526f7e" stroke-width="4"/><circle cx="175" cy="266" r="23" fill="#18394e" stroke="#e0f1f6" stroke-width="3"/><circle cx="175" cy="266" r="7" fill="#fff"/></g>
+<g data-wheel-position="front"><circle cx="475" cy="266" r="49" fill="url(#rubber)" stroke="#081722" stroke-width="5"/><circle cx="475" cy="266" r="34" fill="url(#metal)" stroke="#526f7e" stroke-width="4"/><circle cx="475" cy="266" r="23" fill="#18394e" stroke="#e0f1f6" stroke-width="3"/><circle cx="475" cy="266" r="7" fill="#fff"/></g>
+<path d="m178 260 80-83 79 72 105 17m-103-19 20-80 65 8 50 91" stroke="url(#frame)" stroke-width="13"/>
+<path d="m397 175 40-54 31 14-17 72m-6-45 41-12 18 9" stroke="#18384e" stroke-width="9"/>
+<path d="m455 126 17-42 16 1 4 38m-25-40-3-25 12-5 11 5-3 26" stroke="#68899a" stroke-width="5"/>
+<path d="M233 164q14-28 48-31l64 6q20 2 29 21l-25 54-67 5-49-26-16-29Z" fill="url(#tank)" stroke="#087d45" stroke-width="5"/>
+<path d="M230 171q-4 22 11 39l48 26-15 13-65-31-13-28 34-19Z" fill="#f2f8fa" stroke="#7997a6" stroke-width="4"/>
+<path d="m291 226 73-5 32 23-15 18-74 3-28-20 12-19Z" fill="#18394d" stroke="#0d2638" stroke-width="4"/>
+<path d="m307 235 47-3 20 16-9 22-46 2-21-17 9-20Z" fill="#9db4bf" stroke="#4c6c80" stroke-width="4"/>
+<path d="m213 178-22 61 26 17 33-42m145 40 64 8 8 18-78-5-17-8 23-13Z" stroke="#94adba" stroke-width="8"/>
+<path d="m431 187 34 3 21 15-4 20-38-1-20-15 7-22Z" fill="#e6f7fb" stroke="#6a8b9b" stroke-width="4"/>
+<path d="m246 149-30-2-17 12m0 1-25-8" stroke="#304f63" stroke-width="7"/>
+<path d="m187 153-2-19 12-4 13 4 5 19" fill="#e6f8fd" stroke="#6c8998" stroke-width="4"/>
+<path d="M337 258h25m-12-12v24" stroke="#d4e6ec" stroke-width="3"/>
+</g></svg>
