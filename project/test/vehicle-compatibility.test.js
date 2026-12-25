@@ -129,9 +129,13 @@ test('all four MatMove vehicle illustrations use the refreshed high-detail artwo
   ));
   for (const svg of artwork) {
     assert.match(svg, /viewBox="0 0 560 330"/);
+    assert.match(svg, /data-artwork="matmove-studio-v2"/);
+    assert.match(svg, /#18bd68/);
+    assert.match(svg, /#29a9ed/);
     assert.match(svg, /linearGradient/);
     assert.match(svg, /<filter id="shadow"/);
     assert.match(svg, /stroke-linecap="round"/);
   }
   assert.equal(new Set(artwork).size, 4, 'each vehicle must have its own distinct artwork');
+  assert.equal(artwork.every(svg => svg.includes('data-artwork="matmove-studio-v2"')), true, 'all four vehicles must use the new studio artwork set');
 });
