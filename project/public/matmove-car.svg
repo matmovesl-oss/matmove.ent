@@ -2,8 +2,8 @@
 <defs>
   <radialGradient id="halo"><stop stop-color="#dff8ed"/><stop offset="1" stop-color="#eaf7ff" stop-opacity="0"/></radialGradient>
   <linearGradient id="shell" x1="110" y1="100" x2="456" y2="260" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f3f9fb"/><stop offset="1" stop-color="#b9ccd7"/></linearGradient>
-  <linearGradient id="green" x1="140" y1="100" x2="390" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#55e99a"/><stop offset=".48" stop-color="#18bd68"/><stop offset="1" stop-color="#07874b"/></linearGradient>
-  <linearGradient id="blue" x1="112" y1="220" x2="478" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#72d6ff"/><stop offset=".45" stop-color="#29a9ed"/><stop offset="1" stop-color="#0875c9"/></linearGradient>
+  <linearGradient id="green" x1="140" y1="100" x2="390" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#55e99a"/><stop offset=".48" stop-color="#25963b"/><stop offset="1" stop-color="#07874b"/></linearGradient>
+  <linearGradient id="blue" x1="112" y1="220" x2="478" y2="270" gradientUnits="userSpaceOnUse"><stop stop-color="#72d6ff"/><stop offset=".45" stop-color="#2182ca"/><stop offset="1" stop-color="#1555a6"/></linearGradient>
   <linearGradient id="glass" x1="229" y1="99" x2="376" y2="184" gradientUnits="userSpaceOnUse"><stop stop-color="#5d899f"/><stop offset=".45" stop-color="#17384f"/><stop offset="1" stop-color="#091d30"/></linearGradient>
   <linearGradient id="rim" x1="145" y1="204" x2="205" y2="276" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".55" stop-color="#a6c1d0"/><stop offset="1" stop-color="#536f82"/></linearGradient>
   <filter id="shadow" x="30" y="240" width="500" height="70" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="9"/></filter>
@@ -22,11 +22,11 @@
   <path d="m111 180 73-23 11 53-78 17-26-20 20-27Z" fill="url(#green)" stroke="#0a9855" stroke-width="4"/>
   <path d="m190 166 203 6 38 36-16 28-225-4-27-28 27-38Z" fill="url(#shell)" stroke="#91aab8" stroke-width="3"/>
   <path d="m199 207 217 6 25 20-26 17-226-9-14-17 24-17Z" fill="url(#green)" stroke="#0a9855" stroke-width="3"/>
-  <path d="m145 244 292 8 18 15-42 8-264-11-21-11 17-9Z" fill="url(#blue)" stroke="#0875c9" stroke-width="3"/>
+  <path d="m145 244 292 8 18 15-42 8-264-11-21-11 17-9Z" fill="url(#blue)" stroke="#1555a6" stroke-width="3"/>
   <path d="m430 166 35 34 13 28-24 20-39-43 15-39Z" fill="url(#shell)" stroke="#6d8798" stroke-width="4"/>
   <path d="m458 199 27 10 6 17-25 9-19-16 11-20Z" fill="#d9f5ff" stroke="#fff" stroke-width="3"/>
   <path d="m463 235 27-3 9 10-10 13-36-4 10-16Z" fill="#0c2537" stroke="#59768a" stroke-width="3"/>
-  <path d="m451 244 32-5 8 5-7 9-33 4-12-6 12-7Z" fill="url(#blue)" stroke="#0875c9" stroke-width="2"/>
+  <path d="m451 244 32-5 8 5-7 9-33 4-12-6 12-7Z" fill="url(#blue)" stroke="#1555a6" stroke-width="2"/>
   <path d="M210 169v47m91-44v48" stroke="#a9bdc8" stroke-width="4"/>
   <path d="M218 176h62" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
   <path d="m128 157 18-12 23 1-20 17" fill="#fff" stroke="#97adbb" stroke-width="3"/>
