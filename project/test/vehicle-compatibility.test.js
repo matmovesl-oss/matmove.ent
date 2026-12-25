@@ -130,8 +130,8 @@ test('all four MatMove vehicle illustrations use the refreshed high-detail artwo
   for (const svg of artwork) {
     assert.match(svg, /viewBox="0 0 560 330"/);
     assert.match(svg, /data-artwork="matmove-studio-v2"/);
-    assert.match(svg, /#18bd68/);
-    assert.match(svg, /#29a9ed/);
+    assert.match(svg, /#25963b/);
+    assert.match(svg, /#2182ca/);
     assert.match(svg, /linearGradient/);
     assert.match(svg, /<filter id="shadow"/);
     assert.match(svg, /stroke-linecap="round"/);
