@@ -14,9 +14,9 @@ const textValue = (v: unknown) => typeof v === 'string' ? v.trim() : '';
 
 // Treat "Street A by Street B" as an intersection request, not a fuzzy nearby-place search.
 export function intersectionStreetNames(query: string): [string, string] | null {
-  const match = String(query || '').trim().match(/^(.+?)\\s+(?:by|&|and|at)\\s+(.+)$/i);
+  const match = String(query || '').trim().match(/^(.+?)\s+(?:by|&|and|at)\s+(.+)$/i);
   if (!match) return null;
-  const clean = (value: string) => value.replace(/[,;]+/g, ' ').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('en');
+  const clean = (value: string) => value.replace(/[,;]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase('en');
   const first = clean(match[1]), second = clean(match[2]);
   return first.length >= 4 && second.length >= 4 ? [first, second] : null;
 }
@@ -24,9 +24,9 @@ export function isIntersectionQuery(query: string): boolean {
   return intersectionStreetNames(query) !== null;
 }
 function matchesIntersection(label: string, streets: [string, string]): boolean {
-  const normalized = label.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  const normalized = label.toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
   return streets.every(street => {
-    const needle = street.replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+    const needle = street.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
     return needle.length > 0 && normalized.includes(needle);
   });
 }
