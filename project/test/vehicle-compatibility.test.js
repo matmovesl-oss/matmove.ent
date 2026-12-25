@@ -120,3 +120,18 @@ test('ride request submission remains server-confirmed while vehicle preference 
   assert.match(worker, /const cached = await cache\.match\(request\)/);
   assert.match(worker, /await cache\.put\(request, response\.clone\(\)\)/);
 });
+
+
+test('all four MatMove vehicle illustrations use the refreshed high-detail artwork canvas', async () => {
+  const files = ['keke', 'bike', 'car', 'van'];
+  const artwork = await Promise.all(files.map((kind) =>
+    readFile(new URL(`../public/matmove-${kind}.svg`, import.meta.url), 'utf8')
+  ));
+  for (const svg of artwork) {
+    assert.match(svg, /viewBox="0 0 560 330"/);
+    assert.match(svg, /linearGradient/);
+    assert.match(svg, /<filter id="shadow"/);
+    assert.match(svg, /stroke-linecap="round"/);
+  }
+  assert.equal(new Set(artwork).size, 4, 'each vehicle must have its own distinct artwork');
+});
