@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { roleLabels, roleDescriptions } from '@/services/roleService';
 import { normalizeCustomerPhone } from '../../shared/customer-access.js';
 import { MERCHANT_BUSINESS_CATEGORIES } from '@/lib/merchantBusinessCategories';
+import { MATMOVE_VEHICLE_ASSETS } from '@/components/VehicleArtwork';
 import type { UserRole, PersonalInfo, IdentityInfo, DriverInfo, MerchantInfo, UploadedDocument, DocumentType } from '@/types';
 
 function ReferralSignupNotice({userId}:{userId:string}){
@@ -364,8 +365,8 @@ export function RoleSelectionPage() {
     <h2 className="ob-title">{session?.roles.length ? 'Manage your MatMove roles' : 'How will you use MatMove?'}</h2>
     <p className="ob-subtitle">One MatMove identity can have Rider, Driver and Merchant access. Each role is reviewed separately; switching into Driver or Merchant services requires approval for that role.</p>
     <div className="role-choice-grid">{([
-      { key: 'rider', Icon: CarFront, illustration: '/matmove-car.svg' },
-      { key: 'driver', Icon: Truck, illustration: '/matmove-bike.svg' },
+      { key: 'rider', Icon: CarFront, illustration: MATMOVE_VEHICLE_ASSETS.car },
+      { key: 'driver', Icon: Truck, illustration: MATMOVE_VEHICLE_ASSETS.bike },
       { key: 'merchant', Icon: Store, illustration: null }
     ] as const).map(({ key, Icon, illustration }) => <button key={key} type="button"
       className={'role-choice-card ' + (selected === key ? 'selected' : '')}
