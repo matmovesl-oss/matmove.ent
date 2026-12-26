@@ -44,14 +44,14 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
     >
       {!loaded && !failed && <span className="mm-vehicle-art-skeleton" aria-hidden="true"><span /></span>}
       {failed ? (
-        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `${labels[type]} vehicle illustration`}>
+        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle illustration`}>
           <span>{labels[type]}</span>
         </span>
       ) : (
         <>
           <img
             src={MATMOVE_VEHICLE_ASSETS[type]}
-            alt={alt || `${labels[type]} vehicle`}
+            alt={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle`}
             loading={variant === 'compact' ? 'eager' : 'lazy'}
             decoding="async"
             draggable={false}
