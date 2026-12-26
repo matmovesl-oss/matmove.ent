@@ -146,3 +146,21 @@ test('all four approved vehicle assets are independent transparent WebP files an
     assert.match(worker, new RegExp(`/vehicles/matmove-vehicle-${kind}\\.webp`));
   }
 });
+
+
+test('vehicle artwork eagerly loads in the ride selector and handles cached iOS image completion', async () => {
+  const artwork = await readFile(new URL('../src/components/VehicleArtwork.tsx', import.meta.url), 'utf8');
+  assert.match(artwork, /loading="eager"/);
+  assert.match(artwork, /fetchPriority=\{variant === 'compact' \? 'auto' : 'high'\}/);
+  assert.match(artwork, /image\.complete/);
+  assert.match(artwork, /image\.naturalWidth > 0/);
+  assert.match(artwork, /onLoad=\{handleLoad\}/);
+  assert.match(artwork, /onError=\{handleError\}/);
+});
+
+test('sign-in and onboarding car animations face the direction of travel', async () => {
+  const auth = await readFile(new URL('../src/components/AuthShell.tsx', import.meta.url), 'utf8');
+  assert.equal((auth.match(/rotate="auto-reverse"/g) || []).length, 2);
+  assert.doesNotMatch(auth, /rotate="auto"/);
+  assert.match(auth, /MATMOVE_VEHICLE_ASSETS\.car/);
+});
