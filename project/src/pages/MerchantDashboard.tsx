@@ -1,6 +1,6 @@
 import {useTripRequest} from '@/lib/useTripRequest';
 import ActiveTripMap from '@/components/ActiveTripMap';
-import VehicleArtwork from '@/components/VehicleArtwork';
+import VehicleArtwork, { resolveVehicleKind } from '@/components/VehicleArtwork';
 import {MerchantProductCatalog, catalogMoney} from '@/components/ProductCatalog';
 
 import FareNegotiation from '@/components/FareNegotiation';
@@ -530,7 +530,11 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
               <div className="py-6 text-center">
                 {['accepted', 'in_progress'].includes(activeBooking.status) ? (
                   <>
-                    <Car size={48} className="mx-auto mb-4 text-emerald-600" />
+                    <VehicleArtwork
+                      type={resolveVehicleKind(activeBooking.matmove_confirmed_vehicle_type||activeBooking.driver?.vehicle_type||activeBooking.vehicle_type||'car')}
+                      variant="compact" animate={false} alt="Assigned vehicle"
+                      className="mx-auto mb-3 h-16 w-40"
+                    />
                     <h4 className="text-xl font-bold">{activeBooking.status === 'in_progress' ? 'Your trip is in progress' : 'Driver accepted · on the way'}</h4>
                     <div className="my-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-left">
                       <p className="text-xs font-bold uppercase text-emerald-700">{activeBooking.status==='in_progress'?'Your driver':'Your driver is arriving'}</p>
