@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import VehicleArtwork from '@/components/VehicleArtwork';
+import VehicleArtwork, { MATMOVE_VEHICLE_ASSETS } from '@/components/VehicleArtwork';
 
 function AuthJourneyVisual(){
  return <div className="mm-auth-map relative mt-9 overflow-hidden rounded-[2rem] border border-white/15 bg-[#0b263c]/80 p-4 shadow-2xl backdrop-blur-sm">
@@ -57,7 +57,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
            <svg viewBox="0 0 520 110" className="mt-1 h-24 w-full" aria-hidden="true">
             <path d="M-10 86 C65 52 82 105 155 68 S245 18 318 53 S425 85 530 20" fill="none" stroke="#1d5363" strokeWidth="17" strokeLinecap="round"/>
             <path d="M-10 86 C65 52 82 105 155 68 S245 18 318 53 S425 85 530 20" fill="none" stroke="#a7f3d0" strokeWidth="2" strokeDasharray="6 8"/>
-            <g><image href="/matmove-car.svg" x="-36" y="-23" width="72" height="46" preserveAspectRatio="xMidYMid meet"/><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="M28 83 C65 52 82 105 155 68 S245 18 318 53 S425 85 490 28"/></g>
+            <g><image href={MATMOVE_VEHICLE_ASSETS.car} x="-36" y="-23" width="72" height="46" preserveAspectRatio="xMidYMid meet"/><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="M28 83 C65 52 82 105 155 68 S245 18 318 53 S425 85 490 28"/></g>
            </svg>
            <p className="text-[9px] text-slate-300">Aberdeen <span className="text-emerald-300">→</span> Lumley <span className="text-emerald-300">→</span> Central Freetown · Illustrative route</p>
           </div>
