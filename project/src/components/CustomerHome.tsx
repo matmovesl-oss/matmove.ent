@@ -8,30 +8,30 @@ import WeatherHomeMini from '@/components/WeatherHomeMini';
 type Props={profile:any;onNavigate:(section:'ride'|'delivery'|'account'|'services'|'trips'|'shop'|'inventory')=>void};
 
 const customerServices=[
- {label:'Ride',detail:'Book a Keke, bike or car',icon:Car,illustration:'/matmove-car.svg',accent:'bg-emerald-50 text-emerald-700'},
- {label:'Food',detail:'Order from local vendors',icon:Utensils,illustration:null,accent:'bg-sky-50 text-sky-700'},
- {label:'Package',detail:'Send a parcel across town',icon:Package,illustration:null,accent:'bg-blue-50 text-blue-700'},
- {label:'Rental',detail:'Find a vehicle for longer',icon:KeyRound,illustration:'/matmove-van.svg',accent:'bg-emerald-50 text-emerald-700'},
+ {label:'Ride',detail:'Book a Keke, bike or car',icon:Car,vehicleType:'car',accent:'bg-emerald-50 text-emerald-700'},
+ {label:'Food',detail:'Order from local vendors',icon:Utensils,vehicleType:null,accent:'bg-sky-50 text-sky-700'},
+ {label:'Package',detail:'Send a parcel across town',icon:Package,vehicleType:null,accent:'bg-blue-50 text-blue-700'},
+ {label:'Rental',detail:'Find a vehicle for longer',icon:KeyRound,vehicleType:'van',accent:'bg-emerald-50 text-emerald-700'},
 ];
 const driverServices=[
- {label:'Driver radar',detail:'Go online and view requests',icon:Navigation,illustration:'/matmove-bike.svg',accent:'bg-emerald-50 text-emerald-700'},
- {label:'My trips',detail:'Review your recent journeys',icon:Car,illustration:'/matmove-car.svg',accent:'bg-sky-50 text-sky-700'},
- {label:'Earnings',detail:'See your wallet and payouts',icon:Wallet,illustration:null,accent:'bg-amber-50 text-amber-700'},
+ {label:'Driver radar',detail:'Go online and view requests',icon:Navigation,vehicleType:'bike',accent:'bg-emerald-50 text-emerald-700'},
+ {label:'My trips',detail:'Review your recent journeys',icon:Car,vehicleType:'car',accent:'bg-sky-50 text-sky-700'},
+ {label:'Earnings',detail:'See your wallet and payouts',icon:Wallet,vehicleType:null,accent:'bg-amber-50 text-amber-700'},
 
 ];
 const merchantServices=[
- {label:'Ride',detail:'Request a Keke, bike or car',icon:Car,illustration:'/matmove-car.svg',accent:'bg-sky-50 text-sky-700'},
- {label:'My shop',detail:'Manage products and orders',icon:Store,illustration:null,accent:'bg-emerald-50 text-emerald-700'},
- {label:'Orders',detail:'Keep up with customer orders',icon:ShoppingBag,illustration:null,accent:'bg-sky-50 text-sky-700'},
- {label:'Earnings',detail:'View your business wallet',icon:Wallet,illustration:null,accent:'bg-blue-50 text-blue-700'},
- {label:'Explore businesses',detail:'Discover other MatMove merchants',icon:Store,illustration:null,accent:'bg-violet-50 text-violet-700'},
- {label:'Promote business',detail:'Reach more MatMove customers',icon:Sparkles,illustration:null,accent:'bg-violet-50 text-violet-700'},
+ {label:'Ride',detail:'Request a Keke, bike or car',icon:Car,vehicleType:'car',accent:'bg-sky-50 text-sky-700'},
+ {label:'My shop',detail:'Manage products and orders',icon:Store,vehicleType:null,accent:'bg-emerald-50 text-emerald-700'},
+ {label:'Orders',detail:'Keep up with customer orders',icon:ShoppingBag,vehicleType:null,accent:'bg-sky-50 text-sky-700'},
+ {label:'Earnings',detail:'View your business wallet',icon:Wallet,vehicleType:null,accent:'bg-blue-50 text-blue-700'},
+ {label:'Explore businesses',detail:'Discover other MatMove merchants',icon:Store,vehicleType:null,accent:'bg-violet-50 text-violet-700'},
+ {label:'Promote business',detail:'Reach more MatMove customers',icon:Sparkles,vehicleType:null,accent:'bg-violet-50 text-violet-700'},
 ]; 
 const homeVehicleScenes=[
- {key:'car',label:'Car',detail:'Comfortable passenger journeys.',short:'Comfort rides'},
- {key:'bike',label:'Bike',detail:'A quick option for solo journeys.',short:'Quick solo rides'},
- {key:'keke',label:'Keke',detail:'A convenient choice for city journeys.',short:'City journeys'},
- {key:'van',label:'Van',detail:'Explore delivery and goods movement.',short:'Delivery & groups'},
+ {key:'car',label:'CAR',detail:'Comfortable passenger journeys.',short:'Comfort rides'},
+ {key:'bike',label:'BIKE',detail:'A quick option for solo journeys.',short:'Quick solo rides'},
+ {key:'keke',label:'KEKE',detail:'A convenient choice for city journeys.',short:'City journeys'},
+ {key:'van',label:'VAN',detail:'Explore delivery and goods movement.',short:'Delivery & groups'},
 ] as const;
 
 export default function CustomerHome({profile,onNavigate}:Props){
@@ -137,7 +137,7 @@ export default function CustomerHome({profile,onNavigate}:Props){
   <section data-slide-index="2" className={`mm-home-slide mm-home-services ${activeSlide===2?"is-active":""}`} aria-labelledby="quick-services-title">
    <div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-slate-600">Made for your day</p><h2 id="quick-services-title" className="mt-1 text-xl font-black text-slate-950">Quick access</h2></div><button type="button" onClick={()=>onNavigate('services')} className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-emerald-700">All services <ArrowRight size={16}/></button></div>
    <div className="mm-home-service-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
-    {services.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>onNavigate(driver?(item.label==='Driver radar'?'ride':item.label==='My trips'?'trips':item.label==='Earnings'?'account':'services'):merchant?(item.label==='Ride'?'ride':item.label==='My shop'||item.label==='Orders'?'inventory':item.label==='Earnings'?'account':'services'):item.label==='Ride'?'ride':item.label==='Food'?'shop':item.label==='Package'?'delivery':'services')} className="mm-glass-tile group min-h-36 rounded-3xl p-4 text-left transition hover:-translate-y-0.5"><span className={`mb-4 flex h-14 w-16 items-center justify-center rounded-2xl ${item.illustration?"bg-gradient-to-br from-emerald-50 to-sky-50":""} ${item.accent}`}>{item.illustration?<img src={item.illustration} alt="" className="h-12 w-14 object-contain"/>:<Icon size={22} strokeWidth={2}/>}</span><span className="block font-bold text-slate-950">{item.label}</span><span className="mt-1 block text-sm leading-5 text-slate-600">{item.detail}</span></button>})}
+    {services.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>onNavigate(driver?(item.label==='Driver radar'?'ride':item.label==='My trips'?'trips':item.label==='Earnings'?'account':'services'):merchant?(item.label==='Ride'?'ride':item.label==='My shop'||item.label==='Orders'?'inventory':item.label==='Earnings'?'account':'services'):item.label==='Ride'?'ride':item.label==='Food'?'shop':item.label==='Package'?'delivery':'services')} className="mm-glass-tile group min-h-36 rounded-3xl p-4 text-left transition hover:-translate-y-0.5"><span className={`mb-4 flex h-14 w-16 items-center justify-center rounded-2xl ${item.vehicleType?"bg-gradient-to-br from-emerald-50 to-sky-50":""} ${item.accent}`}>{item.vehicleType?<VehicleArtwork type={item.vehicleType as 'keke'|'bike'|'car'|'van'} variant="compact" animate={false} alt="" className="h-full w-full"/>:<Icon size={22} strokeWidth={2}/>}</span><span className="block font-bold text-slate-950">{item.label}</span><span className="mt-1 block text-sm leading-5 text-slate-600">{item.detail}</span></button>})}
    </div>
   </section>
 
