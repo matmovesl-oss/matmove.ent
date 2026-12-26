@@ -9,13 +9,15 @@ type Props = {
   className?: string;
 };
 
-const assets: Record<MatMoveVehicleKind, string> = {
-  keke: '/matmove-keke.svg',
-  bike: '/matmove-bike.svg',
-  car: '/matmove-car.svg',
-  van: '/matmove-van.svg',
+export const MATMOVE_VEHICLE_ASSETS: Record<MatMoveVehicleKind, string> = {
+  car: '/vehicles/matmove-vehicle-car.webp',
+  keke: '/vehicles/matmove-vehicle-keke.webp',
+  bike: '/vehicles/matmove-vehicle-bike.webp',
+  van: '/vehicles/matmove-vehicle-van.webp',
 };
-const labels: Record<MatMoveVehicleKind, string> = { keke: 'Keke', bike: 'Bike', car: 'Car', van: 'Van' };
+export const MATMOVE_VEHICLE_LABELS: Record<MatMoveVehicleKind, string> = {
+  car: 'CAR', keke: 'KEKE', bike: 'BIKE', van: 'VAN',
+};
 
 export function resolveVehicleKind(value: unknown): MatMoveVehicleKind {
   const normalized = String(value || '').trim().toLowerCase().replace(/[_ -]+/g, '');
@@ -42,25 +44,21 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
     >
       {!loaded && !failed && <span className="mm-vehicle-art-skeleton" aria-hidden="true"><span /></span>}
       {failed ? (
-        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `MatMove ${labels[type]} vehicle illustration`}>
-          <span>{labels[type]}</span>
+        <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle illustration`}>
+          <span>{MATMOVE_VEHICLE_LABELS[type]}</span>
         </span>
       ) : (
         <>
           <img
-            src={assets[type]}
-            alt={alt || `MatMove ${labels[type]} vehicle`}
+            src={MATMOVE_VEHICLE_ASSETS[type]}
+            alt={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle`}
             loading={variant === 'compact' ? 'eager' : 'lazy'}
             decoding="async"
             draggable={false}
             onLoad={() => setLoaded(true)}
             onError={() => { setFailed(true); setLoaded(false); }}
           />
-          {loaded && (
-            <span className={`mm-vehicle-art-brand mm-vehicle-art-brand-${type}`} role="img" aria-label="MatMove logo decal">
-              <img src="/logo.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />
-            </span>
-          )}
+
         </>
       )}
     </span>

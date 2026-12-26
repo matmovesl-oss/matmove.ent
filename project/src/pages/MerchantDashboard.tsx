@@ -1,6 +1,6 @@
 import {useTripRequest} from '@/lib/useTripRequest';
 import ActiveTripMap from '@/components/ActiveTripMap';
-import VehicleArtwork from '@/components/VehicleArtwork';
+import VehicleArtwork, { MATMOVE_VEHICLE_LABELS, resolveVehicleKind } from '@/components/VehicleArtwork';
 import {MerchantProductCatalog, catalogMoney} from '@/components/ProductCatalog';
 
 import FareNegotiation from '@/components/FareNegotiation';
@@ -495,8 +495,7 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
                 <div className="space-y-3">
                   <div><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-800">Choose your vehicle</span><span className="text-[10px] font-semibold text-slate-400">Tap to select</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(['keke','bike','car','van'] as const).map(v=>{
-                      const label=v==='bike'?'Bike':v==='keke'?'Keke':v==='car'?'Car':'Van';
-                      const art=v==='keke'?'/matmove-keke.svg':v==='bike'?'/matmove-bike.svg':v==='car'?'/matmove-car.svg':'/matmove-van.svg';
+                      const label=MATMOVE_VEHICLE_LABELS[v];
                       const selected=vehicleType===v;
                       const detail=v==='keke'?'City three-wheeler':v==='bike'?'Quick solo ride':v==='car'?'Comfort ride':'Extra space';
                       return <button key={v} type="button" onClick={()=>setVehicleType(v)} aria-label={`Choose ${label}`} aria-pressed={selected}
@@ -530,7 +529,11 @@ function MerchantMain({ profile, wallet, activeSection, resumeTripId, onOpenTrip
               <div className="py-6 text-center">
                 {['accepted', 'in_progress'].includes(activeBooking.status) ? (
                   <>
-                    <Car size={48} className="mx-auto mb-4 text-emerald-600" />
+                    <VehicleArtwork
+                      type={resolveVehicleKind(activeBooking.matmove_confirmed_vehicle_type||activeBooking.driver?.vehicle_type||activeBooking.vehicle_type||'car')}
+                      variant="compact" animate={false} alt="Assigned vehicle"
+                      className="mx-auto mb-3 h-16 w-40"
+                    />
                     <h4 className="text-xl font-bold">{activeBooking.status === 'in_progress' ? 'Your trip is in progress' : 'Driver accepted · on the way'}</h4>
                     <div className="my-4 rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-left">
                       <p className="text-xs font-bold uppercase text-emerald-700">{activeBooking.status==='in_progress'?'Your driver':'Your driver is arriving'}</p>

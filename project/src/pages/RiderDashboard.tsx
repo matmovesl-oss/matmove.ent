@@ -1,5 +1,5 @@
 import ActiveTripMap from '@/components/ActiveTripMap';
-import VehicleArtwork from '@/components/VehicleArtwork';
+import VehicleArtwork, { resolveVehicleKind } from '@/components/VehicleArtwork';
 import { useVehicleSelection } from '@/lib/useVehicleSelection';
 import '@/components/VehicleSelection.css';
 import { CashMonimeSuccess } from '@/components/CashMonimeSuccess';
@@ -809,7 +809,7 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                   <div className="space-y-3" hidden={routeEditing}>
                     <div><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-800">Choose your vehicle</span><span className="text-[10px] font-semibold text-slate-500">{vehicleChoiceQueuedOffline ? 'Saved offline' : 'Tap to select'}</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {(['keke', 'bike', 'car', 'van'] as const).map(v => {
-                        const label = v === 'bike' ? 'Bike' : v === 'keke' ? 'Keke' : v === 'car' ? 'Car' : 'Van';
+                        const label = v === 'bike' ? 'BIKE' : v === 'keke' ? 'KEKE' : v === 'car' ? 'CAR' : 'VAN';
                         const selected = vehicleType === v;
                         const detail = v==='keke'?'City three-wheeler':v==='bike'?'Quick solo ride':v==='car'?'Comfort ride':'Extra space';
                         return (
@@ -919,7 +919,11 @@ function RiderMain({ profile, wallet, activeSection, onBack, onCashReviewChange,
                 <div className="text-center py-6">
                   {activeBooking && (activeBooking.status === 'accepted' || activeBooking.status === 'in_progress') ? (
                     <>
-                      <Car size={44} className="text-emerald-600 mx-auto mb-3" />
+                      <VehicleArtwork
+                        type={resolveVehicleKind(activeBooking.matmove_confirmed_vehicle_type||activeBooking.driver?.vehicle_type||activeBooking.vehicle_type||'car')}
+                        variant="compact" animate={false} alt="Assigned vehicle"
+                        className="mx-auto mb-3 h-16 w-40"
+                      />
                       <h4 className="font-bold text-lg text-slate-900">
                         {activeBooking.status === 'in_progress' ? 'Your trip is in progress' : 'Driver accepted · on the way'}
                       </h4>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type mapboxgl from 'mapbox-gl';
+import { MATMOVE_VEHICLE_ASSETS } from '@/components/VehicleArtwork';
 
 type MapboxModule = typeof import('mapbox-gl');
 type Coordinate = [number, number];
@@ -33,10 +34,10 @@ export const SIERRA_LEONE_ROUTE_PRESETS: RoutePreset[] = [
 ];
 
 const vehicleImages: Record<RoutePreset['vehicle'], string> = {
-  car: '/matmove-car.svg',
-  keke: '/matmove-keke.svg',
-  van: '/matmove-van.svg',
-  okada: '/matmove-bike.svg',
+  car: MATMOVE_VEHICLE_ASSETS.car,
+  keke: MATMOVE_VEHICLE_ASSETS.keke,
+  van: MATMOVE_VEHICLE_ASSETS.van,
+  okada: MATMOVE_VEHICLE_ASSETS.bike,
 };
 
 export function vehicleMarkerMarkup(vehicle: RoutePreset['vehicle']): string {
@@ -132,8 +133,8 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
     {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#0f9f75':isOrigin?'#58bce9':'#72bfa5'} stroke="#ffffff" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#163b50" paintOrder="stroke" stroke="#ffffff" strokeWidth="2">{place.name}</text></g>;})}
     <path d={routePath} fill="none" stroke="#0f9f75" strokeWidth="3" strokeDasharray="7 7" strokeLinecap="round" opacity=".78"/>
     {reducedMotion
-      ? <image href="/matmove-car.svg" x={routeMidpoint.x-38} y={routeMidpoint.y-24} width="76" height="48" preserveAspectRatio="xMidYMid meet" className="mm-sl-fallback-vehicle" aria-hidden="true"/>
-      : <g className="mm-sl-fallback-vehicle" aria-hidden="true"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={routePath}/><image href="/matmove-car.svg" x="-38" y="-24" width="76" height="48" preserveAspectRatio="xMidYMid meet"/></g>}
+      ? <image href={MATMOVE_VEHICLE_ASSETS.car} x={routeMidpoint.x-38} y={routeMidpoint.y-24} width="76" height="48" preserveAspectRatio="xMidYMid meet" className="mm-sl-fallback-vehicle" aria-hidden="true"/>
+      : <g className="mm-sl-fallback-vehicle" aria-hidden="true"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={routePath}/><image href={MATMOVE_VEHICLE_ASSETS.car} x="-38" y="-24" width="76" height="48" preserveAspectRatio="xMidYMid meet"/></g>}
     </g>
     <text x="20" y="450" fontSize="8" fill="#9aa8b5">Source: Government of Sierra Leone / OCHA COD-AB SLE v02 · CC BY-IGO</text>
   </svg>;

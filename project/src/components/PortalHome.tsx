@@ -9,6 +9,7 @@ import ActiveTripMap, { tripPinFields } from '@/components/ActiveTripMap';
 import { ProductGallery, catalogMoney, catalogCheckoutAllowed } from '@/components/ProductCatalog';
 import FareNegotiation from '@/components/FareNegotiation';
 import { useCustomerActiveRide } from '@/lib/useRideNegotiation';
+import VehicleArtwork, { MATMOVE_VEHICLE_LABELS } from '@/components/VehicleArtwork';
 import WalletCardsView from '@/components/WalletCards';
 import TransactionHistory from '@/components/TransactionHistory';
 import MerchantCheckout from '@/components/MerchantCheckout';
@@ -1154,7 +1155,8 @@ function RiderMain({ profile, wallet, activeSection }: any) {
                           onClick={() => setVehicleType(v)}
                           className={`py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition ${vehicleType === v ? 'bg-blue-100 text-blue-700 ring-2 ring-blue-600' : 'bg-slate-100 text-slate-500'}`}
                         >
-                          {v}
+                          <VehicleArtwork type={v} variant="compact" animate={false} alt="" className="h-8 w-full" />
+                          <span>{MATMOVE_VEHICLE_LABELS[v]}</span>
                         </button>
                       ))}
                     </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import MatMoveMap from '@/components/MatMoveMap';
 import { requestMatMoveRoute, matMoveRoutingProviderName, matMoveRoutingProviderUrl } from '@/lib/matmoveRouting';
+import { MATMOVE_VEHICLE_ASSETS } from '@/components/VehicleArtwork';
 
 type Coordinate = [number, number];
 type Place = { name: string; region: string; coordinates: Coordinate };
@@ -63,7 +64,7 @@ const SERVICE_DETAILS: Record<MapService, string> = {
 
 const EMPTY: any = { type: 'FeatureCollection', features: [] };
 const findPlace = (name: string) => PLACES.find((place) => place.name === name) ?? PLACES[0];
-const vehicleMarkup = '<span class="mm-sl-route-vehicle-core"><img src="/matmove-car.svg" alt="" /></span>';
+const vehicleMarkup = '<span class="mm-sl-route-vehicle-core"><img src="' + MATMOVE_VEHICLE_ASSETS.car + '" alt="" /></span>';
 
 function validLine(value: unknown): value is Coordinate[] {
   return Array.isArray(value) && value.length >= 2 && value.every((point) =>
