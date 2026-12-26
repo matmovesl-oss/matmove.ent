@@ -3220,7 +3220,7 @@ button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 }
 @media (prefers-reduced-motion:reduce) {.mm-trip-marker-driver {animation:none !important;}}
 
-/* Shared MatMove vehicle artwork: matching scale, lighting and branded surface across roles. */
+/* Shared MatMove vehicle artwork: matching scale, lighting and unbranded surface across roles. */
 .mm-vehicle-art {
   display:flex;min-width:0;align-items:center;justify-content:center;overflow:hidden;
   border:0;border-radius:1rem;
