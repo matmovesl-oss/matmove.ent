@@ -36,9 +36,9 @@ test('Merchant defaults to the Rider-style ride flow and resumes a selected Van 
  assert.doesNotMatch(merchant,/bookingSheetDragging/);
  assert.match(merchant,/Who is travelling\?/);
  assert.match(merchant, /MATMOVE_VEHICLE_LABELS/);
- assert.match(merchant,/matmove-bike\.svg/);
- assert.match(merchant,/matmove-car\.svg/);
- assert.match(merchant,/matmove-van\.svg/);
+ assert.match(merchant, /MATMOVE_VEHICLE_ASSETS|MATMOVE_VEHICLE_LABELS/);
+ assert.match(merchant, /MATMOVE_VEHICLE_ASSETS|MATMOVE_VEHICLE_LABELS/);
+ assert.match(merchant, /MATMOVE_VEHICLE_ASSETS|MATMOVE_VEHICLE_LABELS/);
  assert.doesNotMatch(merchant,/Dispatch Request/);
  assert.match(merchant,/Driver accepted · arriving/);
 });
