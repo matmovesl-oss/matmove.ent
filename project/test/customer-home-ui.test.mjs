@@ -102,29 +102,28 @@ test('customer homepage posts render complete artwork and optional USD or SLE pr
  assert.match(page,/price_amount,price_currency/);
  assert.match(page,/postPrice\(post\.price_amount,post\.price_currency\)/);
  assert.match(page,/max-h-\[min\(72vh,620px\)\]/);
- assert.match(page,/matmove-keke\.svg/);
- assert.match(page,/matmove-bike\.svg/);
- assert.match(page,/matmove-car\.svg/);
- assert.match(page,/matmove-van\.svg/);
+ assert.match(page,/MATMOVE_VEHICLE_ASSETS/);
+ assert.match(page,/MATMOVE_VEHICLE_LABELS/);
+ assert.match(page,/vehicleAsset/);
 });
-test('MatMove vehicle artwork uses distinct car, Keke, motorcycle and van illustrations with the official brand',async()=>{
- const [keke,bike,car,van,component]=await Promise.all([
-  read('../public/matmove-keke.svg'),read('../public/matmove-bike.svg'),read('../public/matmove-car.svg'),read('../public/matmove-van.svg'),
-  read('../src/components/VehicleArtwork.tsx')
+test('MatMove vehicle assets use the four individual transparent WebP files without logo overlays',async()=>{
+ const [component,worker,home,landing,posts]=await Promise.all([
+  read('../src/components/VehicleArtwork.tsx'),
+  read('../public/sw.js'),
+  read('../src/components/CustomerHome.tsx'),
+  read('../src/pages/LandingPage.tsx'),
+  read('../src/components/CustomerHomePosts.tsx')
  ]);
- const artwork=[keke,bike,car,van];
- for(const svg of artwork){
-  assert.match(svg,/<svg/);assert.match(svg,/linearGradient/);assert.match(svg,/#2/);
-  assert.match(svg,/viewBox="0 0 640 360"/);
-  assert.match(svg,/data-artwork="matmove-transport-suite-v3"/);
+ for(const kind of ['car','keke','bike','van']){
+  assert.match(component,new RegExp(`/vehicles/matmove-vehicle-\\\\${kind}\\\\.webp`));
+  assert.match(worker,new RegExp(`/vehicles/matmove-vehicle-\\\\${kind}\\\\.webp`));
  }
- assert.match(keke,/three-wheel-auto-rickshaw/);
- assert.equal((keke.match(/data-wheel-position=/g)||[]).length,3);
- assert.match(bike,/two-wheel-motorcycle-engine/);
- assert.match(car,/four-wheel-modern-sedan/);
- assert.match(van,/high-roof-passenger-van/);
- assert.equal(new Set(artwork).size,4);
- assert.match(component,/src="\/logo\.jpg"/);
+ assert.match(home,/<VehicleArtwork type=\{item\.vehicleType/);
+ assert.match(landing,/MATMOVE_VEHICLE_ASSETS/);
+ assert.match(posts,/MATMOVE_VEHICLE_ASSETS/);
+ assert.doesNotMatch([component,worker,home,landing,posts].join('\\n'),/matmove-(?:car|keke|bike|van)\\.svg/);
+ assert.doesNotMatch(component,/mm-vehicle-art-brand|logo\\.jpg/);
+ assert.match(component,/car: 'CAR', keke: 'KEKE', bike: 'BIKE', van: 'VAN'/);
 });
 test('saved Home and Work addresses render as bordered updateable cards',async()=>{
  const picker=await read('../src/components/RideLocationPicker.tsx');
