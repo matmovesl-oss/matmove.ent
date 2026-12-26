@@ -115,35 +115,34 @@ test('ride request submission remains server-confirmed while vehicle preference 
   assert.match(dashboard, /if \(!networkOnline\).*Your ride request has not been sent/s);
   assert.match(requestHook, /localStorage\.setItem\(key, JSON\.stringify\(body\)\)/);
   assert.match(requestHook, /matmove_create_customer_trip/);
-  assert.match(worker, /matmove-shell-v9/);
+  assert.match(worker, /matmove-shell-v10/);
   assert.match(worker, /VEHICLE_ART_ASSETS/);
   assert.match(worker, /const cached = await cache\.match\(request\)/);
   assert.match(worker, /await cache\.put\(request, response\.clone\(\)\)/);
 });
 
 
-test('all four MatMove vehicle illustrations have distinct real-vehicle geometry and branded app decals', async () => {
-  const files = ['keke', 'bike', 'car', 'van'];
-  const artwork = await Promise.all(files.map((kind) =>
-    readFile(new URL(`../public/matmove-${kind}.svg`, import.meta.url), 'utf8')
+test('all four approved vehicle assets are independent transparent WebP files and the shared UI mapping uses them', async () => {
+  const kinds = ['car', 'keke', 'bike', 'van'];
+  const assets = await Promise.all(kinds.map((kind) =>
+    readFile(new URL(`../public/vehicles/matmove-vehicle-${kind}.webp`, import.meta.url))
   ));
-  for (const svg of artwork) {
-    assert.match(svg, /viewBox="0 0 640 360"/);
-    assert.match(svg, /data-artwork="matmove-transport-suite-v3"/);
-    assert.match(svg, /#25963b/);
-    assert.match(svg, /#2182ca/);
-    assert.match(svg, /linearGradient/);
-    assert.match(svg, /<filter id="shadow"/);
-    assert.match(svg, /stroke-linecap="round"/);
+  for (const asset of assets) {
+    assert.equal(asset.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(asset.subarray(8, 12).toString(), 'WEBP');
+    assert.equal(asset.subarray(12, 16).toString(), 'VP8X');
+    assert.ok((asset[20] & 0x10) !== 0, 'each WebP must preserve transparency');
   }
-  assert.match(artwork[0], /three-wheel-auto-rickshaw/);
-  assert.equal((artwork[0].match(/data-wheel-position=/g) || []).length, 3, 'keke must visibly have three wheels');
-  assert.match(artwork[1], /two-wheel-motorcycle-engine/);
-  assert.match(artwork[1], /data-wheel-position="front"/);
-  assert.match(artwork[2], /four-wheel-modern-sedan/);
-  assert.match(artwork[3], /high-roof-passenger-van/);
-  assert.equal(new Set(artwork).size, 4, 'each vehicle must have its own distinct artwork');
-  const component = await readFile(new URL('../src/components/VehicleArtwork.tsx', import.meta.url), 'utf8');
-  assert.match(component, /mm-vehicle-art-brand/);
-  assert.match(component, /src="\/logo\.jpg"/, 'vehicle decal must use the official MatMove logo asset');
+  assert.equal(new Set(assets.map(asset => asset.toString('base64'))).size, 4, 'each vehicle must be a separate asset');
+  const [component, worker] = await Promise.all([
+    readFile(new URL('../src/components/VehicleArtwork.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../public/sw.js', import.meta.url), 'utf8'),
+  ]);
+  assert.match(component, /MATMOVE_VEHICLE_ASSETS/);
+  assert.match(component, /MATMOVE_VEHICLE_LABELS/);
+  assert.doesNotMatch(component, /mm-vehicle-art-brand|logo\.jpg/);
+  for (const kind of kinds) {
+    assert.match(component, new RegExp(`/vehicles/matmove-vehicle-${kind}\\.webp`));
+    assert.match(worker, new RegExp(`/vehicles/matmove-vehicle-${kind}\\.webp`));
+  }
 });
