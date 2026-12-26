@@ -197,13 +197,19 @@ test('driver home offers driver work only; vehicle rental remains a customer boo
  assert.match(customer,/label:'Rental'/);
  assert.match(home,/driver\?driverServices/);
 });
-test('login and customer role onboarding use branded MatMove vehicle illustrations',async()=>{
- const shell=await read('../src/components/AuthShell.tsx');
- const onboarding=await read('../src/pages/OnboardingPages.tsx');
- assert.match(shell,/src="\/matmove-car\.svg"/);
- assert.match(shell,/src="\/matmove-bike\.svg"/);
- assert.match(onboarding,/illustration: '\/matmove-car\.svg'/);
- assert.match(onboarding,/illustration: '\/matmove-bike\.svg'/);
+test('login and customer role onboarding use the shared unbranded vehicle asset map',async()=>{
+ const [shell,onboarding,artwork]=await Promise.all([
+  read('../src/components/AuthShell.tsx'),
+  read('../src/pages/OnboardingPages.tsx'),
+  read('../src/components/VehicleArtwork.tsx')
+ ]);
+ assert.match(shell,/VehicleArtwork type="car"/);
+ assert.match(shell,/VehicleArtwork type="bike"/);
+ assert.match(onboarding,/MATMOVE_VEHICLE_ASSETS\.car/);
+ assert.match(onboarding,/MATMOVE_VEHICLE_ASSETS\.bike/);
+ assert.match(artwork,/MATMOVE_VEHICLE_LABELS/);
+ assert.doesNotMatch([shell,onboarding,artwork].join('\\n'),/matmove-(?:car|keke|bike|van)\\.svg/);
+ assert.doesNotMatch(artwork,/mm-vehicle-art-brand|logo\\.jpg|labels\\[type\\]/);
 });
 
 
