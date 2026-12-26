@@ -115,14 +115,14 @@ test('MatMove vehicle assets use the four individual transparent WebP files with
   read('../src/components/CustomerHomePosts.tsx')
  ]);
  for(const kind of ['car','keke','bike','van']){
-  assert.match(component,new RegExp(`/vehicles/matmove-vehicle-\\\\${kind}\\\\.webp`));
-  assert.match(worker,new RegExp(`/vehicles/matmove-vehicle-\\\\${kind}\\\\.webp`));
+  assert.ok(component.includes(`/vehicles/matmove-vehicle-${kind}.webp`));
+  assert.ok(worker.includes(`/vehicles/matmove-vehicle-${kind}.webp`));
  }
  assert.match(home,/<VehicleArtwork type=\{item\.vehicleType/);
  assert.match(landing,/MATMOVE_VEHICLE_ASSETS/);
  assert.match(posts,/MATMOVE_VEHICLE_ASSETS/);
- assert.doesNotMatch([component,worker,home,landing,posts].join('\\n'),/matmove-(?:car|keke|bike|van)\\.svg/);
- assert.doesNotMatch(component,/mm-vehicle-art-brand|logo\\.jpg/);
+ assert.doesNotMatch([component,worker,home,landing,posts].join('\\n'),/matmove-(?:car|keke|bike|van)\.svg/);
+ assert.doesNotMatch(component,/mm-vehicle-art-brand|logo\.jpg/);
  assert.match(component,/car: 'CAR', keke: 'KEKE', bike: 'BIKE', van: 'VAN'/);
 });
 test('saved Home and Work addresses render as bordered updateable cards',async()=>{
