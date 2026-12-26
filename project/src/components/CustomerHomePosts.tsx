@@ -1,6 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {ArrowRight,Megaphone,CalendarDays,Send,X,MapPin} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
+import {MATMOVE_VEHICLE_ASSETS,MATMOVE_VEHICLE_LABELS,type MatMoveVehicleKind} from '@/components/VehicleArtwork';
 type Post={id:string;title:string;summary:string;body:string;image_path:string|null;starts_at:string|null;expires_at:string|null;display_order:number;price_amount:number|string|null;price_currency:'SLE'|'USD'|null;created_at:string};
 const bucket='matmove-homepage-posts';
 const routePath='M 44 154 C 126 154 126 70 220 82 S 334 198 430 118 S 550 62 656 76';
@@ -10,7 +11,9 @@ function ActivityMap({post}:{post:Post}){
  const isKeke=/keke|tricycle/i.test(words);
  const isBike=/bike|motorcycle/i.test(words);
  const isVan=/van|delivery|package|parcel|cargo|fleet/i.test(words);
- const vehicleAsset=isKeke?'/matmove-keke.svg':isBike?'/matmove-bike.svg':isVan?'/matmove-van.svg':'/matmove-car.svg';
+ const vehicleKind:MatMoveVehicleKind=isKeke?'keke':isBike?'bike':isVan?'van':'car';
+ const vehicleAsset=MATMOVE_VEHICLE_ASSETS[vehicleKind];
+ const vehicleLabel=MATMOVE_VEHICLE_LABELS[vehicleKind];
  const routeId=`mm-feed-route-${post.id.replace(/[^a-zA-Z0-9_-]/g,'')}`;
  return <div className="relative overflow-hidden border-b border-emerald-100 bg-[#eaf3ed]">
   <div className="absolute inset-0 opacity-60" style={{backgroundImage:'linear-gradient(rgba(120,160,135,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,135,.13) 1px,transparent 1px)',backgroundSize:'34px 34px'}}/>
@@ -27,7 +30,7 @@ function ActivityMap({post}:{post:Post}){
    </g>
    <text x="28" y="25" fill="#47715b" fontSize="10" fontWeight="800">SIERRA LEONE</text>
   </svg>
-  <div className="absolute bottom-3 right-3 rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-slate-600 shadow-sm">{isKeke?'MatMove Keke':isBike?'MatMove bike':isVan?'MatMove van':'MatMove car'} · Moving</div>
+  <div className="absolute bottom-3 right-3 rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-slate-600 shadow-sm">{vehicleLabel} · Moving</div>
  </div>;
 }
 export default function CustomerHomePosts({userId}:{userId:string}){
