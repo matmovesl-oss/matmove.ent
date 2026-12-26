@@ -5,6 +5,7 @@ import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
+import {MATMOVE_VEHICLE_ASSETS} from '@/components/VehicleArtwork';
 import { useAuth, customerPath } from '@/context/AuthContext';
 
 const journeys=[
@@ -40,21 +41,21 @@ type PublicCompetitionFeed = {
 };
 
 const services=[
- {name:'Rides',detail:'Book a Keke, okada, taxi or van for your journey.',icon:Car,illustration:'/matmove-car.svg'},
- {name:'Delivery',detail:'Move items across town with a MatMove vehicle.',icon:Truck,illustration:'/matmove-van.svg'},
+ {name:'Rides',detail:'Book a Keke, okada, taxi or van for your journey.',icon:Car,illustration:MATMOVE_VEHICLE_ASSETS.car},
+ {name:'Delivery',detail:'Move items across town with a MatMove vehicle.',icon:Truck,illustration:MATMOVE_VEHICLE_ASSETS.van},
  {name:'Shop local',detail:'Discover products and order from local merchants.',icon:Store,illustration:null},
  {name:'Travel to Ghana',detail:'Explore the Freetown–Accra direct bus service.',icon:Bus,illustration:null},
  {name:'Events',detail:'Discover published MatMove events and competitions.',icon:CalendarDays,illustration:null},
  {name:'Concierge',detail:'Explore additional services and request details.',icon:Briefcase,illustration:null},
- {name:'Drive with MatMove',detail:'Register as a driver and earn from trips.',icon:Navigation,illustration:'/matmove-bike.svg'},
+ {name:'Drive with MatMove',detail:'Register as a driver and earn from trips.',icon:Navigation,illustration:MATMOVE_VEHICLE_ASSETS.bike},
  {name:'Merchant partners',detail:'Create a merchant account and manage orders.',icon:Store,illustration:null}
 ];
 
 const vehicleShowcase=[
- {key:'keke' as const,label:'Keke',category:'City rides',headline:'A familiar way to move around town.',detail:'Explore Keke passenger journeys using MatMove’s existing ride request flow.',src:'/matmove-keke.svg',scene:'keke'},
- {key:'bike' as const,label:'Bike',category:'Motorbike rides',headline:'Make your next journey a lighter ride.',detail:'Choose Bike in the existing ride request flow and review the trip details before confirming.',src:'/matmove-bike.svg',scene:'bike'},
- {key:'car' as const,label:'Car',category:'Passenger rides',headline:'A comfortable ride, arranged in MatMove.',detail:'Request a passenger journey and review the route and fare in the existing booking experience.',src:'/matmove-car.svg',scene:'car'},
- {key:'van' as const,label:'Van',category:'Delivery and logistics',headline:'Move goods with MatMove.',detail:'Open the existing delivery flow to arrange goods movement and review your request.',src:'/matmove-van.svg',scene:'van'}
+ {key:'keke' as const,label:'KEKE',category:'City rides',headline:'A familiar way to move around town.',detail:'Explore Keke passenger journeys using MatMove’s existing ride request flow.',src:MATMOVE_VEHICLE_ASSETS.keke,scene:'keke'},
+ {key:'bike' as const,label:'BIKE',category:'Motorbike rides',headline:'Make your next journey a lighter ride.',detail:'Choose Bike in the existing ride request flow and review the trip details before confirming.',src:MATMOVE_VEHICLE_ASSETS.bike,scene:'bike'},
+ {key:'car' as const,label:'CAR',category:'Passenger rides',headline:'A comfortable ride, arranged in MatMove.',detail:'Request a passenger journey and review the route and fare in the existing booking experience.',src:MATMOVE_VEHICLE_ASSETS.car,scene:'car'},
+ {key:'van' as const,label:'VAN',category:'Delivery and logistics',headline:'Move goods with MatMove.',detail:'Open the existing delivery flow to arrange goods movement and review your request.',src:MATMOVE_VEHICLE_ASSETS.van,scene:'van'}
 ];
 
 export function LandingPage(){
@@ -278,7 +279,7 @@ export function LandingPage(){
      <div className="mm-feature-slide-heading"><p className="mm-vehicle-kicker">Delivery & Cargo</p><h2 id="mm-landing-delivery-title">Move more than people.</h2><p>Use MatMove’s existing Van and Delivery request to move goods, parcels and cargo across town.</p></div>
      <div className="mm-delivery-feature">
       <div className="mm-delivery-copy"><p className="mm-vehicle-scene-category">Goods movement</p><h3>One request for your next delivery.</h3><p>Choose pickup and destination, review your delivery details, and follow the request in MatMove.</p><ul><li>Local delivery and parcels</li><li>Van trips for larger goods</li><li>Pickup and destination routing</li></ul><button type="button" onClick={()=>openVehicleBooking('van')} className="mm-vehicle-book-button">Open Delivery <ArrowUpRight size={18}/></button></div>
-      <div className="mm-delivery-art"><img src="/matmove-van.svg" alt="MatMove delivery van"/></div>
+      <div className="mm-delivery-art"><img src={MATMOVE_VEHICLE_ASSETS.van} alt="Van delivery vehicle"/></div>
      </div>
      <div className="mm-how-steps"><div><span>01</span><b>Choose Delivery</b><small>Select the service in MatMove.</small></div><div><span>02</span><b>Set locations</b><small>Add pickup and drop-off details.</small></div><div><span>03</span><b>Confirm request</b><small>Review the trip before confirming.</small></div></div>
      <div className="mm-landing-popular-routes"><div><p>How MatMove works</p><h3>Popular destinations</h3></div><div className="mm-landing-route-chips">{[{label:'Freetown → Bo',route:0},{label:'Freetown → Makeni',route:1},{label:'Freetown → Kenema',route:2},{label:'Makeni → Kono',route:4}].map(place=><button key={place.label} type="button" onClick={()=>{setJourney(place.route);setActiveService('Rides');goToSlide(0);}}>{place.label}<ArrowUpRight size={13}/></button>)}</div></div>
