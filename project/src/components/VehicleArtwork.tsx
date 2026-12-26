@@ -45,7 +45,7 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
       {!loaded && !failed && <span className="mm-vehicle-art-skeleton" aria-hidden="true"><span /></span>}
       {failed ? (
         <span className="mm-vehicle-art-fallback" role="img" aria-label={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle illustration`}>
-          <span>{labels[type]}</span>
+          <span>{MATMOVE_VEHICLE_LABELS[type]}</span>
         </span>
       ) : (
         <>
