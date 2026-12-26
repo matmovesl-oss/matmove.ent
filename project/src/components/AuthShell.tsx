@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { ShieldCheck, ArrowLeft, Check, MapPin, Sparkles, Package } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import VehicleArtwork from '@/components/VehicleArtwork';
 
 function AuthJourneyVisual(){
  return <div className="mm-auth-map relative mt-9 overflow-hidden rounded-[2rem] border border-white/15 bg-[#0b263c]/80 p-4 shadow-2xl backdrop-blur-sm">
@@ -39,9 +40,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <p className="mt-4 max-w-md text-sm leading-6 text-slate-300">Move around town, earn on the road, support local businesses and send what matters — all with MatMove.</p>
           <AuthJourneyVisual/>
           <div className="mt-7 grid grid-cols-3 gap-3">
-           <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="flex h-11 items-center justify-center rounded-xl bg-white/10"><img src="/matmove-car.svg" alt="" className="h-10 w-16 object-contain"/></span><p className="mt-2 text-xs font-bold">Ride</p><p className="mt-1 text-[10px] text-slate-400">Move freely</p></div>
+           <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="flex h-11 items-center justify-center rounded-xl bg-white/10"><VehicleArtwork type="car" variant="compact" animate={false} alt="" className="h-10 w-16"/></span><p className="mt-2 text-xs font-bold">Ride</p><p className="mt-1 text-[10px] text-slate-400">Move freely</p></div>
            <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="flex h-11 items-center justify-center rounded-xl bg-sky-200/10"><Package size={23} strokeWidth={1.8} className="text-sky-200"/></span><p className="mt-2 text-xs font-bold">Deliver</p><p className="mt-1 text-[10px] text-slate-400">Send with ease</p></div>
-           <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="flex h-11 items-center justify-center rounded-xl bg-white/10"><img src="/matmove-bike.svg" alt="" className="h-10 w-16 object-contain"/></span><p className="mt-2 text-xs font-bold">Earn</p><p className="mt-1 text-[10px] text-slate-400">Grow with us</p></div>
+           <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="flex h-11 items-center justify-center rounded-xl bg-white/10"><VehicleArtwork type="bike" variant="compact" animate={false} alt="" className="h-10 w-16"/></span><p className="mt-2 text-xs font-bold">Earn</p><p className="mt-1 text-[10px] text-slate-400">Grow with us</p></div>
           </div>
         </div>
         <div className="relative z-10 text-xs font-medium text-slate-400">© 2026 MatMove · Sierra Leone</div>
