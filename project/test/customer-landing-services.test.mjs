@@ -27,6 +27,9 @@ test('public MatMove landing is a seven-slide horizontal experience with map, ri
  assert.match(source,/mm-landing-slide-join/);
  assert.match(source,/openVehicleBooking\(selectedVehicle\.key\)/);
  assert.match(source,/mm-vehicle-choice-tabs/);
+ assert.match(source,/vehicleShowcase\.map/);
+ assert.match(source,/Explore Keke, Bike, Car and Van/);
+ assert.match(source,/\/ 04/);
  assert.match(source,/PublicHomepagePosts/);
  assert.match(source,/GalaRegistration/);
  assert.match(source,/Android/);
