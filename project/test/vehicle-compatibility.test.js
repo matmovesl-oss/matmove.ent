@@ -152,7 +152,7 @@ test('vehicle artwork eagerly loads in the ride selector and handles cached iOS 
   const artwork = await readFile(new URL('../src/components/VehicleArtwork.tsx', import.meta.url), 'utf8');
   assert.match(artwork, /loading="eager"/);
   assert.match(artwork, /fetchPriority=\{variant === 'compact' \? 'auto' : 'high'\}/);
-  assert.match(artwork, /image\.complete/);
+  assert.match(artwork, /image\?\.complete/);
   assert.match(artwork, /image\.naturalWidth > 0/);
   assert.match(artwork, /onLoad=\{handleLoad\}/);
   assert.match(artwork, /onError=\{handleError\}/);
