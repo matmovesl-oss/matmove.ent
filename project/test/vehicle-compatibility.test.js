@@ -86,8 +86,8 @@ test('ride vehicle artwork has a load skeleton, a safe fallback, and responsive 
     readFile(new URL('../src/pages/RiderDashboard.tsx', import.meta.url), 'utf8'),
   ]);
   assert.match(artwork, /mm-vehicle-art-skeleton/);
-  assert.match(artwork, /onLoad=\{\(\) => setLoaded\(true\)\}/);
-  assert.match(artwork, /onError=\{\(\) => \{ setFailed\(true\)/);
+  assert.match(artwork, /onLoad=\{handleLoad\}/);
+  assert.match(artwork, /onError=\{handleError\}/);
   assert.match(artwork, /data-load-state=/);
   assert.match(styles, /mm-vehicle-art-shimmer/);
   assert.match(styles, /\.mm-ride-vehicle-choice:active/);
