@@ -45,6 +45,17 @@
   border-radius: 14px;
   transition: transform .24s ease, box-shadow .24s ease, background .24s ease;
 }
+.mm-landing-motion .mm-geo-service-card small {
+  opacity: .76;
+  transform: translateY(2px);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.mm-landing-motion .mm-geo-service-card:hover small,
+.mm-landing-motion .mm-geo-service-card:focus-visible small,
+.mm-landing-motion .mm-geo-service-card.is-active small {
+  opacity: 1;
+  transform: translateY(0);
+}
 .mm-landing-motion .mm-geo-service-card.is-active {
   box-shadow: 0 0 0 1px rgba(15,159,117,.18), 0 8px 22px rgba(15,159,117,.12);
 }
@@ -79,7 +90,7 @@
   box-shadow: 0 0 0 1px rgba(15,159,117,.18), 0 7px 20px rgba(15,159,117,.14);
 }
 .mm-landing-motion .mm-vehicle-choice-tabs button.is-active::after {
-  content: "✦";
+  content: "✨";
   display: inline-block;
   margin-left: .4em;
   color: #1599c8;
