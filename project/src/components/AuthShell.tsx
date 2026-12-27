@@ -16,12 +16,8 @@ function AuthJourneyVisual(){
    <g fill="#a7f3d0" stroke="#0b263c" strokeWidth="4"><circle cx="42" cy="171" r="7"/><circle cx="303" cy="112" r="7"/><circle cx="477" cy="67" r="7"/></g>
    <g fontFamily="sans-serif" fontSize="10" fontWeight="700" fill="#d8e8ee"><text x="20" y="205">ABERDEEN</text><text x="270" y="87">LUMLEY</text><text x="398" y="45">CENTRAL FTN</text></g>
    <g>
-    <g transform="translate(-18,-12)">
-     <rect x="-14" y="-7" width="28" height="14" rx="5" fill="#a7f3d0" stroke="#063b35" strokeWidth="1.5"/>
-     <path d="M-8 -7L-4 -12H6L10 -7" fill="#d1fae5" stroke="#063b35" strokeWidth="1.3"/>
-     <circle cx="-8" cy="8" r="3" fill="#082f49"/><circle cx="8" cy="8" r="3" fill="#082f49"/>
-     <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="M42 171 C62 150 74 204 144 158 S235 61 303 112 S401 176 477 67"/>
-    </g>
+    <image href={MATMOVE_VEHICLE_ASSETS.car} x="-22" y="-14" width="44" height="28" preserveAspectRatio="xMidYMid meet"/>
+    <animateMotion dur="7s" repeatCount="indefinite" rotate="auto-reverse" path="M42 171 C62 150 74 204 144 158 S235 61 303 112 S401 176 477 67"/>
    </g>
   </svg>
   <div className="mt-1 flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-semibold text-white"><MapPin size={14} className="text-emerald-300"/> Aberdeen <span className="text-emerald-300">→</span> Central Freetown</span><span className="text-[9px] text-slate-400">Illustrative route</span></div>
@@ -57,7 +53,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
            <svg viewBox="0 0 520 110" className="mt-1 h-24 w-full" aria-hidden="true">
             <path d="M-10 86 C65 52 82 105 155 68 S245 18 318 53 S425 85 530 20" fill="none" stroke="#1d5363" strokeWidth="17" strokeLinecap="round"/>
             <path d="M-10 86 C65 52 82 105 155 68 S245 18 318 53 S425 85 530 20" fill="none" stroke="#a7f3d0" strokeWidth="2" strokeDasharray="6 8"/>
-            <g><image href={MATMOVE_VEHICLE_ASSETS.car} x="-36" y="-23" width="72" height="46" preserveAspectRatio="xMidYMid meet"/><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="M28 83 C65 52 82 105 155 68 S245 18 318 53 S425 85 490 28"/></g>
+            <g><image href={MATMOVE_VEHICLE_ASSETS.car} x="-22" y="-14" width="44" height="28" preserveAspectRatio="xMidYMid meet"/><animateMotion dur="6s" repeatCount="indefinite" rotate="auto-reverse" path="M28 83 C65 52 82 105 155 68 S245 18 318 53 S425 85 490 28"/></g>
            </svg>
            <p className="text-[9px] text-slate-300">Aberdeen <span className="text-emerald-300">→</span> Lumley <span className="text-emerald-300">→</span> Central Freetown · Illustrative route</p>
           </div>

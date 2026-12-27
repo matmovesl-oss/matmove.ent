@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type MatMoveVehicleKind = 'keke' | 'bike' | 'car' | 'van';
 type Props = {
@@ -28,13 +28,23 @@ export function resolveVehicleKind(value: unknown): MatMoveVehicleKind {
 }
 
 export default function VehicleArtwork({ type, variant = 'card', alt, animate = true, className = '' }: Props) {
+  const imageRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
+    const image = imageRef.current;
+    // Cached images can finish before React attaches the load handler (notably in iOS PWA).
+    if (image?.complete) {
+      if (image.naturalWidth > 0) setLoaded(true);
+      else setFailed(true);
+    }
   }, [type]);
+
+  const handleLoad = () => { setLoaded(true); setFailed(false); };
+  const handleError = () => { setFailed(true); setLoaded(false); };
 
   return (
     <span
@@ -48,18 +58,17 @@ export default function VehicleArtwork({ type, variant = 'card', alt, animate = 
           <span>{MATMOVE_VEHICLE_LABELS[type]}</span>
         </span>
       ) : (
-        <>
-          <img
-            src={MATMOVE_VEHICLE_ASSETS[type]}
-            alt={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle`}
-            loading={variant === 'compact' ? 'eager' : 'lazy'}
-            decoding="async"
-            draggable={false}
-            onLoad={() => setLoaded(true)}
-            onError={() => { setFailed(true); setLoaded(false); }}
-          />
-
-        </>
+        <img
+          ref={imageRef}
+          src={MATMOVE_VEHICLE_ASSETS[type]}
+          alt={alt || `${MATMOVE_VEHICLE_LABELS[type]} vehicle`}
+          loading="eager"
+          fetchPriority={variant === 'compact' ? 'auto' : 'high'}
+          decoding="async"
+          draggable={false}
+          onLoad={handleLoad}
+          onError={handleError}
+        />
       )}
     </span>
   );
