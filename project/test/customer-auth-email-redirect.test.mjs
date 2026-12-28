@@ -54,12 +54,12 @@ test('signup confirmation explains the automatic callback and never asks for a s
 });
 
 test('unsupported legacy recovery destinations fail closed instead of becoming a password reset', () => {
-  assert.match(authPages, /const recoveryType = params\.get\('type'\) === 'recovery'/);
-  assert.match(authPages, /if \(recoveryType && !recovery\)/);
-  assert.match(authPages, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
-  assert.match(authPages, /This recovery link is no longer supported/);
-  assert.match(authPages, /const recovery = requestedNext === '\/reset-password'/);
-  assert.doesNotMatch(authPages, /requestedNext === '\/reset-passcode'/);
+  assert.ok(authPages.includes("const recoveryType = params.get('type') === 'recovery'"));
+  assert.ok(authPages.includes("if (recoveryType && !recovery)"));
+  assert.ok(authPages.includes("supabase.auth.signOut({ scope: 'local' })"));
+  assert.ok(authPages.includes("This recovery link is no longer supported"));
+  assert.ok(authPages.includes("const recovery = requestedNext === '/reset-password'"));
+  assert.ok(!authPages.includes("requestedNext === '/reset-passcode'"));
 });
 
 
