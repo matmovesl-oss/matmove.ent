@@ -84,5 +84,7 @@ test('Driver-to-Rider booking handoff preserves the selected vehicle and activat
   assert.match(onboardingPages, /const returnToRide = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
   assert.match(onboardingPages, /setSelected\(returnToRide \? 'rider'/);
   assert.match(onboardingPages, /setActiveRole\('rider'\)/);
+  assert.match(onboardingPages, /proceed\(returnToRide && selected === 'rider'\)/);
+  assert.match(onboardingPages, /returnToRide && selected === 'rider' \? \(alreadyLinked \?/);
   assert.match(onboardingPages, /navigate\('\/customer\/rider\?section=ride'/);
 });
