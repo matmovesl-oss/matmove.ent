@@ -417,7 +417,7 @@ test('vehicle booking selection survives sign-in and uses the role-safe Ride han
   read('../src/pages/RiderDashboard.tsx'),read('../src/pages/MerchantDashboard.tsx')
  ]);
  assert.match(auth,/postAuthDestination/);
- assert.match(auth,/customerPath\(current\)\}\?section=ride/);
+ assert.match(auth,/requestedRide \? customerRideDestination\(current\) : customerPath\(current\)/);
  assert.match(authPages,/signup\?next=ride/);
  assert.match(app,/get\('section'\) as PortalSection/);
  assert.match(app,/params\.delete\('section'\)/);
