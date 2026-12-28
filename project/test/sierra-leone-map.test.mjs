@@ -83,6 +83,23 @@ test('landing and authentication screens preserve map sizing and light-mode cont
   assert.match(css, /\.mm-geospatial-landing \.mm-geo-hero-copy h1 span[\s\S]*?color: #1599c8 !important/);
 });
 
+test('MatMove map and login route cars stay upright and follow the road direction', async () => {
+  const auth = await readFile(new URL('../src/components/AuthShell.tsx', import.meta.url), 'utf8');
+  const map = await readFile(new URL('../src/components/SierraLeoneMap.tsx', import.meta.url), 'utf8');
+  const mapLibre = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(auth, /rotate="auto-reverse"/);
+  assert.equal((auth.match(/transform="scale\(-1 1\)"/g) || []).length, 2);
+  assert.equal((auth.match(/rotate="auto"/g) || []).length, 2);
+  assert.match(map, /transform="scale\(-1 1\)"/);
+  assert.match(map, /orientRouteVehicle\(marker, mapInstance, from, to\)/);
+  assert.match(map, /Math\.atan2\(end\.y - start\.y, end\.x - start\.x\)/);
+  assert.match(mapLibre, /orientRouteVehicle\(marker, map, from, to\)/);
+  assert.match(mapLibre, /Math\.atan2\(end\.y - start\.y, end\.x - start\.x\)/);
+  assert.match(css, /mm-sl-route-vehicle-core img[^}]*transform-origin:center/);
+});
+
 test('MapLibre Sierra Leone overview stays separate while ride surfaces use Google Maps', async () => {
   const map = await readFile(new URL('../src/components/SierraLeoneMapLibre.tsx', import.meta.url), 'utf8');
   const routing = await readFile(new URL('../src/lib/matmoveRouting.ts', import.meta.url), 'utf8');
