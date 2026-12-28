@@ -160,7 +160,10 @@ test('vehicle artwork eagerly loads in the ride selector and handles cached iOS 
 
 test('sign-in and onboarding car animations face the direction of travel', async () => {
   const auth = await readFile(new URL('../src/components/AuthShell.tsx', import.meta.url), 'utf8');
-  assert.equal((auth.match(/rotate="auto-reverse"/g) || []).length, 2);
-  assert.doesNotMatch(auth, /rotate="auto"(?!-reverse)/);
+  // The source car artwork faces left. Mirror it horizontally while letting
+  // animateMotion supply the path heading; never rotate it upside down.
+  assert.doesNotMatch(auth, /rotate="auto-reverse"/);
+  assert.equal((auth.match(/rotate="auto"/g) || []).length, 2);
+  assert.equal((auth.match(/transform="scale\(-1 1\)"/g) || []).length, 2);
   assert.match(auth, /MATMOVE_VEHICLE_ASSETS\.car/);
 });
