@@ -271,7 +271,12 @@ function customerAccountErrorMessage(error: unknown): string {
 export function RoleSelectionPage() {
   const navigate = useNavigate();
   const { session, saveAccount, setActiveRole, loading } = useAuth();
-  const [selected, setSelected] = useState<UserRole | null>(session?.activeRole || session?.roles[0] || null);
+  const location = useLocation();
+  const returnToRide = new URLSearchParams(location.search).get('next') === 'ride';
+  const initialRole: UserRole | null = returnToRide
+    ? 'rider'
+    : session?.activeRole || session?.roles[0] || null;
+  const [selected, setSelected] = useState<UserRole | null>(initialRole);
   const [phone, setPhone] = useState(session?.user.phone || '');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -291,7 +296,7 @@ export function RoleSelectionPage() {
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   useEffect(()=>{
     proceeding.current=false;setBusy(false);
-    setSelected(session?.activeRole || session?.roles[0] || null);
+    setSelected(returnToRide ? 'rider' : session?.activeRole || session?.roles[0] || null);
     setPhone(session?.user.phone||'');setPhoneTouched(false);setError('');
   },[session?.user.id]);
   useEffect(()=>{
@@ -312,6 +317,15 @@ export function RoleSelectionPage() {
 
     const actor=session.user.id;proceeding.current=true;setBusy(true);setError('');
     try {
+      if (alreadyLinked && returnToRide && selected === 'rider') {
+        // Rider services remain available without completing Rider KYC. Switch
+        // only an already-linked Rider role; never grant a role implicitly.
+        const current = await setActiveRole('rider');
+        if(!alive.current||accountNow.current!==actor||current.user.id!==actor)return;
+        navigate('/customer/rider?section=ride', {replace:true});
+        return;
+      }
+
       if (alreadyLinked) {
         if (awaitingReview) {
           const active = session.activeRole || session.roles[0] || selected;
@@ -336,7 +350,7 @@ export function RoleSelectionPage() {
       if (skipKyc && selected === 'rider') {
         const activated = await setActiveRole('rider');
         if(!alive.current||accountNow.current!==actor||activated.user.id!==actor)return;
-        navigate('/customer/rider', {replace:true});
+        navigate(returnToRide ? '/customer/rider?section=ride' : '/customer/rider', {replace:true});
       } else {
         navigate('/onboarding/personal');
       }
@@ -355,8 +369,9 @@ export function RoleSelectionPage() {
     return session?.roles.includes(role) ? 'Verification not completed' : 'Not added to account';
   };
 
-  const actionLabel = !selected ? 'Choose a role' : awaitingReview
-    ? 'Return to MatMove'
+  const actionLabel = !selected ? 'Choose a role'
+    : returnToRide && alreadyLinked && selected === 'rider' ? 'Continue to ride booking'
+    : awaitingReview ? 'Return to MatMove'
     : roleApproved ? 'Switch to ' + roleLabels[selected]
     : alreadyLinked ? 'Continue ' + roleLabels[selected] + ' verification'
     : 'Apply for ' + roleLabels[selected];
@@ -364,6 +379,7 @@ export function RoleSelectionPage() {
   return <OnboardingShell step={2}><div className="ob-page animate-in">
     <h2 className="ob-title">{session?.roles.length ? 'Manage your MatMove roles' : 'How will you use MatMove?'}</h2>
     <p className="ob-subtitle">One MatMove identity can have Rider, Driver and Merchant access. Each role is reviewed separately; switching into Driver or Merchant services requires approval for that role.</p>
+    {returnToRide && <p role="status" className="mt-3 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900">To continue booking, choose Rider / Customer access. Your Driver access and trips will remain linked to this account.</p>}
     <div className="role-choice-grid">{([
       { key: 'rider', Icon: CarFront, illustration: MATMOVE_VEHICLE_ASSETS.car },
       { key: 'driver', Icon: Truck, illustration: MATMOVE_VEHICLE_ASSETS.bike },
