@@ -62,32 +62,33 @@ test('unsupported legacy recovery destinations fail closed instead of becoming a
   assert.doesNotMatch(authPages, /requestedNext === '\/reset-passcode'/);
 });
 
+
 test('Book a Ride routes signed-in Rider and Merchant accounts to their ride workspace', () => {
-  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:'+23276000000'}}), '/customer/rider?section=ride');
-  assert.equal(customerRideDestination({activeRole:'merchant',roles:['merchant'],user:{phone:'+23276000000'}}), '/customer/merchant?section=ride');
+  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:'+23276000000'}}), "/customer/rider?section=ride");
+  assert.equal(customerRideDestination({activeRole:'merchant',roles:['merchant'],user:{phone:'+23276000000'}}), "/customer/merchant?section=ride");
 });
 
 test('Book a Ride never opens the Driver workspace and asks Driver-only or inactive-role users to select Rider access', () => {
-  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver','rider'],user:{phone:'+23276000000'}}), '/select-role?next=ride');
-  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver'],user:{phone:'+23276000000}}), '/select-role?next=ride');
-  assert.equal(customerRideDestination({activeRole:null,roles:['rider'],user:{phone:'+23276000000}}), '/select-role?next=ride');
-  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:''}}), '/select-role?next=ride');
+  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver','rider'],user:{phone:'+23276000000'}}), "/select-role?next=ride");
+  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver'],user:{phone:'+23276000000'}}), "/select-role?next=ride");
+  assert.equal(customerRideDestination({activeRole:null,roles:['rider'],user:{phone:'+23276000000'}}), "/select-role?next=ride");
+  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:''}}), "/select-role?next=ride");
 });
 
 test('password, passkey, signup and confirmation handoffs share the role-aware ride destination', () => {
-  assert.match(authContext, /requestedRide \? customerRideDestination\(current\) : customerPath\(current\)/);
-  assert.match(authPages, /requestedRide \? customerRideDestination\(current\) : customerPath\(current\)/);
-  assert.match(landingPage, /session \? customerRideDestination\(session\) : '\/login\?next=ride'/);
+  assert.ok(authContext.includes("requestedRide ? customerRideDestination(current) : customerPath(current)"));
+  assert.ok(authPages.includes("requestedRide ? customerRideDestination(current) : customerPath(current)"));
+  assert.ok(landingPage.includes("session ? customerRideDestination(session) : '/login?next=ride'"));
 });
 
-test('Driver-to-Rider booking handoff preserves the selected vehicle, bypasses only the approved-role redirect, and activates Rider access explicitly', () => {
-  assert.match(landingPage, /sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
-  assert.match(onboardingPages, /const returnToRide = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
-  assert.match(onboardingPages, /setSelected\(returnToRide \? 'rider'/);
-  assert.match(onboardingPages, /setActiveRole\('rider'\)/);
-  assert.match(onboardingPages, /proceed\(returnToRide && selected === 'rider'\)/);
-  assert.match(onboardingPages, /returnToRide && selected === 'rider' \? \(alreadyLinked \?/);
-  assert.match(onboardingPages, /navigate\('\/customer\/rider\?section=ride'/);
-  assert.match(appRoutes, /const rideIntent = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
-  assert.match(appRoutes, /session\.kycStatus === 'approved' && !rideIntent/);
+test('Driver-to-Rider booking handoff preserves vehicle choice and activates Rider services explicitly', () => {
+  assert.ok(landingPage.includes("sessionStorage.setItem('matmove:requested-vehicle-type',vehicle)"));
+  assert.ok(onboardingPages.includes("const returnToRide = new URLSearchParams(location.search).get('next') === 'ride'"));
+  assert.ok(onboardingPages.includes("setSelected(returnToRide ? 'rider'"));
+  assert.ok(onboardingPages.includes("setActiveRole('rider')"));
+  assert.ok(onboardingPages.includes("proceed(returnToRide && selected === 'rider')"));
+  assert.ok(onboardingPages.includes("returnToRide && selected === 'rider' ? (alreadyLinked ?"));
+  assert.ok(onboardingPages.includes("navigate('/customer/rider?section=ride'"));
+  assert.ok(appRoutes.includes("const rideIntent = new URLSearchParams(location.search).get('next') === 'ride'"));
+  assert.ok(appRoutes.includes("session.kycStatus === 'approved' && !rideIntent"));
 });
