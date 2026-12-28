@@ -10,6 +10,7 @@ const authPages = await read('../src/pages/AuthPages.tsx');
 const authContext = await read('../src/context/AuthContext.tsx');
 const landingPage = await read('../src/pages/LandingPage.tsx');
 const onboardingPages = await read('../src/pages/OnboardingPages.tsx');
+const appRoutes = await read('../src/App.tsx');
 const { customerRideDestination } = await import('../src/services/rideEntryRouting.js');
 
 test('customer production auth redirects use the MatMove branded domain', () => {
@@ -79,7 +80,7 @@ test('password, passkey, signup and confirmation handoffs share the role-aware r
   assert.match(landingPage, /session \? customerRideDestination\(session\) : '\/login\?next=ride'/);
 });
 
-test('Driver-to-Rider booking handoff preserves the selected vehicle and activates Rider access explicitly', () => {
+test('Driver-to-Rider booking handoff preserves the selected vehicle, bypasses only the approved-role redirect, and activates Rider access explicitly', () => {
   assert.match(landingPage, /sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
   assert.match(onboardingPages, /const returnToRide = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
   assert.match(onboardingPages, /setSelected\(returnToRide \? 'rider'/);
@@ -87,4 +88,6 @@ test('Driver-to-Rider booking handoff preserves the selected vehicle and activat
   assert.match(onboardingPages, /proceed\(returnToRide && selected === 'rider'\)/);
   assert.match(onboardingPages, /returnToRide && selected === 'rider' \? \(alreadyLinked \?/);
   assert.match(onboardingPages, /navigate\('\/customer\/rider\?section=ride'/);
+  assert.match(appRoutes, /const rideIntent = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
+  assert.match(appRoutes, /session\.kycStatus === 'approved' && !rideIntent/);
 });
