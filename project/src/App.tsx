@@ -1680,7 +1680,8 @@ function OnboardingGuard({ children, needsRole = true }: { children: React.React
     else if (session.roles[0]) sessionStorage.setItem('ob_role', session.roles[0]);
   }
   const finished = ['/onboarding/submitted','/verification'].includes(location.pathname);
-  if (!needsRole && session.kycStatus === 'approved') return <Navigate to={'/customer/' + (session.activeRole || session.roles[0])} replace />;
+  const rideIntent = new URLSearchParams(location.search).get('next') === 'ride';
+  if (!needsRole && session.kycStatus === 'approved' && !rideIntent) return <Navigate to={'/customer/' + (session.activeRole || session.roles[0])} replace />;
   if (needsRole && !finished) return <KycWorkspace>{children}</KycWorkspace>;
   return <>{children}</>;
 }
