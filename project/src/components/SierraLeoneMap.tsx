@@ -64,6 +64,16 @@ const validLine = (coordinates: unknown): coordinates is Coordinate[] =>
       Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90,
   );
 const radians = (value: number) => value * Math.PI / 180;
+function orientRouteVehicle(marker: mapboxgl.Marker, mapInstance: mapboxgl.Map, from: Coordinate, to: Coordinate) {
+  const image = marker.getElement().querySelector('img');
+  if (!image) return;
+  const start = mapInstance.project(from);
+  const end = mapInstance.project(to);
+  const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+  image.style.transformOrigin = 'center';
+  image.style.transform = `rotate(${angle}deg) scaleX(-1)`;
+}
+
 const distance = (a: Coordinate, b: Coordinate) => {
   const lat1 = radians(a[1]), lat2 = radians(b[1]);
   const dLat = lat2 - lat1, dLon = radians(b[0] - a[0]);
@@ -133,8 +143,8 @@ function StaticSierraLeoneMap({districts,origin,destination,selectedDistrict,onS
     {towns.map((place,index)=>{const p=projectDistrictPoint(place.coordinates,bounds);const isOrigin=place.name===origin.name,isDestination=place.name===destination.name;return <g key={place.name+index} pointerEvents="none"><circle cx={p.x} cy={p.y} r={isOrigin||isDestination?5.4:3} fill={isDestination?'#0f9f75':isOrigin?'#58bce9':'#72bfa5'} stroke="#ffffff" strokeWidth="1.5"/><text x={p.x+6} y={p.y-5} fontSize="8" fontWeight="700" fill="#163b50" paintOrder="stroke" stroke="#ffffff" strokeWidth="2">{place.name}</text></g>;})}
     <path d={routePath} fill="none" stroke="#0f9f75" strokeWidth="3" strokeDasharray="7 7" strokeLinecap="round" opacity=".78"/>
     {reducedMotion
-      ? <image href={MATMOVE_VEHICLE_ASSETS.car} x={routeMidpoint.x-38} y={routeMidpoint.y-24} width="76" height="48" preserveAspectRatio="xMidYMid meet" className="mm-sl-fallback-vehicle" aria-hidden="true"/>
-      : <g className="mm-sl-fallback-vehicle" aria-hidden="true"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={routePath}/><image href={MATMOVE_VEHICLE_ASSETS.car} x="-38" y="-24" width="76" height="48" preserveAspectRatio="xMidYMid meet"/></g>}
+      ? <image href={MATMOVE_VEHICLE_ASSETS.car} x={routeMidpoint.x-38} y={routeMidpoint.y-24} width="76" height="48" preserveAspectRatio="xMidYMid meet" transform="scale(-1 1)" className="mm-sl-fallback-vehicle" aria-hidden="true"/>
+      : <g className="mm-sl-fallback-vehicle" aria-hidden="true"><animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={routePath}/><image href={MATMOVE_VEHICLE_ASSETS.car} x="-38" y="-24" width="76" height="48" preserveAspectRatio="xMidYMid meet" transform="scale(-1 1)"/></g>}
     </g>
     <text x="20" y="450" fontSize="8" fill="#9aa8b5">Source: Government of Sierra Leone / OCHA COD-AB SLE v02 · CC BY-IGO</text>
   </svg>;
@@ -477,10 +487,13 @@ function LegacySierraLeoneMap({ routeIndex = 0, playing = true, compact = false,
         markerElement.setAttribute('aria-label', 'Animated ' + vehicleLabel(preset.vehicle) + ' preview following a verified road route, not live tracking');
         markerElement.innerHTML = vehicleMarkerMarkup(preset.vehicle);
         const sdk = mapbox.current?.default;
-        if (sdk) {
-          vehicleMarker.current = new sdk.Marker({ element: markerElement, anchor: 'center' })
+        const mapInstance = map.current;
+        if (sdk && mapInstance) {
+          const marker = new sdk.Marker({ element: markerElement, anchor: 'center' })
             .setLngLat(line[0])
-            .addTo(map.current);
+            .addTo(mapInstance);
+          vehicleMarker.current = marker;
+          orientRouteVehicle(marker, mapInstance, line[0], line[1]);
         }
         if (!lockViewport) {
           const Bounds = (mapbox.current!.default as any).LngLatBounds;
@@ -504,7 +517,8 @@ function LegacySierraLeoneMap({ routeIndex = 0, playing = true, compact = false,
   useEffect(() => {
     const line = routeCoordinates.current;
     const marker = vehicleMarker.current;
-    if (!playing || reducedMotion || mapState !== 'ready' || routeState !== 'ready' || line.length < 2 || !marker) return;
+    const mapInstance = map.current;
+    if (!mapInstance || !playing || reducedMotion || mapState !== 'ready' || routeState !== 'ready' || line.length < 2 || !marker) return;
     const lengths = [0];
     for (let index = 1; index < line.length; index += 1) lengths.push(lengths[index - 1] + distance(line[index - 1], line[index]));
     const total = lengths[lengths.length - 1];
@@ -520,6 +534,7 @@ function LegacySierraLeoneMap({ routeIndex = 0, playing = true, compact = false,
       const segmentLength = lengths[index] - lengths[index - 1] || 1;
       const fraction = (target - lengths[index - 1]) / segmentLength;
       const from = line[index - 1], to = line[index];
+      orientRouteVehicle(marker, mapInstance, from, to);
       marker.setLngLat([
         from[0] + (to[0] - from[0]) * fraction,
         from[1] + (to[1] - from[1]) * fraction,
