@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import App from './App.tsx';
 import './index.css';
+import './landing-motion.css';
 import { isSupabaseConfigured } from './lib/supabase';
 
 const rootElement = document.getElementById('root');

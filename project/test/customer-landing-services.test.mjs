@@ -27,6 +27,9 @@ test('public MatMove landing is a seven-slide horizontal experience with map, ri
  assert.match(source,/mm-landing-slide-join/);
  assert.match(source,/openVehicleBooking\(selectedVehicle\.key\)/);
  assert.match(source,/mm-vehicle-choice-tabs/);
+ assert.match(source,/vehicleShowcase\.map/);
+ assert.match(source,/Explore Keke, Bike, Car and Van/);
+ assert.match(source,/\/ 04/);
  assert.match(source,/PublicHomepagePosts/);
  assert.match(source,/GalaRegistration/);
  assert.match(source,/Android/);
@@ -34,6 +37,16 @@ test('public MatMove landing is a seven-slide horizontal experience with map, ri
  assert.match(source,/new IntersectionObserver/);
  assert.ok(source.includes('text-[#16364b]'));
  assert.doesNotMatch(source,/mm-landing-content/);
+ const motion=await read('../src/landing-motion.css');
+ assert.match(motion,/mm-landing-header/);
+ assert.match(motion,/mm-geo-service-select/);
+ assert.match(motion,/mm-landing-slide-controls::before/);
+ assert.match(motion,/mm-landing-slide-dots button\.is-active/);
+ assert.match(motion,/mm-landing-slide-count/);
+ assert.match(motion,/mmLandingBlob/);
+ assert.match(motion,/mmLandingIconBounce/);
+ assert.match(motion,/prefers-reduced-motion: reduce/);
+ assert.match(motion,/\.mm-landing-motion/);
 });
 
 test('public landing preserves live services, merchant sign-up, sports competitions and official Android and iPhone install paths',async()=>{
