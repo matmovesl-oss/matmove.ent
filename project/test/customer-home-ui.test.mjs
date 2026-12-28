@@ -411,7 +411,7 @@ test('public landing preserves the seven horizontal slide deck, responsive vehic
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('vehicle booking selection survives sign-in and opens the current role workspace at Ride',async()=>{
+test('vehicle booking selection survives sign-in and uses the role-safe Ride handoff',async()=>{
  const [auth,app,authPages,rider,merchant]=await Promise.all([
   read('../src/context/AuthContext.tsx'),read('../src/App.tsx'),read('../src/pages/AuthPages.tsx'),
   read('../src/pages/RiderDashboard.tsx'),read('../src/pages/MerchantDashboard.tsx')
