@@ -7,6 +7,7 @@ import { CarFront, ArrowRight, Mail, Lock, Eye, EyeOff, ShieldCheck, Zap, Finger
 import { AuthShell, AuthFormCard, AuthBackButton } from '@/components/AuthShell';
 import InternationalPhoneInput from '@/components/InternationalPhoneInput';
 import { useAuth, customerPath } from '@/context/AuthContext';
+import { customerRideDestination } from '@/services/rideEntryRouting.js';
 import { signInWithGoogle, resendSignupConfirmation } from '@/services/authService';
 import { supabase } from '@/lib/supabase';
 import { hasVerifiedPasswordRecovery } from '@/services/authRecoveryState';
@@ -228,7 +229,7 @@ export function AuthCallbackPage() {
       requestedRide = localStorage.getItem('matmove:post-auth-section') === 'ride';
       if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
     } catch { /* Normal account routing remains available when storage is disabled. */ }
-    navigate(requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current), {replace:true});
+    navigate(requestedRide ? customerRideDestination(current) : customerPath(current), {replace:true});
   }, [navigate]);
 
   useEffect(() => {
