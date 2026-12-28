@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import SierraLeoneMap from '@/components/SierraLeoneMap';
 import {MATMOVE_VEHICLE_ASSETS} from '@/components/VehicleArtwork';
 import { useAuth, customerPath } from '@/context/AuthContext';
+import { customerRideDestination } from '@/services/rideEntryRouting.js';
 
 const journeys=[
  {from:'Freetown',via:'Western Area',to:'Bo',label:'FREETOWN → BO',detail:'Follow a verified road route from the Western Area to Bo.'},
@@ -168,7 +169,7 @@ export function LandingPage(){
    if(session){localStorage.removeItem('matmove:requested-vehicle-type');localStorage.removeItem('matmove:post-auth-section');}
    else{localStorage.setItem('matmove:requested-vehicle-type',vehicle);localStorage.setItem('matmove:post-auth-section','ride');}
   }catch{/* The existing booking form still opens with its normal default. */}
-  navigate(session ? `${customerPath(session)}?section=ride` : '/login?next=ride');
+  navigate(session ? customerRideDestination(session) : '/login?next=ride');
  };
  const openShop=()=>navigate(session ? customerPath(session) : '/login');
  const slidesCount=7;
