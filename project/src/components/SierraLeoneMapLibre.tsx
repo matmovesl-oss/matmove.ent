@@ -74,6 +74,16 @@ function validLine(value: unknown): value is Coordinate[] {
   );
 }
 
+function orientRouteVehicle(marker: maplibregl.Marker, mapInstance: maplibregl.Map, from: Coordinate, to: Coordinate) {
+  const image = marker.getElement().querySelector('img');
+  if (!image) return;
+  const start = mapInstance.project(from);
+  const end = mapInstance.project(to);
+  const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+  image.style.transformOrigin = 'center';
+  image.style.transform = `rotate(${angle}deg) scaleX(-1)`;
+}
+
 function haversine(a: Coordinate, b: Coordinate) {
   const rad = (n: number) => n * Math.PI / 180;
   const lat1 = rad(a[1]), lat2 = rad(b[1]);
@@ -421,8 +431,10 @@ export default function SierraLeoneMapLibre({
       markerElement.dataset.illustrative = 'true';
       markerElement.setAttribute('aria-label', 'Animated car preview following an OpenStreetMap road route, not live tracking');
       markerElement.innerHTML = vehicleMarkup;
-      vehicleMarker.current = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
+      const marker = new maplibregl.Marker({ element: markerElement, anchor: 'center' })
         .setLngLat(line[0]).addTo(map);
+      vehicleMarker.current = marker;
+      orientRouteVehicle(marker, map, line[0], line[1]);
       if (!lockViewport) {
         const countryBounds = new maplibregl.LngLatBounds([-13.42, 6.95], [-10.18, 10.02]);
         map.fitBounds(countryBounds, { padding: 32, maxZoom: 5.35, duration: 850 });
@@ -441,7 +453,7 @@ export default function SierraLeoneMapLibre({
   useEffect(() => {
     const line = routeCoordinates.current;
     const marker = vehicleMarker.current;
-    if (!playing || reducedMotion || mapState !== 'ready' || routeState !== 'ready' || line.length < 2 || !marker) return;
+    if (!map || !playing || reducedMotion || mapState !== 'ready' || routeState !== 'ready' || line.length < 2 || !marker) return;
     const lengths = [0];
     for (let i = 1; i < line.length; i += 1) lengths.push(lengths[i - 1] + haversine(line[i - 1], line[i]));
     const total = lengths[lengths.length - 1];
@@ -455,6 +467,7 @@ export default function SierraLeoneMapLibre({
       const segmentLength = lengths[index] - lengths[index - 1] || 1;
       const fraction = (target - lengths[index - 1]) / segmentLength;
       const from = line[index - 1], to = line[index];
+      orientRouteVehicle(marker, map, from, to);
       marker.setLngLat([
         from[0] + (to[0] - from[0]) * fraction,
         from[1] + (to[1] - from[1]) * fraction,
