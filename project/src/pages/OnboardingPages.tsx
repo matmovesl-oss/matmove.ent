@@ -402,7 +402,7 @@ export function RoleSelectionPage() {
       <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
         {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
       </button>
-      {selected === 'rider' && !awaitingReview && !roleApproved && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
+      {selected === 'rider' && !awaitingReview && !roleApproved && !(returnToRide && alreadyLinked) && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
         Continue to Rider services without completing KYC
       </button>}
     </div>
