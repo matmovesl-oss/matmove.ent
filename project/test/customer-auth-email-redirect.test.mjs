@@ -7,6 +7,10 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const redirect = await read('../src/services/authRedirect.ts');
 const authService = await read('../src/services/authService.ts');
 const authPages = await read('../src/pages/AuthPages.tsx');
+const authContext = await read('../src/context/AuthContext.tsx');
+const landingPage = await read('../src/pages/LandingPage.tsx');
+const onboardingPages = await read('../src/pages/OnboardingPages.tsx');
+const { customerRideDestination } = await import('../src/services/rideEntryRouting.js');
 
 test('customer production auth redirects use the MatMove branded domain', () => {
   assert.ok(redirect.includes("const PRODUCTION_APP_ORIGIN = 'https://matmove.space';"));
@@ -55,4 +59,30 @@ test('unsupported legacy recovery destinations fail closed instead of becoming a
   assert.match(authPages, /This recovery link is no longer supported/);
   assert.match(authPages, /const recovery = requestedNext === '\/reset-password'/);
   assert.doesNotMatch(authPages, /requestedNext === '\/reset-passcode'/);
+});
+
+test('Book a Ride routes signed-in Rider and Merchant accounts to their ride workspace', () => {
+  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:'+23276000000'}}), '/customer/rider?section=ride');
+  assert.equal(customerRideDestination({activeRole:'merchant',roles:['merchant'],user:{phone:'+23276000000'}}), '/customer/merchant?section=ride');
+});
+
+test('Book a Ride never opens the Driver workspace and asks Driver-only or inactive-role users to select Rider access', () => {
+  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver','rider'],user:{phone:'+23276000000'}}), '/select-role?next=ride');
+  assert.equal(customerRideDestination({activeRole:'driver',roles:['driver'],user:{phone:'+23276000000}}), '/select-role?next=ride');
+  assert.equal(customerRideDestination({activeRole:null,roles:['rider'],user:{phone:'+23276000000}}), '/select-role?next=ride');
+  assert.equal(customerRideDestination({activeRole:'rider',roles:['rider'],user:{phone:''}}), '/select-role?next=ride');
+});
+
+test('password, passkey, signup and confirmation handoffs share the role-aware ride destination', () => {
+  assert.match(authContext, /requestedRide \? customerRideDestination\(current\) : customerPath\(current\)/);
+  assert.match(authPages, /requestedRide \? customerRideDestination\(current\) : customerPath\(current\)/);
+  assert.match(landingPage, /session \? customerRideDestination\(session\) : '\/login\?next=ride'/);
+});
+
+test('Driver-to-Rider booking handoff preserves the selected vehicle and activates Rider access explicitly', () => {
+  assert.match(landingPage, /sessionStorage\.setItem\('matmove:requested-vehicle-type',vehicle\)/);
+  assert.match(onboardingPages, /const returnToRide = new URLSearchParams\(location\.search\)\.get\('next'\) === 'ride'/);
+  assert.match(onboardingPages, /setSelected\(returnToRide \? 'rider'/);
+  assert.match(onboardingPages, /setActiveRole\('rider'\)/);
+  assert.match(onboardingPages, /navigate\('\/customer\/rider\?section=ride'/);
 });
