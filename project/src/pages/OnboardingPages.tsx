@@ -370,7 +370,7 @@ export function RoleSelectionPage() {
   };
 
   const actionLabel = !selected ? 'Choose a role'
-    : returnToRide && alreadyLinked && selected === 'rider' ? 'Continue to ride booking'
+    : returnToRide && selected === 'rider' ? (alreadyLinked ? 'Continue to ride booking' : 'Add Rider access & book a ride')
     : awaitingReview ? 'Return to MatMove'
     : roleApproved ? 'Switch to ' + roleLabels[selected]
     : alreadyLinked ? 'Continue ' + roleLabels[selected] + ' verification'
@@ -399,10 +399,10 @@ export function RoleSelectionPage() {
     <p className="mt-4 text-sm text-slate-600">Merchant accounts can also book rides. Driver dispatch, merchant sales tools and financial actions remain restricted until the relevant checks and approvals are complete.</p>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
     <div className="ob-actions">
-      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(false)}>
+      <button type="button" className="primary-button" disabled={!selected || (!phoneLocked && (!phone.trim() || !phoneIsValid)) || busy || loading} onClick={() => void proceed(returnToRide && selected === 'rider')}>
         {busy ? 'Processing…' : actionLabel}<ArrowRight size={17}/>
       </button>
-      {selected === 'rider' && !awaitingReview && !roleApproved && !(returnToRide && alreadyLinked) && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
+      {selected === 'rider' && !awaitingReview && !roleApproved && !returnToRide && <button type="button" className="back-button" disabled={busy || loading || (!alreadyLinked && !phone.trim()) || (!phoneLocked && !phoneIsValid)} onClick={() => void proceed(true)}>
         Continue to Rider services without completing KYC
       </button>}
     </div>
