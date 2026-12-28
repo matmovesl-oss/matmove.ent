@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthSession, UserRole, KycStatus } from '@/types';
 import * as auth from '@/services/authService';
 import { supabase } from '@/lib/supabase';
+import { customerRideDestination } from '@/services/rideEntryRouting.js';
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (localStorage.getItem('matmove:post-auth-section') === 'ride') requestedRide = true;
       if (requestedRide) localStorage.removeItem('matmove:post-auth-section');
     } catch { /* The sign-in query still preserves the selected booking destination. */ }
-    return requestedRide ? `${customerPath(current)}?section=ride` : customerPath(current);
+    return requestedRide ? customerRideDestination(current) : customerPath(current);
   };
   const refreshSession = useCallback(async () => {
     const version = ++revision.current;
@@ -97,7 +98,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     for (const role of roles) await saveAccount(role, session.user.phone);
   };
   const setActiveRole = async (role: UserRole): Promise<AuthSession> => {
-    if (!session?.user.id || !session.roles.includes(role)) throw new Error('This role is not linked to your MatMove account.');
+    // Read the latest server-confirmed role list before switching. This also
+    // covers a role added immediately before this call, when React state may
+    // not yet have committed the updated session to this render.
+    const latest = await auth.getCustomerSession();
+    if (!latest?.user.id || !latest.roles.includes(role)) throw new Error('This role is not linked to your MatMove account.');
     const {error} = await supabase.rpc('matmove_set_active_customer_role', {p_role: role});
     if (error) throw new Error(error.message);
     const current = await refreshSession();
