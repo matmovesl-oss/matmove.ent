@@ -135,3 +135,23 @@ test('Legacy customer profiles without role rows keep preferences; conflicting r
   await session(admin);await assert.rejects(()=>rpc('matmove_home_preferences',[admin]),/ACCESS/);
  }finally{await pg.close();}
 });
+
+test('DortiBox waste collection is available from Services and hands customers to the official provider',async()=>{
+ const home=await readFile(new URL('../src/components/PortalHome.tsx',import.meta.url),'utf8');
+ const extraStart=home.indexOf('const extraServices = [');
+ const extraEnd=home.indexOf('const serviceRow =',extraStart);
+ assert.ok(extraStart>=0&&extraEnd>extraStart);
+ const extra=home.slice(extraStart,extraEnd);
+ assert.match(extra,/title: 'Waste collection'/);
+ assert.match(extra,/DortiBox/);
+ assert.match(extra,/setServicePage\('waste'\)/);
+ assert.match(home,/https:\/\/www\.dortibox\.com\//);
+ assert.match(home,/https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.dortyuser/);
+ assert.match(home,/https:\/\/apps\.apple\.com\/us\/app\/dortibox\/id1638703010/);
+ assert.match(home,/function getDortiBoxLaunchTarget\(\)/);
+ assert.match(home,/android\/i\.test\(agent\)/);
+ assert.match(home,/iPhone\|iPad\|iPod/);
+ for(const community of ['Sorie Town','Albert Academy','Kroo Town','Sanders Brook','Central','Murray Town','Brookfields']) assert.ok(home.includes(community));
+ assert.match(home,/\*715\*380#/);
+ assert.match(home,/MatMove does not take payment or confirm collections/);
+});

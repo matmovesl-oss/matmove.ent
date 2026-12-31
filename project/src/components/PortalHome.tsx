@@ -25,7 +25,30 @@ import { locationVoiceAvailable, startLocationVoice } from '@/lib/voiceLocation'
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 
+
 const WHATSAPP_NUMBER = '23290330362';
+
+const DORTIBOX_WEBSITE = 'https://www.dortibox.com/';
+const DORTIBOX_ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.dortyuser';
+const DORTIBOX_IOS_URL = 'https://apps.apple.com/us/app/dortibox/id1638703010';
+const DORTIBOX_COMMUNITIES = [
+  'Sorie Town',
+  'Albert Academy',
+  'Kroo Town',
+  'Sanders Brook',
+  'Central',
+  'Murray Town',
+  'Brookfields',
+] as const;
+
+function getDortiBoxLaunchTarget(): { href: string; label: string } {
+  const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const appleMobile = /iPhone|iPad|iPod/i.test(agent)
+    || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (/android/i.test(agent)) return { href: DORTIBOX_ANDROID_URL, label: 'Get DortiBox on Google Play' };
+  if (appleMobile) return { href: DORTIBOX_IOS_URL, label: 'Get DortiBox on the App Store' };
+  return { href: DORTIBOX_WEBSITE, label: 'Continue to DortiBox website' };
+}
 
 function nextPortalFreetownDayBoundary(value:string):string{
   const parsed=new Date(`${value}T00:00:00.000Z`);
@@ -150,7 +173,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
   const [tripsLoading, setTripsLoading] = useState(true);
   const [tripsError, setTripsError] = useState('');
   const [panel, setPanel] = useState<'places' | 'cards' | 'travel' | 'events' | 'cancel_travel' | null>(null);
-  const [servicePage, setServicePage] = useState<'travel' | 'concierge' | null>(null);
+  const [servicePage, setServicePage] = useState<'travel' | 'concierge' | 'waste' | null>(null);
 
   const [busSettings, setBusSettings] = useState<any>({ id: 'bus_ghana', total_seats: 50, price_usd: 100, price_sle: 2400 });
   const [confirmedSeats, setConfirmedSeats] = useState(0);
@@ -458,6 +481,7 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
         ];
 
   const extraServices = [
+    { title: 'Waste collection', detail: 'Find household and business waste pickup through DortiBox', Icon: Trash2, action: () => setServicePage('waste') },
     { title: 'Travel to Ghana', detail: 'Freetown–Accra direct bus bookings', Icon: Bus, action: () => setServicePage('travel') },
     { title: 'Events & tickets', detail: eventsLoading ? 'Checking events…' : events.length ? `${events.length} events available · view tickets` : eventsError ? 'Events unavailable · tap to retry' : 'No events currently available', Icon: Ticket, action: () => setPanel('events') },
     { title: 'Concierge services', detail: 'Explore additional services and request details', Icon: Briefcase, action: () => setServicePage('concierge') },
@@ -473,6 +497,63 @@ export default function PortalHome({ profile, onNavigate, mode = 'services' }: P
       <ArrowRight size={17} className="shrink-0 text-slate-400"/>
     </button>;
   };
+
+  if (servicePage === 'waste') {
+    const dortiBoxTarget = getDortiBoxLaunchTarget();
+    return (
+      <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
+        <div className="mx-auto max-w-3xl space-y-4">
+          <header className="flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setServicePage(null)} aria-label="Back to Services" title="Services" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"><ArrowLeft size={19}/></button>
+            <span className="text-xs font-bold tracking-wide text-slate-500">MATMOVE SERVICES</span>
+            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">DortiBox</span>
+          </header>
+
+          <section className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+            <div className="bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 sm:p-7">
+              <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-800"><Trash2 size={25}/></div>
+              <p className="text-xs font-black uppercase tracking-[.16em] text-emerald-800">Waste collection access</p>
+              <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Find waste collection with DortiBox.</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">MatMove makes it easier to find a waste collection service. Continue to DortiBox to create your account, choose your bin and collection plan, and arrange pickups.</p>
+              <a href={dortiBoxTarget.href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:w-auto">
+                {dortiBoxTarget.label}<ArrowRight size={17}/>
+              </a>
+              <p className="mt-3 text-xs leading-5 text-slate-500">Registration, subscriptions, payment and waste collection are managed by DortiBox. MatMove does not take payment or confirm collections.</p>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="dortibox-coverage-title">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Freetown · Block 6 CBD</p><h2 id="dortibox-coverage-title" className="mt-1 text-lg font-black text-slate-950">Currently served communities</h2></div>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">7 communities</span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {DORTIBOX_COMMUNITIES.map(community => <div key={community} className="flex min-h-10 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700"><span className="h-2 w-2 rounded-full bg-emerald-600"/>{community}</div>)}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-500">DortiBox is expanding its coverage. Confirm that your exact address is supported when you register.</p>
+          </section>
+
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="dortibox-start-title">
+            <h2 id="dortibox-start-title" className="text-lg font-black text-slate-950">How to get started</h2>
+            <ol className="mt-4 space-y-3">
+              <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-black text-emerald-800">1</span><span className="text-sm leading-6 text-slate-600">Open or install DortiBox and register with your phone number.</span></li>
+              <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-black text-emerald-800">2</span><span className="text-sm leading-6 text-slate-600">Add your collection address and select an available bin size and subscription.</span></li>
+              <li className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-xs font-black text-emerald-800">3</span><span className="text-sm leading-6 text-slate-600">Follow DortiBox's instructions to pay using Orange Money or Afrimoney.</span></li>
+            </ol>
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+              <a href={DORTIBOX_ANDROID_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">Google Play</a>
+              <a href={DORTIBOX_IOS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">App Store</a>
+              <a href={DORTIBOX_WEBSITE} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">DortiBox website</a>
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-sky-50 p-4" aria-label="DortiBox USSD registration">
+            <div className="flex items-start gap-3"><Smartphone size={20} className="mt-0.5 shrink-0 text-sky-800"/><div><h2 className="text-sm font-extrabold text-sky-950">Don't have a smartphone?</h2><p className="mt-1 text-sm leading-6 text-sky-900">DortiBox also provides USSD access. Dial <strong>*715*380#</strong> from a Sierra Leonean mobile number to register and manage waste collection.</p></div></div>
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   if (servicePage === 'concierge') return (
     <main className="fixed inset-0 z-[100] min-h-[100dvh] overflow-y-auto bg-slate-50 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+16px)]">
