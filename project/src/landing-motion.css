@@ -194,3 +194,89 @@
   .mm-landing-motion *::before,
   .mm-landing-motion *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Public landing-page responsive welcome refresh: mobile-only welcome, desktop-only hero spotlight. */
+.mm-geospatial-landing .mm-geo-hero { isolation:isolate; }
+.mm-geospatial-landing .mm-geo-hero::after {
+  content:""; position:absolute; inset:-1px; z-index:0; pointer-events:none; opacity:0;
+  background:radial-gradient(440px circle at var(--mm-spotlight-x,50%) var(--mm-spotlight-y,50%),rgba(55,205,161,.13),rgba(73,178,221,.07) 42%,transparent 72%);
+  transition:opacity .35s ease;
+}
+@media (hover:hover) and (pointer:fine) and (min-width:761px) {
+  .mm-geospatial-landing .mm-geo-hero::after { opacity:1; }
+}
+.mm-geospatial-landing .mm-geo-hero > * { position:relative; z-index:1; }
+.mm-mobile-welcome { display:none; }
+@media (max-width:760px) {
+  .mm-geospatial-landing {
+    height:auto !important; min-height:100dvh !important; overflow-x:hidden !important; overflow-y:auto !important;
+    overscroll-behavior-y:contain; scroll-behavior:smooth; padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .mm-geospatial-landing .mm-mobile-welcome {
+    position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between;
+    width:100%; height:100dvh; min-height:100dvh; overflow:hidden; padding:
+      calc(22px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-left,0px))
+      calc(16px + env(safe-area-inset-bottom,0px));
+    color:#12384a; background:radial-gradient(ellipse at 18% 12%,rgba(65,210,166,.18),transparent 44%),
+      radial-gradient(ellipse at 88% 76%,rgba(54,171,220,.16),transparent 42%),linear-gradient(150deg,#f7fffb 0%,#edf9f7 52%,#f3faff 100%);
+    touch-action:pan-y; --mm-glow-x:50%; --mm-glow-y:48%;
+  }
+  .mm-geospatial-landing .mm-mobile-welcome::before {
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(280px circle at var(--mm-glow-x) var(--mm-glow-y),rgba(35,190,151,.2),rgba(73,174,222,.09) 48%,transparent 75%);
+    transition:background-position .16s ease;
+  }
+  .mm-mobile-welcome-orb { position:absolute; z-index:-1; width: min(68vw,310px); aspect-ratio:1; border-radius:50%; filter:blur(38px); opacity:.42; pointer-events:none; animation:mmMobileWelcomeDrift 15s ease-in-out infinite alternate; }
+  .mm-mobile-welcome-orb-one { top:18%; left:-22%; background:rgba(52,203,157,.28); }
+  .mm-mobile-welcome-orb-two { right:-25%; bottom:20%; background:rgba(54,163,218,.24); animation-delay:-7s; animation-duration:19s; }
+  .mm-mobile-welcome-top { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; }
+  .mm-mobile-welcome-top img { width:auto; height:48px; max-width:190px; object-fit:contain; }
+  .mm-mobile-welcome-top p { margin:0; color:#12384a; font-size:clamp(19px,5vw,24px); font-weight:850; letter-spacing:-.045em; }
+  .mm-mobile-welcome-center { display:flex; flex:1; min-height:0; flex-direction:column; justify-content:center; align-items:center; padding:18px 0 12px; }
+  .mm-mobile-welcome-kicker { margin:0 0 22px; color:#168a6a; font-size:9px; font-weight:850; letter-spacing:.2em; text-align:center; }
+  .mm-mobile-glass-deck { position:relative; width:min(100%,390px); min-height:236px; display:grid; place-items:center; perspective:1000px; }
+  .mm-mobile-glass-layer { position:absolute; width:calc(100% - 22px); height:208px; border:1px solid rgba(255,255,255,.8); border-radius:26px; background:rgba(255,255,255,.46); box-shadow:0 18px 46px rgba(27,91,111,.08); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+  .mm-mobile-glass-layer-back-two { transform:translateY(13px) scale(.92); opacity:.45; }
+  .mm-mobile-glass-layer-back-one { transform:translateY(7px) scale(.96); opacity:.72; }
+  .mm-mobile-glass-card { position:relative; width:100%; min-height:208px; padding:21px 22px 18px; border:1px solid rgba(255,255,255,.88); border-radius:26px;
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.52)); box-shadow:0 24px 62px rgba(27,91,111,.13),inset 0 1px 0 rgba(255,255,255,.9);
+    -webkit-backdrop-filter:blur(24px) saturate(1.35); backdrop-filter:blur(24px) saturate(1.35); animation:mmMobileDeckSettle .42s cubic-bezier(.2,.85,.25,1); }
+  .mm-mobile-glass-card-top,.mm-mobile-glass-card-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .mm-mobile-glass-card-top { color:#71909b; font-size:9px; font-weight:800; letter-spacing:.13em; }
+  .mm-mobile-glass-card-icon { display:grid; place-items:center; width:54px; height:54px; margin-top:22px; border-radius:17px; color:#087b5a; background:linear-gradient(145deg,rgba(27,177,128,.13),rgba(33,157,208,.12)); }
+  .mm-mobile-glass-card h1 { margin:13px 0 5px; color:#12384a; font-size:25px; line-height:1.05; font-weight:850; letter-spacing:-.045em; }
+  .mm-mobile-glass-card p { margin:0; color:#587481; font-size:12px; line-height:1.55; }
+  .mm-mobile-glass-card-footer { margin-top:18px; color:#78909a; font-size:9px; font-weight:700; }
+  .mm-mobile-glass-dots { display:flex; gap:5px; }
+  .mm-mobile-glass-dots i { display:block; width:5px; height:5px; border-radius:9px; background:#c7d9dc; transition:width .25s ease,background .25s ease; }
+  .mm-mobile-glass-dots i.is-active { width:17px; background:#0f9f75; }
+  .mm-mobile-deck-controls { display:flex; justify-content:center; gap:12px; margin-top:14px; }
+  .mm-mobile-deck-controls button { display:grid; place-items:center; width:38px; height:38px; border:1px solid rgba(255,255,255,.9); border-radius:50%; color:#176b75; background:rgba(255,255,255,.55); box-shadow:0 6px 18px rgba(27,91,111,.07); }
+  .mm-mobile-welcome-bottom { display:grid; gap:10px; width:100%; max-width:440px; margin:0 auto; }
+  .mm-mobile-create-account,.mm-mobile-sign-in { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; border-radius:17px; font-size:14px; font-weight:850; }
+  .mm-mobile-create-account { color:#fff; background:linear-gradient(110deg,#087b5a,#0d9a78); box-shadow:0 12px 26px rgba(8,123,90,.2); }
+  .mm-mobile-sign-in { color:#12627a; border:1px solid rgba(31,135,157,.18); background:rgba(255,255,255,.65); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .mm-mobile-explore-link { display:flex; justify-content:center; align-items:center; gap:7px; min-height:35px; margin-top:1px; color:#397586; background:transparent; font-size:11px; font-weight:750; }
+  .mm-geospatial-landing .mm-landing-header,.mm-geospatial-landing .mm-landing-slide-controls { display:none !important; }
+  .mm-geospatial-landing .mm-landing-slides {
+    display:block !important; width:100%; height:auto !important; margin:0 !important; overflow:visible !important;
+    scroll-snap-type:none !important; overscroll-behavior:initial; touch-action:pan-y;
+  }
+  .mm-geospatial-landing .mm-landing-slides > section,
+  .mm-geospatial-landing .mm-landing-slides > footer {
+    display:flex; flex:initial; width:100%; height:auto !important; min-height:100dvh; max-height:none !important;
+    padding:clamp(2.5rem,7vh,4rem) 18px calc(2.5rem + env(safe-area-inset-bottom,0px)) !important;
+    overflow:visible !important; scroll-snap-align:none;
+  }
+  .mm-geospatial-landing .mm-landing-slides > section > div { height:auto; min-height:0; }
+  .mm-geospatial-landing .mm-geo-hero.mm-landing-hero-section { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:24px !important; height:auto !important; max-height:none !important; overflow:visible !important; }
+  .mm-geospatial-landing .mm-geo-map-panel { max-height:none; overflow:visible; }
+  .mm-geospatial-landing .mm-geo-map-shell { max-height:none; }
+}
+@keyframes mmMobileWelcomeDrift { from { transform:translate3d(-5px,0,0) scale(.94); } to { transform:translate3d(18px,24px,0) scale(1.08); } }
+@keyframes mmMobileDeckSettle { from { opacity:.55; transform:translateY(10px) scale(.975); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) {
+  .mm-mobile-welcome-orb,.mm-mobile-glass-card { animation:none !important; }
+  .mm-geospatial-landing .mm-geo-hero::after { transition:none !important; }
+}

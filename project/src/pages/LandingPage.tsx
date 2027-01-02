@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Car, ChevronLeft, ChevronRight, Store, Truck, Wallet, Navigation, Sparkles, Trophy, Download, Smartphone, ShieldCheck, Bus, CalendarDays, Briefcase, MapPin, Package, Plane, Users } from 'lucide-react';
 import PublicHomepagePosts from '@/components/PublicHomepagePosts';
 import GalaRegistration from '@/components/GalaRegistration';
 import { supabase } from '@/lib/supabase';
@@ -52,6 +52,13 @@ const services=[
  {name:'Merchant partners',detail:'Create a merchant account and manage orders.',icon:Store,illustration:null}
 ];
 
+const mobileWelcomeCards=[
+ {title:'Rides',detail:'Keke, Bike, Car & Van across Sierra Leone',icon:Car},
+ {title:'Delivery',detail:'Fast local parcels & cargo',icon:Truck},
+ {title:'Wallet',detail:'One account, SLE & USD',icon:Wallet},
+ {title:'Shop & Travel',detail:'Local merchants & Freetown–Accra trips',icon:Store}
+];
+
 const vehicleShowcase=[
  {key:'keke' as const,label:'KEKE',category:'City rides',headline:'A familiar way to move around town.',detail:'Explore Keke passenger journeys using MatMove’s existing ride request flow.',src:MATMOVE_VEHICLE_ASSETS.keke,scene:'keke'},
  {key:'bike' as const,label:'BIKE',category:'Motorbike rides',headline:'Make your next journey a lighter ride.',detail:'Choose Bike in the existing ride request flow and review the trip details before confirming.',src:MATMOVE_VEHICLE_ASSETS.bike,scene:'bike'},
@@ -63,6 +70,9 @@ export function LandingPage(){
  const navigate=useNavigate();
  const {session}=useAuth();
  const [journey,setJourney]=useState(0);
+ const [mobileDeckIndex,setMobileDeckIndex]=useState(0);
+ const mobileTouchStart=useRef<number|null>(null);
+ const mobileDeckCardRef=useRef<HTMLElement|null>(null);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
  const [activeVehicle,setActiveVehicle]=useState(0);
@@ -162,6 +172,8 @@ export function LandingPage(){
   return()=>{live=false;};
  },[]);
  const item=journeys[journey];
+ const changeMobileDeck=(direction:number)=>setMobileDeckIndex(current=>(current+direction+mobileWelcomeCards.length)%mobileWelcomeCards.length);
+ const explorePublicSections=()=>{const target=slidesRef.current;if(!target)return;target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
  const change=(step:number)=>setJourney(current=>(current+step+journeys.length)%journeys.length);
  const openVehicleBooking=(vehicle:'keke'|'bike'|'car'|'van')=>{
   try{
@@ -219,16 +231,29 @@ export function LandingPage(){
  },[]);
 
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
+  <section className="mm-mobile-welcome" aria-label="Welcome to MatMove" onPointerMove={event=>{const rect=event.currentTarget.getBoundingClientRect();event.currentTarget.style.setProperty('--mm-glow-x',`${event.clientX-rect.left}px`);event.currentTarget.style.setProperty('--mm-glow-y',`${event.clientY-rect.top}px`);}} onTouchStart={event=>{mobileTouchStart.current=event.touches[0]?.clientX??null;}} onTouchMove={event=>{const start=mobileTouchStart.current;const point=event.touches[0];const card=mobileDeckCardRef.current;if(start===null||!point||!card)return;const delta=point.clientX-start;card.style.transform=`translate3d(${delta*.28}px,0,0) rotate(${delta*.018}deg)`;}} onTouchEnd={event=>{const start=mobileTouchStart.current;const end=event.changedTouches[0]?.clientX;mobileTouchStart.current=null;const card=mobileDeckCardRef.current;if(card)card.style.transform="translate3d(0,0,0) rotate(0deg)";if(start===null||end===undefined)return;const delta=end-start;if(Math.abs(delta)>38)changeMobileDeck(delta<0?1:-1);}}>
+   <div className="mm-mobile-welcome-orb mm-mobile-welcome-orb-one" aria-hidden="true"/><div className="mm-mobile-welcome-orb mm-mobile-welcome-orb-two" aria-hidden="true"/>
+   <header className="mm-mobile-welcome-top"><img src="/logo.jpg" alt="MatMove"/><p>Movement Made Easy.</p></header>
+   <div className="mm-mobile-welcome-center">
+    <p className="mm-mobile-welcome-kicker">MOVE SMARTER WITH MATMOVE</p>
+    <div className="mm-mobile-glass-deck" aria-live="polite" aria-label="MatMove services">
+     <div className="mm-mobile-glass-layer mm-mobile-glass-layer-back-two" aria-hidden="true"/><div className="mm-mobile-glass-layer mm-mobile-glass-layer-back-one" aria-hidden="true"/>
+     {mobileWelcomeCards.map((card,index)=>{if(index!==mobileDeckIndex)return null;const Icon=card.icon;return <article key={card.title} ref={mobileDeckCardRef} className="mm-mobile-glass-card"><div className="mm-mobile-glass-card-top"><span>MATMOVE SERVICES</span><span>{String(index+1).padStart(2,'0')} / 04</span></div><div className="mm-mobile-glass-card-icon"><Icon size={30}/></div><h1>{card.title}</h1><p>{card.detail}</p><div className="mm-mobile-glass-card-footer"><span>Swipe to explore</span><span className="mm-mobile-glass-dots">{mobileWelcomeCards.map((item,i)=><i key={item.title} className={i===index?'is-active':''}/>)}</span></div></article>;})}
+    </div>
+    <div className="mm-mobile-deck-controls"><button type="button" aria-label="Previous service" onClick={()=>changeMobileDeck(-1)}><ChevronLeft size={18}/></button><button type="button" aria-label="Next service" onClick={()=>changeMobileDeck(1)}><ChevronRight size={18}/></button></div>
+   </div>
+   <div className="mm-mobile-welcome-bottom"><button type="button" className="mm-mobile-create-account" onClick={()=>navigate('/signup')}>Create Account <ArrowRight size={18}/></button><button type="button" className="mm-mobile-sign-in" onClick={()=>navigate('/login')}>Sign In</button><button type="button" className="mm-mobile-explore-link" onClick={explorePublicSections}>Explore services <ArrowRight size={14}/></button></div>
+  </section>
   <nav className="mm-landing-header mm-landing-reveal mm-landing-reveal-1 fixed inset-x-0 top-0 z-50 mx-auto flex min-h-[4.5rem] max-w-none items-center justify-between px-5 py-3 sm:px-8">
    <a href="/" className="mm-landing-brand flex items-center gap-3" aria-label="MatMove home"><img src="/logo.jpg" alt="MatMove" className="mm-landing-logo h-12 w-auto object-contain"/><span className="hidden text-xs font-bold uppercase tracking-[.2em] text-emerald-800 sm:block">MOVEMENT MADE EASY.</span></a>
    <div className="mm-landing-actions flex items-center gap-2"><button type="button" onClick={()=>navigate('/careers')} className="min-h-11 rounded-xl px-3 text-sm font-bold text-sky-800 hover:bg-sky-50">Careers</button><button onClick={()=>navigate('/login')} className="min-h-11 rounded-xl px-4 text-sm font-bold text-emerald-800 hover:bg-white">Log in</button><button onClick={()=>navigate('/signup')} className="min-h-11 rounded-xl bg-[#087b5a] px-5 text-sm font-bold text-white shadow-lg shadow-blue-900/15 hover:bg-[#06694d]">Get started <ArrowRight className="ml-1 inline" size={16}/></button></div>
   </nav>
 
-  <div ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
+  <div id="mm-public-services-content" ref={slidesRef} className="mm-landing-slides" role="region" aria-roledescription="carousel" aria-label="Explore seven MatMove landing slides" tabIndex={0}
    onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();goToSlide(activeSlide+(event.key==='ArrowRight'?1:-1));}}}>
 
    <section className="mm-landing-slide mm-landing-slide-map" data-mm-reveal aria-labelledby="mm-landing-welcome-title">
-    <div className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-7 px-5 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10">
+    <div className="mm-geo-hero mm-landing-hero-section mx-auto grid max-w-[1500px] items-center gap-7 px-5 sm:px-8 lg:grid-cols-[.82fr_1.18fr] lg:gap-10 lg:px-10" onMouseMove={event=>{const rect=event.currentTarget.getBoundingClientRect();event.currentTarget.style.setProperty("--mm-spotlight-x",`${event.clientX-rect.left}px`);event.currentTarget.style.setProperty("--mm-spotlight-y",`${event.clientY-rect.top}px`);}} onMouseLeave={event=>{event.currentTarget.style.setProperty("--mm-spotlight-x","50%");event.currentTarget.style.setProperty("--mm-spotlight-y","50%");}}>
      <div className="mm-geo-hero-copy relative z-10">
       <p className="mm-geo-hero-badge mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.19em] text-[#0f9f75]"><span className="h-1.5 w-1.5 rounded-full bg-[#0f9f75] shadow-[0_0_12px_#0f9f75]"/>Movement Made Easy.</p>
       <h1 id="mm-landing-welcome-title" className="max-w-2xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-[#16364b] sm:text-5xl xl:text-[4.2rem]">Move Across Sierra Leone. <span className="text-[#0f9f75]">Everything Made Easy.</span></h1>
