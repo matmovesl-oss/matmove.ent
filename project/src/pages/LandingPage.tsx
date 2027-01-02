@@ -72,6 +72,7 @@ export function LandingPage(){
  const [journey,setJourney]=useState(0);
  const [mobileDeckIndex,setMobileDeckIndex]=useState(0);
  const mobileTouchStart=useRef<number|null>(null);
+ const mobileDeckCardRef=useRef<HTMLElement|null>(null);
  const slidesRef=useRef<HTMLDivElement>(null);
  const [activeSlide,setActiveSlide]=useState(0);
  const [activeVehicle,setActiveVehicle]=useState(0);
@@ -230,14 +231,14 @@ export function LandingPage(){
  },[]);
 
  return <main className="mm-landing-motion mm-geospatial-landing relative h-[100dvh] overflow-hidden bg-[#f4fbf8] font-sans text-[#16364b]">
-  <section className="mm-mobile-welcome" aria-label="Welcome to MatMove" onPointerMove={event=>{const rect=event.currentTarget.getBoundingClientRect();event.currentTarget.style.setProperty('--mm-glow-x',`${event.clientX-rect.left}px`);event.currentTarget.style.setProperty('--mm-glow-y',`${event.clientY-rect.top}px`);}} onTouchStart={event=>{mobileTouchStart.current=event.touches[0]?.clientX??null;}} onTouchEnd={event=>{const start=mobileTouchStart.current;const end=event.changedTouches[0]?.clientX;mobileTouchStart.current=null;if(start===null||end===undefined)return;const delta=end-start;if(Math.abs(delta)>38)changeMobileDeck(delta<0?1:-1);}}>
+  <section className="mm-mobile-welcome" aria-label="Welcome to MatMove" onPointerMove={event=>{const rect=event.currentTarget.getBoundingClientRect();event.currentTarget.style.setProperty('--mm-glow-x',`${event.clientX-rect.left}px`);event.currentTarget.style.setProperty('--mm-glow-y',`${event.clientY-rect.top}px`);}} onTouchStart={event=>{mobileTouchStart.current=event.touches[0]?.clientX??null;}} onTouchMove={event=>{const start=mobileTouchStart.current;const point=event.touches[0];const card=mobileDeckCardRef.current;if(start===null||!point||!card)return;const delta=point.clientX-start;card.style.transform=`translate3d(${delta*.28}px,0,0) rotate(${delta*.018}deg)`;}} onTouchEnd={event=>{const start=mobileTouchStart.current;const end=event.changedTouches[0]?.clientX;mobileTouchStart.current=null;const card=mobileDeckCardRef.current;if(card)card.style.transform="translate3d(0,0,0) rotate(0deg)";if(start===null||end===undefined)return;const delta=end-start;if(Math.abs(delta)>38)changeMobileDeck(delta<0?1:-1);}}>
    <div className="mm-mobile-welcome-orb mm-mobile-welcome-orb-one" aria-hidden="true"/><div className="mm-mobile-welcome-orb mm-mobile-welcome-orb-two" aria-hidden="true"/>
    <header className="mm-mobile-welcome-top"><img src="/logo.jpg" alt="MatMove"/><p>Movement Made Easy.</p></header>
    <div className="mm-mobile-welcome-center">
     <p className="mm-mobile-welcome-kicker">MOVE SMARTER WITH MATMOVE</p>
     <div className="mm-mobile-glass-deck" aria-live="polite" aria-label="MatMove services">
      <div className="mm-mobile-glass-layer mm-mobile-glass-layer-back-two" aria-hidden="true"/><div className="mm-mobile-glass-layer mm-mobile-glass-layer-back-one" aria-hidden="true"/>
-     {mobileWelcomeCards.map((card,index)=>{if(index!==mobileDeckIndex)return null;const Icon=card.icon;return <article key={card.title} className="mm-mobile-glass-card"><div className="mm-mobile-glass-card-top"><span>MATMOVE SERVICES</span><span>{String(index+1).padStart(2,'0')} / 04</span></div><div className="mm-mobile-glass-card-icon"><Icon size={30}/></div><h1>{card.title}</h1><p>{card.detail}</p><div className="mm-mobile-glass-card-footer"><span>Swipe to explore</span><span className="mm-mobile-glass-dots">{mobileWelcomeCards.map((item,i)=><i key={item.title} className={i===index?'is-active':''}/>)}</span></div></article>;})}
+     {mobileWelcomeCards.map((card,index)=>{if(index!==mobileDeckIndex)return null;const Icon=card.icon;return <article key={card.title} ref={mobileDeckCardRef} className="mm-mobile-glass-card"><div className="mm-mobile-glass-card-top"><span>MATMOVE SERVICES</span><span>{String(index+1).padStart(2,'0')} / 04</span></div><div className="mm-mobile-glass-card-icon"><Icon size={30}/></div><h1>{card.title}</h1><p>{card.detail}</p><div className="mm-mobile-glass-card-footer"><span>Swipe to explore</span><span className="mm-mobile-glass-dots">{mobileWelcomeCards.map((item,i)=><i key={item.title} className={i===index?'is-active':''}/>)}</span></div></article>;})}
     </div>
     <div className="mm-mobile-deck-controls"><button type="button" aria-label="Previous service" onClick={()=>changeMobileDeck(-1)}><ChevronLeft size={18}/></button><button type="button" aria-label="Next service" onClick={()=>changeMobileDeck(1)}><ChevronRight size={18}/></button></div>
    </div>
